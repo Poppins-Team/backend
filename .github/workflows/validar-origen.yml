@@ -1,0 +1,19 @@
+   name: Validar rama origen
+
+   on:
+     pull_request:
+       branches: [main]
+       types: [opened, synchronize, reopened, edited]
+
+   jobs:
+     validar-origen:
+       runs-on: ubuntu-latest
+       steps:
+         - name: Solo se permite staging hacia main
+           env:
+             ORIGEN: ${{ github.head_ref }}
+           run: |
+             if [ "$ORIGEN" != "staging" ]; then
+               echo "Solo se aceptan PR desde staging hacia main. Origen recibido: $ORIGEN"
+               exit 1
+             fi
