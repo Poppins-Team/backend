@@ -3,6 +3,8 @@ import { crearConsultarSalud } from '../aplicacion/salud/consultar-salud.js';
 import type { Logger } from '../compartido/log.js';
 import type { Configuracion } from '../configuracion/configuracion.js';
 import { crearLoggerPino } from '../infraestructura/adaptadores/logger-pino.js';
+import { crearPool } from '../infraestructura/bd/pool.js';
+import { SondaBaseDatos } from '../infraestructura/bd/sonda-base-datos.js';
 import { RelojSistema } from '../infraestructura/adaptadores/reloj-sistema.js';
 import { SondaAuthSupabase } from '../infraestructura/adaptadores/sonda-auth-supabase.js';
 import { SondaProceso } from '../infraestructura/adaptadores/sonda-proceso.js';
@@ -12,18 +14,33 @@ export interface Contenedor {
   casos: CasosDeUso;
   logger: Logger;
   http: OpcionesHttp;
+  /** Libera recursos (pool de conexiones). Lo llama el apagado ordenado. */
+  cerrar: () => Promise<void>;
 }
 
 /** Único lugar que une puertos con implementaciones. */
 export function crearContenedor(config: Configuracion): Contenedor {
   const reloj = new RelojSistema();
   const logger = crearLoggerPino({ nivel: config.nivelLog, base: { servicio: 'api' } });
+  // El pool no conecta al crearse: la primera conexión ocurre en la primera consulta.
+  const pool = crearPool({
+    url: config.bd.url,
+    caRuta: config.bd.caRuta,
+    tamano: config.bd.tamanoPool,
+    statementTimeoutMs: config.bd.statementTimeoutMs,
+    logger,
+  });
 
-  // La sonda de base de datos se añade en CP1.3, cuando exista el pool.
-  const sondasPreparacion = [new SondaAuthSupabase(config.supabase.url, config.supabase.llaveAnonima)];
+  const sondasPreparacion = [
+    new SondaBaseDatos(pool),
+    new SondaAuthSupabase(config.supabase.url, config.supabase.llaveAnonima),
+  ];
 
   return {
     logger,
+    cerrar: async () => {
+      await pool.end();
+    },
     http: {
       corsOrigenes: config.http.corsOrigenes,
       limiteGlobalPorMinuto: config.http.limiteGlobalPorMinuto,

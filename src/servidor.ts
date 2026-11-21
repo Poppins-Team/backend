@@ -34,7 +34,9 @@ const servidor = app.listen(config.puerto, () => {
 
 function apagar(senal: string): void {
   contenedor.logger.info({ senal }, 'apagando la API');
-  servidor.close(() => process.exit(0));
+  servidor.close(() => {
+    contenedor.cerrar().finally(() => process.exit(0));
+  });
   // Si alguna conexión no se cierra a tiempo, se fuerza la salida.
   setTimeout(() => process.exit(1), 10_000).unref();
 }

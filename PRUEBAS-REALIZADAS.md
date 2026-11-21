@@ -1,7 +1,7 @@
 # Pruebas realizadas — Backend Poppins (ORDEN-CC-BACKEND-1)
 
-Resumen: 50 pruebas · 50 pasan · 6 defectos encontrados y corregidos · cobertura 86.61 % líneas
-Última actualización: CP1.2 · sobre 27ba84a · 2026-11-21
+Resumen: 74 pruebas · 74 pasan · 7 defectos encontrados y corregidos · cobertura 89.4 % líneas
+Última actualización: CP1.3 · sobre f53ae60 · 2026-11-21
 
 ## Matriz requisito → pruebas
 
@@ -9,31 +9,40 @@ Resumen: 50 pruebas · 50 pasan · 6 defectos encontrados y corregidos · cobert
 |---|---|---|
 | RS-01 | PR-12-015 | ✅ |
 | RS-06 | PR-00-003, PR-00-004 | ✅ |
-| RS-08 | PR-12-005 | ✅ |
-| RS-09 | PR-00-001 | ✅ |
+| RS-08 | PR-12-005, PR-13-002, PR-13-015, PR-13-021 | ✅ |
+| RS-09 | PR-00-001, PR-13-016 | ✅ |
 | RS-11 | PR-12-001, PR-12-002, PR-12-003, PR-12-004, PR-12-015 | ✅ |
 | RS-12 | PR-12-009 | ✅ |
-| RS-14 | PR-00-001, PR-00-007 | ✅ |
-| RS-15 | PR-12-014 | ✅ |
+| RS-13 | PR-13-001, PR-13-005, PR-13-006, PR-13-007, PR-13-018, PR-13-019, PR-13-020 | ✅ |
+| RS-14 | PR-00-001, PR-00-007, PR-13-004, PR-13-016, PR-13-017, PR-13-024 | ✅ |
+| RS-15 | PR-12-014, PR-13-009, PR-13-010, PR-13-011, PR-13-023 | ✅ |
 | RS-21 | PR-00-004, PR-00-006 | ✅ |
-| RS-22 | PR-12-007, PR-12-008, PR-12-010, PR-12-011, PR-12-017, PR-12-022 | ✅ |
+| RS-22 | PR-12-007, PR-12-008, PR-12-010, PR-12-011, PR-12-017, PR-12-022, PR-13-002, PR-13-004, PR-13-017, PR-13-020, PR-13-022, PR-13-024 | ✅ |
 | RS-23 | PR-12-012, PR-12-013, PR-12-021 | ✅ |
+| RN-02 | PR-13-001 | ✅ |
+| RN-04 | PR-13-001 | ✅ |
+| RN-05 | PR-13-001 | ✅ |
+| RN-10 | PR-13-003 | ✅ |
 | §2 (sin DDL) | PR-00-006 | ✅ |
 | §8.3 | PR-11-018, PR-11-019, PR-11-020 | ✅ |
-| A1 | PR-11-001, PR-11-002, PR-11-003, PR-11-013, PR-11-014, PR-11-015, PR-11-016, PR-11-017 | ✅ |
+| A1 | PR-11-001, PR-11-002, PR-11-003, PR-11-013, PR-11-014, PR-11-015, PR-11-016, PR-11-017, PR-13-008 | ✅ |
 | A2 | PR-11-001, PR-11-002, PR-11-003 | ✅ |
 | A3 | PR-11-004, PR-11-005, PR-11-008, PR-11-009 | ✅ |
 | A4 | PR-11-006, PR-11-009, PR-11-010, PR-11-012 | ✅ |
 | A5 | PR-11-007, PR-11-011 | ✅ |
 | A6 | PR-11-001, PR-11-002, PR-11-003 | ✅ |
-| D-3 | PR-00-001 | ✅ |
+| D-3 | PR-00-001, PR-13-016 | ✅ |
+| D-18 | PR-13-012, PR-13-013 | ✅ |
+| D-26 | PR-13-013 | ✅ |
 | D-40 | PR-00-005 | ✅ |
 | ER v2.1 | PR-00-002 | ✅ |
 | P3 | PR-12-020 | ✅ |
+| P6 | PR-13-014 | ✅ |
 | Q1 | PR-11-021 | ✅ |
 | Q4 | PR-12-018, PR-12-019 | ✅ |
 | Q6 | PR-12-004, PR-12-005, PR-12-006, PR-12-007, PR-12-008, PR-12-009, PR-12-016, PR-12-019 | ✅ |
 | S7 | PR-12-001, PR-12-002, PR-12-003, PR-12-004 | ✅ |
+| S10 | PR-13-009, PR-13-023 | ✅ |
 | S16 | PR-12-008, PR-12-010, PR-12-013, PR-12-021 | ✅ |
 
 ## Registro por checkpoint
@@ -145,3 +154,43 @@ añade aquí la nota de re-prueba.
 
 **Métricas del checkpoint:** S7 4/4 · S16 4/4 · Q6 8/8 · P3 1/1 (arranque medido < 5 s) · Q4 2/2 (parcial: rutas documentadas) · Q1 43/43 · Q2 86,6 % · S20 0 · S17: gitleaks pendiente (Docker apagado)
 **Datos de prueba que quedaron:** ninguno
+
+### CP1.3 — Acceso a datos: pool, unidad de trabajo, repositorio base y cifrado · sobre f53ae60 · 2026-11-21 · corrida —
+
+| ID | Tipo | Qué verifica | Requisitos | Archivo | Resultado | Duración |
+|---|---|---|---|---|---|---|
+| PR-13-001 | unitaria | los mensajes de los triggers se traducen a Conflicto con código de negocio | RN-02, RN-04, RN-05, RS-13 | tests/unitarias/bd/errores-pg.test.ts | ✅ pasa | 6 ms |
+| PR-13-002 | unitaria | 23505, 23503, 23514, 23502 y 22P02 se traducen sin exponer el texto de PostgreSQL | RS-22, RS-08 | tests/unitarias/bd/errores-pg.test.ts | ✅ pasa | 2 ms |
+| PR-13-003 | unitaria | una restricción con nombre puede tener su propio error de negocio | RN-10 | tests/unitarias/bd/errores-pg.test.ts | ✅ pasa | 0 ms |
+| PR-13-004 | unitaria | sin conexión, certificado inválido o tiempo agotado → 503; lo desconocido → 500 genérico | RS-22, RS-14 | tests/unitarias/bd/errores-pg.test.ts | ✅ pasa | 1 ms |
+| PR-13-005 | unitaria | un trabajo exitoso hace begin y commit con el nivel pedido y libera la conexión | RS-13 | tests/unitarias/bd/unidad-de-trabajo.test.ts | ✅ pasa | 5 ms |
+| PR-13-006 | unitaria | un error hace rollback, no se reintenta y llega traducido | RS-13 | tests/unitarias/bd/unidad-de-trabajo.test.ts | ✅ pasa | 2 ms |
+| PR-13-007 | unitaria | ante serialización o interbloqueo reintenta como máximo 2 veces y después responde 409 | RS-13 | tests/unitarias/bd/unidad-de-trabajo.test.ts | ✅ pasa | 1 ms |
+| PR-13-008 | unitaria | una transacción ajena a la unidad es rechazada por clienteDe | A1 | tests/unitarias/bd/unidad-de-trabajo.test.ts | ✅ pasa | 2 ms |
+| PR-13-009 | unitaria | cifrar y descifrar devuelve el texto original con IV aleatorio y formato v1 | RS-15, S10 | tests/unitarias/bd/cifrador-campos.test.ts | ✅ pasa | 8 ms |
+| PR-13-010 | unitaria | un texto manipulado, mal formado o de otra columna es rechazado | RS-15 | tests/unitarias/bd/cifrador-campos.test.ts | ✅ pasa | 2 ms |
+| PR-13-011 | unitaria | una llave incorrecta no descifra y una llave que no mide 32 bytes no se acepta | RS-15 | tests/unitarias/bd/cifrador-campos.test.ts | ✅ pasa | 2 ms |
+| PR-13-012 | unitaria | numeric(12,2) y centavos se convierten de forma exacta, sin flotantes | D-18 | tests/unitarias/bd/utilidades-repositorio.test.ts | ✅ pasa | 5 ms |
+| PR-13-013 | unitaria | porcentajeDe usa aritmética entera y redondea hacia donde se pide | D-18, D-26 | tests/unitarias/bd/utilidades-repositorio.test.ts | ✅ pasa | 1 ms |
+| PR-13-014 | unitaria | la paginación da 20 por defecto y nunca más de 50 | P6 | tests/unitarias/bd/utilidades-repositorio.test.ts | ✅ pasa | 2 ms |
+| PR-13-015 | unitaria | un valor de enum desconocido leído de la base es un error interno | RS-08 | tests/unitarias/bd/utilidades-repositorio.test.ts | ✅ pasa | 1 ms |
+| PR-13-016 | integracion | el pool conecta como poppins_api con TLS verificado contra el CA de Supabase | RS-09, RS-14, D-3 | tests/integracion/bd/acceso-datos.test.ts | ✅ pasa | 602 ms |
+| PR-13-017 | integracion | con un CA que no es el de Supabase la conexión se rechaza y responde 503, y sin CA el pool no se crea | RS-14, RS-22 | tests/integracion/bd/acceso-datos.test.ts | ✅ pasa | 208 ms |
+| PR-13-018 | integracion | una transacción con commit deja la fila visible fuera de ella | RS-13 | tests/integracion/bd/acceso-datos.test.ts | ✅ pasa | 266 ms |
+| PR-13-019 | integracion | un error dentro de la transacción hace rollback y no deja la fila | RS-13 | tests/integracion/bd/acceso-datos.test.ts | ✅ pasa | 264 ms |
+| PR-13-020 | integracion | un 23505 real se traduce a Conflicto "duplicado" sin el texto de PostgreSQL | RS-22, RS-13 | tests/integracion/bd/acceso-datos.test.ts | ✅ pasa | 395 ms |
+| PR-13-021 | integracion | un CHECK real (precio negativo) y un uuid inválido se traducen a 400 | RS-08 | tests/integracion/bd/acceso-datos.test.ts | ✅ pasa | 264 ms |
+| PR-13-022 | integracion | una sentencia que supera statement_timeout se cancela y responde 503 | RS-22 | tests/integracion/bd/acceso-datos.test.ts | ✅ pasa | 794 ms |
+| PR-13-023 | integracion | un campo cifrado se guarda como v1:… sin el texto claro y se recupera igual | S10, RS-15 | tests/integracion/bd/acceso-datos.test.ts | ✅ pasa | 665 ms |
+| PR-13-024 | integracion | /salud/listo incluye la base de datos real y responde ok | RS-22, RS-14 | tests/integracion/salud-listo.test.ts | ✅ pasa | 546 ms |
+
+**Defectos encontrados y corregidos:** 
+
+| Defecto | Prueba que lo detectó | Causa | Corrección (commit) | Re-prueba |
+|---|---|---|---|---|
+| DEF-13-01 | PR-13-022 | El pooler de Supabase (Supavisor, modo sesión) no aplica el parámetro de arranque `statement_timeout` que envía `pg`: `pg_sleep(2)` terminaba con un límite de 300 ms | `set_config('statement_timeout', $1, false)` en el evento `connect` de cada conexión del pool | ✅ PR-13-022 pasa: la sentencia se cancela y responde 503 |
+
+**Datos de prueba:** las pruebas de integración crean categorías `[PRUEBA <ID_CORRIDA>] …` y las borran por id; consulta posterior: 0 filas de prueba en `categoria_servicio`.
+
+**Métricas del checkpoint:** S10 2/2 (parcial: formato y cifrado en la base real) · A2 3/3 · A5 2/2 · Q1 67/67 · Q2 89,4 % · P6 1/1 · S20 0 · S17: gitleaks pendiente (Docker apagado)
+**Datos de prueba que quedaron:** ninguno (0 filas de prueba tras la limpieza)

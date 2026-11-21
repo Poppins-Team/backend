@@ -1,3 +1,6 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import tls from 'node:tls';
 import type { Express } from 'express';
 import { crearApp } from '../../../src/app.js';
 import type { CasosDeUso } from '../../../src/aplicacion/casos-de-uso.js';
@@ -38,6 +41,19 @@ export function crearAppPrueba(opciones: { casos?: Partial<CasosDeUso['salud']>;
   };
 }
 
+/**
+ * Ruta a un certificado PEM cualquiera que exista (el raíz público que trae Node), para que el arranque encuentre
+ * `DATABASE_CA_RUTA`. No sirve para conectar al Supabase real: el arranque no conecta.
+ */
+export function rutaCaDePrueba(): string {
+  const ruta = path.join('tmp', 'ca-prueba.pem');
+  if (!fs.existsSync(ruta)) {
+    fs.mkdirSync('tmp', { recursive: true });
+    fs.writeFileSync(ruta, tls.rootCertificates[0] ?? '', 'utf8');
+  }
+  return ruta;
+}
+
 /** Variables de entorno completas y válidas, con valores falsos (para probar la configuración y el arranque). */
 export function entornoFalso(extra: Record<string, string> = {}): Record<string, string> {
   return {
@@ -48,7 +64,7 @@ export function entornoFalso(extra: Record<string, string> = {}): Record<string,
     SUPABASE_ANON_KEY: 'llave-anonima-falsa-0123456789',
     SUPABASE_SERVICE_ROLE_KEY: 'CANARIO-service-role-0123456789',
     DATABASE_URL: 'postgresql://usuario:CANARIO-clave-bd@localhost:5432/postgres',
-    DATABASE_CA_RUTA: 'certs/no-existe.crt',
+    DATABASE_CA_RUTA: rutaCaDePrueba(),
     JWT_ISSUER: 'https://proyecto-falso.supabase.co/auth/v1',
     JWT_AUDIENCE: 'authenticated',
     JWT_JWKS_URL: 'https://proyecto-falso.supabase.co/auth/v1/.well-known/jwks.json',
