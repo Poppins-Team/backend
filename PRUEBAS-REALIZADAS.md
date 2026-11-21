@@ -1,16 +1,23 @@
 # Pruebas realizadas — Backend Poppins (ORDEN-CC-BACKEND-1)
 
-Resumen: 28 pruebas · 28 pasan · 4 defectos encontrados y corregidos · cobertura 84.21 % líneas
-Última actualización: CP1.1 · sobre 080bb2d · 2026-11-21
+Resumen: 50 pruebas · 50 pasan · 6 defectos encontrados y corregidos · cobertura 86.61 % líneas
+Última actualización: CP1.2 · sobre 27ba84a · 2026-11-21
 
 ## Matriz requisito → pruebas
 
 | Requisito | Pruebas | Estado |
 |---|---|---|
+| RS-01 | PR-12-015 | ✅ |
 | RS-06 | PR-00-003, PR-00-004 | ✅ |
+| RS-08 | PR-12-005 | ✅ |
 | RS-09 | PR-00-001 | ✅ |
+| RS-11 | PR-12-001, PR-12-002, PR-12-003, PR-12-004, PR-12-015 | ✅ |
+| RS-12 | PR-12-009 | ✅ |
 | RS-14 | PR-00-001, PR-00-007 | ✅ |
+| RS-15 | PR-12-014 | ✅ |
 | RS-21 | PR-00-004, PR-00-006 | ✅ |
+| RS-22 | PR-12-007, PR-12-008, PR-12-010, PR-12-011, PR-12-017, PR-12-022 | ✅ |
+| RS-23 | PR-12-012, PR-12-013, PR-12-021 | ✅ |
 | §2 (sin DDL) | PR-00-006 | ✅ |
 | §8.3 | PR-11-018, PR-11-019, PR-11-020 | ✅ |
 | A1 | PR-11-001, PR-11-002, PR-11-003, PR-11-013, PR-11-014, PR-11-015, PR-11-016, PR-11-017 | ✅ |
@@ -22,7 +29,12 @@ Resumen: 28 pruebas · 28 pasan · 4 defectos encontrados y corregidos · cobert
 | D-3 | PR-00-001 | ✅ |
 | D-40 | PR-00-005 | ✅ |
 | ER v2.1 | PR-00-002 | ✅ |
+| P3 | PR-12-020 | ✅ |
 | Q1 | PR-11-021 | ✅ |
+| Q4 | PR-12-018, PR-12-019 | ✅ |
+| Q6 | PR-12-004, PR-12-005, PR-12-006, PR-12-007, PR-12-008, PR-12-009, PR-12-016, PR-12-019 | ✅ |
+| S7 | PR-12-001, PR-12-002, PR-12-003, PR-12-004 | ✅ |
+| S16 | PR-12-008, PR-12-010, PR-12-013, PR-12-021 | ✅ |
 
 ## Registro por checkpoint
 
@@ -92,4 +104,44 @@ añade aquí la nota de re-prueba.
 | DEF-11-04 | criterio `verificar --rapido` | `scripts/apoyo/vitest-json.ts` usaba `require()` en ESM y `main().catch` ocultaba el error: salía con 1 sin imprimir nada | Imports ESM; el error se imprime antes de salir | ✅ `verificar --rapido` y `--completo` salen con 0 |
 
 **Métricas del checkpoint:** A1 8/8 · A2 3/3 · A3 4/4 · A4 4/4 · A5 2/2 · A6 3/3 · Q1 21/21 · Q3 tsc 0, eslint 0 · Q2 84.2 % · S17 0 hallazgos · S20 0 críticas/altas
+**Datos de prueba que quedaron:** ninguno
+
+### CP1.2 — Configuración, HTTP seguro, errores y salud · sobre 27ba84a · 2026-11-21 · corrida —
+
+| ID | Tipo | Qué verifica | Requisitos | Archivo | Resultado | Duración |
+|---|---|---|---|---|---|---|
+| PR-12-001 | api | las cabeceras de seguridad están presentes y no hay X-Powered-By | S7, RS-11 | tests/api/http-seguro.test.ts | ✅ pasa | 68 ms |
+| PR-12-002 | api | un origen permitido recibe la cabecera CORS y su preflight responde 204 | S7, RS-11 | tests/api/http-seguro.test.ts | ✅ pasa | 14 ms |
+| PR-12-003 | api | un origen no permitido es rechazado con 403 y sin cabecera CORS | S7, RS-11 | tests/api/http-seguro.test.ts | ✅ pasa | 8 ms |
+| PR-12-004 | api | un cuerpo mayor a 100 KB responde 413 con el formato uniforme | S7, Q6, RS-11 | tests/api/http-seguro.test.ts | ✅ pasa | 12 ms |
+| PR-12-005 | api | un JSON malformado responde 400 json_invalido | Q6, RS-08 | tests/api/http-seguro.test.ts | ✅ pasa | 26 ms |
+| PR-12-006 | api | una ruta inexistente responde 404 con referencia igual al X-Correlation-Id | Q6 | tests/api/http-seguro.test.ts | ✅ pasa | 7 ms |
+| PR-12-007 | api | un X-Correlation-Id válido se respeta y uno inválido se reemplaza | Q6, RS-22 | tests/api/http-seguro.test.ts | ✅ pasa | 25 ms |
+| PR-12-008 | api | un error no controlado responde 500 genérico sin traza; la traza queda en el log con la misma referencia | S16, RS-22, Q6 | tests/api/http-seguro.test.ts | ✅ pasa | 10 ms |
+| PR-12-009 | api | al superar el límite global por IP responde 429 con cabeceras RateLimit y lo registra como auditoría | RS-12, Q6 | tests/api/http-seguro.test.ts | ✅ pasa | 17 ms |
+| PR-12-010 | api | un canario de token, contraseña, documento o tarjeta no aparece en los logs | S16, RS-22 | tests/api/http-seguro.test.ts | ✅ pasa | 7 ms |
+| PR-12-011 | api | /salud/listo responde 200 si las dependencias responden y 503 con el detalle si no | RS-22 | tests/api/salud.test.ts | ✅ pasa | 19 ms |
+| PR-12-012 | unitaria | un entorno completo produce la configuración tipada con sus valores por defecto | RS-23 | tests/unitarias/configuracion/configuracion.test.ts | ✅ pasa | 8 ms |
+| PR-12-013 | unitaria | una variable que falta o es inválida detiene el arranque nombrando la variable sin mostrar valores | RS-23, S16 | tests/unitarias/configuracion/configuracion.test.ts | ✅ pasa | 2 ms |
+| PR-12-014 | unitaria | una CIFRADO_LLAVE que no mide 32 bytes en base64 es rechazada | RS-15 | tests/unitarias/configuracion/configuracion.test.ts | ✅ pasa | 1 ms |
+| PR-12-015 | unitaria | en producción se exige lista de orígenes CORS y JWKS o secreto JWT | RS-11, RS-01 | tests/unitarias/configuracion/configuracion.test.ts | ✅ pasa | 1 ms |
+| PR-12-016 | unitaria | cada error tipado lleva su código HTTP y un código estable | Q6 | tests/unitarias/compartido/errores.test.ts | ✅ pasa | 5 ms |
+| PR-12-017 | unitaria | una sonda que no responde dentro del límite cuenta como falla y la consulta no espera de más | RS-22 | tests/unitarias/salud/consultar-salud.test.ts | ✅ pasa | 57 ms |
+| PR-12-018 | unitaria | docs/openapi.yaml está al día con los esquemas zod (correr npm run openapi si falla) | Q4 | tests/unitarias/interfaces/openapi.test.ts | ✅ pasa | 28 ms |
+| PR-12-019 | unitaria | el documento es OpenAPI 3.1 con /salud y /salud/listo y el esquema de error uniforme | Q4, Q6 | tests/unitarias/interfaces/openapi.test.ts | ✅ pasa | 5 ms |
+| PR-12-020 | integracion | la API arranca y escucha en 5 s o menos | P3 | tests/integracion/arranque.test.ts | ✅ pasa | 797 ms |
+| PR-12-021 | integracion | con una variable inválida la API no arranca y dice cuál, sin su valor | RS-23, S16 | tests/integracion/arranque.test.ts | ✅ pasa | 643 ms |
+| PR-12-022 | integracion | /salud/listo responde 200 con Supabase Auth del proyecto real alcanzable | RS-22 | tests/integracion/salud-listo.test.ts | ✅ pasa | 374 ms |
+
+**Defectos encontrados y corregidos:** 
+
+| Defecto | Prueba que lo detectó | Causa | Corrección (commit) | Re-prueba |
+|---|---|---|---|---|
+| DEF-12-01 | PR-12-022 | La `CIFRADO_LLAVE` del `.env` real era una cadena de 32 caracteres (24 bytes en base64); AES-256 exige 32 bytes | Llave nueva de 32 bytes generada en `.env` (sin datos cifrados todavía); `.env.ejemplo` explica el formato | ✅ PR-12-022 pasa |
+| DEF-12-02 | `verificar --rapido` con Docker apagado | `verificar` reportaba "secretos detectados" cuando el daemon de Docker no respondía (el cliente también sale con 1) | Comprueba `docker info` antes y solo cuenta como fuga la salida `leaks found` | ✅ S17 dice "gitleaks no disponible" con Docker apagado |
+
+**Pruebas cambiadas en este checkpoint:** PR-11-016 y PR-11-017 construyen la app con `crearAppPrueba()` porque
+`crearApp` ahora recibe configuración HTTP y logger; lo que verifican no cambió (siguen pasando).
+
+**Métricas del checkpoint:** S7 4/4 · S16 4/4 · Q6 8/8 · P3 1/1 (arranque medido < 5 s) · Q4 2/2 (parcial: rutas documentadas) · Q1 43/43 · Q2 86,6 % · S20 0 · S17: gitleaks pendiente (Docker apagado)
 **Datos de prueba que quedaron:** ninguno

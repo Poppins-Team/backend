@@ -54,6 +54,16 @@ describe('salud-unitarias', () => {
     expect(saludLanza.componentes['lanza-sonda']).toBe('falla');
   });
 
+  it('PR-12-017 · una sonda que no responde dentro del límite cuenta como falla y la consulta no espera de más [RS-22]', async () => {
+    const colgada: SondaComponente = { nombre: 'colgada', comprobar: () => new Promise<boolean>(() => undefined) };
+    const consultar = crearConsultarSalud({ sondas: [new SondaOk(), colgada], reloj: relojFalso, limiteMs: 50 });
+    const inicio = Date.now();
+    const salud = await consultar();
+    expect(Date.now() - inicio).toBeLessThan(1000);
+    expect(salud.estado).toBe('degradado');
+    expect(salud.componentes).toEqual({ 'ok-sonda': 'ok', colgada: 'falla' });
+  });
+
   it('PR-11-015 · combinarEstados sin componentes es ok [A1]', () => {
     expect(combinarEstados({})).toBe('ok');
     expect(combinarEstados({ a: 'ok', b: 'ok' })).toBe('ok');

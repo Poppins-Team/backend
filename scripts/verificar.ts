@@ -201,7 +201,18 @@ function verificarS17(): FilaTabla {
     }
   }
 
+  let dockerActivo = false;
   if (!gitleaksDisponible) {
+    try {
+      execFileSync('docker', ['info', '--format', '{{.ServerVersion}}'], { encoding: 'utf8', stdio: 'pipe', timeout: 20_000 });
+      dockerActivo = true;
+    } catch (e: unknown) {
+      // El cliente docker sale con 1 también cuando el daemon no responde: eso es "no disponible", no una fuga.
+      gitleaksSalida = (e as { stderr?: string }).stderr ?? String(e);
+    }
+  }
+
+  if (!gitleaksDisponible && dockerActivo) {
     try {
       const rootAbs = process.cwd();
       gitleaksSalida = execFileSync(
@@ -212,12 +223,13 @@ function verificarS17(): FilaTabla {
       gitleaksOk = true;
       gitleaksDisponible = true;
     } catch (e: unknown) {
-      const err = e as { code?: string; status?: number; stdout?: string; stderr?: string };
-      if (err.code !== 'ENOENT') {
+      const err = e as { status?: number; stdout?: string; stderr?: string };
+      const salida = (err.stdout ?? '') + (err.stderr ?? '');
+      // gitleaks informa "leaks found: N" y sale con 1. Cualquier otra falla es de Docker o de la imagen.
+      if (err.status === 1 && /leaks found/i.test(salida)) {
         gitleaksDisponible = true;
-        if (err.status === 0) gitleaksOk = true;
-        else gitleaksSalida = (err.stdout ?? '') + (err.stderr ?? '');
       }
+      gitleaksSalida = salida || String(e);
     }
   }
 
@@ -225,9 +237,9 @@ function verificarS17(): FilaTabla {
     return {
       id: 'S17',
       meta,
-      valor: 'hallazgos: -',
+      valor: 'gitleaks no disponible',
       resultado: 'FALLA',
-      errorDetalle: 'gitleaks no disponible',
+      errorDetalle: 'gitleaks no disponible: instale gitleaks o inicie Docker.\n' + gitleaksSalida,
     };
   }
 
