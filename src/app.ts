@@ -1,13 +1,13 @@
 import express, { type Express } from 'express';
-import type { CasosDeUso } from './aplicacion/casos-de-uso.js';
-import type { Logger } from './compartido/log.js';
-import { correlacion } from './interfaces/http/middlewares/correlacion.js';
-import { cabecerasSeguridad, corsListaBlanca } from './interfaces/http/middlewares/seguridad-http.js';
-import { registroPeticiones } from './interfaces/http/middlewares/registro-peticiones.js';
-import { limiteGlobalPorIp, rutaNoEncontrada } from './interfaces/http/middlewares/limites.js';
-import { manejadorErrores } from './interfaces/http/middlewares/manejador-errores.js';
-import type { OpcionesHttp } from './interfaces/http/opciones.js';
-import { crearRouterV1 } from './interfaces/http/rutas/v1/index.js';
+import type { CasosDeUso } from './application/use-cases.js';
+import type { Logger } from './shared/log.js';
+import { correlacion } from './interfaces/http/middlewares/correlation.js';
+import { cabecerasSeguridad, corsListaBlanca } from './interfaces/http/middlewares/http-security.js';
+import { registroPeticiones } from './interfaces/http/middlewares/request-logging.js';
+import { limiteGlobalPorIp, rutaNoEncontrada } from './interfaces/http/middlewares/limits.js';
+import { manejadorErrores } from './interfaces/http/middlewares/error-handler.js';
+import type { OpcionesHttp } from './interfaces/http/options.js';
+import { crearRouterV1 } from './interfaces/http/routes/v1/index.js';
 
 export interface DependenciasApp {
   casos: CasosDeUso;

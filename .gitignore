@@ -19,12 +19,13 @@ AGENTS.md
 
 # Documentos y archivos que no quiero subirr
 docs/
+db/
 
-# ORDEN-CC-BACKEND-1: referencia local y archivo de progreso (nunca se suben)
-_referencia/
-docs/advancements/PROGRESO-BACKEND.md
+# ORDEN-CC-BACKEND-1: referencia local (antes _referencia/) y archivo de progreso (nunca se suben)
+supabase/
+docs/advancements/BACKEND-PROGRESS.md
 # Herramientas locales descargadas (por ejemplo, el binario de gitleaks)
-.herramientas/
+.tools/
 # Certificado raíz de Supabase para verificar SSL (cada equipo descarga el suyo)
 certs/
 # Salidas temporales de scripts y reportes de pruebas
@@ -93,7 +94,6 @@ web_modules/
 .env
 .env.*
 !.env.example
-!.env.ejemplo
 
 # parcel-bundler cache (https://parceljs.org/)
 .cache
