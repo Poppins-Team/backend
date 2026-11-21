@@ -1,14 +1,16 @@
 # Pruebas realizadas — Backend Poppins (ORDEN-CC-BACKEND-1)
 
-Resumen: 74 pruebas · 74 pasan · 7 defectos encontrados y corregidos · cobertura 89.4 % líneas
-Última actualización: CP1.3 · sobre f53ae60 · 2026-11-21
+Resumen: 101 pruebas · 101 pasan · 10 defectos encontrados y corregidos · cobertura 88.77 % líneas
+Última actualización: CP1.4 · sobre 35e95fe · 2026-11-21
 
 ## Matriz requisito → pruebas
 
 | Requisito | Pruebas | Estado |
 |---|---|---|
-| RS-01 | PR-12-015 | ✅ |
-| RS-06 | PR-00-003, PR-00-004 | ✅ |
+| RS-01 | PR-12-015, PR-14-001, PR-14-002, PR-14-003, PR-14-004, PR-14-005, PR-14-013, PR-14-019, PR-14-023 | ✅ |
+| RS-03 | PR-14-015, PR-14-021 | ✅ |
+| RS-04 | PR-14-014, PR-14-015, PR-14-020, PR-14-021 | ✅ |
+| RS-06 | PR-00-003, PR-00-004, PR-14-012, PR-14-018 | ✅ |
 | RS-08 | PR-12-005, PR-13-002, PR-13-015, PR-13-021 | ✅ |
 | RS-09 | PR-00-001, PR-13-016 | ✅ |
 | RS-11 | PR-12-001, PR-12-002, PR-12-003, PR-12-004, PR-12-015 | ✅ |
@@ -16,14 +18,20 @@ Resumen: 74 pruebas · 74 pasan · 7 defectos encontrados y corregidos · cobert
 | RS-13 | PR-13-001, PR-13-005, PR-13-006, PR-13-007, PR-13-018, PR-13-019, PR-13-020 | ✅ |
 | RS-14 | PR-00-001, PR-00-007, PR-13-004, PR-13-016, PR-13-017, PR-13-024 | ✅ |
 | RS-15 | PR-12-014, PR-13-009, PR-13-010, PR-13-011, PR-13-023 | ✅ |
+| RS-16 | PR-14-017, PR-14-024, PR-14-025 | ✅ |
+| RS-17 | PR-14-009 | ✅ |
+| RS-20 | PR-14-006, PR-14-007 | ✅ |
 | RS-21 | PR-00-004, PR-00-006 | ✅ |
-| RS-22 | PR-12-007, PR-12-008, PR-12-010, PR-12-011, PR-12-017, PR-12-022, PR-13-002, PR-13-004, PR-13-017, PR-13-020, PR-13-022, PR-13-024 | ✅ |
+| RS-22 | PR-12-007, PR-12-008, PR-12-010, PR-12-011, PR-12-017, PR-12-022, PR-13-002, PR-13-004, PR-13-017, PR-13-020, PR-13-022, PR-13-024, PR-14-004 | ✅ |
 | RS-23 | PR-12-012, PR-12-013, PR-12-021 | ✅ |
 | RN-02 | PR-13-001 | ✅ |
 | RN-04 | PR-13-001 | ✅ |
 | RN-05 | PR-13-001 | ✅ |
+| RN-09 | PR-14-007 | ✅ |
 | RN-10 | PR-13-003 | ✅ |
+| RN-17 | PR-14-008 | ✅ |
 | §2 (sin DDL) | PR-00-006 | ✅ |
+| §5.4 | PR-14-011 | ✅ |
 | §8.3 | PR-11-018, PR-11-019, PR-11-020 | ✅ |
 | A1 | PR-11-001, PR-11-002, PR-11-003, PR-11-013, PR-11-014, PR-11-015, PR-11-016, PR-11-017, PR-13-008 | ✅ |
 | A2 | PR-11-001, PR-11-002, PR-11-003 | ✅ |
@@ -32,7 +40,15 @@ Resumen: 74 pruebas · 74 pasan · 7 defectos encontrados y corregidos · cobert
 | A5 | PR-11-007, PR-11-011 | ✅ |
 | A6 | PR-11-001, PR-11-002, PR-11-003 | ✅ |
 | D-3 | PR-00-001, PR-13-016 | ✅ |
+| D-5 | PR-14-005, PR-14-023 | ✅ |
+| D-10 | PR-14-017, PR-14-024 | ✅ |
+| D-14 | PR-14-009 | ✅ |
+| D-15 | PR-14-010 | ✅ |
+| D-16 | PR-14-026 | ✅ |
 | D-18 | PR-13-012, PR-13-013 | ✅ |
+| D-20 | PR-14-001, PR-14-012, PR-14-014, PR-14-018, PR-14-020, PR-14-027 | ✅ |
+| D-21 | PR-14-027 | ✅ |
+| D-22 | PR-14-014, PR-14-016, PR-14-020, PR-14-022 | ✅ |
 | D-26 | PR-13-013 | ✅ |
 | D-40 | PR-00-005 | ✅ |
 | ER v2.1 | PR-00-002 | ✅ |
@@ -41,9 +57,13 @@ Resumen: 74 pruebas · 74 pasan · 7 defectos encontrados y corregidos · cobert
 | Q1 | PR-11-021 | ✅ |
 | Q4 | PR-12-018, PR-12-019 | ✅ |
 | Q6 | PR-12-004, PR-12-005, PR-12-006, PR-12-007, PR-12-008, PR-12-009, PR-12-016, PR-12-019 | ✅ |
+| S1 | PR-14-002 | ✅ |
 | S7 | PR-12-001, PR-12-002, PR-12-003, PR-12-004 | ✅ |
 | S10 | PR-13-009, PR-13-023 | ✅ |
+| S11 | PR-14-025 | ✅ |
+| S14 | PR-14-006, PR-14-007, PR-14-008 | ✅ |
 | S16 | PR-12-008, PR-12-010, PR-12-013, PR-12-021 | ✅ |
+| S18 | PR-14-015, PR-14-021 | ✅ |
 
 ## Registro por checkpoint
 
@@ -198,3 +218,49 @@ contenedor: usa el binario del PATH o de `.herramientas/`. La corrección de DEF
 
 **Métricas del checkpoint:** S10 2/2 (parcial: formato y cifrado en la base real) · A2 3/3 · A5 2/2 · Q1 67/67 · Q2 89,4 % · P6 1/1 · S20 0 · S17: gitleaks pendiente (Docker apagado)
 **Datos de prueba que quedaron:** ninguno (0 filas de prueba tras la limpieza)
+
+### CP1.4 — Puertos externos y adaptadores · sobre 35e95fe · 2026-11-21 · corrida —
+
+| ID | Tipo | Qué verifica | Requisitos | Archivo | Resultado | Duración |
+|---|---|---|---|---|---|---|
+| PR-14-001 | unitaria | un token válido devuelve id, aal, sesión y solo las claves propias de app_metadata | RS-01, D-20 | tests/unitarias/adaptadores/verificador-token.test.ts | ✅ pasa | 18 ms |
+| PR-14-002 | unitaria | firma alterada, otro emisor, otra audiencia o token vencido → 401 | RS-01, S1 | tests/unitarias/adaptadores/verificador-token.test.ts | ✅ pasa | 20 ms |
+| PR-14-003 | unitaria | alg none y HS256 firmado con la llave pública (confusión de algoritmo) → 401 | RS-01 | tests/unitarias/adaptadores/verificador-token.test.ts | ✅ pasa | 6 ms |
+| PR-14-004 | unitaria | si las llaves públicas no se pueden obtener responde 503 (falla cerrada) | RS-22, RS-01 | tests/unitarias/adaptadores/verificador-token.test.ts | ✅ pasa | 17 ms |
+| PR-14-005 | unitaria | con HS256 configurado se acepta su secreto y se rechaza un token asimétrico | RS-01, D-5 | tests/unitarias/adaptadores/verificador-token.test.ts | ✅ pasa | 11 ms |
+| PR-14-006 | unitaria | una notificación con firma válida se acepta; alterada, sin firma, de otro secreto o vencida → 401 | RS-20, S14 | tests/unitarias/adaptadores/pasarela-simulada.test.ts | ✅ pasa | 13 ms |
+| PR-14-007 | unitaria | crearSesion es idempotente por referencia; la consulta S2S refleja el resultado; sin_respuesta → 503 | RS-20, RN-09, S14 | tests/unitarias/adaptadores/pasarela-simulada.test.ts | ✅ pasa | 5 ms |
+| PR-14-008 | unitaria | los reembolsos son idempotentes por referencia y nunca superan lo cobrado | RN-17, S14 | tests/unitarias/adaptadores/pasarela-simulada.test.ts | ✅ pasa | 1 ms |
+| PR-14-009 | unitaria | push y correo de registro devuelven sin_canal y registran sin el cuerpo ni el correo completo | D-14, RS-17 | tests/unitarias/adaptadores/registro-dobles.test.ts | ✅ pasa | 19 ms |
+| PR-14-010 | unitaria | mapas falso estima minutos por distancia en línea recta, con un mínimo de 1 | D-15 | tests/unitarias/adaptadores/registro-dobles.test.ts | ✅ pasa | 1 ms |
+| PR-14-011 | unitaria | el reloj falso y el publicador en memoria permiten controlar tiempo y fallas | §5.4 | tests/unitarias/adaptadores/registro-dobles.test.ts | ✅ pasa | 6 ms |
+| PR-14-012 | unitaria | crear una credencial con app_metadata y leerla de vuelta; un id inexistente da null | RS-06, D-20 | tests/unitarias/adaptadores/registro-dobles.test.ts | ✅ pasa | 7 ms |
+| PR-14-013 | unitaria | un correo repetido responde Conflicto correo_en_uso | RS-01 | tests/unitarias/adaptadores/registro-dobles.test.ts | ✅ pasa | 1 ms |
+| PR-14-014 | unitaria | actualizar correo y app_metadata, suspender y reactivar | RS-04, D-20, D-22 | tests/unitarias/adaptadores/registro-dobles.test.ts | ✅ pasa | 1 ms |
+| PR-14-015 | unitaria | la sesión real deja de valer al suspender la cuenta y al cerrar las sesiones | RS-04, RS-03, S18 | tests/unitarias/adaptadores/registro-dobles.test.ts | ✅ pasa | 3 ms |
+| PR-14-016 | unitaria | eliminar borra la credencial y repetirlo no falla | D-22 | tests/unitarias/adaptadores/registro-dobles.test.ts | ✅ pasa | 1 ms |
+| PR-14-017 | unitaria | subir, comprobar, leer por URL firmada y eliminar un archivo privado | RS-16, D-10 | tests/unitarias/adaptadores/registro-dobles.test.ts | ✅ pasa | 3 ms |
+| PR-14-018 | integracion | crear una credencial con app_metadata y leerla de vuelta; un id inexistente da null | RS-06, D-20 | tests/integracion/adaptadores/supabase.test.ts | ✅ pasa | 582 ms |
+| PR-14-019 | integracion | un correo repetido responde Conflicto correo_en_uso | RS-01 | tests/integracion/adaptadores/supabase.test.ts | ✅ pasa | 261 ms |
+| PR-14-020 | integracion | actualizar correo y app_metadata, suspender y reactivar | RS-04, D-20, D-22 | tests/integracion/adaptadores/supabase.test.ts | ✅ pasa | 803 ms |
+| PR-14-021 | integracion | la sesión real deja de valer al suspender la cuenta y al cerrar las sesiones | RS-04, RS-03, S18 | tests/integracion/adaptadores/supabase.test.ts | ✅ pasa | 1467 ms |
+| PR-14-022 | integracion | eliminar borra la credencial y repetirlo no falla | D-22 | tests/integracion/adaptadores/supabase.test.ts | ✅ pasa | 736 ms |
+| PR-14-023 | integracion | un token emitido por Supabase Auth se verifica con el JWKS real y trae el app_metadata | RS-01, D-5 | tests/integracion/adaptadores/supabase.test.ts | ✅ pasa | 404 ms |
+| PR-14-024 | integracion | subir, comprobar, leer por URL firmada y eliminar un archivo privado | RS-16, D-10 | tests/integracion/adaptadores/supabase.test.ts | ✅ pasa | 1052 ms |
+| PR-14-025 | integracion | la URL firmada deja de servir al vencer y el archivo no es accesible sin firma | RS-16, S11 | tests/integracion/adaptadores/supabase.test.ts | ✅ pasa | 3142 ms |
+| PR-14-026 | integracion | publicar un evento en el canal privado reserva:<id> es aceptado por Realtime | D-16 | tests/integracion/adaptadores/supabase.test.ts | ✅ pasa | 137 ms |
+| PR-14-027 | unitaria | los niveles de administrador coinciden con el enum nivel_permiso_admin más superadmin (M-002) | D-20, D-21 | tests/unitarias/dominio/roles-match-schema.test.ts | ✅ pasa | 8 ms |
+
+**Defectos encontrados y corregidos:** 
+
+| Defecto | Prueba que lo detectó | Causa | Corrección (commit) | Re-prueba |
+|---|---|---|---|---|
+| DEF-14-01 | PR-14-018…026 | `SUPABASE_SERVICE_ROLE_KEY` del `.env` no era una llave de Supabase (32 caracteres): Auth, Storage y Realtime respondían `Invalid API key` | Randy puso la llave `sb_secret_` correcta | ✅ PR-14-018…026 pasan (9/9) |
+| DEF-14-02 | S17 (`verificar`) | Dos comentarios del dominio nombraban la llave de administración por su nombre técnico, que solo puede aparecer en infraestructura, configuración y composición | Comentarios redactados sin ese nombre | ✅ S17: 0 hallazgos |
+| DEF-14-03 | Q2 (`verificar --completo`) | `dominio/identidad/roles.ts` no tenía pruebas: la cobertura de `dominio/` bajó al 71,4 % | PR-14-027 compara los niveles con el enum del esquema | ✅ dominio 100 % |
+
+**Datos de prueba:** las cuentas de Auth (`…@pruebas.poppins.invalid`, `app_metadata.prueba`) y los archivos (`pruebas/<id_corrida>/`) se borran al final; consulta posterior: 0 cuentas y 0 archivos de prueba.
+**Nota:** desde 2026-11-21 el código nuevo va en inglés (PR-14-027 ya lo cumple); el resto está en `docs/advancements/PENDING.md`.
+
+**Métricas del checkpoint:** A1 9/9 · A2 3/3 · S14 3/3 (parcial: firma, idempotencia, sin_respuesta) · S1 1/1 · S11 1/1 · S18 2/2 · Q1 94/94 · Q2 88,8 % (dominio 100 %) · S17 0 hallazgos · S20 0
+**Datos de prueba que quedaron:** ninguno (0 cuentas y 0 archivos de prueba tras la limpieza)

@@ -9,11 +9,14 @@ import { RelojSistema } from '../infraestructura/adaptadores/reloj-sistema.js';
 import { SondaAuthSupabase } from '../infraestructura/adaptadores/sonda-auth-supabase.js';
 import { SondaProceso } from '../infraestructura/adaptadores/sonda-proceso.js';
 import type { OpcionesHttp } from '../interfaces/http/opciones.js';
+import { crearAdaptadores, type Adaptadores } from './adaptadores.js';
 
 export interface Contenedor {
   casos: CasosDeUso;
   logger: Logger;
   http: OpcionesHttp;
+  /** Puertos externos (§5.4). Los casos de uso los reciben inyectados desde aquí. */
+  adaptadores: Adaptadores;
   /** Libera recursos (pool de conexiones). Lo llama el apagado ordenado. */
   cerrar: () => Promise<void>;
 }
@@ -36,8 +39,11 @@ export function crearContenedor(config: Configuracion): Contenedor {
     new SondaAuthSupabase(config.supabase.url, config.supabase.llaveAnonima),
   ];
 
+  const adaptadores = crearAdaptadores(config, logger, reloj);
+
   return {
     logger,
+    adaptadores,
     cerrar: async () => {
       await pool.end();
     },

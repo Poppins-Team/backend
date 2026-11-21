@@ -11,6 +11,8 @@ export interface Configuracion {
   entorno: Entorno;
   puerto: number;
   nivelLog: NivelLog;
+  /** URL con la que los clientes llegan a la API (para enlaces como la página de la pasarela simulada). */
+  apiUrlPublica: string;
   supabase: { url: string; llaveAnonima: string; llaveServiceRole: string };
   bd: { url: string; caRuta: string; tamanoPool: number; statementTimeoutMs: number };
   jwt: { emisor: string; audiencia: string; jwksUrl?: string; secreto?: string };
@@ -62,6 +64,7 @@ const esquema = z
     NODE_ENV: z.enum(['development', 'test', 'production'], { error: 'debe ser development, test o production' }).default('development'),
     PUERTO: z.coerce.number({ error: 'debe ser un número' }).int({ error: 'debe ser un entero' }).min(0, { error: 'puerto fuera de rango' }).max(65535, { error: 'puerto fuera de rango' }).default(3000),
     NIVEL_LOG: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'], { error: 'nivel de log desconocido' }).default('info'),
+    API_URL_PUBLICA: url().optional(),
 
     SUPABASE_URL: url(),
     SUPABASE_ANON_KEY: z.string({ error: 'falta' }).min(20, { error: 'demasiado corta' }),
@@ -142,6 +145,7 @@ export function cargarConfiguracion(env: Record<string, string | undefined>): Co
     entorno: v.NODE_ENV,
     puerto: v.PUERTO,
     nivelLog: v.NIVEL_LOG,
+    apiUrlPublica: (v.API_URL_PUBLICA ?? `http://localhost:${v.PUERTO}`).replace(/\/+$/, ''),
     supabase: { url: v.SUPABASE_URL.replace(/\/+$/, ''), llaveAnonima: v.SUPABASE_ANON_KEY, llaveServiceRole: v.SUPABASE_SERVICE_ROLE_KEY },
     bd: { url: v.DATABASE_URL, caRuta: v.DATABASE_CA_RUTA, tamanoPool: v.DATABASE_POOL_MAX, statementTimeoutMs: v.DATABASE_STATEMENT_TIMEOUT_MS },
     jwt: {

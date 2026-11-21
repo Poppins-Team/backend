@@ -29,10 +29,12 @@
     "depcruise": "depcruise src --config .dependency-cruiser.cjs"
   },
   "dependencies": {
+    "@supabase/supabase-js": "2.119.0",
     "cors": "2.8.6",
     "express": "5.3.0",
     "express-rate-limit": "8.7.3",
     "helmet": "8.3.0",
+    "jose": "6.2.15",
     "pg": "8.23.1",
     "pino": "10.4.0",
     "zod": "4.6.7"
