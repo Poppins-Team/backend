@@ -153,6 +153,10 @@ añade aquí la nota de re-prueba.
 `crearApp` ahora recibe configuración HTTP y logger; lo que verifican no cambió (siguen pasando).
 
 **Métricas del checkpoint:** S7 4/4 · S16 4/4 · Q6 8/8 · P3 1/1 (arranque medido < 5 s) · Q4 2/2 (parcial: rutas documentadas) · Q1 43/43 · Q2 86,6 % · S20 0 · S17: gitleaks pendiente (Docker apagado)
+
+**Nota (2026-11-21):** por decisión de Randy el proyecto no usa Docker. `verificar` ya no ejecuta gitleaks en un
+contenedor: usa el binario del PATH o de `.herramientas/`. La corrección de DEF-12-02 sigue vigente (distinguir
+"no disponible" de "fugas encontradas"). Este archivo se movió a `docs/advancements/`.
 **Datos de prueba que quedaron:** ninguno
 
 ### CP1.3 — Acceso a datos: pool, unidad de trabajo, repositorio base y cifrado · sobre f53ae60 · 2026-11-21 · corrida —

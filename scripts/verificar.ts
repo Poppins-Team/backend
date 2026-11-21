@@ -180,56 +180,28 @@ function verificarS17(): FilaTabla {
     };
   }
 
+  // Local only: no Docker (Randy, 2026-11-21). Uses the gitleaks binary from PATH or from the ignored
+  // `.herramientas/` folder.
+  const localBinary = path.join(process.cwd(), '.herramientas', process.platform === 'win32' ? 'gitleaks.exe' : 'gitleaks');
+  const candidates = ['gitleaks', ...(fs.existsSync(localBinary) ? [localBinary] : [])];
   let gitleaksSalida = '';
   let gitleaksOk = false;
   let gitleaksDisponible = false;
 
-  try {
-    gitleaksSalida = execFileSync('gitleaks', ['git', '.', '--no-banner', '--redact'], {
-      encoding: 'utf8',
-      cwd: process.cwd(),
-      stdio: 'pipe',
-    });
-    gitleaksOk = true;
-    gitleaksDisponible = true;
-  } catch (e: unknown) {
-    const err = e as { code?: string; status?: number; stdout?: string; stderr?: string };
-    if (err.code !== 'ENOENT') {
-      gitleaksDisponible = true;
-      if (err.status === 0) gitleaksOk = true;
-      else gitleaksSalida = (err.stdout ?? '') + (err.stderr ?? '');
-    }
-  }
-
-  let dockerActivo = false;
-  if (!gitleaksDisponible) {
+  for (const binary of candidates) {
     try {
-      execFileSync('docker', ['info', '--format', '{{.ServerVersion}}'], { encoding: 'utf8', stdio: 'pipe', timeout: 20_000 });
-      dockerActivo = true;
-    } catch (e: unknown) {
-      // El cliente docker sale con 1 también cuando el daemon no responde: eso es "no disponible", no una fuga.
-      gitleaksSalida = (e as { stderr?: string }).stderr ?? String(e);
-    }
-  }
-
-  if (!gitleaksDisponible && dockerActivo) {
-    try {
-      const rootAbs = process.cwd();
-      gitleaksSalida = execFileSync(
-        'docker',
-        ['run', '--rm', '-v', `${rootAbs}:/repo`, 'ghcr.io/gitleaks/gitleaks:v8.21.2', 'git', '/repo', '--no-banner', '--redact'],
-        { encoding: 'utf8', cwd: process.cwd(), stdio: 'pipe' }
-      );
+      gitleaksSalida = execFileSync(binary, ['git', '.', '--no-banner', '--redact'], { encoding: 'utf8', cwd: process.cwd(), stdio: 'pipe' });
       gitleaksOk = true;
       gitleaksDisponible = true;
+      break;
     } catch (e: unknown) {
-      const err = e as { status?: number; stdout?: string; stderr?: string };
-      const salida = (err.stdout ?? '') + (err.stderr ?? '');
-      // gitleaks informa "leaks found: N" y sale con 1. Cualquier otra falla es de Docker o de la imagen.
-      if (err.status === 1 && /leaks found/i.test(salida)) {
-        gitleaksDisponible = true;
-      }
-      gitleaksSalida = salida || String(e);
+      const err = e as { code?: string; status?: number; stdout?: string; stderr?: string };
+      if (err.code === 'ENOENT') continue;
+      const output = (err.stdout ?? '') + (err.stderr ?? '');
+      // gitleaks exits with 1 and reports "leaks found: N" when it finds secrets; anything else means it did not run.
+      if (err.status === 1 && /leaks found/i.test(output)) gitleaksDisponible = true;
+      gitleaksSalida = output || String(e);
+      break;
     }
   }
 
@@ -239,7 +211,7 @@ function verificarS17(): FilaTabla {
       meta,
       valor: 'gitleaks no disponible',
       resultado: 'FALLA',
-      errorDetalle: 'gitleaks no disponible: instale gitleaks o inicie Docker.\n' + gitleaksSalida,
+      errorDetalle: 'gitleaks no disponible: instale el binario en el PATH o en .herramientas/.\n' + gitleaksSalida,
     };
   }
 

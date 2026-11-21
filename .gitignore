@@ -19,7 +19,9 @@ AGENTS.md
 
 # ORDEN-CC-BACKEND-1: referencia local y archivo de progreso (nunca se suben)
 _referencia/
-PROGRESO-BACKEND.md
+docs/advancements/PROGRESO-BACKEND.md
+# Herramientas locales descargadas (por ejemplo, el binario de gitleaks)
+.herramientas/
 # Certificado raíz de Supabase para verificar SSL (cada equipo descarga el suyo)
 certs/
 # Salidas temporales de scripts y reportes de pruebas

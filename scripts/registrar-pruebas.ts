@@ -4,6 +4,9 @@ import path from 'node:path';
 import { correrVitest, leerReporte } from './apoyo/vitest-json.js';
 import { cpADigitos, armarSeccion, regenerarMatriz, regenerarCabecera } from './apoyo/registro.js';
 
+/** All documentation lives under docs/ (Randy, 2026-11-21). */
+const ARCHIVO_POR_DEFECTO = 'docs/advancements/PRUEBAS-REALIZADAS.md';
+
 interface OpcionesRegistrar {
   cp: string;
   titulo: string;
@@ -24,7 +27,7 @@ function parsearArgs(): OpcionesRegistrar {
   let defectos: string | undefined;
   let metricas: string | undefined;
   let datos: string | undefined;
-  let archivo = 'PRUEBAS-REALIZADAS.md';
+  let archivo = ARCHIVO_POR_DEFECTO;
 
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
@@ -35,7 +38,7 @@ function parsearArgs(): OpcionesRegistrar {
     else if (arg === '--defectos') { defectos = args[i + 1]; i++; }
     else if (arg === '--metricas') { metricas = args[i + 1]; i++; }
     else if (arg === '--datos') { datos = args[i + 1]; i++; }
-    else if (arg === '--archivo') { archivo = args[i + 1] ?? 'PRUEBAS-REALIZADAS.md'; i++; }
+    else if (arg === '--archivo') { archivo = args[i + 1] ?? ARCHIVO_POR_DEFECTO; i++; }
   }
   return { cp, titulo, reporte, corrida, defectos, metricas, datos, archivo };
 }
