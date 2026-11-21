@@ -61,7 +61,7 @@ export function entornoFalso(extra: Record<string, string> = {}): Record<string,
     PUERTO: '0',
     NIVEL_LOG: 'info',
     SUPABASE_URL: 'https://proyecto-falso.supabase.co',
-    SUPABASE_ANON_KEY: 'llave-anonima-falsa-0123456789',
+    SUPABASE_ANON_KEY: 'llave-anonima-falsa-0123456789', // gitleaks:allow (valor ficticio de prueba)
     SUPABASE_SERVICE_ROLE_KEY: 'CANARIO-service-role-0123456789',
     DATABASE_URL: 'postgresql://usuario:CANARIO-clave-bd@localhost:5432/postgres',
     DATABASE_CA_RUTA: rutaCaDePrueba(),
@@ -70,7 +70,7 @@ export function entornoFalso(extra: Record<string, string> = {}): Record<string,
     JWT_JWKS_URL: 'https://proyecto-falso.supabase.co/auth/v1/.well-known/jwks.json',
     CIFRADO_LLAVE: Buffer.alloc(32, 7).toString('base64'),
     CORS_ORIGENES: ORIGEN_PERMITIDO,
-    PASARELA_SECRETO_FIRMA: 'CANARIO-secreto-firma-0123456789abcdef',
+    PASARELA_SECRETO_FIRMA: 'CANARIO-secreto-firma-0123456789abcdef', // gitleaks:allow (valor ficticio de prueba)
     ...extra,
   };
 }
