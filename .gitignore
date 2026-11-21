@@ -22,6 +22,8 @@ _referencia/
 PROGRESO-BACKEND.md
 # Certificado raíz de Supabase para verificar SSL (cada equipo descarga el suyo)
 certs/
+# Salidas temporales de scripts y reportes de pruebas
+tmp/
 
 # Diagnostic reports (https://nodejs.org/api/report.html)
 report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
