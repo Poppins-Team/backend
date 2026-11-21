@@ -17,6 +17,9 @@ AGENTS.md
 # Órdenes, bitácoras y reportes de los obreros de freellmapi
 .obreros/
 
+# Documentos y archivos que no quiero subirr
+docs/
+
 # ORDEN-CC-BACKEND-1: referencia local y archivo de progreso (nunca se suben)
 _referencia/
 docs/advancements/PROGRESO-BACKEND.md
