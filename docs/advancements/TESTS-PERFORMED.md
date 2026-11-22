@@ -1,13 +1,14 @@
 # Pruebas realizadas — Backend Poppins (ORDEN-CC-BACKEND-1)
 
-Resumen: 101 pruebas · 101 pasan · 10 defectos encontrados y corregidos · cobertura 88.77 % líneas
-Última actualización: CP1.4 · sobre 35e95fe · 2026-11-21
+Resumen: 123 pruebas · 123 pasan · 13 defectos encontrados y corregidos · cobertura 88.77 % líneas
+Última actualización: CP1.5 · sobre 1038490 · 2026-11-22
 
 ## Matriz requisito → pruebas
 
 | Requisito | Pruebas | Estado |
 |---|---|---|
-| RS-01 | PR-12-015, PR-14-001, PR-14-002, PR-14-003, PR-14-004, PR-14-005, PR-14-013, PR-14-019, PR-14-023 | ✅ |
+| RS-01 | PR-12-015, PR-14-001, PR-14-002, PR-14-003, PR-14-004, PR-14-005, PR-14-013, PR-14-019, PR-14-023, PR-15-021 | ✅ |
+| RS-02 | PR-15-018 | ✅ |
 | RS-03 | PR-14-015, PR-14-021 | ✅ |
 | RS-04 | PR-14-014, PR-14-015, PR-14-020, PR-14-021 | ✅ |
 | RS-06 | PR-00-003, PR-00-004, PR-14-012, PR-14-018 | ✅ |
@@ -20,25 +21,34 @@ Resumen: 101 pruebas · 101 pasan · 10 defectos encontrados y corregidos · cob
 | RS-15 | PR-12-014, PR-13-009, PR-13-010, PR-13-011, PR-13-023 | ✅ |
 | RS-16 | PR-14-017, PR-14-024, PR-14-025 | ✅ |
 | RS-17 | PR-14-009 | ✅ |
+| RS-18 | PR-15-005 | ✅ |
+| RS-19 | PR-15-004, PR-15-005 | ✅ |
 | RS-20 | PR-14-006, PR-14-007 | ✅ |
-| RS-21 | PR-00-004, PR-00-006 | ✅ |
+| RS-21 | PR-00-004, PR-00-006, PR-15-012 | ✅ |
 | RS-22 | PR-12-007, PR-12-008, PR-12-010, PR-12-011, PR-12-017, PR-12-022, PR-13-002, PR-13-004, PR-13-017, PR-13-020, PR-13-022, PR-13-024, PR-14-004 | ✅ |
 | RS-23 | PR-12-012, PR-12-013, PR-12-021 | ✅ |
+| RS-24 | PR-15-002 | ✅ |
 | RN-02 | PR-13-001 | ✅ |
-| RN-04 | PR-13-001 | ✅ |
-| RN-05 | PR-13-001 | ✅ |
+| RN-04 | PR-13-001, PR-15-020 | ✅ |
+| RN-05 | PR-13-001, PR-15-020 | ✅ |
 | RN-09 | PR-14-007 | ✅ |
-| RN-10 | PR-13-003 | ✅ |
+| RN-10 | PR-13-003, PR-15-020 | ✅ |
+| RN-14 | PR-15-002, PR-15-015 | ✅ |
 | RN-17 | PR-14-008 | ✅ |
 | §2 (sin DDL) | PR-00-006 | ✅ |
 | §5.4 | PR-14-011 | ✅ |
+| §6.1 | PR-15-015, PR-15-016, PR-15-017 | ✅ |
+| §8 | PR-15-021 | ✅ |
+| §8.1 | PR-15-008, PR-15-009, PR-15-010, PR-15-011, PR-15-012, PR-15-013, PR-15-014, PR-15-019, PR-15-022 | ✅ |
 | §8.3 | PR-11-018, PR-11-019, PR-11-020 | ✅ |
+| §11 CP1.5 | PR-15-001 | ✅ |
 | A1 | PR-11-001, PR-11-002, PR-11-003, PR-11-013, PR-11-014, PR-11-015, PR-11-016, PR-11-017, PR-13-008 | ✅ |
 | A2 | PR-11-001, PR-11-002, PR-11-003 | ✅ |
 | A3 | PR-11-004, PR-11-005, PR-11-008, PR-11-009 | ✅ |
 | A4 | PR-11-006, PR-11-009, PR-11-010, PR-11-012 | ✅ |
 | A5 | PR-11-007, PR-11-011 | ✅ |
 | A6 | PR-11-001, PR-11-002, PR-11-003 | ✅ |
+| Anexo C | PR-15-006, PR-15-007 | ✅ |
 | D-3 | PR-00-001, PR-13-016 | ✅ |
 | D-5 | PR-14-005, PR-14-023 | ✅ |
 | D-10 | PR-14-017, PR-14-024 | ✅ |
@@ -46,10 +56,12 @@ Resumen: 101 pruebas · 101 pasan · 10 defectos encontrados y corregidos · cob
 | D-15 | PR-14-010 | ✅ |
 | D-16 | PR-14-026 | ✅ |
 | D-18 | PR-13-012, PR-13-013 | ✅ |
-| D-20 | PR-14-001, PR-14-012, PR-14-014, PR-14-018, PR-14-020, PR-14-027 | ✅ |
-| D-21 | PR-14-027 | ✅ |
+| D-20 | PR-14-001, PR-14-012, PR-14-014, PR-14-018, PR-14-020, PR-14-027, PR-15-003, PR-15-015 | ✅ |
+| D-21 | PR-14-027, PR-15-003, PR-15-016 | ✅ |
 | D-22 | PR-14-014, PR-14-016, PR-14-020, PR-14-022 | ✅ |
+| D-23 | PR-15-001 | ✅ |
 | D-26 | PR-13-013 | ✅ |
+| D-34 | PR-15-019 | ✅ |
 | D-40 | PR-00-005 | ✅ |
 | ER v2.1 | PR-00-002 | ✅ |
 | P3 | PR-12-020 | ✅ |
@@ -64,6 +76,7 @@ Resumen: 101 pruebas · 101 pasan · 10 defectos encontrados y corregidos · cob
 | S14 | PR-14-006, PR-14-007, PR-14-008 | ✅ |
 | S16 | PR-12-008, PR-12-010, PR-12-013, PR-12-021 | ✅ |
 | S18 | PR-14-015, PR-14-021 | ✅ |
+| S21 | PR-15-008, PR-15-009, PR-15-010, PR-15-013, PR-15-022 | ✅ |
 
 ## Registro por checkpoint
 
@@ -264,3 +277,44 @@ contenedor: usa el binario del PATH o de `.herramientas/`. La corrección de DEF
 
 **Métricas del checkpoint:** A1 9/9 · A2 3/3 · S14 3/3 (parcial: firma, idempotencia, sin_respuesta) · S1 1/1 · S11 1/1 · S18 2/2 · Q1 94/94 · Q2 88,8 % (dominio 100 %) · S17 0 hallazgos · S20 0
 **Datos de prueba que quedaron:** ninguno (0 cuentas y 0 archivos de prueba tras la limpieza)
+
+### CP1.5 — Migraciones propuestas y andamiaje de pruebas · sobre 1038490 · 2026-11-22 · corrida —
+
+| ID | Tipo | Qué verifica | Requisitos | Archivo | Resultado | Duración |
+|---|---|---|---|---|---|---|
+| PR-15-001 | unitaria | M-001, M-002, M-003 y la semilla se aplican sobre el esquema de referencia y una segunda vez no cambian nada | D-23, §11 CP1.5 | tests/unit/db/migrations.test.ts | ✅ pasa | 39 ms |
+| PR-15-002 | unitaria | M-001: las 4 tablas de interno tienen RLS; poppins_api tiene sus privilegios (consentimiento solo SELECT e INSERT) y anon/authenticated ninguno | RS-24, RN-14 | tests/unit/db/migrations.test.ts | ✅ pasa | 16 ms |
+| PR-15-003 | unitaria | M-002: nivel_permiso_admin incluye superadmin y acepta un administrador de ese nivel | D-20, D-21 | tests/unit/db/migrations.test.ts | ✅ pasa | 3 ms |
+| PR-15-004 | unitaria | M-003: reciben el hogar dueño, el responsable activo y el personal asignado solo en confirmada, en_camino y en_ejecucion | RS-19 | tests/unit/db/migrations.test.ts | ✅ pasa | 53 ms |
+| PR-15-005 | unitaria | M-003: solo el personal asignado publica `posicion`, y solo en en_camino o en_ejecucion | RS-18, RS-19 | tests/unit/db/migrations.test.ts | ✅ pasa | 22 ms |
+| PR-15-006 | unitaria | la reversa de M-002 se niega mientras exista un administrador superadmin | Anexo C | tests/unit/db/migrations.test.ts | ✅ pasa | 3 ms |
+| PR-15-007 | unitaria | las reversas dejan el esquema de referencia, son idempotentes y las migraciones se pueden volver a aplicar | Anexo C | tests/unit/db/migrations.test.ts | ✅ pasa | 45 ms |
+| PR-15-008 | unitaria | el registro rechaza ids que no son uuid, ID de corrida mal formado y archivos fuera de pruebas/<id>/ | §8.1, S21 | tests/unit/scripts/test-cleanup.test.ts | ✅ pasa | 3 ms |
+| PR-15-009 | unitaria | cada alta se guarda en disco al momento y loadAll la recupera para limpiar-pruebas | §8.1, S21 | tests/unit/scripts/test-cleanup.test.ts | ✅ pasa | 6 ms |
+| PR-15-010 | unitaria | borra solo los ids registrados, por llave primaria, en orden de dependencias, y descarta el registro | §8.1, S21 | tests/unit/scripts/test-cleanup.test.ts | ✅ pasa | 12 ms |
+| PR-15-011 | unitaria | el orden de borrado pone cada tabla hija antes que su padre | §8.1 | tests/unit/scripts/test-cleanup.test.ts | ✅ pasa | 1 ms |
+| PR-15-012 | unitaria | un administrador con filas en la bitácora se anonimiza en vez de borrarse; uno sin bitácora se borra | §8.1, RS-21 | tests/unit/scripts/test-cleanup.test.ts | ✅ pasa | 6 ms |
+| PR-15-013 | unitaria | borra las credenciales de Auth y los archivos registrados, agrupados por bucket | §8.1, S21 | tests/unit/scripts/test-cleanup.test.ts | ✅ pasa | 10 ms |
+| PR-15-014 | unitaria | con NODE_ENV=production la limpieza se niega antes de tocar nada | §8.1 | tests/unit/scripts/test-cleanup.test.ts | ✅ pasa | 2 ms |
+| PR-15-015 | unitaria | crea la credencial con app_metadata { rol: administrador, id_perfil } y el perfil con su consentimiento | §6.1, D-20, RN-14 | tests/unit/scripts/create-superadmin.test.ts | ✅ pasa | 3 ms |
+| PR-15-016 | unitaria | se niega si ya existe un superadmin o si faltan M-001/M-002, sin crear credenciales | §6.1, D-21 | tests/unit/scripts/create-superadmin.test.ts | ✅ pasa | 2 ms |
+| PR-15-017 | unitaria | si el perfil no se puede crear (otro superadmin apareció o falla la base), borra la credencial creada | §6.1 | tests/unit/scripts/create-superadmin.test.ts | ✅ pasa | 0 ms |
+| PR-15-018 | unitaria | rechaza correo inválido, contraseña de menos de 12 caracteres o sin letras y números, y campos vacíos | RS-02 | tests/unit/scripts/create-superadmin.test.ts | ✅ pasa | 1 ms |
+| PR-15-019 | integracion | las fábricas crean hogar, empresa certificada con responsable activo, personal verificado y un administrador por nivel con sesión aal2 por TOTP | §8.1, D-34 | tests/integration/test-isolation.test.ts | ✅ pasa | 4347 ms |
+| PR-15-020 | integracion | las fábricas crean un cupo y una reserva en cada estado respetando las reglas de la base | RN-04, RN-05, RN-10 | tests/integration/test-isolation.test.ts | ✅ pasa | 1723 ms |
+| PR-15-021 | integracion | el cliente HTTP autenticado envía el token del rol y la API lo verifica con el JWKS real | §8, RS-01 | tests/integration/test-isolation.test.ts | ✅ pasa | 22 ms |
+| PR-15-022 | integracion | tras la limpieza quedan 0 filas y 0 credenciales de la corrida y ninguna fila ajena cambió (huella por tabla) | S21, §8.1 | tests/integration/test-isolation.test.ts | ✅ pasa | 7251 ms |
+
+**Defectos encontrados y corregidos:** 
+
+| Defecto | Prueba que lo detectó | Causa | Corrección (commit) | Re-prueba |
+|---|---|---|---|---|
+| DEF-15-01 | PR-15-015, PR-15-016, PR-15-017 | `create-superadmin` validaba el correo antes de quitarle los espacios de los extremos: un correo pegado con espacios se rechazaba como inválido | Se valida el correo ya recortado (este commit) | ✅ PR-15-015…018 pasan |
+| DEF-15-02 | PR-15-022 (batería completa) | vitest corría los archivos de integración en paralelo: mientras S21 tomaba la huella de las tablas, otra prueba creaba y borraba sus propias categorías | `fileParallelism: false` en `vitest.config.ts`: los archivos corren de a uno (este commit) | ✅ S21 5/5 en la batería completa |
+| DEF-15-03 | PR-15-001 (base efímera) | La prueba ordenaba las categorías en SQL y PGlite usa la intercalación C (mayúsculas antes que minúsculas) | La prueba ordena en JavaScript (este commit) | ✅ PR-15-001 pasa |
+
+**Migraciones:** M-001, M-002, M-003, sus reversas y la semilla se probaron en una base PostgreSQL 17 efímera (PGlite) con el esquema de referencia; **no se aplicaron en Supabase** (las aplica Randy, `docs/supabase-setup.md`).
+**Nota:** los archivos de pruebas corren ahora uno tras otro (DEF-15-02); la batería completa tarda unos 2 minutos.
+
+**Métricas del checkpoint:** S21 5/5 · Q1 116/116 · Q2 88,8 % (dominio, aplicación y auth 100 %) · A1–A6 sin violaciones · S10 2/2 · S17 0 hallazgos · S20 0
+**Datos de prueba que quedaron:** ninguno: 0 filas, 0 credenciales y 0 factores TOTP de prueba tras la limpieza (consulta posterior en solo lectura)

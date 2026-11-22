@@ -1,0 +1,76 @@
+import fs from 'node:fs';
+import { PGlite } from '@electric-sql/pglite';
+
+/**
+ * Base PostgreSQL efímera en memoria (PGlite) para probar las migraciones sin tocar Supabase (CP1.5, paso 2).
+ * Simula solo lo que el esquema y las migraciones usan de Supabase: los roles `anon`, `authenticated` y
+ * `service_role`, `auth.users` y `auth.uid()`, y `realtime.messages` con `realtime.topic()`.
+ */
+const SUPABASE_STUBS = `
+  create role anon nologin;
+  create role authenticated nologin;
+  create role service_role nologin;
+
+  create schema auth;
+  create table auth.users (id uuid primary key default gen_random_uuid(), email text);
+  -- Igual que en Supabase: el sujeto del JWT de la petición.
+  create function auth.uid() returns uuid language sql stable
+    as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+  grant usage on schema auth to anon, authenticated;
+
+  create schema realtime;
+  create table realtime.messages (
+    id uuid primary key default gen_random_uuid(),
+    topic text not null,
+    extension text not null,
+    payload jsonb,
+    event text,
+    private boolean default false,
+    inserted_at timestamp not null default now(),
+    updated_at timestamp not null default now()
+  );
+  -- Igual que en Supabase: el tema del canal que se está autorizando.
+  create function realtime.topic() returns text language sql stable
+    as $$ select nullif(current_setting('realtime.topic', true), '') $$;
+  grant usage on schema realtime to authenticated;
+  grant select, insert on realtime.messages to authenticated;
+`;
+
+export const SQL_FILES = {
+  schema: 'db/reference/poppins_schema.sql',
+  notificationsEnum: 'db/reference/poppins_notifications_enum.sql',
+  m001: 'db/migrations/M-001_internal_schema.sql',
+  m002: 'db/migrations/M-002_superadmin_level.sql',
+  m003: 'db/migrations/M-003_realtime_policies.sql',
+  m001Reverse: 'db/migrations/reverse/M-001_internal_schema.reverse.sql',
+  m002Reverse: 'db/migrations/reverse/M-002_superadmin_level.reverse.sql',
+  m003Reverse: 'db/migrations/reverse/M-003_realtime_policies.reverse.sql',
+  catalogSeed: 'db/seeds/001_catalog.sql',
+} as const;
+
+export type SqlFile = keyof typeof SQL_FILES;
+
+export async function applyFile(db: PGlite, file: SqlFile): Promise<void> {
+  await db.exec(fs.readFileSync(SQL_FILES[file], 'utf8'));
+}
+
+/** Base con el esquema de referencia y el enum de notificaciones aplicados, como está hoy el proyecto real. */
+export async function createReferenceDb(): Promise<PGlite> {
+  const db = await PGlite.create();
+  await db.exec(SUPABASE_STUBS);
+  await applyFile(db, 'schema');
+  await applyFile(db, 'notificationsEnum');
+  return db;
+}
+
+/** Ejecuta `fn` como `authenticated` con `auth.uid() = sub` y el tema de canal dado; siempre vuelve a postgres. */
+export async function asAuthenticated<T>(db: PGlite, sub: string, topic: string, fn: () => Promise<T>): Promise<T> {
+  await db.query("select set_config('request.jwt.claim.sub', $1, false), set_config('realtime.topic', $2, false)", [sub, topic]);
+  await db.exec('set role authenticated');
+  try {
+    return await fn();
+  } finally {
+    await db.exec('reset role');
+    await db.exec("select set_config('request.jwt.claim.sub', '', false), set_config('realtime.topic', '', false)");
+  }
+}
