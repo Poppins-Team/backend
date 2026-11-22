@@ -29,6 +29,7 @@ export function crearAppPrueba(opciones: { casos?: Partial<CasosDeUso['salud']>;
     salud: { consultar: saludOk, consultarPreparacion: saludOk, ...opciones.casos },
     identity: {
       authenticate: async () => { throw new NoAutenticado(); },
+      authorize: async (actor) => actor,
       checkActiveSession: async () => undefined,
       ...opciones.identity,
     },

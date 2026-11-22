@@ -2,6 +2,7 @@ import express, { Router, type Express } from 'express';
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import type { AuthenticationResult } from '../../src/application/identity/contract.js';
+import { createAuthorize } from '../../src/application/identity/authorize.js';
 import type { CasosDeUso } from '../../src/application/use-cases.js';
 import { correlacion } from '../../src/interfaces/http/middlewares/correlation.js';
 import { manejadorErrores } from '../../src/interfaces/http/middlewares/error-handler.js';
@@ -31,6 +32,7 @@ function buildApp(): { app: Express; sessionChecks: string[] } {
       if (!r) throw new NoAutenticado('Token inválido o vencido', 'token_invalido');
       return r;
     },
+    authorize: createAuthorize({ managerActivation: { activateInvited: async () => true } }),
     checkActiveSession: async (token) => {
       sessionChecks.push(token);
       if (token === REVOKED) throw new NoAutenticado('La sesión ya no es válida', 'sesion_revocada');

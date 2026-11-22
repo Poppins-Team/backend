@@ -1,18 +1,19 @@
 # Pruebas realizadas — Backend Poppins (ORDEN-CC-BACKEND-1)
 
-Resumen: 147 pruebas · 147 pasan · 15 defectos encontrados y corregidos · cobertura 90.96 % líneas
-Última actualización: CP2.1 · sobre 4245958 · 2026-11-22
+Resumen: 166 pruebas · 166 pasan · 15 defectos encontrados y corregidos · cobertura 91.89 % líneas
+Última actualización: CP2.2 · sobre fe7a6dc · 2026-11-22
 
 ## Matriz requisito → pruebas
 
 | Requisito | Pruebas | Estado |
 |---|---|---|
-| RS-01 | PR-12-015, PR-14-001, PR-14-002, PR-14-003, PR-14-004, PR-14-005, PR-14-013, PR-14-019, PR-14-023, PR-15-021, PR-21-001, PR-21-012, PR-21-018, PR-21-019, PR-21-023 | ✅ |
+| RS-01 | PR-12-015, PR-14-001, PR-14-002, PR-14-003, PR-14-004, PR-14-005, PR-14-013, PR-14-019, PR-14-023, PR-15-021, PR-21-001, PR-21-012, PR-21-018, PR-21-019, PR-21-023, PR-22-011 | ✅ |
 | RS-02 | PR-15-018 | ✅ |
 | RS-03 | PR-14-015, PR-14-021 | ✅ |
 | RS-04 | PR-14-014, PR-14-015, PR-14-020, PR-14-021, PR-21-011, PR-21-014, PR-21-021, PR-21-024 | ✅ |
-| RS-06 | PR-00-003, PR-00-004, PR-14-012, PR-14-018, PR-21-008, PR-21-016 | ✅ |
-| RS-07 | PR-21-009 | ✅ |
+| RS-05 | PR-22-003, PR-22-013 | ✅ |
+| RS-06 | PR-00-003, PR-00-004, PR-14-012, PR-14-018, PR-21-008, PR-21-016, PR-22-001, PR-22-012 | ✅ |
+| RS-07 | PR-21-009, PR-22-008, PR-22-009, PR-22-010, PR-22-014 | ✅ |
 | RS-08 | PR-12-005, PR-13-002, PR-13-015, PR-13-021 | ✅ |
 | RS-09 | PR-00-001, PR-13-016 | ✅ |
 | RS-11 | PR-12-001, PR-12-002, PR-12-003, PR-12-004, PR-12-015 | ✅ |
@@ -30,7 +31,7 @@ Resumen: 147 pruebas · 147 pasan · 15 defectos encontrados y corregidos · cob
 | RS-23 | PR-12-012, PR-12-013, PR-12-021 | ✅ |
 | RS-24 | PR-15-002 | ✅ |
 | RN-02 | PR-13-001 | ✅ |
-| RN-04 | PR-13-001, PR-15-020, PR-21-005 | ✅ |
+| RN-04 | PR-13-001, PR-15-020, PR-21-005, PR-22-004, PR-22-018 | ✅ |
 | RN-05 | PR-13-001, PR-15-020 | ✅ |
 | RN-09 | PR-14-007 | ✅ |
 | RN-10 | PR-13-003, PR-15-020 | ✅ |
@@ -39,6 +40,8 @@ Resumen: 147 pruebas · 147 pasan · 15 defectos encontrados y corregidos · cob
 | §2 (sin DDL) | PR-00-006 | ✅ |
 | §5.4 | PR-14-011 | ✅ |
 | §6.1 | PR-15-015, PR-15-016, PR-15-017 | ✅ |
+| §6.4 | PR-22-002, PR-22-019 | ✅ |
+| §6.5 | PR-22-008 | ✅ |
 | §8 | PR-15-021 | ✅ |
 | §8.1 | PR-15-008, PR-15-009, PR-15-010, PR-15-011, PR-15-012, PR-15-013, PR-15-014, PR-15-019, PR-15-022 | ✅ |
 | §8.3 | PR-11-018, PR-11-019, PR-11-020 | ✅ |
@@ -52,6 +55,7 @@ Resumen: 147 pruebas · 147 pasan · 15 defectos encontrados y corregidos · cob
 | Anexo C | PR-15-006, PR-15-007 | ✅ |
 | CP1.2 | PR-21-022 | ✅ |
 | CP2.1 | PR-21-003, PR-21-004, PR-21-005, PR-21-006, PR-21-010, PR-21-012, PR-21-013, PR-21-015, PR-21-016, PR-21-017, PR-21-019, PR-21-023 | ✅ |
+| CP2.2 | PR-22-004, PR-22-005, PR-22-006, PR-22-007, PR-22-015, PR-22-018 | ✅ |
 | D-3 | PR-00-001, PR-13-016 | ✅ |
 | D-5 | PR-14-005, PR-14-023 | ✅ |
 | D-10 | PR-14-017, PR-14-024 | ✅ |
@@ -64,9 +68,9 @@ Resumen: 147 pruebas · 147 pasan · 15 defectos encontrados y corregidos · cob
 | D-22 | PR-14-014, PR-14-016, PR-14-020, PR-14-022 | ✅ |
 | D-23 | PR-15-001 | ✅ |
 | D-26 | PR-13-013 | ✅ |
-| D-30 | PR-21-004, PR-21-010 | ✅ |
+| D-30 | PR-21-004, PR-21-010, PR-22-005, PR-22-007, PR-22-016, PR-22-017 | ✅ |
 | D-33 | PR-21-007, PR-21-020 | ✅ |
-| D-34 | PR-15-019, PR-21-006, PR-21-016 | ✅ |
+| D-34 | PR-15-019, PR-21-006, PR-21-016, PR-22-003, PR-22-013, PR-22-019 | ✅ |
 | D-40 | PR-00-005 | ✅ |
 | ER v2.1 | PR-00-002 | ✅ |
 | P3 | PR-12-020 | ✅ |
@@ -74,13 +78,16 @@ Resumen: 147 pruebas · 147 pasan · 15 defectos encontrados y corregidos · cob
 | Q1 | PR-11-021 | ✅ |
 | Q4 | PR-12-018, PR-12-019 | ✅ |
 | Q6 | PR-12-004, PR-12-005, PR-12-006, PR-12-007, PR-12-008, PR-12-009, PR-12-016, PR-12-019 | ✅ |
-| S1 | PR-14-002, PR-21-001, PR-21-017, PR-21-018, PR-21-023 | ✅ |
+| S1 | PR-14-002, PR-21-001, PR-21-017, PR-21-018, PR-21-023, PR-22-011 | ✅ |
+| S2 | PR-22-001, PR-22-002, PR-22-012, PR-22-015, PR-22-019 | ✅ |
+| S3 | PR-22-009, PR-22-010, PR-22-014 | ✅ |
+| S4 | PR-22-003, PR-22-013, PR-22-019 | ✅ |
 | S7 | PR-12-001, PR-12-002, PR-12-003, PR-12-004 | ✅ |
 | S10 | PR-13-009, PR-13-023 | ✅ |
 | S11 | PR-14-025 | ✅ |
 | S14 | PR-14-006, PR-14-007, PR-14-008 | ✅ |
 | S16 | PR-12-008, PR-12-010, PR-12-013, PR-12-021 | ✅ |
-| S18 | PR-14-015, PR-14-021, PR-21-011, PR-21-014, PR-21-021, PR-21-024 | ✅ |
+| S18 | PR-14-015, PR-14-021, PR-21-011, PR-21-014, PR-21-021, PR-21-024, PR-22-006 | ✅ |
 | S21 | PR-15-008, PR-15-009, PR-15-010, PR-15-013, PR-15-022 | ✅ |
 
 ## Registro por checkpoint
@@ -367,3 +374,38 @@ contenedor: usa el binario del PATH o de `.herramientas/`. La corrección de DEF
 
 **Métricas del checkpoint:** S1 5/5 · S18 6/6 · S21 5/5 · Q1 141/141 · Q2 91,0 % (dominio, aplicación y auth 100 %) · A1–A6 sin violaciones · S17 0 · S20 0
 **Datos de prueba que quedaron:** ninguno: las cuentas, perfiles y empresas de prueba se borran al final de cada archivo
+
+### CP2.2 — Autorización: roles, niveles, propiedad y puertas de estado · sobre fe7a6dc · 2026-11-22 · corrida —
+
+| ID | Tipo | Qué verifica | Requisitos | Archivo | Resultado | Duración |
+|---|---|---|---|---|---|---|
+| PR-22-001 | unitaria | cada rol pasa solo por las rutas que lo declaran; un rol no declarado se niega (todas las combinaciones) | S2, RS-06 | tests/unit/identity/authorization-policy.test.ts | ✅ pasa | 2 ms |
+| PR-22-002 | unitaria | la matriz de capacidades por nivel es la de §6.4 y cada nivel solo pasa por las suyas | S2, §6.4 | tests/unit/identity/authorization-policy.test.ts | ✅ pasa | 1 ms |
+| PR-22-003 | unitaria | una ruta aal2 niega aal1 a cualquier rol, también al superadmin | S4, RS-05, D-34 | tests/unit/identity/authorization-policy.test.ts | ✅ pasa | 0 ms |
+| PR-22-004 | unitaria | el personal opera solo verificado; pendiente o rechazado se niega | CP2.2, RN-04 | tests/unit/identity/authorization-policy.test.ts | ✅ pasa | 0 ms |
+| PR-22-005 | unitaria | puertas del responsable (D-30): empresa × cuenta × puerta × método | CP2.2, D-30 | tests/unit/identity/authorization-policy.test.ts | ✅ pasa | 0 ms |
+| PR-22-006 | unitaria | una cuenta suspendida se niega en cualquier ruta, aun declarada | CP2.2, S18 | tests/unit/identity/authorization-policy.test.ts | ✅ pasa | 0 ms |
+| PR-22-007 | unitaria | authorize: una negación es 403 con su código y mensaje genérico; el invitado de empresa certificada se activa una vez | CP2.2, D-30 | tests/unit/identity/authorization-policy.test.ts | ✅ pasa | 2 ms |
+| PR-22-008 | unitaria | ownerScope da el alcance de cada rol: hogar por usuario, responsable por empresa, personal por sí mismo, administrador global | RS-07, §6.5 | tests/unit/identity/ownership.test.ts | ✅ pasa | 2 ms |
+| PR-22-009 | unitaria | un recurso ajeno o inexistente es 404 igual, nunca 403 | S3, RS-07 | tests/unit/identity/ownership.test.ts | ✅ pasa | 1 ms |
+| PR-22-010 | unitaria | un id de ruta que no es uuid da 404 (no 400 ni 500) y uno válido se normaliza | S3, RS-07 | tests/unit/identity/ownership.test.ts | ✅ pasa | 1 ms |
+| PR-22-011 | seguridad | toda ruta no anónima responde 401 sin token, con un token desconocido o con uno mal formado | S1, RS-01 | tests/security/access-matrix.test.ts | ✅ pasa | 128 ms |
+| PR-22-012 | seguridad | en cada ruta, cada rol no declarado recibe 403 y cada nivel de administrador no permitido recibe 403 | S2, RS-06 | tests/security/access-matrix.test.ts | ✅ pasa | 148 ms |
+| PR-22-013 | seguridad | un administrador con sesión aal1 recibe 403 aal2_requerido en todo /admin/*, aun siendo superadmin | S4, RS-05, D-34 | tests/security/access-matrix.test.ts | ✅ pasa | 22 ms |
+| PR-22-014 | seguridad | cada ruta con :id responde 404 a un id ajeno, inexistente o mal formado, y 200 al propio | S3, RS-07 | tests/security/access-matrix.test.ts | ✅ pasa | 8 ms |
+| PR-22-015 | seguridad | cada rol y cada nivel declarado sí pasa por sus rutas de prueba (la batería no niega todo) | S2, CP2.2 | tests/security/access-matrix.test.ts | ✅ pasa | 53 ms |
+| PR-22-016 | integracion | un responsable invitado de una empresa certificada se activa en su primer acceso y queda activo en la base | D-30 | tests/integration/identity/authorization.test.ts | ✅ pasa | 1442 ms |
+| PR-22-017 | integracion | con la empresa pendiente el responsable solo entra a las rutas marcadas y no se activa; con la empresa suspendida solo lee | D-30 | tests/integration/identity/authorization.test.ts | ✅ pasa | 1129 ms |
+| PR-22-018 | integracion | el personal sin verificar recibe 403 personal_no_verificado | RN-04, CP2.2 | tests/integration/identity/authorization.test.ts | ✅ pasa | 975 ms |
+| PR-22-019 | integracion | un administrador entra a /admin solo con sesión aal2 real y solo a las capacidades de su nivel | S4, S2, D-34, §6.4 | tests/integration/identity/authorization.test.ts | ✅ pasa | 1172 ms |
+
+**Defectos encontrados y corregidos:** 
+
+**Defectos encontrados y corregidos:** ninguno.
+
+**Pruebas de checkpoints anteriores que se cambiaron:** `tests/api/authentication.test.ts`, `tests/unit/interfaces/route.test.ts` y `tests/integration/identity/http-authentication.test.ts` (CP2.1) arman el objeto `identity` de los casos de uso: se les agregó `authorize`, que CP2.2 sumó al contrato. Sus aserciones no cambiaron.
+**Comprobación de la batería:** con la autorización quitada a propósito (pasa todo), PR-22-012 (S2) y PR-22-013 (S4) fallan; con la autorización real pasan.
+**Decisiones provisionales:** con la empresa suspendida el responsable solo usa rutas GET (D-30 "solo conserva la lectura"); con la empresa pendiente, solo las rutas marcadas `pending-company-read`, sea invitado o activo; el nivel de administrador se evalúa antes que el aal2 (a un nivel no permitido no se le pide elevar la sesión); un id de ruta que no es uuid responde 404.
+
+**Métricas del checkpoint:** S1 6/6 · S2 5/5 · S3 3/3 · S4 3/3 · S18 7/7 · S21 5/5 · Q1 160/160 · Q2 91,9 % (dominio, aplicación y auth 100 %) · A1–A6 sin violaciones · S17 0 · S20 0
+**Datos de prueba que quedaron:** ninguno: las cuentas, perfiles, empresas y factores TOTP de prueba se borran al final de cada archivo

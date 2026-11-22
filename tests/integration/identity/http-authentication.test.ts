@@ -2,8 +2,10 @@ import express, { Router, type Express } from 'express';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createAuthenticate } from '../../../src/application/identity/authenticate.js';
+import { createAuthorize } from '../../../src/application/identity/authorize.js';
 import { createCheckActiveSession } from '../../../src/application/identity/check-active-session.js';
 import { ActorProfilesPg } from '../../../src/infrastructure/repositories/identity/actor-profiles.pg.js';
+import { ManagerActivationPg } from '../../../src/infrastructure/repositories/identity/manager-activation.pg.js';
 import { correlacion } from '../../../src/interfaces/http/middlewares/correlation.js';
 import { manejadorErrores } from '../../../src/interfaces/http/middlewares/error-handler.js';
 import { getActor } from '../../../src/interfaces/http/request-context.js';
@@ -23,6 +25,7 @@ beforeAll(async () => {
   run = await startTestRun();
   const identity = {
     authenticate: createAuthenticate({ tokenVerifier: run.adapters.verificadorToken, profiles: new ActorProfilesPg(run.pool) }),
+    authorize: createAuthorize({ managerActivation: new ManagerActivationPg(run.pool) }),
     checkActiveSession: createCheckActiveSession({ authAdmin: run.adapters.administradorAuth }),
   };
   const router = Router();

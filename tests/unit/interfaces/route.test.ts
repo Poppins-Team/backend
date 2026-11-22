@@ -9,7 +9,7 @@ const base: RouteInput = { method: 'get', path: '/x', roles: ['hogar'], handler 
 
 const fakeCases: CasosDeUso = {
   salud: { consultar: async () => ({ estado: 'ok', componentes: {}, fecha: '' }), consultarPreparacion: async () => ({ estado: 'ok', componentes: {}, fecha: '' }) },
-  identity: { authenticate: async () => { throw new Error('no se usa'); }, checkActiveSession: async () => undefined },
+  identity: { authenticate: async () => { throw new Error('no se usa'); }, authorize: async (actor) => actor, checkActiveSession: async () => undefined },
 };
 
 describe('declaración de rutas', () => {

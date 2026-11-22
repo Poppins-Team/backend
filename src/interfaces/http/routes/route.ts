@@ -1,16 +1,14 @@
 import type { RequestHandler } from 'express';
-import type { NivelAdmin, Rol } from '../../../domain/identity/roles.js';
+import type { AccessMethod, RouteGate, RouteRole } from '../../../application/identity/contract.js';
+import type { NivelAdmin } from '../../../domain/identity/roles.js';
 
 /**
  * Declaración de rutas (CP2.1, punto 5). Toda ruta declara quién puede usarla; el router guarda estos metadatos
- * para que las baterías de seguridad (S1–S4) puedan enumerar todas las rutas.
- *
- * `anonymous`: ruta pública, sin token. `unregistered`: token válido de una credencial todavía sin rol (D-33).
+ * para que las baterías de seguridad (S1–S4) puedan enumerar todas las rutas. Los tipos de rol y puerta son los
+ * de la política de acceso del dominio (`anonymous`: sin token; `unregistered`: credencial sin rol, D-33).
  */
-export type RouteRole = Rol | 'anonymous' | 'unregistered';
-export type HttpMethod = 'get' | 'post' | 'put' | 'patch' | 'delete';
-/** Puerta de estado (CP2.2). `pending-company-read`: el responsable invitado de una empresa pendiente entra (D-30). */
-export type RouteGate = 'standard' | 'pending-company-read';
+export type { RouteGate, RouteRole };
+export type HttpMethod = AccessMethod;
 
 export interface RouteDefinition {
   method: HttpMethod;

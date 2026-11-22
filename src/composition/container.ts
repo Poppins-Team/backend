@@ -1,8 +1,10 @@
 import type { CasosDeUso } from '../application/use-cases.js';
 import { crearConsultarSalud } from '../application/health/check-health.js';
 import { createAuthenticate } from '../application/identity/authenticate.js';
+import { createAuthorize } from '../application/identity/authorize.js';
 import { createCheckActiveSession } from '../application/identity/check-active-session.js';
 import { ActorProfilesPg } from '../infrastructure/repositories/identity/actor-profiles.pg.js';
+import { ManagerActivationPg } from '../infrastructure/repositories/identity/manager-activation.pg.js';
 import type { Logger } from '../shared/log.js';
 import type { Configuracion } from '../config/config.js';
 import { crearLoggerPino } from '../infrastructure/adapters/pino-logger.js';
@@ -63,6 +65,7 @@ export function crearContenedor(config: Configuracion): Contenedor {
       },
       identity: {
         authenticate: createAuthenticate({ tokenVerifier: adaptadores.verificadorToken, profiles: actorProfiles }),
+        authorize: createAuthorize({ managerActivation: new ManagerActivationPg(pool) }),
         checkActiveSession: createCheckActiveSession({ authAdmin: adaptadores.administradorAuth }),
       },
     },
