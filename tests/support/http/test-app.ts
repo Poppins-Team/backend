@@ -8,7 +8,7 @@ import { crearLoggerPino } from '../../../src/infrastructure/adapters/pino-logge
 import type { OpcionesHttp } from '../../../src/interfaces/http/options.js';
 import type { Logger } from '../../../src/shared/log.js';
 import { NoAutenticado } from '../../../src/shared/errors.js';
-import { unusedAccountService } from '../doubles/unused-account-service.js';
+import { unusedAccountService, unusedService } from '../doubles/unused-account-service.js';
 
 export const ORIGEN_PERMITIDO = 'https://app.poppins.test';
 
@@ -31,7 +31,7 @@ export function crearAppPrueba(opciones: { casos?: Partial<CasosDeUso['salud']>;
     identity: {
       authenticate: async () => { throw new NoAutenticado(); },
       authorize: async (actor) => actor,
-      accounts: unusedAccountService(),
+      accounts: unusedAccountService(), registration: unusedService('RegistrationService'), profile: unusedService('ProfileService'),
       checkActiveSession: async () => undefined,
       ...opciones.identity,
     },

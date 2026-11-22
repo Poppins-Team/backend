@@ -79,13 +79,18 @@ export class AccountsPg extends RepositorioPg implements Accounts {
         await this.consultar(tx,
           `insert into public.usuario (id_usuario, id_auth, nombres, apellidos, correo) values ($1, $2, $3, $4, $5)`,
           [p.profileId, p.authId, p.firstNames, p.lastNames, p.email]);
+        if (p.phone) {
+          await this.consultar(tx,
+            `insert into public.telefono_usuario (id_usuario, numero, tipo_telefono, es_principal) values ($1, $2, 'movil', true)`,
+            [p.profileId, p.phone]);
+        }
         return;
       case 'responsable':
-        // Un responsable creado por otro responsable nace invitado (D-30); se activa en su primer acceso.
+        // Todo responsable nace invitado (D-30): el de una empresa autoregistrada y el que invita otro responsable.
         await this.consultar(tx,
-          `insert into public.responsable_empresa (id_responsable, id_empresa, id_auth, nombres, apellidos, correo, estado_cuenta)
-           values ($1, $2, $3, $4, $5, $6, 'invitado')`,
-          [p.profileId, p.companyId, p.authId, p.firstNames, p.lastNames, p.email]);
+          `insert into public.responsable_empresa (id_responsable, id_empresa, id_auth, nombres, apellidos, correo, telefono, estado_cuenta)
+           values ($1, $2, $3, $4, $5, $6, $7, 'invitado')`,
+          [p.profileId, p.companyId, p.authId, p.firstNames, p.lastNames, p.email, p.phone ?? null]);
         return;
       case 'personal': {
         // La zona debe ser de la empresa del responsable que lo crea; el personal nace pendiente de verificación.

@@ -20,3 +20,17 @@ export function limiteGlobalPorIp(peticionesPorMinuto: number): RequestHandler {
 export function rutaNoEncontrada(): RequestHandler {
   return (_req, _res, next) => next(new NoEncontrado('Ruta no encontrada', 'ruta_no_encontrada'));
 }
+
+/**
+ * Límite por ruta y por IP (RS-12). Cada llamada crea su propio contador, así una app de pruebas nueva empieza en
+ * cero. Ejemplo: registro, 10 intentos cada 15 minutos.
+ */
+export function routeLimitPerIp(maxRequests: number, windowMs: number): RequestHandler {
+  return rateLimit({
+    windowMs,
+    limit: maxRequests,
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+    handler: (_req, _res, next) => next(new LimiteExcedido()),
+  });
+}

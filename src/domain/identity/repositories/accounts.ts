@@ -28,6 +28,8 @@ export interface NewProfile {
   companyId?: string;
   /** Personal: su zona de cobertura (debe ser de `companyId`). */
   zoneId?: string;
+  /** Hogar: teléfono principal (`telefono_usuario`). Responsable: `responsable_empresa.telefono`. */
+  phone?: string;
 }
 
 export interface ConsentRecord {

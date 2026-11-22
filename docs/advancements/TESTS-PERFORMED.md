@@ -1,7 +1,7 @@
 # Pruebas realizadas — Backend Poppins (ORDEN-CC-BACKEND-1)
 
-Resumen: 187 pruebas · 187 pasan · 17 defectos encontrados y corregidos · cobertura 89.09 % líneas
-Última actualización: CP2.3 · sobre 2e7ef52 · 2026-11-22
+Resumen: 203 pruebas · 203 pasan · 19 defectos encontrados y corregidos · cobertura 90.12 % líneas
+Última actualización: CP2.4 · sobre 256a905 · 2026-11-22
 
 ## Matriz requisito → pruebas
 
@@ -14,14 +14,14 @@ Resumen: 187 pruebas · 187 pasan · 17 defectos encontrados y corregidos · cob
 | RS-05 | PR-22-003, PR-22-013 | ✅ |
 | RS-06 | PR-00-003, PR-00-004, PR-14-012, PR-14-018, PR-21-008, PR-21-016, PR-22-001, PR-22-012, PR-23-004 | ✅ |
 | RS-07 | PR-21-009, PR-22-008, PR-22-009, PR-22-010, PR-22-014, PR-23-011 | ✅ |
-| RS-08 | PR-12-005, PR-13-002, PR-13-015, PR-13-021, PR-23-021 | ✅ |
+| RS-08 | PR-12-005, PR-13-002, PR-13-015, PR-13-021, PR-23-021, PR-24-008, PR-24-010 | ✅ |
 | RS-09 | PR-00-001, PR-13-016 | ✅ |
 | RS-11 | PR-12-001, PR-12-002, PR-12-003, PR-12-004, PR-12-015 | ✅ |
-| RS-12 | PR-12-009 | ✅ |
+| RS-12 | PR-12-009, PR-24-012 | ✅ |
 | RS-13 | PR-13-001, PR-13-005, PR-13-006, PR-13-007, PR-13-018, PR-13-019, PR-13-020 | ✅ |
 | RS-14 | PR-00-001, PR-00-007, PR-13-004, PR-13-016, PR-13-017, PR-13-024 | ✅ |
-| RS-15 | PR-12-014, PR-13-009, PR-13-010, PR-13-011, PR-13-023 | ✅ |
-| RS-16 | PR-14-017, PR-14-024, PR-14-025 | ✅ |
+| RS-15 | PR-12-014, PR-13-009, PR-13-010, PR-13-011, PR-13-023, PR-24-014 | ✅ |
+| RS-16 | PR-14-017, PR-14-024, PR-14-025, PR-24-001, PR-24-002, PR-24-004, PR-24-014 | ✅ |
 | RS-17 | PR-14-009, PR-23-014, PR-23-020 | ✅ |
 | RS-18 | PR-15-005 | ✅ |
 | RS-19 | PR-15-004, PR-15-005 | ✅ |
@@ -35,13 +35,13 @@ Resumen: 187 pruebas · 187 pasan · 17 defectos encontrados y corregidos · cob
 | RN-05 | PR-13-001, PR-15-020 | ✅ |
 | RN-09 | PR-14-007 | ✅ |
 | RN-10 | PR-13-003, PR-15-020 | ✅ |
-| RN-14 | PR-15-002, PR-15-015, PR-23-006, PR-23-017 | ✅ |
+| RN-14 | PR-15-002, PR-15-015, PR-23-006, PR-23-017, PR-24-003, PR-24-009, PR-24-010, PR-24-013 | ✅ |
 | RN-17 | PR-14-008 | ✅ |
 | §2 (sin DDL) | PR-00-006 | ✅ |
 | §5.4 | PR-14-011 | ✅ |
 | §6.1 | PR-15-015, PR-15-016, PR-15-017 | ✅ |
 | §6.2 | PR-23-002, PR-23-003, PR-23-004, PR-23-008, PR-23-011, PR-23-013 | ✅ |
-| §6.3 | PR-23-006, PR-23-007, PR-23-009, PR-23-012, PR-23-016, PR-23-017, PR-23-018 | ✅ |
+| §6.3 | PR-23-006, PR-23-007, PR-23-009, PR-23-012, PR-23-016, PR-23-017, PR-23-018, PR-24-003, PR-24-005 | ✅ |
 | §6.4 | PR-22-002, PR-22-019 | ✅ |
 | §6.5 | PR-22-008 | ✅ |
 | §8 | PR-15-021 | ✅ |
@@ -59,9 +59,11 @@ Resumen: 187 pruebas · 187 pasan · 17 defectos encontrados y corregidos · cob
 | CP2.1 | PR-21-003, PR-21-004, PR-21-005, PR-21-006, PR-21-010, PR-21-012, PR-21-013, PR-21-015, PR-21-016, PR-21-017, PR-21-019, PR-21-023 | ✅ |
 | CP2.2 | PR-22-004, PR-22-005, PR-22-006, PR-22-007, PR-22-015, PR-22-018 | ✅ |
 | CP2.3 | PR-23-016, PR-23-021 | ✅ |
+| CP2.4 | PR-24-005, PR-24-006, PR-24-008, PR-24-013, PR-24-014, PR-24-015 | ✅ |
 | D-3 | PR-00-001, PR-13-016 | ✅ |
 | D-5 | PR-14-005, PR-14-023 | ✅ |
-| D-10 | PR-14-017, PR-14-024 | ✅ |
+| D-8 | PR-24-011 | ✅ |
+| D-10 | PR-14-017, PR-14-024, PR-24-011 | ✅ |
 | D-14 | PR-14-009 | ✅ |
 | D-15 | PR-14-010 | ✅ |
 | D-16 | PR-14-026 | ✅ |
@@ -72,9 +74,11 @@ Resumen: 187 pruebas · 187 pasan · 17 defectos encontrados y corregidos · cob
 | D-23 | PR-15-001 | ✅ |
 | D-24 | PR-23-015, PR-23-018 | ✅ |
 | D-26 | PR-13-013 | ✅ |
-| D-30 | PR-21-004, PR-21-010, PR-22-005, PR-22-007, PR-22-016, PR-22-017 | ✅ |
-| D-33 | PR-21-007, PR-21-020 | ✅ |
+| D-30 | PR-21-004, PR-21-010, PR-22-005, PR-22-007, PR-22-016, PR-22-017, PR-24-004, PR-24-014 | ✅ |
+| D-33 | PR-21-007, PR-21-020, PR-24-007 | ✅ |
 | D-34 | PR-15-019, PR-21-006, PR-21-016, PR-22-003, PR-22-013, PR-22-019 | ✅ |
+| D-38 | PR-24-009, PR-24-016 | ✅ |
+| D-39 | PR-24-009, PR-24-016 | ✅ |
 | D-40 | PR-00-005 | ✅ |
 | ER v2.1 | PR-00-002 | ✅ |
 | P3 | PR-12-020 | ✅ |
@@ -86,9 +90,12 @@ Resumen: 187 pruebas · 187 pasan · 17 defectos encontrados y corregidos · cob
 | S2 | PR-22-001, PR-22-002, PR-22-012, PR-22-015, PR-22-019 | ✅ |
 | S3 | PR-22-009, PR-22-010, PR-22-014 | ✅ |
 | S4 | PR-22-003, PR-22-013, PR-22-019 | ✅ |
+| S5 | PR-24-010 | ✅ |
 | S7 | PR-12-001, PR-12-002, PR-12-003, PR-12-004 | ✅ |
+| S8 | PR-24-012 | ✅ |
 | S10 | PR-13-009, PR-13-023 | ✅ |
-| S11 | PR-14-025 | ✅ |
+| S11 | PR-14-025, PR-24-001, PR-24-002, PR-24-006, PR-24-011, PR-24-015 | ✅ |
+| S12 | PR-24-013 | ✅ |
 | S14 | PR-14-006, PR-14-007, PR-14-008 | ✅ |
 | S15 | PR-23-018 | ✅ |
 | S16 | PR-12-008, PR-12-010, PR-12-013, PR-12-021 | ✅ |
@@ -454,3 +461,38 @@ contenedor: usa el binario del PATH o de `.herramientas/`. La corrección de DEF
 
 **Métricas del checkpoint:** S15 1/1 · S18 9/9 · Q4 3/3 · S1 6/6 · S2 5/5 · S3 3/3 · S4 3/3 · S21 5/5 · Q1 181/181 · Q2 89,1 % (dominio 100 %, aplicación 96,6 %, auth 100 %; política de cuentas 100 %) · A1–A6 sin violaciones · S17 0 · S20 0
 **Datos de prueba que quedaron:** filas de bitácora de administradores de prueba (anonimizados) y consentimientos con version_politica prueba-<corrida> e id_auth nulo
+
+### CP2.4 — Registro, consentimiento y perfil propio · sobre 256a905 · 2026-11-22 · corrida —
+
+| ID | Tipo | Qué verifica | Requisitos | Archivo | Resultado | Duración |
+|---|---|---|---|---|---|---|
+| PR-24-001 | unitaria | una foto JPG sale sin EXIF; PNG y PDF se aceptan con su tipo real | S11, RS-16 | tests/unit/adapters/file-inspector.test.ts | ✅ pasa | 14 ms |
+| PR-24-002 | unitaria | un ejecutable renombrado, bytes cualquiera o una imagen corrupta se rechazan con 400 | S11, RS-16 | tests/unit/adapters/file-inspector.test.ts | ✅ pasa | 8 ms |
+| PR-24-003 | unitaria | registrar un hogar crea credencial con rol, perfil, teléfono y consentimiento con la IP; si la base falla no queda credencial | RN-14, §6.3 | tests/unit/identity/registration.test.ts | ✅ pasa | 5 ms |
+| PR-24-004 | unitaria | registrar una empresa: credencial, documentos sin EXIF en rutas aleatorias, empresa pendiente, responsable invitado, verificación y evento | D-30, RS-16 | tests/unit/identity/registration.test.ts | ✅ pasa | 10 ms |
+| PR-24-005 | unitaria | un RNC repetido (o cualquier falla de la base) no deja credencial ni archivos | CP2.4, §6.3 | tests/unit/identity/registration.test.ts | ✅ pasa | 4 ms |
+| PR-24-006 | unitaria | documentos incompletos, repetidos o un ejecutable renombrado se rechazan antes de crear la credencial | S11, CP2.4 | tests/unit/identity/registration.test.ts | ✅ pasa | 3 ms |
+| PR-24-007 | unitaria | completar con Google: solo una credencial de Google sin rol; queda hogar con su perfil; si la base falla se restaura el app_metadata | D-33 | tests/unit/identity/registration.test.ts | ✅ pasa | 1 ms |
+| PR-24-008 | unitaria | actualizar el perfil propio aplica los cambios; el administrador no tiene teléfono; sin cambios es 400 | CP2.4, RS-08 | tests/unit/identity/registration.test.ts | ✅ pasa | 1 ms |
+| PR-24-009 | unitaria | aceptar una política nueva deja su consentimiento; la supresión abre un ticket "otro" de prioridad baja con SLA y solo la pide un hogar | RN-14, D-39, D-38 | tests/unit/identity/registration.test.ts | ✅ pasa | 1 ms |
+| PR-24-010 | api | rol, estado o cualquier campo no previsto en el cuerpo → 400, y sin versión de política no hay registro | S5, RS-08, RN-14 | tests/api/registration.test.ts | ✅ pasa | 102 ms |
+| PR-24-011 | api | subida: un archivo de más de 5 MB → 413, un campo de archivo no declarado → 400, datos que no son JSON → 400 | S11, D-8, D-10 | tests/api/registration.test.ts | ✅ pasa | 26 ms |
+| PR-24-012 | api | el registro tiene límite de uso por IP: el intento 11 en 15 minutos recibe 429 | S8, RS-12 | tests/api/registration.test.ts | ✅ pasa | 31 ms |
+| PR-24-013 | integracion | registro de hogar: credencial con rol, perfil con teléfono, consentimiento; luego GET y PATCH /yo con su sesión | CP2.4, RN-14, S12 | tests/integration/identity/registration.test.ts | ✅ pasa | 2915 ms |
+| PR-24-014 | integracion | registro de empresa: pendiente, 2 zonas, responsable invitado, verificación con 3 documentos cifrados en Storage, foto sin EXIF y evento verificacion_pendiente | CP2.4, D-30, RS-15, RS-16 | tests/integration/identity/registration.test.ts | ✅ pasa | 2812 ms |
+| PR-24-015 | integracion | un RNC repetido da 409 y no deja credencial huérfana; un ejecutable renombrado da 400 sin crear nada | CP2.4, S11 | tests/integration/identity/registration.test.ts | ✅ pasa | 3743 ms |
+| PR-24-016 | integracion | la solicitud de supresión abre un ticket "otro" de prioridad baja a nombre del hogar | D-39, D-38 | tests/integration/identity/registration.test.ts | ✅ pasa | 984 ms |
+
+**Defectos encontrados y corregidos:** 
+
+| Defecto | Prueba que lo detectó | Causa | Corrección (commit) | Re-prueba |
+|---|---|---|---|---|
+| DEF-24-01 | A1 (`npm run depcruise`) | `middlewares/uploads.ts` importaba el valor `MAX_UPLOAD_BYTES` del dominio; la capa HTTP solo puede importar tipos del dominio | La constante se expone por `application/identity/contract.ts` (este commit) | ✅ 0 violaciones |
+| DEF-24-02 | PR-23-001 (Q4) | Las 7 rutas nuevas estaban montadas pero no documentadas en OpenAPI | Documentadas (incluido el cuerpo multipart de `/registro/empresa`) y `docs/openapi.yaml` regenerado (este commit) | ✅ Q4 3/3 |
+
+**Dependencias nuevas (D-10):** multer 2.5.0, file-type 22.3.0 y sharp 0.35.5 (+ @types/multer 2.3.0); todas con más de 2 semanas y `npm audit` en 0.
+**Decisiones provisionales:** límite de registro 10 por IP cada 15 minutos (RS-12); el registro de empresa exige los 3 documentos (rnc, poliza, representante_legal); `/registro/hogar/completar` solo acepta credenciales con proveedor Google y es sensible; las descripciones de error de registro no revelan si el correo existe (`registro_no_completado`), pero un RNC repetido sí se informa (`empresa_duplicada`: el RNC es un dato público).
+**Datos de prueba que quedaron:** consentimientos de las cuentas registradas (`version_politica = prueba-<corrida>`, id_auth nulo). Consulta posterior en solo lectura: 0 empresas, usuarios, tickets, verificaciones, eventos de outbox, archivos y credenciales de prueba.
+
+**Métricas del checkpoint:** S5 1/1 · S11 6/6 · S12 1/1 · S8 1/1 · Q4 3/3 · S1–S4 en verde · S18 9/9 · S21 5/5 · Q1 197/197 · Q2 90,1 % (dominio 100 %, aplicación 97,9 %, auth 100 %) · A1–A6 sin violaciones · S17 0 · S20 0
+**Datos de prueba que quedaron:** consentimientos con version_politica prueba-<corrida> e id_auth nulo; administradores de prueba anonimizados y su bitácora (por diseño, §8.1)

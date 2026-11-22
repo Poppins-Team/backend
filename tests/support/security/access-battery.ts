@@ -15,7 +15,7 @@ import { mountRoutes } from '../../../src/interfaces/http/routes/mount.js';
 import { route, type RouteDefinition } from '../../../src/interfaces/http/routes/route.js';
 import { NoAutenticado } from '../../../src/shared/errors.js';
 import { loggerNulo } from '../../../src/shared/log.js';
-import { unusedAccountService } from '../doubles/unused-account-service.js';
+import { unusedAccountService, unusedService } from '../doubles/unused-account-service.js';
 
 /**
  * Batería de autorización (S1–S4, CP2.2): una app con las rutas reales de /api/v1 más rutas de prueba (una por
@@ -93,7 +93,7 @@ export function fakeCases(): CasosDeUso {
       },
       authorize: createAuthorize({ managerActivation: { activateInvited: async () => true } }),
       checkActiveSession: async () => undefined,
-      accounts: unusedAccountService(),
+      accounts: unusedAccountService(), registration: unusedService('RegistrationService'), profile: unusedService('ProfileService'),
     },
   };
 }

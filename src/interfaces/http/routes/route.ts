@@ -20,6 +20,8 @@ export interface RouteDefinition {
   sensitive: boolean;
   aal2: boolean;
   gate: RouteGate;
+  /** Middlewares propios de la ruta que corren primero (límite de uso, subida multipart). */
+  before: readonly RequestHandler[];
   handler: RequestHandler;
 }
 
@@ -31,10 +33,11 @@ export interface RouteInput {
   sensitive?: boolean;
   aal2?: boolean;
   gate?: RouteGate;
+  before?: readonly RequestHandler[];
   handler: RequestHandler;
 }
 
-export type RouteSummary = Omit<RouteDefinition, 'handler'>;
+export type RouteSummary = Omit<RouteDefinition, 'handler' | 'before'>;
 
 /** Valida la declaración (error de programación: se lanza al arrancar) y completa los valores por defecto. */
 export function route(input: RouteInput): RouteDefinition {
@@ -58,13 +61,14 @@ export function route(input: RouteInput): RouteDefinition {
     sensitive: input.sensitive ?? false,
     aal2: input.aal2 ?? false,
     gate: input.gate ?? 'standard',
+    before: [...(input.before ?? [])],
     handler: input.handler,
   };
 }
 
 /** Metadatos sin el handler, para enumerar las rutas en las pruebas de seguridad. */
 export function summarizeRoutes(routes: readonly RouteDefinition[]): RouteSummary[] {
-  return routes.map(({ handler: _handler, ...summary }) => summary);
+  return routes.map(({ handler: _handler, before: _before, ...summary }) => summary);
 }
 
 /** Lanza Error si dos rutas tienen el mismo método y camino. */

@@ -2,6 +2,11 @@ import type { ActorContext } from '../../domain/identity/actor.js';
 import type { AccessRequirement } from '../../domain/identity/authorization.js';
 import type { NivelAutenticacion } from '../../domain/identity/ports.js';
 import type { NivelAdmin, Rol } from '../../domain/identity/roles.js';
+import type { OwnProfileChanges, OwnProfileView } from '../../domain/identity/repositories/own-profiles.js';
+import type { CompanyDocumentType } from '../administration/contract.js';
+export type { CompanyDocumentType, OwnProfileChanges, OwnProfileView };
+/** Límite por archivo subido (D-8), para la capa HTTP. */
+export { MAX_UPLOAD_BYTES } from '../../domain/common/file-inspector.js';
 export type { AccessRequirement, ActorContext };
 export type { AccessMethod, AdminCapability, RouteGate, RouteRole } from '../../domain/identity/authorization.js';
 /** Niveles de administrador de cada capacidad (§6.4), para declarar las rutas de /admin. */
@@ -59,4 +64,62 @@ export interface AccountService {
   remove(actor: ActorContext, target: AccountRef): Promise<{ outcome: 'deleted' | 'anonymized' }>;
   /** `POST /yo/cerrar-sesiones` (RS-03). */
   closeSessions(actor: ActorContext, accessToken: string, scope: 'global' | 'otras'): Promise<void>;
+}
+
+/** Datos de una persona que se registra a sí misma. Sin versión de política no hay cuenta (RN-14). */
+export interface PersonRegistration {
+  firstNames: string;
+  lastNames: string;
+  phone?: string;
+  policyVersion: string;
+}
+
+export interface HouseholdRegistration extends PersonRegistration {
+  email: string;
+  password: string;
+}
+
+export interface CompanyRegistration {
+  company: {
+    legalName: string;
+    tradeName: string;
+    rnc: string;
+    businessEmail: string;
+    phone: string;
+    fiscalAddress: string;
+    description?: string;
+  };
+  zones: readonly { zone: string; province: string }[];
+  manager: HouseholdRegistration;
+}
+
+/** Documento subido con el registro de empresa; el contenido se inspecciona antes de guardarse (D-10). */
+export interface UploadedDocument {
+  type: CompanyDocumentType;
+  content: Buffer;
+}
+
+/** Metadatos de la petición que quedan en el consentimiento. */
+export interface RequestMeta {
+  ip: string | null;
+}
+
+/** Registro (CP2.4). */
+export interface RegistrationService {
+  /** `POST /registro/hogar`: credencial, `usuario`, teléfono y consentimiento. */
+  registerHousehold(input: HouseholdRegistration, meta: RequestMeta): Promise<{ profileId: string }>;
+  /** `POST /registro/hogar/completar`: una credencial de Google sin rol pasa a hogar (D-33). */
+  completeGoogleHousehold(authId: string, input: PersonRegistration, meta: RequestMeta): Promise<{ profileId: string }>;
+  /** `POST /registro/empresa`: empresa pendiente, zonas, responsable invitado, verificación con documentos (D-30). */
+  registerCompany(input: CompanyRegistration, documents: readonly UploadedDocument[], meta: RequestMeta): Promise<{ companyId: string; managerId: string }>;
+}
+
+/** Perfil propio (CP2.4). */
+export interface ProfileService {
+  getOwn(actor: ActorContext): Promise<OwnProfileView>;
+  updateOwn(actor: ActorContext, changes: OwnProfileChanges): Promise<OwnProfileView>;
+  /** `POST /yo/consentimiento`: acepta una versión nueva de la política. */
+  acceptPolicy(actor: ActorContext, policyVersion: string, meta: RequestMeta): Promise<void>;
+  /** `POST /yo/solicitud-supresion` (D-39): abre un ticket tipo `otro` para que operaciones ejecute la eliminación. */
+  requestErasure(actor: ActorContext, reason: string | undefined): Promise<{ ticketCode: string }>;
 }

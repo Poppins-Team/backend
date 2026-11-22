@@ -15,7 +15,8 @@ export type RouteGuards = Pick<CasosDeUso['identity'], 'authenticate' | 'authori
 export function mountRoutes(router: Router, routes: readonly RouteDefinition[], identity: RouteGuards): void {
   assertUniqueRoutes(routes);
   for (const r of routes) {
-    const chain: RequestHandler[] = [];
+    // Primero el límite de uso o la subida de la ruta (antes de gastar una llamada a Auth).
+    const chain: RequestHandler[] = [...r.before];
     if (!r.roles.includes('anonymous')) {
       chain.push(authenticateRequest(identity.authenticate, { allowUnregistered: r.roles.includes('unregistered') }));
       chain.push(authorizeRequest(identity.authorize, {

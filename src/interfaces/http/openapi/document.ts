@@ -2,6 +2,12 @@ import { z } from 'zod';
 import { esquemaError } from '../schemas/common/error.schema.js';
 import { esquemaEstadoSalud } from '../schemas/health/health.schema.js';
 import { esquemaCerrarSesiones, esquemaCredencialesPropias } from '../schemas/identity/own-account.schema.js';
+import {
+  esquemaCambioPerfilConTelefono, esquemaConsentimiento, esquemaPerfilPropio, esquemaSolicitudSupresion, esquemaTicketCreado,
+} from '../schemas/identity/me.schema.js';
+import {
+  DOCUMENT_FIELDS, esquemaCompletarHogar, esquemaEmpresaRegistrada, esquemaPerfilCreado, esquemaRegistroEmpresa, esquemaRegistroHogar,
+} from '../schemas/identity/registration.schema.js';
 
 /**
  * Documento OpenAPI 3.1 generado desde los esquemas zod (D-12). `scripts/generate-openapi.ts` lo escribe en
@@ -18,8 +24,10 @@ export interface RutaDocumentada {
   resumen: string;
   etiqueta: string;
   publica: boolean;
-  /** Esquema del cuerpo JSON de la petición, si lleva. */
+  /** Esquema del cuerpo JSON de la petición, si lleva. Con `archivos`, es el campo `datos` de un multipart. */
   cuerpo?: z.ZodType;
+  /** Campos de archivo de un cuerpo multipart/form-data (PDF, JPG o PNG de hasta 5 MB). */
+  archivos?: readonly string[];
   respuestas: Record<number, { descripcion: string; esquema?: z.ZodType }>;
 }
 
@@ -70,6 +78,96 @@ export const RUTAS_DOCUMENTADAS: readonly RutaDocumentada[] = [
       403: { descripcion: 'Sin acceso con esta cuenta', esquema: esquemaError },
     },
   },
+  {
+    metodo: 'post',
+    camino: '/registro/hogar',
+    resumen: 'Registro de un hogar: credencial, perfil, teléfono opcional y consentimiento (RN-14)',
+    etiqueta: 'registro',
+    publica: true,
+    cuerpo: esquemaRegistroHogar,
+    respuestas: {
+      201: { descripcion: 'Cuenta creada', esquema: esquemaPerfilCreado },
+      409: { descripcion: 'No se pudo completar el registro con esos datos', esquema: esquemaError },
+    },
+  },
+  {
+    metodo: 'post',
+    camino: '/registro/hogar/completar',
+    resumen: 'Completar el perfil de hogar de una cuenta de Google sin rol (D-33)',
+    etiqueta: 'registro',
+    publica: false,
+    cuerpo: esquemaCompletarHogar,
+    respuestas: {
+      201: { descripcion: 'Perfil creado', esquema: esquemaPerfilCreado },
+      401: { descripcion: 'Sin sesión válida', esquema: esquemaError },
+      403: { descripcion: 'La cuenta no es de Google o ya tiene rol', esquema: esquemaError },
+      409: { descripcion: 'El registro ya estaba completo', esquema: esquemaError },
+    },
+  },
+  {
+    metodo: 'post',
+    camino: '/registro/empresa',
+    resumen: 'Registro de una empresa: queda pendiente de certificación con su responsable invitado (D-30)',
+    etiqueta: 'registro',
+    publica: true,
+    cuerpo: esquemaRegistroEmpresa,
+    archivos: DOCUMENT_FIELDS,
+    respuestas: {
+      201: { descripcion: 'Empresa registrada', esquema: esquemaEmpresaRegistrada },
+      409: { descripcion: 'RNC o correo ya registrados, o registro no completado', esquema: esquemaError },
+    },
+  },
+  {
+    metodo: 'get',
+    camino: '/yo',
+    resumen: 'Perfil propio y su estado según el rol',
+    etiqueta: 'cuenta',
+    publica: false,
+    respuestas: {
+      200: { descripcion: 'Perfil', esquema: esquemaPerfilPropio },
+      401: { descripcion: 'Sin sesión válida', esquema: esquemaError },
+      403: { descripcion: 'Sin acceso con esta cuenta', esquema: esquemaError },
+    },
+  },
+  {
+    metodo: 'patch',
+    camino: '/yo',
+    resumen: 'Cambiar los datos editables del perfil propio (lista blanca por rol; el administrador no tiene teléfono)',
+    etiqueta: 'cuenta',
+    publica: false,
+    cuerpo: esquemaCambioPerfilConTelefono,
+    respuestas: {
+      200: { descripcion: 'Perfil actualizado', esquema: esquemaPerfilPropio },
+      401: { descripcion: 'Sin sesión válida', esquema: esquemaError },
+      403: { descripcion: 'Sin acceso con esta cuenta', esquema: esquemaError },
+    },
+  },
+  {
+    metodo: 'post',
+    camino: '/yo/consentimiento',
+    resumen: 'Aceptar una versión nueva de la política de privacidad',
+    etiqueta: 'cuenta',
+    publica: false,
+    cuerpo: esquemaConsentimiento,
+    respuestas: {
+      204: { descripcion: 'Consentimiento registrado' },
+      401: { descripcion: 'Sin sesión válida', esquema: esquemaError },
+      403: { descripcion: 'Sin acceso con esta cuenta', esquema: esquemaError },
+    },
+  },
+  {
+    metodo: 'post',
+    camino: '/yo/solicitud-supresion',
+    resumen: 'Solicitar la supresión de los datos propios: abre un ticket para operaciones (D-39)',
+    etiqueta: 'cuenta',
+    publica: false,
+    cuerpo: esquemaSolicitudSupresion,
+    respuestas: {
+      201: { descripcion: 'Solicitud registrada', esquema: esquemaTicketCreado },
+      401: { descripcion: 'Sin sesión válida', esquema: esquemaError },
+      403: { descripcion: 'Solo un hogar puede solicitarla', esquema: esquemaError },
+    },
+  },
 ];
 
 /** Respuestas de error comunes a toda ruta. */
@@ -90,6 +188,25 @@ function referencia(esquema: z.ZodType, componentes: Record<string, unknown>): R
   const definiciones = json.$defs as Record<string, unknown> | undefined;
   componentes[id] = definiciones?.[id] ?? json;
   return { $ref: `#/components/schemas/${id}` };
+}
+
+/** Cuerpo JSON, o multipart con el JSON en `datos` y un archivo binario por campo. */
+function cuerpoDe(ruta: RutaDocumentada, esquemas: Record<string, unknown>): Record<string, unknown> {
+  const schema = referencia(ruta.cuerpo!, esquemas);
+  if (!ruta.archivos) return { required: true, content: { 'application/json': { schema } } };
+  const archivos = Object.fromEntries(ruta.archivos.map((a) => [a, { type: 'string', format: 'binary' }]));
+  return {
+    required: true,
+    content: {
+      'multipart/form-data': {
+        schema: {
+          type: 'object',
+          required: ['datos', ...ruta.archivos],
+          properties: { datos: { type: 'string', description: 'JSON con el esquema indicado', contentMediaType: 'application/json', contentSchema: schema }, ...archivos },
+        },
+      },
+    },
+  };
 }
 
 export function generarDocumentoOpenApi(rutas: readonly RutaDocumentada[] = RUTAS_DOCUMENTADAS): Record<string, unknown> {
@@ -116,7 +233,7 @@ export function generarDocumentoOpenApi(rutas: readonly RutaDocumentada[] = RUTA
       summary: ruta.resumen,
       tags: [ruta.etiqueta],
       ...(ruta.publica ? { security: [] } : {}),
-      ...(ruta.cuerpo ? { requestBody: { required: true, content: { 'application/json': { schema: referencia(ruta.cuerpo, esquemas) } } } } : {}),
+      ...(ruta.cuerpo ? { requestBody: cuerpoDe(ruta, esquemas) } : {}),
       parameters: [
         { name: 'X-Correlation-Id', in: 'header', required: false, schema: { type: 'string', pattern: '^[A-Za-z0-9._-]{8,64}$' } },
       ],
