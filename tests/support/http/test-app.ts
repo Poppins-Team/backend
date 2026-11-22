@@ -7,6 +7,7 @@ import type { CasosDeUso } from '../../../src/application/use-cases.js';
 import { crearLoggerPino } from '../../../src/infrastructure/adapters/pino-logger.js';
 import type { OpcionesHttp } from '../../../src/interfaces/http/options.js';
 import type { Logger } from '../../../src/shared/log.js';
+import { NoAutenticado } from '../../../src/shared/errors.js';
 
 export const ORIGEN_PERMITIDO = 'https://app.poppins.test';
 
@@ -21,11 +22,16 @@ export interface AppPrueba {
 const saludOk = async () => ({ estado: 'ok' as const, componentes: { proceso: 'ok' as const }, fecha: '2026-01-01T00:00:00.000Z' });
 
 /** App real con casos de uso falsos y un log en memoria (sin red). */
-export function crearAppPrueba(opciones: { casos?: Partial<CasosDeUso['salud']>; http?: Partial<OpcionesHttp> } = {}): AppPrueba {
+export function crearAppPrueba(opciones: { casos?: Partial<CasosDeUso['salud']>; identity?: Partial<CasosDeUso['identity']>; http?: Partial<OpcionesHttp> } = {}): AppPrueba {
   const lineas: string[] = [];
   const logger = crearLoggerPino({ nivel: 'debug', destino: { write: (s: string) => { lineas.push(s); } } });
   const casos: CasosDeUso = {
     salud: { consultar: saludOk, consultarPreparacion: saludOk, ...opciones.casos },
+    identity: {
+      authenticate: async () => { throw new NoAutenticado(); },
+      checkActiveSession: async () => undefined,
+      ...opciones.identity,
+    },
   };
   const http: OpcionesHttp = {
     corsOrigenes: [ORIGEN_PERMITIDO],

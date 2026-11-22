@@ -1,17 +1,18 @@
 # Pruebas realizadas — Backend Poppins (ORDEN-CC-BACKEND-1)
 
-Resumen: 123 pruebas · 123 pasan · 13 defectos encontrados y corregidos · cobertura 88.77 % líneas
-Última actualización: CP1.5 · sobre 1038490 · 2026-11-22
+Resumen: 147 pruebas · 147 pasan · 15 defectos encontrados y corregidos · cobertura 90.96 % líneas
+Última actualización: CP2.1 · sobre 4245958 · 2026-11-22
 
 ## Matriz requisito → pruebas
 
 | Requisito | Pruebas | Estado |
 |---|---|---|
-| RS-01 | PR-12-015, PR-14-001, PR-14-002, PR-14-003, PR-14-004, PR-14-005, PR-14-013, PR-14-019, PR-14-023, PR-15-021 | ✅ |
+| RS-01 | PR-12-015, PR-14-001, PR-14-002, PR-14-003, PR-14-004, PR-14-005, PR-14-013, PR-14-019, PR-14-023, PR-15-021, PR-21-001, PR-21-012, PR-21-018, PR-21-019, PR-21-023 | ✅ |
 | RS-02 | PR-15-018 | ✅ |
 | RS-03 | PR-14-015, PR-14-021 | ✅ |
-| RS-04 | PR-14-014, PR-14-015, PR-14-020, PR-14-021 | ✅ |
-| RS-06 | PR-00-003, PR-00-004, PR-14-012, PR-14-018 | ✅ |
+| RS-04 | PR-14-014, PR-14-015, PR-14-020, PR-14-021, PR-21-011, PR-21-014, PR-21-021, PR-21-024 | ✅ |
+| RS-06 | PR-00-003, PR-00-004, PR-14-012, PR-14-018, PR-21-008, PR-21-016 | ✅ |
+| RS-07 | PR-21-009 | ✅ |
 | RS-08 | PR-12-005, PR-13-002, PR-13-015, PR-13-021 | ✅ |
 | RS-09 | PR-00-001, PR-13-016 | ✅ |
 | RS-11 | PR-12-001, PR-12-002, PR-12-003, PR-12-004, PR-12-015 | ✅ |
@@ -25,11 +26,11 @@ Resumen: 123 pruebas · 123 pasan · 13 defectos encontrados y corregidos · cob
 | RS-19 | PR-15-004, PR-15-005 | ✅ |
 | RS-20 | PR-14-006, PR-14-007 | ✅ |
 | RS-21 | PR-00-004, PR-00-006, PR-15-012 | ✅ |
-| RS-22 | PR-12-007, PR-12-008, PR-12-010, PR-12-011, PR-12-017, PR-12-022, PR-13-002, PR-13-004, PR-13-017, PR-13-020, PR-13-022, PR-13-024, PR-14-004 | ✅ |
+| RS-22 | PR-12-007, PR-12-008, PR-12-010, PR-12-011, PR-12-017, PR-12-022, PR-13-002, PR-13-004, PR-13-017, PR-13-020, PR-13-022, PR-13-024, PR-14-004, PR-21-002 | ✅ |
 | RS-23 | PR-12-012, PR-12-013, PR-12-021 | ✅ |
 | RS-24 | PR-15-002 | ✅ |
 | RN-02 | PR-13-001 | ✅ |
-| RN-04 | PR-13-001, PR-15-020 | ✅ |
+| RN-04 | PR-13-001, PR-15-020, PR-21-005 | ✅ |
 | RN-05 | PR-13-001, PR-15-020 | ✅ |
 | RN-09 | PR-14-007 | ✅ |
 | RN-10 | PR-13-003, PR-15-020 | ✅ |
@@ -45,10 +46,12 @@ Resumen: 123 pruebas · 123 pasan · 13 defectos encontrados y corregidos · cob
 | A1 | PR-11-001, PR-11-002, PR-11-003, PR-11-013, PR-11-014, PR-11-015, PR-11-016, PR-11-017, PR-13-008 | ✅ |
 | A2 | PR-11-001, PR-11-002, PR-11-003 | ✅ |
 | A3 | PR-11-004, PR-11-005, PR-11-008, PR-11-009 | ✅ |
-| A4 | PR-11-006, PR-11-009, PR-11-010, PR-11-012 | ✅ |
+| A4 | PR-11-006, PR-11-009, PR-11-010, PR-11-012, PR-21-015 | ✅ |
 | A5 | PR-11-007, PR-11-011 | ✅ |
 | A6 | PR-11-001, PR-11-002, PR-11-003 | ✅ |
 | Anexo C | PR-15-006, PR-15-007 | ✅ |
+| CP1.2 | PR-21-022 | ✅ |
+| CP2.1 | PR-21-003, PR-21-004, PR-21-005, PR-21-006, PR-21-010, PR-21-012, PR-21-013, PR-21-015, PR-21-016, PR-21-017, PR-21-019, PR-21-023 | ✅ |
 | D-3 | PR-00-001, PR-13-016 | ✅ |
 | D-5 | PR-14-005, PR-14-023 | ✅ |
 | D-10 | PR-14-017, PR-14-024 | ✅ |
@@ -61,7 +64,9 @@ Resumen: 123 pruebas · 123 pasan · 13 defectos encontrados y corregidos · cob
 | D-22 | PR-14-014, PR-14-016, PR-14-020, PR-14-022 | ✅ |
 | D-23 | PR-15-001 | ✅ |
 | D-26 | PR-13-013 | ✅ |
-| D-34 | PR-15-019 | ✅ |
+| D-30 | PR-21-004, PR-21-010 | ✅ |
+| D-33 | PR-21-007, PR-21-020 | ✅ |
+| D-34 | PR-15-019, PR-21-006, PR-21-016 | ✅ |
 | D-40 | PR-00-005 | ✅ |
 | ER v2.1 | PR-00-002 | ✅ |
 | P3 | PR-12-020 | ✅ |
@@ -69,13 +74,13 @@ Resumen: 123 pruebas · 123 pasan · 13 defectos encontrados y corregidos · cob
 | Q1 | PR-11-021 | ✅ |
 | Q4 | PR-12-018, PR-12-019 | ✅ |
 | Q6 | PR-12-004, PR-12-005, PR-12-006, PR-12-007, PR-12-008, PR-12-009, PR-12-016, PR-12-019 | ✅ |
-| S1 | PR-14-002 | ✅ |
+| S1 | PR-14-002, PR-21-001, PR-21-017, PR-21-018, PR-21-023 | ✅ |
 | S7 | PR-12-001, PR-12-002, PR-12-003, PR-12-004 | ✅ |
 | S10 | PR-13-009, PR-13-023 | ✅ |
 | S11 | PR-14-025 | ✅ |
 | S14 | PR-14-006, PR-14-007, PR-14-008 | ✅ |
 | S16 | PR-12-008, PR-12-010, PR-12-013, PR-12-021 | ✅ |
-| S18 | PR-14-015, PR-14-021 | ✅ |
+| S18 | PR-14-015, PR-14-021, PR-21-011, PR-21-014, PR-21-021, PR-21-024 | ✅ |
 | S21 | PR-15-008, PR-15-009, PR-15-010, PR-15-013, PR-15-022 | ✅ |
 
 ## Registro por checkpoint
@@ -320,3 +325,45 @@ contenedor: usa el binario del PATH o de `.herramientas/`. La corrección de DEF
 **Datos de prueba que quedaron:** ninguno: 0 filas, 0 credenciales y 0 factores TOTP de prueba tras la limpieza (consulta posterior en solo lectura)
 
 **Re-prueba 2026-11-22 (DEF-15-04):** al aplicar M-003 en Supabase falló con `must be owner of table messages`: la migración hacía `alter table realtime.messages enable row level security` y esa tabla es de `supabase_realtime_admin`. No se aplicó nada (corre en una transacción). Corrección: la línea se cambió por una comprobación de que RLS ya está activo (Supabase lo trae así); la base efímera ahora imita el dueño y el RLS de Supabase, y la prueba nueva **PR-15-023** (ninguna migración altera tablas de `auth`, `realtime` o `storage`) detecta la versión vieja. ✅ PR-15-001…007 y PR-15-023 pasan (8/8).
+
+### CP2.1 — Autenticación y contexto del actor · sobre 4245958 · 2026-11-22 · corrida —
+
+| ID | Tipo | Qué verifica | Requisitos | Archivo | Resultado | Duración |
+|---|---|---|---|---|---|---|
+| PR-21-001 | unitaria | un token inválido o vencido se rechaza con 401 y no se consulta ningún perfil | RS-01, S1 | tests/unit/identity/authenticate.test.ts | ✅ pasa | 3 ms |
+| PR-21-002 | unitaria | si no hay llaves de verificación falla cerrado con 503 | RS-22 | tests/unit/identity/authenticate.test.ts | ✅ pasa | 1 ms |
+| PR-21-003 | unitaria | arma el contexto del hogar con su estado de cuenta | CP2.1 | tests/unit/identity/authenticate.test.ts | ✅ pasa | 0 ms |
+| PR-21-004 | unitaria | arma el contexto del responsable con su empresa y el estado de la empresa | CP2.1, D-30 | tests/unit/identity/authenticate.test.ts | ✅ pasa | 0 ms |
+| PR-21-005 | unitaria | arma el contexto del personal con su empresa y su estado de verificación | CP2.1, RN-04 | tests/unit/identity/authenticate.test.ts | ✅ pasa | 0 ms |
+| PR-21-006 | unitaria | arma el contexto del administrador con su nivel y su aal | CP2.1, D-34 | tests/unit/identity/authenticate.test.ts | ✅ pasa | 0 ms |
+| PR-21-007 | unitaria | un token válido sin rol ni perfil queda como unregistered (Google sin completar) | D-33 | tests/unit/identity/authenticate.test.ts | ✅ pasa | 0 ms |
+| PR-21-008 | unitaria | rol desconocido, id_perfil que no es uuid, o solo uno de los dos → 401 genérico | RS-06 | tests/unit/identity/authenticate.test.ts | ✅ pasa | 1 ms |
+| PR-21-009 | unitaria | perfil inexistente o de otra credencial (id_auth distinto) → 401 genérico | RS-07 | tests/unit/identity/authenticate.test.ts | ✅ pasa | 1 ms |
+| PR-21-010 | unitaria | una cuenta suspendida → 403 cuenta_suspendida; una invitada sí se autentica | CP2.1, D-30 | tests/unit/identity/authenticate.test.ts | ✅ pasa | 0 ms |
+| PR-21-011 | unitaria | checkActiveSession lanza 401 sesion_revocada si Auth dice que la sesión no está activa y no lanza si sí | RS-04, S18 | tests/unit/identity/authenticate.test.ts | ✅ pasa | 1 ms |
+| PR-21-012 | integracion | con tokens reales arma el contexto correcto para hogar, responsable, personal y administrador | CP2.1, RS-01 | tests/integration/identity/authenticate.test.ts | ✅ pasa | 3292 ms |
+| PR-21-013 | integracion | un hogar suspendido en la base recibe 403 cuenta_suspendida y uno cuyo perfil ya no existe recibe 401 | CP2.1 | tests/integration/identity/authenticate.test.ts | ✅ pasa | 1197 ms |
+| PR-21-014 | integracion | un token emitido antes de suspender la credencial en Auth deja de pasar checkActiveSession | RS-04, S18 | tests/integration/identity/authenticate.test.ts | ✅ pasa | 1031 ms |
+| PR-21-015 | integracion | el repositorio de perfiles devuelve null para ids que no existen en los 4 roles | CP2.1, A4 | tests/integration/identity/authenticate.test.ts | ✅ pasa | 253 ms |
+| PR-21-016 | unitaria | route() aplica los valores por defecto y rechaza declaraciones inválidas (roles vacíos, anonymous mezclado, anonymous sensible, levels sin administrador, /admin sin aal2, camino sin /) | CP2.1, D-34, RS-06 | tests/unit/interfaces/route.test.ts | ✅ pasa | 4 ms |
+| PR-21-017 | unitaria | v1Routes enumera todas las rutas sin repetidos y las de salud son anónimas | S1, CP2.1 | tests/unit/interfaces/route.test.ts | ✅ pasa | 1 ms |
+| PR-21-018 | api | sin Authorization, con otro esquema o con un token mal formado → 401 uniforme con WWW-Authenticate: Bearer | S1, RS-01 | tests/api/authentication.test.ts | ✅ pasa | 51 ms |
+| PR-21-019 | api | un token que el caso de uso rechaza da 401 con su código; uno válido entrega el contexto del actor al handler | CP2.1, RS-01 | tests/api/authentication.test.ts | ✅ pasa | 5 ms |
+| PR-21-020 | api | un token sin rol: 403 registro_incompleto en una ruta normal y pasa en una ruta unregistered | D-33 | tests/api/authentication.test.ts | ✅ pasa | 6 ms |
+| PR-21-021 | api | una ruta sensible consulta la sesión real: revocada → 401 sesion_revocada; una no sensible no la consulta | RS-04, S18 | tests/api/authentication.test.ts | ✅ pasa | 12 ms |
+| PR-21-022 | api | las rutas de salud siguen respondiendo sin token | CP1.2 | tests/api/authentication.test.ts | ✅ pasa | 12 ms |
+| PR-21-023 | integracion | un token real alterado da 401; uno válido entrega el contexto del actor a la ruta | S1, RS-01, CP2.1 | tests/integration/identity/http-authentication.test.ts | ✅ pasa | 1201 ms |
+| PR-21-024 | integracion | un token emitido antes de suspender la credencial pasa en una ruta normal pero falla en una sensible | RS-04, S18 | tests/integration/identity/http-authentication.test.ts | ✅ pasa | 1005 ms |
+
+**Defectos encontrados y corregidos:** 
+
+| Defecto | Prueba que lo detectó | Causa | Corrección (commit) | Re-prueba |
+|---|---|---|---|---|
+| DEF-21-01 | PR-11-004 | Al pasar a inglés los valores de `MODULOS`, el reemplazo cambió también la clave de la tabla `seguimiento` (mismo texto que el módulo) | La clave vuelve a `seguimiento`; solo cambia su módulo a `tracking` (este commit) | ✅ PR-11-004 pasa |
+| DEF-21-02 | `tsc` (Q3) | El repositorio de perfiles leía `rows[0]` sin comprobarlo (`noUncheckedIndexedAccess`) | `const row = rows[0]; if (!row) return null;` en los 4 roles (este commit) | ✅ tsc sin errores; PR-21-012…015 pasan |
+
+**Forma de trabajo:** CP2.1-A lo escribió un obrero de freellmapi (verificado por el cerebro). CP2.1-B quedó a medias por un 429 de freellmapi (todos los modelos agotados) y el obrero se salió de la orden en `test-app.ts` y `tests/api/health.test.ts`: el cerebro revirtió esos cambios y terminó los arreglos. Con freellmapi sin cupo, Randy decidió que el cerebro siga con sus tokens; CP2.1-C lo escribió el cerebro.
+**Nota:** `MODULOS` pasó a inglés (`identity`, `catalog`, `bookings`…) porque las carpetas de repositorios deben ser uno de sus valores.
+
+**Métricas del checkpoint:** S1 5/5 · S18 6/6 · S21 5/5 · Q1 141/141 · Q2 91,0 % (dominio, aplicación y auth 100 %) · A1–A6 sin violaciones · S17 0 · S20 0
+**Datos de prueba que quedaron:** ninguno: las cuentas, perfiles y empresas de prueba se borran al final de cada archivo
