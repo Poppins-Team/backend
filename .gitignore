@@ -17,13 +17,13 @@ AGENTS.md
 # Órdenes, bitácoras y reportes de los obreros de freellmapi
 .obreros/
 
-# Documentos y archivos que no quiero subirr
-docs/
-db/
-
-# ORDEN-CC-BACKEND-1: referencia local (antes _referencia/) y archivo de progreso (nunca se suben)
-supabase/
+# Notas de trabajo locales en docs/ (el resto de docs/ y todo db/ sí se suben)
 docs/advancements/BACKEND-PROGRESS.md
+docs/advancements/PENDING.md
+docs/advancements/FILE-RENAMES.md
+
+# ORDEN-CC-BACKEND-1: referencia local (antes _referencia/), nunca se sube
+supabase/
 # Herramientas locales descargadas (por ejemplo, el binario de gitleaks)
 .tools/
 # Certificado raíz de Supabase para verificar SSL (cada equipo descarga el suyo)

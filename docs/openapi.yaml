@@ -1,0 +1,174 @@
+# Generado por `npm run openapi` desde los esquemas zod. No editar a mano.
+openapi: 3.1.0
+info:
+  title: API Poppins
+  version: 1.0.0
+  description: API REST de Poppins (ORDEN-CC-BACKEND-1). Todas las rutas van bajo /api/v1.
+servers:
+  - url: /api/v1
+security:
+  - bearerAuth: []
+paths:
+  /salud:
+    get:
+      summary: "Vivacidad: el proceso responde"
+      tags:
+        - salud
+      security: []
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "200":
+          description: La API está viva
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EstadoSalud"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /salud/listo:
+    get:
+      summary: "Preparación: base de datos y Auth responden"
+      tags:
+        - salud
+      security: []
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "200":
+          description: Todas las dependencias responden
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EstadoSalud"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "503":
+          description: Alguna dependencia no responde
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EstadoSalud"
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    Error:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            codigo:
+              type: string
+              description: Código estable para el cliente, por ejemplo `no_encontrado`
+            mensaje:
+              type: string
+              description: Texto para mostrar; nunca lleva datos internos
+            referencia:
+              type: string
+              description: Igual al `X-Correlation-Id` de la respuesta; sirve para buscar el caso en los logs
+            detalles:
+              description: "Solo en errores 4xx: información segura adicional (por ejemplo, campos inválidos)"
+          required:
+            - codigo
+            - mensaje
+            - referencia
+          additionalProperties: false
+      required:
+        - error
+      additionalProperties: false
+    EstadoSalud:
+      type: object
+      properties:
+        estado:
+          type: string
+          enum:
+            - ok
+            - degradado
+        componentes:
+          type: object
+          propertyNames:
+            type: string
+          additionalProperties:
+            type: string
+            enum:
+              - ok
+              - falla
+        fecha:
+          type: string
+          description: Fecha ISO 8601
+      required:
+        - estado
+        - componentes
+        - fecha
+      additionalProperties: false

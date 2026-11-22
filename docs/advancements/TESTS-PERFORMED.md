@@ -1,0 +1,266 @@
+# Pruebas realizadas — Backend Poppins (ORDEN-CC-BACKEND-1)
+
+Resumen: 101 pruebas · 101 pasan · 10 defectos encontrados y corregidos · cobertura 88.77 % líneas
+Última actualización: CP1.4 · sobre 35e95fe · 2026-11-21
+
+## Matriz requisito → pruebas
+
+| Requisito | Pruebas | Estado |
+|---|---|---|
+| RS-01 | PR-12-015, PR-14-001, PR-14-002, PR-14-003, PR-14-004, PR-14-005, PR-14-013, PR-14-019, PR-14-023 | ✅ |
+| RS-03 | PR-14-015, PR-14-021 | ✅ |
+| RS-04 | PR-14-014, PR-14-015, PR-14-020, PR-14-021 | ✅ |
+| RS-06 | PR-00-003, PR-00-004, PR-14-012, PR-14-018 | ✅ |
+| RS-08 | PR-12-005, PR-13-002, PR-13-015, PR-13-021 | ✅ |
+| RS-09 | PR-00-001, PR-13-016 | ✅ |
+| RS-11 | PR-12-001, PR-12-002, PR-12-003, PR-12-004, PR-12-015 | ✅ |
+| RS-12 | PR-12-009 | ✅ |
+| RS-13 | PR-13-001, PR-13-005, PR-13-006, PR-13-007, PR-13-018, PR-13-019, PR-13-020 | ✅ |
+| RS-14 | PR-00-001, PR-00-007, PR-13-004, PR-13-016, PR-13-017, PR-13-024 | ✅ |
+| RS-15 | PR-12-014, PR-13-009, PR-13-010, PR-13-011, PR-13-023 | ✅ |
+| RS-16 | PR-14-017, PR-14-024, PR-14-025 | ✅ |
+| RS-17 | PR-14-009 | ✅ |
+| RS-20 | PR-14-006, PR-14-007 | ✅ |
+| RS-21 | PR-00-004, PR-00-006 | ✅ |
+| RS-22 | PR-12-007, PR-12-008, PR-12-010, PR-12-011, PR-12-017, PR-12-022, PR-13-002, PR-13-004, PR-13-017, PR-13-020, PR-13-022, PR-13-024, PR-14-004 | ✅ |
+| RS-23 | PR-12-012, PR-12-013, PR-12-021 | ✅ |
+| RN-02 | PR-13-001 | ✅ |
+| RN-04 | PR-13-001 | ✅ |
+| RN-05 | PR-13-001 | ✅ |
+| RN-09 | PR-14-007 | ✅ |
+| RN-10 | PR-13-003 | ✅ |
+| RN-17 | PR-14-008 | ✅ |
+| §2 (sin DDL) | PR-00-006 | ✅ |
+| §5.4 | PR-14-011 | ✅ |
+| §8.3 | PR-11-018, PR-11-019, PR-11-020 | ✅ |
+| A1 | PR-11-001, PR-11-002, PR-11-003, PR-11-013, PR-11-014, PR-11-015, PR-11-016, PR-11-017, PR-13-008 | ✅ |
+| A2 | PR-11-001, PR-11-002, PR-11-003 | ✅ |
+| A3 | PR-11-004, PR-11-005, PR-11-008, PR-11-009 | ✅ |
+| A4 | PR-11-006, PR-11-009, PR-11-010, PR-11-012 | ✅ |
+| A5 | PR-11-007, PR-11-011 | ✅ |
+| A6 | PR-11-001, PR-11-002, PR-11-003 | ✅ |
+| D-3 | PR-00-001, PR-13-016 | ✅ |
+| D-5 | PR-14-005, PR-14-023 | ✅ |
+| D-10 | PR-14-017, PR-14-024 | ✅ |
+| D-14 | PR-14-009 | ✅ |
+| D-15 | PR-14-010 | ✅ |
+| D-16 | PR-14-026 | ✅ |
+| D-18 | PR-13-012, PR-13-013 | ✅ |
+| D-20 | PR-14-001, PR-14-012, PR-14-014, PR-14-018, PR-14-020, PR-14-027 | ✅ |
+| D-21 | PR-14-027 | ✅ |
+| D-22 | PR-14-014, PR-14-016, PR-14-020, PR-14-022 | ✅ |
+| D-26 | PR-13-013 | ✅ |
+| D-40 | PR-00-005 | ✅ |
+| ER v2.1 | PR-00-002 | ✅ |
+| P3 | PR-12-020 | ✅ |
+| P6 | PR-13-014 | ✅ |
+| Q1 | PR-11-021 | ✅ |
+| Q4 | PR-12-018, PR-12-019 | ✅ |
+| Q6 | PR-12-004, PR-12-005, PR-12-006, PR-12-007, PR-12-008, PR-12-009, PR-12-016, PR-12-019 | ✅ |
+| S1 | PR-14-002 | ✅ |
+| S7 | PR-12-001, PR-12-002, PR-12-003, PR-12-004 | ✅ |
+| S10 | PR-13-009, PR-13-023 | ✅ |
+| S11 | PR-14-025 | ✅ |
+| S14 | PR-14-006, PR-14-007, PR-14-008 | ✅ |
+| S16 | PR-12-008, PR-12-010, PR-12-013, PR-12-021 | ✅ |
+| S18 | PR-14-015, PR-14-021 | ✅ |
+
+## Registro por checkpoint
+
+### CP0 — Diagnóstico, entorno y archivos de control · 2026-11-20 · sin corrida (diagnóstico, sin escribir datos)
+
+Pruebas de diagnóstico hechas antes de que exista la batería de vitest:
+- PR-00-002 a PR-00-005: consultas `SELECT` a los catálogos de PostgreSQL por el conector de Supabase (sesión de administración, solo lectura).
+- PR-00-001, PR-00-006 y PR-00-007: script de un solo uso con `pg` 8, conectado como `poppins_api` por el pooler
+  (`aws-1-ca-central-1`, modo sesión, puerto 5432). Las sentencias de escritura se ejecutaron con `where false` y dentro
+  de una transacción revertida: no se modificó nada.
+
+Cuando existan `registrar-pruebas` (CP1.1) y el pool de CP1.3, estas pruebas se repiten como pruebas automáticas y se
+añade aquí la nota de re-prueba.
+
+| ID | Tipo | Qué verifica | Requisitos | Archivo | Resultado | Duración |
+|---|---|---|---|---|---|---|
+| PR-00-001 | manual-asistida | `poppins_api` inicia sesión por el pooler con TLS. Con el almacén del sistema la cadena se rechaza (`SELF_SIGNED_CERT_IN_CHAIN`); hace falta el CA de Supabase | RS-09, RS-14, D-3 | — | 🟡 pasa la conexión con TLS; la verificación con el CA queda para CP1.3 (falta `certs/prod-ca-2021.crt`) | — |
+| PR-00-002 | manual-asistida | Existen 34 tablas en `public`, 23 enums, `trg_reserva_validar`, `trg_resena_validar`, `trg_resena_reputacion` y 18 triggers de `fecha_actualizacion` | ER v2.1 | — | ✅ pasa | — |
+| PR-00-003 | manual-asistida | RLS activo en las 34 tablas; las 35 políticas son solo para `poppins_api` | RS-06 | — | ✅ pasa | — |
+| PR-00-004 | manual-asistida | `anon` y `authenticated` sin privilegios sobre tablas de `public`; `poppins_api` solo tiene SELECT e INSERT en `bitacora_auditoria` | RS-06, RS-21 | — | ✅ pasa | — |
+| PR-00-005 | manual-asistida | `tipo_evento_notificacion` incluye `reserva_cancelada`, `reembolso_procesado`, `ticket_abierto` y `verificacion_pendiente` | D-40 | — | ✅ pasa | — |
+| PR-00-006 | manual-asistida | Como `poppins_api`: UPDATE y DELETE en `bitacora_auditoria` y `CREATE TABLE` son negados (`42501`) | RS-21, §2 (sin DDL) | — | ✅ pasa | — |
+| PR-00-007 | manual-asistida | El pooler rechaza una conexión sin SSL | RS-14 | — | ⚠️ hallazgo: la acepta. Es configuración de Supabase ("Enforce SSL"), anotada como pendiente para Randy. El backend siempre exigirá SSL verificado del lado del cliente (CP1.3) | — |
+
+**Defectos encontrados y corregidos:** ninguno (no hay código todavía).
+**Métricas del checkpoint:** S17 — escaneo manual del contenido versionado: 0 secretos; `.env` ignorado; gitleaks se instala en CP1.1.
+**Datos de prueba que quedaron:** ninguno.
+
+**Notas de re-prueba (2026-11-20, tras `certs/prod-ca-2021.crt` y "Enforce SSL" activado por Randy):**
+- PR-00-001 ✅ pasa: `poppins_api` conecta con verificación del certificado contra el CA de Supabase (`rejectUnauthorized: true`), `pg_stat_ssl.ssl = true`, TLSv1.3.
+- PR-00-006 ✅ sigue pasando con la conexión verificada.
+- PR-00-007 ✅ pasa: una conexión sin SSL es rechazada (`ESSLREQUIRED`).
+
+### CP1.1 — Esqueleto en capas y mandato verificable · sobre 080bb2d · 2026-11-21 · corrida —
+
+| ID | Tipo | Qué verifica | Requisitos | Archivo | Resultado | Duración |
+|---|---|---|---|---|---|---|
+| PR-11-001 | arquitectura | el código de src no viola capas, mandato ni contratos entre módulos | A1, A2, A6 | tests/arquitectura/capas.test.ts | ✅ pasa | 1110 ms |
+| PR-11-002 | arquitectura | una violación plantada en interfaces, aplicacion y dominio hace fallar A1, A2 y A6 | A1, A2, A6 | tests/arquitectura/capas.test.ts | ✅ pasa | 1095 ms |
+| PR-11-003 | arquitectura | al quitar la violación plantada el código vuelve a 0 violaciones | A1, A2, A6 | tests/arquitectura/capas.test.ts | ✅ pasa | 1012 ms |
+| PR-11-004 | arquitectura | el mapa de dueños cubre exactamente las 34 tablas del esquema y las 4 de interno | A3 | tests/arquitectura/mandato-sql.test.ts | ✅ pasa | 6 ms |
+| PR-11-005 | arquitectura | ningún repositorio escribe en una tabla de otro módulo | A3 | tests/arquitectura/mandato-sql.test.ts | ✅ pasa | 1 ms |
+| PR-11-006 | arquitectura | cada repositorio declara su mandato; los I no actualizan ni borran y los L no escriben | A4 | tests/arquitectura/mandato-sql.test.ts | ✅ pasa | 1 ms |
+| PR-11-007 | arquitectura | no hay SQL fuera de infraestructura/repositorios | A5 | tests/arquitectura/mandato-sql.test.ts | ✅ pasa | 10 ms |
+| PR-11-008 | arquitectura | el escáner extrae las tablas de create table con y sin esquema | A3 | tests/arquitectura/escaner-sql.test.ts | ✅ pasa | 3 ms |
+| PR-11-009 | arquitectura | el escáner detecta insert, update y delete con esquema public e interno | A3, A4 | tests/arquitectura/escaner-sql.test.ts | ✅ pasa | 2 ms |
+| PR-11-010 | arquitectura | un repositorio I con UPDATE y uno L con INSERT se reportan como incumplimiento | A4 | tests/arquitectura/escaner-sql.test.ts | ✅ pasa | 1 ms |
+| PR-11-011 | arquitectura | contieneSql detecta SQL en un controlador y no confunde texto normal | A5 | tests/arquitectura/escaner-sql.test.ts | ✅ pasa | 1 ms |
+| PR-11-012 | arquitectura | extraerMandato lee el mandato declarado y devuelve null si falta | A4 | tests/arquitectura/escaner-sql.test.ts | ✅ pasa | 0 ms |
+| PR-11-013 | unitaria | con todas las sondas ok el estado es ok y la fecha sale del reloj | A1 | tests/unitarias/salud/consultar-salud.test.ts | ✅ pasa | 4 ms |
+| PR-11-014 | unitaria | una sonda que falla o lanza deja el estado degradado sin lanzar | A1 | tests/unitarias/salud/consultar-salud.test.ts | ✅ pasa | 1 ms |
+| PR-11-015 | unitaria | combinarEstados sin componentes es ok | A1 | tests/unitarias/salud/consultar-salud.test.ts | ✅ pasa | 0 ms |
+| PR-11-016 | api | GET /api/v1/salud responde 200 con estado ok y sin X-Powered-By | A1 | tests/api/salud.test.ts | ✅ pasa | 29 ms |
+| PR-11-017 | api | una ruta inexistente no expone X-Powered-By | A1 | tests/api/salud.test.ts | ✅ pasa | 10 ms |
+| PR-11-018 | unitaria | registrar-pruebas arma la sección con filas ordenadas, tipo por carpeta y resultado | §8.3 | tests/unitarias/scripts/registro.test.ts | ✅ pasa | 14 ms |
+| PR-11-019 | unitaria | la matriz se regenera con todas las secciones y respeta las notas de re-prueba | §8.3 | tests/unitarias/scripts/registro.test.ts | ✅ pasa | 4 ms |
+| PR-11-020 | unitaria | cpADigitos convierte CP0, CP1.1 y CP9.1 en 00, 11 y 91 | §8.3 | tests/unitarias/scripts/registro.test.ts | ✅ pasa | 1 ms |
+| PR-11-021 | unitaria | leerReporte separa las pruebas que no siguen la convención de nombre | Q1 | tests/unitarias/scripts/registro.test.ts | ✅ pasa | 6 ms |
+
+**Defectos encontrados y corregidos:**
+
+| Defecto | Prueba que lo detectó | Causa | Corrección (commit) | Re-prueba |
+|---|---|---|---|---|
+| DEF-11-01 | PR-11-004, PR-11-008, PR-11-009 | Se compiló con `noEmit: false` y quedaron 25 `.js` junto a los `.ts`; vitest y dependency-cruiser cargaban el código viejo | `.js` borrados; `tsconfig.json` con `noEmit: true`; solo `npm run build` emite (a `dist/`) | ✅ PR-11-004, PR-11-008, PR-11-009 pasan |
+| DEF-11-02 | PR-11-009 | `extraerEscrituras` no capturaba el esquema: `update interno.outbox` se leía como tabla `interno` | Expresiones con nombre calificado y normalización (`public.` se quita, `interno.` se conserva) | ✅ PR-11-009 pasa |
+| DEF-11-03 | PR-11-004 (revisión) | La prueba se daba por buena si no podía leer el esquema (prueba debilitada) | Exige leer el esquema y 34 tablas exactas | ✅ PR-11-004 pasa |
+| DEF-11-04 | criterio `verificar --rapido` | `scripts/apoyo/vitest-json.ts` usaba `require()` en ESM y `main().catch` ocultaba el error: salía con 1 sin imprimir nada | Imports ESM; el error se imprime antes de salir | ✅ `verificar --rapido` y `--completo` salen con 0 |
+
+**Métricas del checkpoint:** A1 8/8 · A2 3/3 · A3 4/4 · A4 4/4 · A5 2/2 · A6 3/3 · Q1 21/21 · Q3 tsc 0, eslint 0 · Q2 84.2 % · S17 0 hallazgos · S20 0 críticas/altas
+**Datos de prueba que quedaron:** ninguno
+
+### CP1.2 — Configuración, HTTP seguro, errores y salud · sobre 27ba84a · 2026-11-21 · corrida —
+
+| ID | Tipo | Qué verifica | Requisitos | Archivo | Resultado | Duración |
+|---|---|---|---|---|---|---|
+| PR-12-001 | api | las cabeceras de seguridad están presentes y no hay X-Powered-By | S7, RS-11 | tests/api/http-seguro.test.ts | ✅ pasa | 68 ms |
+| PR-12-002 | api | un origen permitido recibe la cabecera CORS y su preflight responde 204 | S7, RS-11 | tests/api/http-seguro.test.ts | ✅ pasa | 14 ms |
+| PR-12-003 | api | un origen no permitido es rechazado con 403 y sin cabecera CORS | S7, RS-11 | tests/api/http-seguro.test.ts | ✅ pasa | 8 ms |
+| PR-12-004 | api | un cuerpo mayor a 100 KB responde 413 con el formato uniforme | S7, Q6, RS-11 | tests/api/http-seguro.test.ts | ✅ pasa | 12 ms |
+| PR-12-005 | api | un JSON malformado responde 400 json_invalido | Q6, RS-08 | tests/api/http-seguro.test.ts | ✅ pasa | 26 ms |
+| PR-12-006 | api | una ruta inexistente responde 404 con referencia igual al X-Correlation-Id | Q6 | tests/api/http-seguro.test.ts | ✅ pasa | 7 ms |
+| PR-12-007 | api | un X-Correlation-Id válido se respeta y uno inválido se reemplaza | Q6, RS-22 | tests/api/http-seguro.test.ts | ✅ pasa | 25 ms |
+| PR-12-008 | api | un error no controlado responde 500 genérico sin traza; la traza queda en el log con la misma referencia | S16, RS-22, Q6 | tests/api/http-seguro.test.ts | ✅ pasa | 10 ms |
+| PR-12-009 | api | al superar el límite global por IP responde 429 con cabeceras RateLimit y lo registra como auditoría | RS-12, Q6 | tests/api/http-seguro.test.ts | ✅ pasa | 17 ms |
+| PR-12-010 | api | un canario de token, contraseña, documento o tarjeta no aparece en los logs | S16, RS-22 | tests/api/http-seguro.test.ts | ✅ pasa | 7 ms |
+| PR-12-011 | api | /salud/listo responde 200 si las dependencias responden y 503 con el detalle si no | RS-22 | tests/api/salud.test.ts | ✅ pasa | 19 ms |
+| PR-12-012 | unitaria | un entorno completo produce la configuración tipada con sus valores por defecto | RS-23 | tests/unitarias/configuracion/configuracion.test.ts | ✅ pasa | 8 ms |
+| PR-12-013 | unitaria | una variable que falta o es inválida detiene el arranque nombrando la variable sin mostrar valores | RS-23, S16 | tests/unitarias/configuracion/configuracion.test.ts | ✅ pasa | 2 ms |
+| PR-12-014 | unitaria | una CIFRADO_LLAVE que no mide 32 bytes en base64 es rechazada | RS-15 | tests/unitarias/configuracion/configuracion.test.ts | ✅ pasa | 1 ms |
+| PR-12-015 | unitaria | en producción se exige lista de orígenes CORS y JWKS o secreto JWT | RS-11, RS-01 | tests/unitarias/configuracion/configuracion.test.ts | ✅ pasa | 1 ms |
+| PR-12-016 | unitaria | cada error tipado lleva su código HTTP y un código estable | Q6 | tests/unitarias/compartido/errores.test.ts | ✅ pasa | 5 ms |
+| PR-12-017 | unitaria | una sonda que no responde dentro del límite cuenta como falla y la consulta no espera de más | RS-22 | tests/unitarias/salud/consultar-salud.test.ts | ✅ pasa | 57 ms |
+| PR-12-018 | unitaria | docs/openapi.yaml está al día con los esquemas zod (correr npm run openapi si falla) | Q4 | tests/unitarias/interfaces/openapi.test.ts | ✅ pasa | 28 ms |
+| PR-12-019 | unitaria | el documento es OpenAPI 3.1 con /salud y /salud/listo y el esquema de error uniforme | Q4, Q6 | tests/unitarias/interfaces/openapi.test.ts | ✅ pasa | 5 ms |
+| PR-12-020 | integracion | la API arranca y escucha en 5 s o menos | P3 | tests/integracion/arranque.test.ts | ✅ pasa | 797 ms |
+| PR-12-021 | integracion | con una variable inválida la API no arranca y dice cuál, sin su valor | RS-23, S16 | tests/integracion/arranque.test.ts | ✅ pasa | 643 ms |
+| PR-12-022 | integracion | /salud/listo responde 200 con Supabase Auth del proyecto real alcanzable | RS-22 | tests/integracion/salud-listo.test.ts | ✅ pasa | 374 ms |
+
+**Defectos encontrados y corregidos:** 
+
+| Defecto | Prueba que lo detectó | Causa | Corrección (commit) | Re-prueba |
+|---|---|---|---|---|
+| DEF-12-01 | PR-12-022 | La `CIFRADO_LLAVE` del `.env` real era una cadena de 32 caracteres (24 bytes en base64); AES-256 exige 32 bytes | Llave nueva de 32 bytes generada en `.env` (sin datos cifrados todavía); `.env.ejemplo` explica el formato | ✅ PR-12-022 pasa |
+| DEF-12-02 | `verificar --rapido` con Docker apagado | `verificar` reportaba "secretos detectados" cuando el daemon de Docker no respondía (el cliente también sale con 1) | Comprueba `docker info` antes y solo cuenta como fuga la salida `leaks found` | ✅ S17 dice "gitleaks no disponible" con Docker apagado |
+
+**Pruebas cambiadas en este checkpoint:** PR-11-016 y PR-11-017 construyen la app con `crearAppPrueba()` porque
+`crearApp` ahora recibe configuración HTTP y logger; lo que verifican no cambió (siguen pasando).
+
+**Métricas del checkpoint:** S7 4/4 · S16 4/4 · Q6 8/8 · P3 1/1 (arranque medido < 5 s) · Q4 2/2 (parcial: rutas documentadas) · Q1 43/43 · Q2 86,6 % · S20 0 · S17: gitleaks pendiente (Docker apagado)
+
+**Nota (2026-11-21):** por decisión de Randy el proyecto no usa Docker. `verificar` ya no ejecuta gitleaks en un
+contenedor: usa el binario del PATH o de `.herramientas/`. La corrección de DEF-12-02 sigue vigente (distinguir
+"no disponible" de "fugas encontradas"). Este archivo se movió a `docs/advancements/`.
+**Datos de prueba que quedaron:** ninguno
+
+### CP1.3 — Acceso a datos: pool, unidad de trabajo, repositorio base y cifrado · sobre f53ae60 · 2026-11-21 · corrida —
+
+| ID | Tipo | Qué verifica | Requisitos | Archivo | Resultado | Duración |
+|---|---|---|---|---|---|---|
+| PR-13-001 | unitaria | los mensajes de los triggers se traducen a Conflicto con código de negocio | RN-02, RN-04, RN-05, RS-13 | tests/unitarias/bd/errores-pg.test.ts | ✅ pasa | 6 ms |
+| PR-13-002 | unitaria | 23505, 23503, 23514, 23502 y 22P02 se traducen sin exponer el texto de PostgreSQL | RS-22, RS-08 | tests/unitarias/bd/errores-pg.test.ts | ✅ pasa | 2 ms |
+| PR-13-003 | unitaria | una restricción con nombre puede tener su propio error de negocio | RN-10 | tests/unitarias/bd/errores-pg.test.ts | ✅ pasa | 0 ms |
+| PR-13-004 | unitaria | sin conexión, certificado inválido o tiempo agotado → 503; lo desconocido → 500 genérico | RS-22, RS-14 | tests/unitarias/bd/errores-pg.test.ts | ✅ pasa | 1 ms |
+| PR-13-005 | unitaria | un trabajo exitoso hace begin y commit con el nivel pedido y libera la conexión | RS-13 | tests/unitarias/bd/unidad-de-trabajo.test.ts | ✅ pasa | 5 ms |
+| PR-13-006 | unitaria | un error hace rollback, no se reintenta y llega traducido | RS-13 | tests/unitarias/bd/unidad-de-trabajo.test.ts | ✅ pasa | 2 ms |
+| PR-13-007 | unitaria | ante serialización o interbloqueo reintenta como máximo 2 veces y después responde 409 | RS-13 | tests/unitarias/bd/unidad-de-trabajo.test.ts | ✅ pasa | 1 ms |
+| PR-13-008 | unitaria | una transacción ajena a la unidad es rechazada por clienteDe | A1 | tests/unitarias/bd/unidad-de-trabajo.test.ts | ✅ pasa | 2 ms |
+| PR-13-009 | unitaria | cifrar y descifrar devuelve el texto original con IV aleatorio y formato v1 | RS-15, S10 | tests/unitarias/bd/cifrador-campos.test.ts | ✅ pasa | 8 ms |
+| PR-13-010 | unitaria | un texto manipulado, mal formado o de otra columna es rechazado | RS-15 | tests/unitarias/bd/cifrador-campos.test.ts | ✅ pasa | 2 ms |
+| PR-13-011 | unitaria | una llave incorrecta no descifra y una llave que no mide 32 bytes no se acepta | RS-15 | tests/unitarias/bd/cifrador-campos.test.ts | ✅ pasa | 2 ms |
+| PR-13-012 | unitaria | numeric(12,2) y centavos se convierten de forma exacta, sin flotantes | D-18 | tests/unitarias/bd/utilidades-repositorio.test.ts | ✅ pasa | 5 ms |
+| PR-13-013 | unitaria | porcentajeDe usa aritmética entera y redondea hacia donde se pide | D-18, D-26 | tests/unitarias/bd/utilidades-repositorio.test.ts | ✅ pasa | 1 ms |
+| PR-13-014 | unitaria | la paginación da 20 por defecto y nunca más de 50 | P6 | tests/unitarias/bd/utilidades-repositorio.test.ts | ✅ pasa | 2 ms |
+| PR-13-015 | unitaria | un valor de enum desconocido leído de la base es un error interno | RS-08 | tests/unitarias/bd/utilidades-repositorio.test.ts | ✅ pasa | 1 ms |
+| PR-13-016 | integracion | el pool conecta como poppins_api con TLS verificado contra el CA de Supabase | RS-09, RS-14, D-3 | tests/integracion/bd/acceso-datos.test.ts | ✅ pasa | 602 ms |
+| PR-13-017 | integracion | con un CA que no es el de Supabase la conexión se rechaza y responde 503, y sin CA el pool no se crea | RS-14, RS-22 | tests/integracion/bd/acceso-datos.test.ts | ✅ pasa | 208 ms |
+| PR-13-018 | integracion | una transacción con commit deja la fila visible fuera de ella | RS-13 | tests/integracion/bd/acceso-datos.test.ts | ✅ pasa | 266 ms |
+| PR-13-019 | integracion | un error dentro de la transacción hace rollback y no deja la fila | RS-13 | tests/integracion/bd/acceso-datos.test.ts | ✅ pasa | 264 ms |
+| PR-13-020 | integracion | un 23505 real se traduce a Conflicto "duplicado" sin el texto de PostgreSQL | RS-22, RS-13 | tests/integracion/bd/acceso-datos.test.ts | ✅ pasa | 395 ms |
+| PR-13-021 | integracion | un CHECK real (precio negativo) y un uuid inválido se traducen a 400 | RS-08 | tests/integracion/bd/acceso-datos.test.ts | ✅ pasa | 264 ms |
+| PR-13-022 | integracion | una sentencia que supera statement_timeout se cancela y responde 503 | RS-22 | tests/integracion/bd/acceso-datos.test.ts | ✅ pasa | 794 ms |
+| PR-13-023 | integracion | un campo cifrado se guarda como v1:… sin el texto claro y se recupera igual | S10, RS-15 | tests/integracion/bd/acceso-datos.test.ts | ✅ pasa | 665 ms |
+| PR-13-024 | integracion | /salud/listo incluye la base de datos real y responde ok | RS-22, RS-14 | tests/integracion/salud-listo.test.ts | ✅ pasa | 546 ms |
+
+**Defectos encontrados y corregidos:** 
+
+| Defecto | Prueba que lo detectó | Causa | Corrección (commit) | Re-prueba |
+|---|---|---|---|---|
+| DEF-13-01 | PR-13-022 | El pooler de Supabase (Supavisor, modo sesión) no aplica el parámetro de arranque `statement_timeout` que envía `pg`: `pg_sleep(2)` terminaba con un límite de 300 ms | `set_config('statement_timeout', $1, false)` en el evento `connect` de cada conexión del pool | ✅ PR-13-022 pasa: la sentencia se cancela y responde 503 |
+
+**Datos de prueba:** las pruebas de integración crean categorías `[PRUEBA <ID_CORRIDA>] …` y las borran por id; consulta posterior: 0 filas de prueba en `categoria_servicio`.
+
+**Métricas del checkpoint:** S10 2/2 (parcial: formato y cifrado en la base real) · A2 3/3 · A5 2/2 · Q1 67/67 · Q2 89,4 % · P6 1/1 · S20 0 · S17: gitleaks pendiente (Docker apagado)
+**Datos de prueba que quedaron:** ninguno (0 filas de prueba tras la limpieza)
+
+### CP1.4 — Puertos externos y adaptadores · sobre 35e95fe · 2026-11-21 · corrida —
+
+| ID | Tipo | Qué verifica | Requisitos | Archivo | Resultado | Duración |
+|---|---|---|---|---|---|---|
+| PR-14-001 | unitaria | un token válido devuelve id, aal, sesión y solo las claves propias de app_metadata | RS-01, D-20 | tests/unitarias/adaptadores/verificador-token.test.ts | ✅ pasa | 18 ms |
+| PR-14-002 | unitaria | firma alterada, otro emisor, otra audiencia o token vencido → 401 | RS-01, S1 | tests/unitarias/adaptadores/verificador-token.test.ts | ✅ pasa | 20 ms |
+| PR-14-003 | unitaria | alg none y HS256 firmado con la llave pública (confusión de algoritmo) → 401 | RS-01 | tests/unitarias/adaptadores/verificador-token.test.ts | ✅ pasa | 6 ms |
+| PR-14-004 | unitaria | si las llaves públicas no se pueden obtener responde 503 (falla cerrada) | RS-22, RS-01 | tests/unitarias/adaptadores/verificador-token.test.ts | ✅ pasa | 17 ms |
+| PR-14-005 | unitaria | con HS256 configurado se acepta su secreto y se rechaza un token asimétrico | RS-01, D-5 | tests/unitarias/adaptadores/verificador-token.test.ts | ✅ pasa | 11 ms |
+| PR-14-006 | unitaria | una notificación con firma válida se acepta; alterada, sin firma, de otro secreto o vencida → 401 | RS-20, S14 | tests/unitarias/adaptadores/pasarela-simulada.test.ts | ✅ pasa | 13 ms |
+| PR-14-007 | unitaria | crearSesion es idempotente por referencia; la consulta S2S refleja el resultado; sin_respuesta → 503 | RS-20, RN-09, S14 | tests/unitarias/adaptadores/pasarela-simulada.test.ts | ✅ pasa | 5 ms |
+| PR-14-008 | unitaria | los reembolsos son idempotentes por referencia y nunca superan lo cobrado | RN-17, S14 | tests/unitarias/adaptadores/pasarela-simulada.test.ts | ✅ pasa | 1 ms |
+| PR-14-009 | unitaria | push y correo de registro devuelven sin_canal y registran sin el cuerpo ni el correo completo | D-14, RS-17 | tests/unitarias/adaptadores/registro-dobles.test.ts | ✅ pasa | 19 ms |
+| PR-14-010 | unitaria | mapas falso estima minutos por distancia en línea recta, con un mínimo de 1 | D-15 | tests/unitarias/adaptadores/registro-dobles.test.ts | ✅ pasa | 1 ms |
+| PR-14-011 | unitaria | el reloj falso y el publicador en memoria permiten controlar tiempo y fallas | §5.4 | tests/unitarias/adaptadores/registro-dobles.test.ts | ✅ pasa | 6 ms |
+| PR-14-012 | unitaria | crear una credencial con app_metadata y leerla de vuelta; un id inexistente da null | RS-06, D-20 | tests/unitarias/adaptadores/registro-dobles.test.ts | ✅ pasa | 7 ms |
+| PR-14-013 | unitaria | un correo repetido responde Conflicto correo_en_uso | RS-01 | tests/unitarias/adaptadores/registro-dobles.test.ts | ✅ pasa | 1 ms |
+| PR-14-014 | unitaria | actualizar correo y app_metadata, suspender y reactivar | RS-04, D-20, D-22 | tests/unitarias/adaptadores/registro-dobles.test.ts | ✅ pasa | 1 ms |
+| PR-14-015 | unitaria | la sesión real deja de valer al suspender la cuenta y al cerrar las sesiones | RS-04, RS-03, S18 | tests/unitarias/adaptadores/registro-dobles.test.ts | ✅ pasa | 3 ms |
+| PR-14-016 | unitaria | eliminar borra la credencial y repetirlo no falla | D-22 | tests/unitarias/adaptadores/registro-dobles.test.ts | ✅ pasa | 1 ms |
+| PR-14-017 | unitaria | subir, comprobar, leer por URL firmada y eliminar un archivo privado | RS-16, D-10 | tests/unitarias/adaptadores/registro-dobles.test.ts | ✅ pasa | 3 ms |
+| PR-14-018 | integracion | crear una credencial con app_metadata y leerla de vuelta; un id inexistente da null | RS-06, D-20 | tests/integracion/adaptadores/supabase.test.ts | ✅ pasa | 582 ms |
+| PR-14-019 | integracion | un correo repetido responde Conflicto correo_en_uso | RS-01 | tests/integracion/adaptadores/supabase.test.ts | ✅ pasa | 261 ms |
+| PR-14-020 | integracion | actualizar correo y app_metadata, suspender y reactivar | RS-04, D-20, D-22 | tests/integracion/adaptadores/supabase.test.ts | ✅ pasa | 803 ms |
+| PR-14-021 | integracion | la sesión real deja de valer al suspender la cuenta y al cerrar las sesiones | RS-04, RS-03, S18 | tests/integracion/adaptadores/supabase.test.ts | ✅ pasa | 1467 ms |
+| PR-14-022 | integracion | eliminar borra la credencial y repetirlo no falla | D-22 | tests/integracion/adaptadores/supabase.test.ts | ✅ pasa | 736 ms |
+| PR-14-023 | integracion | un token emitido por Supabase Auth se verifica con el JWKS real y trae el app_metadata | RS-01, D-5 | tests/integracion/adaptadores/supabase.test.ts | ✅ pasa | 404 ms |
+| PR-14-024 | integracion | subir, comprobar, leer por URL firmada y eliminar un archivo privado | RS-16, D-10 | tests/integracion/adaptadores/supabase.test.ts | ✅ pasa | 1052 ms |
+| PR-14-025 | integracion | la URL firmada deja de servir al vencer y el archivo no es accesible sin firma | RS-16, S11 | tests/integracion/adaptadores/supabase.test.ts | ✅ pasa | 3142 ms |
+| PR-14-026 | integracion | publicar un evento en el canal privado reserva:<id> es aceptado por Realtime | D-16 | tests/integracion/adaptadores/supabase.test.ts | ✅ pasa | 137 ms |
+| PR-14-027 | unitaria | los niveles de administrador coinciden con el enum nivel_permiso_admin más superadmin (M-002) | D-20, D-21 | tests/unitarias/dominio/roles-match-schema.test.ts | ✅ pasa | 8 ms |
+
+**Defectos encontrados y corregidos:** 
+
+| Defecto | Prueba que lo detectó | Causa | Corrección (commit) | Re-prueba |
+|---|---|---|---|---|
+| DEF-14-01 | PR-14-018…026 | `SUPABASE_SERVICE_ROLE_KEY` del `.env` no era una llave de Supabase (32 caracteres): Auth, Storage y Realtime respondían `Invalid API key` | Randy puso la llave `sb_secret_` correcta | ✅ PR-14-018…026 pasan (9/9) |
+| DEF-14-02 | S17 (`verificar`) | Dos comentarios del dominio nombraban la llave de administración por su nombre técnico, que solo puede aparecer en infraestructura, configuración y composición | Comentarios redactados sin ese nombre | ✅ S17: 0 hallazgos |
+| DEF-14-03 | Q2 (`verificar --completo`) | `dominio/identidad/roles.ts` no tenía pruebas: la cobertura de `dominio/` bajó al 71,4 % | PR-14-027 compara los niveles con el enum del esquema | ✅ dominio 100 % |
+
+**Datos de prueba:** las cuentas de Auth (`…@pruebas.poppins.invalid`, `app_metadata.prueba`) y los archivos (`pruebas/<id_corrida>/`) se borran al final; consulta posterior: 0 cuentas y 0 archivos de prueba.
+**Nota:** desde 2026-11-21 el código nuevo va en inglés (PR-14-027 ya lo cumple); el resto está en `docs/advancements/PENDING.md`.
+
+**Métricas del checkpoint:** A1 9/9 · A2 3/3 · S14 3/3 (parcial: firma, idempotencia, sin_respuesta) · S1 1/1 · S11 1/1 · S18 2/2 · Q1 94/94 · Q2 88,8 % (dominio 100 %) · S17 0 hallazgos · S20 0
+**Datos de prueba que quedaron:** ninguno (0 cuentas y 0 archivos de prueba tras la limpieza)
