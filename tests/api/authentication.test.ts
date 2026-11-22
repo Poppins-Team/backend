@@ -3,11 +3,10 @@ import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import type { AuthenticationResult } from '../../src/application/identity/contract.js';
 import { createAuthorize } from '../../src/application/identity/authorize.js';
-import type { CasosDeUso } from '../../src/application/use-cases.js';
 import { correlacion } from '../../src/interfaces/http/middlewares/correlation.js';
 import { manejadorErrores } from '../../src/interfaces/http/middlewares/error-handler.js';
 import { getActor, getAuthentication } from '../../src/interfaces/http/request-context.js';
-import { mountRoutes } from '../../src/interfaces/http/routes/mount.js';
+import { mountRoutes, type RouteGuards } from '../../src/interfaces/http/routes/mount.js';
 import { route } from '../../src/interfaces/http/routes/route.js';
 import { NoAutenticado } from '../../src/shared/errors.js';
 import { loggerNulo } from '../../src/shared/log.js';
@@ -26,7 +25,7 @@ const results = new Map<string, AuthenticationResult>([
 
 function buildApp(): { app: Express; sessionChecks: string[] } {
   const sessionChecks: string[] = [];
-  const identity: CasosDeUso['identity'] = {
+  const identity: RouteGuards = {
     authenticate: async (token) => {
       const r = results.get(token);
       if (!r) throw new NoAutenticado('Token inválido o vencido', 'token_invalido');

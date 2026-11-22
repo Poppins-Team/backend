@@ -1,20 +1,20 @@
 # Pruebas realizadas — Backend Poppins (ORDEN-CC-BACKEND-1)
 
-Resumen: 166 pruebas · 166 pasan · 15 defectos encontrados y corregidos · cobertura 91.89 % líneas
-Última actualización: CP2.2 · sobre fe7a6dc · 2026-11-22
+Resumen: 187 pruebas · 187 pasan · 17 defectos encontrados y corregidos · cobertura 89.09 % líneas
+Última actualización: CP2.3 · sobre 2e7ef52 · 2026-11-22
 
 ## Matriz requisito → pruebas
 
 | Requisito | Pruebas | Estado |
 |---|---|---|
-| RS-01 | PR-12-015, PR-14-001, PR-14-002, PR-14-003, PR-14-004, PR-14-005, PR-14-013, PR-14-019, PR-14-023, PR-15-021, PR-21-001, PR-21-012, PR-21-018, PR-21-019, PR-21-023, PR-22-011 | ✅ |
-| RS-02 | PR-15-018 | ✅ |
-| RS-03 | PR-14-015, PR-14-021 | ✅ |
-| RS-04 | PR-14-014, PR-14-015, PR-14-020, PR-14-021, PR-21-011, PR-21-014, PR-21-021, PR-21-024 | ✅ |
+| RS-01 | PR-12-015, PR-14-001, PR-14-002, PR-14-003, PR-14-004, PR-14-005, PR-14-013, PR-14-019, PR-14-023, PR-15-021, PR-21-001, PR-21-012, PR-21-018, PR-21-019, PR-21-023, PR-22-011, PR-23-007, PR-23-017 | ✅ |
+| RS-02 | PR-15-018, PR-23-005, PR-23-008 | ✅ |
+| RS-03 | PR-14-015, PR-14-021, PR-23-010, PR-23-015, PR-23-021 | ✅ |
+| RS-04 | PR-14-014, PR-14-015, PR-14-020, PR-14-021, PR-21-011, PR-21-014, PR-21-021, PR-21-024, PR-23-019 | ✅ |
 | RS-05 | PR-22-003, PR-22-013 | ✅ |
-| RS-06 | PR-00-003, PR-00-004, PR-14-012, PR-14-018, PR-21-008, PR-21-016, PR-22-001, PR-22-012 | ✅ |
-| RS-07 | PR-21-009, PR-22-008, PR-22-009, PR-22-010, PR-22-014 | ✅ |
-| RS-08 | PR-12-005, PR-13-002, PR-13-015, PR-13-021 | ✅ |
+| RS-06 | PR-00-003, PR-00-004, PR-14-012, PR-14-018, PR-21-008, PR-21-016, PR-22-001, PR-22-012, PR-23-004 | ✅ |
+| RS-07 | PR-21-009, PR-22-008, PR-22-009, PR-22-010, PR-22-014, PR-23-011 | ✅ |
+| RS-08 | PR-12-005, PR-13-002, PR-13-015, PR-13-021, PR-23-021 | ✅ |
 | RS-09 | PR-00-001, PR-13-016 | ✅ |
 | RS-11 | PR-12-001, PR-12-002, PR-12-003, PR-12-004, PR-12-015 | ✅ |
 | RS-12 | PR-12-009 | ✅ |
@@ -22,7 +22,7 @@ Resumen: 166 pruebas · 166 pasan · 15 defectos encontrados y corregidos · cob
 | RS-14 | PR-00-001, PR-00-007, PR-13-004, PR-13-016, PR-13-017, PR-13-024 | ✅ |
 | RS-15 | PR-12-014, PR-13-009, PR-13-010, PR-13-011, PR-13-023 | ✅ |
 | RS-16 | PR-14-017, PR-14-024, PR-14-025 | ✅ |
-| RS-17 | PR-14-009 | ✅ |
+| RS-17 | PR-14-009, PR-23-014, PR-23-020 | ✅ |
 | RS-18 | PR-15-005 | ✅ |
 | RS-19 | PR-15-004, PR-15-005 | ✅ |
 | RS-20 | PR-14-006, PR-14-007 | ✅ |
@@ -35,11 +35,13 @@ Resumen: 166 pruebas · 166 pasan · 15 defectos encontrados y corregidos · cob
 | RN-05 | PR-13-001, PR-15-020 | ✅ |
 | RN-09 | PR-14-007 | ✅ |
 | RN-10 | PR-13-003, PR-15-020 | ✅ |
-| RN-14 | PR-15-002, PR-15-015 | ✅ |
+| RN-14 | PR-15-002, PR-15-015, PR-23-006, PR-23-017 | ✅ |
 | RN-17 | PR-14-008 | ✅ |
 | §2 (sin DDL) | PR-00-006 | ✅ |
 | §5.4 | PR-14-011 | ✅ |
 | §6.1 | PR-15-015, PR-15-016, PR-15-017 | ✅ |
+| §6.2 | PR-23-002, PR-23-003, PR-23-004, PR-23-008, PR-23-011, PR-23-013 | ✅ |
+| §6.3 | PR-23-006, PR-23-007, PR-23-009, PR-23-012, PR-23-016, PR-23-017, PR-23-018 | ✅ |
 | §6.4 | PR-22-002, PR-22-019 | ✅ |
 | §6.5 | PR-22-008 | ✅ |
 | §8 | PR-15-021 | ✅ |
@@ -56,6 +58,7 @@ Resumen: 166 pruebas · 166 pasan · 15 defectos encontrados y corregidos · cob
 | CP1.2 | PR-21-022 | ✅ |
 | CP2.1 | PR-21-003, PR-21-004, PR-21-005, PR-21-006, PR-21-010, PR-21-012, PR-21-013, PR-21-015, PR-21-016, PR-21-017, PR-21-019, PR-21-023 | ✅ |
 | CP2.2 | PR-22-004, PR-22-005, PR-22-006, PR-22-007, PR-22-015, PR-22-018 | ✅ |
+| CP2.3 | PR-23-016, PR-23-021 | ✅ |
 | D-3 | PR-00-001, PR-13-016 | ✅ |
 | D-5 | PR-14-005, PR-14-023 | ✅ |
 | D-10 | PR-14-017, PR-14-024 | ✅ |
@@ -63,10 +66,11 @@ Resumen: 166 pruebas · 166 pasan · 15 defectos encontrados y corregidos · cob
 | D-15 | PR-14-010 | ✅ |
 | D-16 | PR-14-026 | ✅ |
 | D-18 | PR-13-012, PR-13-013 | ✅ |
-| D-20 | PR-14-001, PR-14-012, PR-14-014, PR-14-018, PR-14-020, PR-14-027, PR-15-003, PR-15-015 | ✅ |
-| D-21 | PR-14-027, PR-15-003, PR-15-016 | ✅ |
-| D-22 | PR-14-014, PR-14-016, PR-14-020, PR-14-022 | ✅ |
+| D-20 | PR-14-001, PR-14-012, PR-14-014, PR-14-018, PR-14-020, PR-14-027, PR-15-003, PR-15-015, PR-23-006 | ✅ |
+| D-21 | PR-14-027, PR-15-003, PR-15-016, PR-23-002, PR-23-003, PR-23-009 | ✅ |
+| D-22 | PR-14-014, PR-14-016, PR-14-020, PR-14-022, PR-23-014, PR-23-020 | ✅ |
 | D-23 | PR-15-001 | ✅ |
+| D-24 | PR-23-015, PR-23-018 | ✅ |
 | D-26 | PR-13-013 | ✅ |
 | D-30 | PR-21-004, PR-21-010, PR-22-005, PR-22-007, PR-22-016, PR-22-017 | ✅ |
 | D-33 | PR-21-007, PR-21-020 | ✅ |
@@ -76,7 +80,7 @@ Resumen: 166 pruebas · 166 pasan · 15 defectos encontrados y corregidos · cob
 | P3 | PR-12-020 | ✅ |
 | P6 | PR-13-014 | ✅ |
 | Q1 | PR-11-021 | ✅ |
-| Q4 | PR-12-018, PR-12-019 | ✅ |
+| Q4 | PR-12-018, PR-12-019, PR-23-001 | ✅ |
 | Q6 | PR-12-004, PR-12-005, PR-12-006, PR-12-007, PR-12-008, PR-12-009, PR-12-016, PR-12-019 | ✅ |
 | S1 | PR-14-002, PR-21-001, PR-21-017, PR-21-018, PR-21-023, PR-22-011 | ✅ |
 | S2 | PR-22-001, PR-22-002, PR-22-012, PR-22-015, PR-22-019 | ✅ |
@@ -86,8 +90,9 @@ Resumen: 166 pruebas · 166 pasan · 15 defectos encontrados y corregidos · cob
 | S10 | PR-13-009, PR-13-023 | ✅ |
 | S11 | PR-14-025 | ✅ |
 | S14 | PR-14-006, PR-14-007, PR-14-008 | ✅ |
+| S15 | PR-23-018 | ✅ |
 | S16 | PR-12-008, PR-12-010, PR-12-013, PR-12-021 | ✅ |
-| S18 | PR-14-015, PR-14-021, PR-21-011, PR-21-014, PR-21-021, PR-21-024, PR-22-006 | ✅ |
+| S18 | PR-14-015, PR-14-021, PR-21-011, PR-21-014, PR-21-021, PR-21-024, PR-22-006, PR-23-012, PR-23-019 | ✅ |
 | S21 | PR-15-008, PR-15-009, PR-15-010, PR-15-013, PR-15-022 | ✅ |
 
 ## Registro por checkpoint
@@ -409,3 +414,43 @@ contenedor: usa el binario del PATH o de `.herramientas/`. La corrección de DEF
 
 **Métricas del checkpoint:** S1 6/6 · S2 5/5 · S3 3/3 · S4 3/3 · S18 7/7 · S21 5/5 · Q1 160/160 · Q2 91,9 % (dominio, aplicación y auth 100 %) · A1–A6 sin violaciones · S17 0 · S20 0
 **Datos de prueba que quedaron:** ninguno: las cuentas, perfiles, empresas y factores TOTP de prueba se borran al final de cada archivo
+
+### CP2.3 — Servicio de cuentas · sobre 2e7ef52 · 2026-11-22 · corrida —
+
+| ID | Tipo | Qué verifica | Requisitos | Archivo | Resultado | Duración |
+|---|---|---|---|---|---|---|
+| PR-23-001 | unitaria | cada ruta de /api/v1 está en OpenAPI con el mismo método y camino, y no hay rutas documentadas que no existan | Q4 | tests/unit/interfaces/routes-documented.test.ts | ✅ pasa | 3 ms |
+| PR-23-002 | unitaria | tabla de verdad completa: cada actor × acción × objetivo coincide con §6.2 | D-21, §6.2 | tests/unit/identity/account-policy.test.ts | ✅ pasa | 5 ms |
+| PR-23-003 | unitaria | sobre sí mismo la jerarquía también se aplica: solo el superadmin edita sus credenciales por esta vía, y nadie se suspende ni se elimina | D-21, §6.2 | tests/unit/identity/account-policy.test.ts | ✅ pasa | 0 ms |
+| PR-23-004 | unitaria | un actor suspendido no gestiona nada, aun siendo superadmin | §6.2, RS-06 | tests/unit/identity/account-policy.test.ts | ✅ pasa | 3 ms |
+| PR-23-005 | unitaria | la política de contraseñas exige 8 a 72 caracteres con letras y números | RS-02 | tests/unit/identity/account-policy.test.ts | ✅ pasa | 0 ms |
+| PR-23-006 | unitaria | el superadmin crea un administrador: credencial con app_metadata, perfil, consentimiento y bitácora en la misma transacción | §6.3, D-20, RN-14 | tests/unit/identity/account-service.test.ts | ✅ pasa | 4 ms |
+| PR-23-007 | unitaria | si el perfil falla se borra la credencial creada; un correo repetido da el mismo error genérico en Auth o en la base | §6.3, RS-01 | tests/unit/identity/account-service.test.ts | ✅ pasa | 2 ms |
+| PR-23-008 | unitaria | crear respeta la jerarquía y valida antes de tocar Auth: contraseña débil, zona del personal, nivel no permitido | §6.2, RS-02 | tests/unit/identity/account-service.test.ts | ✅ pasa | 1 ms |
+| PR-23-009 | unitaria | cambiar el propio correo lo sincroniza en Auth y en el perfil; si la base falla, Auth vuelve al correo anterior | §6.3, D-21 | tests/unit/identity/account-service.test.ts | ✅ pasa | 1 ms |
+| PR-23-010 | unitaria | cambiar la propia contraseña cierra las demás sesiones y conserva la actual | RS-03 | tests/unit/identity/account-service.test.ts | ✅ pasa | 1 ms |
+| PR-23-011 | unitaria | editar credenciales de otro aplica la jerarquía contra el objetivo leído de la base: ajeno de otra empresa 404, superior 403 | §6.2, RS-07 | tests/unit/identity/account-service.test.ts | ✅ pasa | 1 ms |
+| PR-23-012 | unitaria | suspender pone el estado, banea en Auth y deja bitácora; reactivar lo deshace; si la base falla, Auth se revierte | §6.3, S18 | tests/unit/identity/account-service.test.ts | ✅ pasa | 1 ms |
+| PR-23-013 | unitaria | no se suspende ni elimina al último responsable activo de una empresa certificada (409) | §6.2 | tests/unit/identity/account-service.test.ts | ✅ pasa | 0 ms |
+| PR-23-014 | unitaria | eliminar sin historial borra perfil y credencial; con historial anonimiza, suspende y borra la credencial | D-22, RS-17 | tests/unit/identity/account-service.test.ts | ✅ pasa | 1 ms |
+| PR-23-015 | unitaria | cerrar sesiones: global cierra todas; otras conserva la actual; queda registro de auditoría | RS-03, D-24 | tests/unit/identity/account-service.test.ts | ✅ pasa | 0 ms |
+| PR-23-016 | integracion | si el perfil no se puede guardar (zona de otra empresa), la credencial recién creada se borra de Auth | §6.3, CP2.3 | tests/integration/identity/accounts.test.ts | ✅ pasa | 2590 ms |
+| PR-23-017 | integracion | crear una cuenta deja credencial, perfil y consentimiento coherentes; un correo repetido no deja credencial huérfana | §6.3, RN-14, RS-01 | tests/integration/identity/accounts.test.ts | ✅ pasa | 1607 ms |
+| PR-23-018 | integracion | un superadmin edita el correo de un hogar: queda igual en Auth y en el perfil, y la acción queda en la bitácora | §6.3, S15, D-24 | tests/integration/identity/accounts.test.ts | ✅ pasa | 1871 ms |
+| PR-23-019 | integracion | suspender revoca: el token emitido antes deja de pasar la sesión activa y la autenticación responde 403; reactivar lo devuelve | S18, RS-04 | tests/integration/identity/accounts.test.ts | ✅ pasa | 3069 ms |
+| PR-23-020 | integracion | eliminar: sin historial borra perfil y credencial; con historial (una reserva) anonimiza, suspende y borra la credencial | D-22, RS-17 | tests/integration/identity/accounts.test.ts | ✅ pasa | 4389 ms |
+| PR-23-021 | integracion | PATCH /yo/credenciales con la app real: 400 con un campo de más; 204 cambia la contraseña y cierra las demás sesiones | RS-08, RS-03, CP2.3 | tests/integration/identity/accounts.test.ts | ✅ pasa | 3661 ms |
+
+**Defectos encontrados y corregidos:** 
+
+| Defecto | Prueba que lo detectó | Causa | Corrección (commit) | Re-prueba |
+|---|---|---|---|---|
+| DEF-23-01 | PR-23-021 | `AdministradorAuthSupabase.cerrarSesiones` (CP1.4) daba 500 si la sesión ya no existía: supabase-js lo lanza como `AuthSessionMissingError` en vez de devolverlo. Pasa después de cambiar la contraseña, porque Supabase cierra todas las sesiones | El adaptador trata `AuthSessionMissingError` / `session_not_found` como "nada que cerrar"; el servicio cierra las demás sesiones antes de cambiar la contraseña (este commit) | ✅ PR-23-021 pasa; PR-14-021 sigue pasando |
+| DEF-23-02 | `eslint` (no-irregular-whitespace) | Un comentario de `document.ts` editado desde PowerShell convirtió `` `v `` en un tabulador vertical | Comentario corregido y búsqueda de caracteres de control en `src/`, `tests/` y `scripts/`: ninguno más (este commit) | ✅ eslint sin errores |
+
+**Pruebas de checkpoints anteriores que se cambiaron:** PR-12-019 (CP1.2) exigía que OpenAPI tuviera solo `/salud` y `/salud/listo`; ahora exige que las contenga, y la correspondencia exacta rutas ↔ OpenAPI la cubre la nueva PR-23-001. Las dobles de CP2.1–CP2.2 reciben `accounts: unusedAccountService()` porque el contrato de identidad creció; `mountRoutes` ahora pide solo `authenticate`, `authorize` y `checkActiveSession`.
+**Comportamiento observado de Supabase:** al cambiar la contraseña con la API de administración se cierran todas las sesiones de la cuenta, también la actual: la app debe volver a iniciar sesión (RS-03 se cumple con creces).
+**Datos de prueba que quedaron:** filas de `bitacora_auditoria` de los administradores de prueba (anonimizados al limpiar) y filas de `interno.consentimiento` de las cuentas creadas por el servicio, con `version_politica = prueba-<corrida>` e `id_auth` nulo: poppins_api solo tiene SELECT e INSERT sobre esa tabla (M-001).
+
+**Métricas del checkpoint:** S15 1/1 · S18 9/9 · Q4 3/3 · S1 6/6 · S2 5/5 · S3 3/3 · S4 3/3 · S21 5/5 · Q1 181/181 · Q2 89,1 % (dominio 100 %, aplicación 96,6 %, auth 100 %; política de cuentas 100 %) · A1–A6 sin violaciones · S17 0 · S20 0
+**Datos de prueba que quedaron:** filas de bitácora de administradores de prueba (anonimizados) y consentimientos con version_politica prueba-<corrida> e id_auth nulo

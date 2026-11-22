@@ -4,12 +4,15 @@ import { authenticateRequest, requireActiveSession } from '../middlewares/authen
 import { authorizeRequest } from '../middlewares/authorization.js';
 import { assertUniqueRoutes, type RouteDefinition } from './route.js';
 
+/** Lo único que necesita el router de los casos de uso de identidad. */
+export type RouteGuards = Pick<CasosDeUso['identity'], 'authenticate' | 'authorize' | 'checkActiveSession'>;
+
 /**
  * Monta las rutas declaradas con su cadena de middlewares:
  * [autenticación] → [autorización] → [sesión activa si es sensible] → handler. Las rutas anónimas van directo.
  * La autorización va antes de la consulta de sesión: niega sin hacer la llamada a Auth.
  */
-export function mountRoutes(router: Router, routes: readonly RouteDefinition[], identity: CasosDeUso['identity']): void {
+export function mountRoutes(router: Router, routes: readonly RouteDefinition[], identity: RouteGuards): void {
   assertUniqueRoutes(routes);
   for (const r of routes) {
     const chain: RequestHandler[] = [];

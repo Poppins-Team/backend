@@ -1,12 +1,13 @@
 import { z } from 'zod';
 import { esquemaError } from '../schemas/common/error.schema.js';
 import { esquemaEstadoSalud } from '../schemas/health/health.schema.js';
+import { esquemaCerrarSesiones, esquemaCredencialesPropias } from '../schemas/identity/own-account.schema.js';
 
 /**
  * Documento OpenAPI 3.1 generado desde los esquemas zod (D-12). `scripts/generate-openapi.ts` lo escribe en
  * `docs/openapi.yaml`; una prueba falla si el archivo no está al día.
  *
- * Hasta CP2.1 (registro de rutas con metadatos) la lista de rutas documentadas se declara aquí.
+ * La lista se declara aquí; una prueba (Q4) exige que coincida exactamente con las rutas de `v1Routes`.
  */
 export type Metodo = 'get' | 'post' | 'put' | 'patch' | 'delete';
 
@@ -17,6 +18,8 @@ export interface RutaDocumentada {
   resumen: string;
   etiqueta: string;
   publica: boolean;
+  /** Esquema del cuerpo JSON de la petición, si lleva. */
+  cuerpo?: z.ZodType;
   respuestas: Record<number, { descripcion: string; esquema?: z.ZodType }>;
 }
 
@@ -38,6 +41,33 @@ export const RUTAS_DOCUMENTADAS: readonly RutaDocumentada[] = [
     respuestas: {
       200: { descripcion: 'Todas las dependencias responden', esquema: esquemaEstadoSalud },
       503: { descripcion: 'Alguna dependencia no responde', esquema: esquemaEstadoSalud },
+    },
+  },
+  {
+    metodo: 'patch',
+    camino: '/yo/credenciales',
+    resumen: 'Cambiar el correo o la contraseña propios (cierra las demás sesiones si cambia la contraseña)',
+    etiqueta: 'cuenta',
+    publica: false,
+    cuerpo: esquemaCredencialesPropias,
+    respuestas: {
+      204: { descripcion: 'Credenciales actualizadas' },
+      401: { descripcion: 'Sin sesión válida', esquema: esquemaError },
+      403: { descripcion: 'Sin acceso con esta cuenta', esquema: esquemaError },
+      409: { descripcion: 'El correo no se pudo cambiar', esquema: esquemaError },
+    },
+  },
+  {
+    metodo: 'post',
+    camino: '/yo/cerrar-sesiones',
+    resumen: 'Cerrar todas las sesiones o todas menos la actual',
+    etiqueta: 'cuenta',
+    publica: false,
+    cuerpo: esquemaCerrarSesiones,
+    respuestas: {
+      204: { descripcion: 'Sesiones cerradas' },
+      401: { descripcion: 'Sin sesión válida', esquema: esquemaError },
+      403: { descripcion: 'Sin acceso con esta cuenta', esquema: esquemaError },
     },
   },
 ];
@@ -86,6 +116,7 @@ export function generarDocumentoOpenApi(rutas: readonly RutaDocumentada[] = RUTA
       summary: ruta.resumen,
       tags: [ruta.etiqueta],
       ...(ruta.publica ? { security: [] } : {}),
+      ...(ruta.cuerpo ? { requestBody: { required: true, content: { 'application/json': { schema: referencia(ruta.cuerpo, esquemas) } } } } : {}),
       parameters: [
         { name: 'X-Correlation-Id', in: 'header', required: false, schema: { type: 'string', pattern: '^[A-Za-z0-9._-]{8,64}$' } },
       ],

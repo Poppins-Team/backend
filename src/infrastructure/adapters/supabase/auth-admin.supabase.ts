@@ -124,9 +124,18 @@ export class AdministradorAuthSupabase implements AdministradorAuth {
   }
 
   async cerrarSesiones(jwt: string, alcance: 'global' | 'otras'): Promise<void> {
-    const { error } = await this.envolver(() => this.cliente.auth.admin.signOut(jwt, alcance === 'global' ? 'global' : 'others'));
-    // Un token cuya sesión ya no existe no tiene nada que cerrar.
-    if (error && error.status !== 401 && error.status !== 403 && error.status !== 404) throw traducirErrorAuth(error);
+    // Un token cuya sesión ya no existe no tiene nada que cerrar. supabase-js a veces lo devuelve y a veces lo lanza
+    // como AuthSessionMissingError (por ejemplo, después de un cambio de contraseña, que cierra todas las sesiones).
+    const sinSesion = (e: { status?: number; name?: string; code?: string }) =>
+      e.status === 401 || e.status === 403 || e.status === 404 || e.name === 'AuthSessionMissingError' || e.code === 'session_not_found';
+    let error: { status?: number; name?: string; code?: string } | null;
+    try {
+      ({ error } = await this.cliente.auth.admin.signOut(jwt, alcance === 'global' ? 'global' : 'others'));
+    } catch (e) {
+      if (sinSesion(e as { name?: string })) return;
+      throw traducirErrorAuth(e);
+    }
+    if (error && !sinSesion(error)) throw traducirErrorAuth(error);
   }
 
   async sesionActiva(jwt: string): Promise<boolean> {

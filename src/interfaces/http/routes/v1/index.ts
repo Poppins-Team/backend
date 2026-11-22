@@ -3,10 +3,11 @@ import type { CasosDeUso } from '../../../../application/use-cases.js';
 import { mountRoutes } from '../mount.js';
 import type { RouteDefinition } from '../route.js';
 import { healthRoutes } from './health.js';
+import { ownAccountRoutes } from './own-account.js';
 
 /** Todas las rutas de /api/v1 con sus metadatos. Cada checkpoint agrega aquí su grupo. */
 export function v1Routes(casos: CasosDeUso): RouteDefinition[] {
-  return [...healthRoutes(casos)];
+  return [...healthRoutes(casos), ...ownAccountRoutes(casos)];
 }
 
 /** Router de `/api/v1`. */

@@ -2,9 +2,15 @@ import type { CasosDeUso } from '../application/use-cases.js';
 import { crearConsultarSalud } from '../application/health/check-health.js';
 import { createAuthenticate } from '../application/identity/authenticate.js';
 import { createAuthorize } from '../application/identity/authorize.js';
+import { createAccountService } from '../application/identity/accounts.js';
+import { createRecordAudit } from '../application/audit/record-audit.js';
 import { createCheckActiveSession } from '../application/identity/check-active-session.js';
 import { ActorProfilesPg } from '../infrastructure/repositories/identity/actor-profiles.pg.js';
 import { ManagerActivationPg } from '../infrastructure/repositories/identity/manager-activation.pg.js';
+import { AccountsPg } from '../infrastructure/repositories/identity/accounts.pg.js';
+import { AccountHistoryPg } from '../infrastructure/repositories/identity/account-history.pg.js';
+import { AuditLogPg } from '../infrastructure/repositories/audit/audit-log.pg.js';
+import { UnidadDeTrabajoPg } from '../infrastructure/db/unit-of-work.pg.js';
 import type { Logger } from '../shared/log.js';
 import type { Configuracion } from '../config/config.js';
 import { crearLoggerPino } from '../infrastructure/adapters/pino-logger.js';
@@ -46,6 +52,8 @@ export function crearContenedor(config: Configuracion): Contenedor {
 
   const adaptadores = crearAdaptadores(config, logger, reloj);
   const actorProfiles = new ActorProfilesPg(pool);
+  const unitOfWork = new UnidadDeTrabajoPg(pool);
+  const recordAudit = createRecordAudit({ auditLog: new AuditLogPg(pool), logger });
 
   return {
     logger,
@@ -67,6 +75,14 @@ export function crearContenedor(config: Configuracion): Contenedor {
         authenticate: createAuthenticate({ tokenVerifier: adaptadores.verificadorToken, profiles: actorProfiles }),
         authorize: createAuthorize({ managerActivation: new ManagerActivationPg(pool) }),
         checkActiveSession: createCheckActiveSession({ authAdmin: adaptadores.administradorAuth }),
+        accounts: createAccountService({
+          auth: adaptadores.administradorAuth,
+          accounts: new AccountsPg(pool),
+          history: new AccountHistoryPg(pool),
+          unitOfWork,
+          audit: recordAudit,
+          confirmEmailOnCreate: config.auth.correoConfirmadoAlCrear,
+        }),
       },
     },
   };

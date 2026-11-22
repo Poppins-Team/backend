@@ -16,7 +16,8 @@ describe('openapi', () => {
       components: { schemas: Record<string, { required?: string[]; properties?: Record<string, { required?: string[] }> }> };
     };
     expect(doc.openapi).toBe('3.1.0');
-    expect(Object.keys(doc.paths).sort()).toEqual(['/salud', '/salud/listo']);
+    // Desde CP2.3 hay más rutas: la correspondencia exacta rutas ↔ OpenAPI la verifica PR-23-001.
+    expect(Object.keys(doc.paths)).toEqual(expect.arrayContaining(['/salud', '/salud/listo']));
     expect(Object.keys(doc.paths['/salud/listo']!.get!.responses)).toContain('503');
     expect(doc.components.schemas.Error?.properties?.error?.required).toEqual(['codigo', 'mensaje', 'referencia']);
   });

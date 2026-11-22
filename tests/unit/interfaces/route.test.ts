@@ -3,13 +3,14 @@ import { describe, expect, it } from 'vitest';
 import type { CasosDeUso } from '../../../src/application/use-cases.js';
 import { route, summarizeRoutes, assertUniqueRoutes, type RouteInput } from '../../../src/interfaces/http/routes/route.js';
 import { v1Routes } from '../../../src/interfaces/http/routes/v1/index.js';
+import { unusedAccountService } from '../../support/doubles/unused-account-service.js';
 
 const handler: RequestHandler = (_req, res) => { res.end(); };
 const base: RouteInput = { method: 'get', path: '/x', roles: ['hogar'], handler };
 
 const fakeCases: CasosDeUso = {
   salud: { consultar: async () => ({ estado: 'ok', componentes: {}, fecha: '' }), consultarPreparacion: async () => ({ estado: 'ok', componentes: {}, fecha: '' }) },
-  identity: { authenticate: async () => { throw new Error('no se usa'); }, authorize: async (actor) => actor, checkActiveSession: async () => undefined },
+  identity: { authenticate: async () => { throw new Error('no se usa'); }, authorize: async (actor) => actor, checkActiveSession: async () => undefined, accounts: unusedAccountService() },
 };
 
 describe('declaración de rutas', () => {
