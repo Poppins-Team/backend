@@ -5,6 +5,11 @@ import {
   esquemaPaginaEmpresas, esquemaServiciosAdicionales,
 } from '../schemas/catalog/catalog.schema.js';
 import { esquemaEstadoSalud } from '../schemas/health/health.schema.js';
+import {
+  esquemaCambioDireccion, esquemaCambioMetodoPago, esquemaCambioPreferencias, esquemaCambioTelefono, esquemaConsultaTokenizar,
+  esquemaDireccion, esquemaMetodoPago, esquemaNuevaDireccion, esquemaNuevoMetodoPago, esquemaNuevoTelefono, esquemaPreferencias,
+  esquemaTelefono, esquemaTokenSimulado, listOf,
+} from '../schemas/household/household.schema.js';
 import { esquemaCerrarSesiones, esquemaCredencialesPropias } from '../schemas/identity/own-account.schema.js';
 import {
   esquemaCambioPerfilConTelefono, esquemaConsentimiento, esquemaPerfilPropio, esquemaSolicitudSupresion, esquemaTicketCreado,
@@ -30,6 +35,8 @@ export interface RutaDocumentada {
   publica: boolean;
   /** Esquema del cuerpo JSON de la petición, si lleva. Con `archivos`, es el campo `datos` de un multipart. */
   cuerpo?: z.ZodType;
+  /** Cuerpo de ejemplo válido para `cuerpo`: sale en OpenAPI y lo usa la batería de seguridad. Una prueba exige que exista y valide. */
+  ejemplo?: unknown;
   /** Parámetros de consulta (cada clave del objeto es un parámetro `in: query`). */
   consulta?: z.ZodObject;
   /** Campos de archivo de un cuerpo multipart/form-data (PDF, JPG o PNG de hasta 5 MB). */
@@ -37,7 +44,50 @@ export interface RutaDocumentada {
   respuestas: Record<number, { descripcion: string; esquema?: z.ZodType }>;
 }
 
+/** Ruta del hogar con sus errores habituales (401, 403 y, con `:id`, 404). */
+function rutaHogar(metodo: Metodo, camino: string, resumen: string, ok: [number, string, z.ZodType?], extra: Partial<RutaDocumentada> = {}): RutaDocumentada {
+  const [codigo, descripcion, esquema] = ok;
+  return {
+    metodo, camino, resumen, etiqueta: 'hogar', publica: false, ...extra,
+    respuestas: {
+      [codigo]: { descripcion, ...(esquema ? { esquema } : {}) },
+      401: { descripcion: 'Sin sesión válida', esquema: esquemaError },
+      403: { descripcion: 'Solo hogares', esquema: esquemaError },
+    },
+  };
+}
+
+const listaDirecciones = listOf(esquemaDireccion, 'ListaDirecciones');
+const listaTelefonos = listOf(esquemaTelefono, 'ListaTelefonos');
+const listaMetodos = listOf(esquemaMetodoPago, 'ListaMetodosPago');
+
+/** Datos del hogar (CP3.2). */
+const RUTAS_DATOS_HOGAR: readonly RutaDocumentada[] = [
+  rutaHogar('get', '/hogar/direcciones', 'Direcciones del hogar', [200, 'Direcciones', listaDirecciones]),
+  rutaHogar('post', '/hogar/direcciones', 'Agregar una dirección (la primera es la principal)', [201, 'Dirección creada', esquemaDireccion], { cuerpo: esquemaNuevaDireccion, ejemplo: { calle: 'Calle 1 #2', sector: 'Piantini', ciudad: 'Santo Domingo' } }),
+  rutaHogar('get', '/hogar/direcciones/{id}', 'Una dirección propia', [200, 'Dirección', esquemaDireccion]),
+  rutaHogar('patch', '/hogar/direcciones/{id}', 'Cambiar una dirección o marcarla principal', [200, 'Dirección', esquemaDireccion], { cuerpo: esquemaCambioDireccion, ejemplo: { alias: 'Casa' } }),
+  rutaHogar('delete', '/hogar/direcciones/{id}', 'Borrar una dirección (si era la principal, pasa a serlo la más antigua)', [204, 'Borrada']),
+  rutaHogar('get', '/hogar/telefonos', 'Teléfonos del hogar', [200, 'Teléfonos', listaTelefonos]),
+  rutaHogar('post', '/hogar/telefonos', 'Agregar un teléfono (el primero es el principal)', [201, 'Teléfono creado', esquemaTelefono], { cuerpo: esquemaNuevoTelefono, ejemplo: { numero: '809-555-0101', tipo: 'movil' } }),
+  rutaHogar('get', '/hogar/telefonos/{id}', 'Un teléfono propio', [200, 'Teléfono', esquemaTelefono]),
+  rutaHogar('patch', '/hogar/telefonos/{id}', 'Cambiar un teléfono o marcarlo principal', [200, 'Teléfono', esquemaTelefono], { cuerpo: esquemaCambioTelefono, ejemplo: { numero: '809-555-0102' } }),
+  rutaHogar('delete', '/hogar/telefonos/{id}', 'Borrar un teléfono', [204, 'Borrado']),
+  rutaHogar('get', '/hogar/metodos-pago', 'Métodos de pago (sin el token de la pasarela)', [200, 'Métodos', listaMetodos]),
+  rutaHogar('post', '/hogar/metodos-pago', 'Agregar un método con el token de la pasarela y los últimos 4 dígitos (RN-08)', [201, 'Método creado', esquemaMetodoPago], { cuerpo: esquemaNuevoMetodoPago, ejemplo: { tipo: 'tarjeta_credito', token: 'tok_sim_000000000000000000000000', ultimosDigitos: '4242', vencimiento: '12/29' } }),
+  rutaHogar('get', '/hogar/metodos-pago/{id}', 'Un método de pago propio', [200, 'Método', esquemaMetodoPago]),
+  rutaHogar('patch', '/hogar/metodos-pago/{id}', 'Marcar como predeterminado', [200, 'Método', esquemaMetodoPago], { cuerpo: esquemaCambioMetodoPago, ejemplo: { predeterminado: true } }),
+  rutaHogar('delete', '/hogar/metodos-pago/{id}', 'Borrar un método (los pagos conservan el tipo congelado)', [204, 'Borrado']),
+  rutaHogar('get', '/hogar/preferencias-notificacion', 'Preferencias por tipo de evento (sin fila, activo)', [200, 'Preferencias', esquemaPreferencias]),
+  rutaHogar('put', '/hogar/preferencias-notificacion', 'Activar o desactivar tipos de evento', [200, 'Preferencias', esquemaPreferencias], { cuerpo: esquemaCambioPreferencias, ejemplo: { preferencias: [{ tipo: 'pago_procesado', activo: false }] } }),
+  {
+    metodo: 'get', camino: '/pasarela-simulada/tokenizar', etiqueta: 'pasarela', publica: true, consulta: esquemaConsultaTokenizar,
+    resumen: 'Página de tokenización del simulador: solo con el simulador activo y fuera de producción (recibe solo los últimos 4 dígitos)',
+    respuestas: { 200: { descripcion: 'Token', esquema: esquemaTokenSimulado }, 404: { descripcion: 'Simulador apagado', esquema: esquemaError } },
+  },
+];
 export const RUTAS_DOCUMENTADAS: readonly RutaDocumentada[] = [
+  ...RUTAS_DATOS_HOGAR,
   {
     metodo: 'get',
     camino: '/catalogo/categorias',
@@ -118,6 +168,7 @@ export const RUTAS_DOCUMENTADAS: readonly RutaDocumentada[] = [
     etiqueta: 'cuenta',
     publica: false,
     cuerpo: esquemaCredencialesPropias,
+    ejemplo: { correo: 'nuevo@ejemplo.do' },
     respuestas: {
       204: { descripcion: 'Credenciales actualizadas' },
       401: { descripcion: 'Sin sesión válida', esquema: esquemaError },
@@ -132,6 +183,7 @@ export const RUTAS_DOCUMENTADAS: readonly RutaDocumentada[] = [
     etiqueta: 'cuenta',
     publica: false,
     cuerpo: esquemaCerrarSesiones,
+    ejemplo: { alcance: 'otras' },
     respuestas: {
       204: { descripcion: 'Sesiones cerradas' },
       401: { descripcion: 'Sin sesión válida', esquema: esquemaError },
@@ -145,6 +197,7 @@ export const RUTAS_DOCUMENTADAS: readonly RutaDocumentada[] = [
     etiqueta: 'registro',
     publica: true,
     cuerpo: esquemaRegistroHogar,
+    ejemplo: { nombres: 'Ana', apellidos: 'Pérez', correo: 'ana@ejemplo.do', contrasena: 'Ejemplo2026', versionPolitica: '1.0' },
     respuestas: {
       201: { descripcion: 'Cuenta creada', esquema: esquemaPerfilCreado },
       409: { descripcion: 'No se pudo completar el registro con esos datos', esquema: esquemaError },
@@ -157,6 +210,7 @@ export const RUTAS_DOCUMENTADAS: readonly RutaDocumentada[] = [
     etiqueta: 'registro',
     publica: false,
     cuerpo: esquemaCompletarHogar,
+    ejemplo: { nombres: 'Ana', apellidos: 'Pérez', versionPolitica: '1.0' },
     respuestas: {
       201: { descripcion: 'Perfil creado', esquema: esquemaPerfilCreado },
       401: { descripcion: 'Sin sesión válida', esquema: esquemaError },
@@ -171,6 +225,12 @@ export const RUTAS_DOCUMENTADAS: readonly RutaDocumentada[] = [
     etiqueta: 'registro',
     publica: true,
     cuerpo: esquemaRegistroEmpresa,
+    ejemplo: {
+      empresa: { razonSocial: 'Limpia SRL', nombreComercial: 'Limpia', rnc: '101234567', correoEmpresarial: 'info@limpia.do', telefono: '809-555-0000', direccionFiscal: 'Calle 1' },
+      zonas: [{ zona: 'Piantini', provincia: 'Distrito Nacional' }],
+      responsable: { nombres: 'Rosa', apellidos: 'Díaz', correo: 'rosa@limpia.do', contrasena: 'Ejemplo2026' },
+      versionPolitica: '1.0',
+    },
     archivos: DOCUMENT_FIELDS,
     respuestas: {
       201: { descripcion: 'Empresa registrada', esquema: esquemaEmpresaRegistrada },
@@ -196,6 +256,7 @@ export const RUTAS_DOCUMENTADAS: readonly RutaDocumentada[] = [
     etiqueta: 'cuenta',
     publica: false,
     cuerpo: esquemaCambioPerfilConTelefono,
+    ejemplo: { telefono: '809-555-0101' },
     respuestas: {
       200: { descripcion: 'Perfil actualizado', esquema: esquemaPerfilPropio },
       401: { descripcion: 'Sin sesión válida', esquema: esquemaError },
@@ -209,6 +270,7 @@ export const RUTAS_DOCUMENTADAS: readonly RutaDocumentada[] = [
     etiqueta: 'cuenta',
     publica: false,
     cuerpo: esquemaConsentimiento,
+    ejemplo: { versionPolitica: '1.1' },
     respuestas: {
       204: { descripcion: 'Consentimiento registrado' },
       401: { descripcion: 'Sin sesión válida', esquema: esquemaError },
@@ -222,6 +284,7 @@ export const RUTAS_DOCUMENTADAS: readonly RutaDocumentada[] = [
     etiqueta: 'cuenta',
     publica: false,
     cuerpo: esquemaSolicitudSupresion,
+    ejemplo: { motivo: 'Ya no uso la app' },
     respuestas: {
       201: { descripcion: 'Solicitud registrada', esquema: esquemaTicketCreado },
       401: { descripcion: 'Sin sesión válida', esquema: esquemaError },
@@ -263,7 +326,8 @@ function parametrosDeConsulta(ruta: RutaDocumentada): Record<string, unknown>[] 
 /** Cuerpo JSON, o multipart con el JSON en `datos` y un archivo binario por campo. */
 function cuerpoDe(ruta: RutaDocumentada, esquemas: Record<string, unknown>): Record<string, unknown> {
   const schema = referencia(ruta.cuerpo!, esquemas);
-  if (!ruta.archivos) return { required: true, content: { 'application/json': { schema } } };
+  const example = ruta.ejemplo === undefined ? {} : { example: ruta.ejemplo };
+  if (!ruta.archivos) return { required: true, content: { 'application/json': { schema, ...example } } };
   const archivos = Object.fromEntries(ruta.archivos.map((a) => [a, { type: 'string', format: 'binary' }]));
   return {
     required: true,

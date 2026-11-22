@@ -16,7 +16,7 @@ import { route, type RouteDefinition } from '../../../src/interfaces/http/routes
 import { NoAutenticado } from '../../../src/shared/errors.js';
 import { loggerNulo } from '../../../src/shared/log.js';
 import { RUTAS_DOCUMENTADAS } from '../../../src/interfaces/http/openapi/document.js';
-import { notFoundService, unusedAccountService, unusedService } from '../doubles/unused-account-service.js';
+import { fakeCases as baseFakeCases } from '../doubles/fake-cases.js';
 
 /**
  * Batería de autorización (S1–S4, CP2.2): una app con las rutas reales de /api/v1 más rutas de prueba (una por
@@ -81,12 +81,12 @@ export function fakeCases(): CasosDeUso {
   const results = new Map<string, AuthenticationResult>(
     [...BATTERY_ACTORS, ADMIN_AAL1].map((a) => [a.token, { kind: 'actor', actor: a.actor }]),
   );
+  // S3: todos los servicios responden que el recurso pedido "no existe" (lo mismo que uno ajeno).
+  const base = baseFakeCases('notFound');
   return {
-    salud: {
-      consultar: async () => ({ estado: 'ok', componentes: {}, fecha: '2026-01-01T00:00:00.000Z' }),
-      consultarPreparacion: async () => ({ estado: 'ok', componentes: {}, fecha: '2026-01-01T00:00:00.000Z' }),
-    },
+    ...base,
     identity: {
+      ...base.identity,
       authenticate: async (token) => {
         const r = results.get(token);
         if (!r) throw new NoAutenticado('Token inválido o vencido', 'token_invalido');
@@ -94,10 +94,7 @@ export function fakeCases(): CasosDeUso {
       },
       authorize: createAuthorize({ managerActivation: { activateInvited: async () => true } }),
       checkActiveSession: async () => undefined,
-      accounts: unusedAccountService(), registration: unusedService('RegistrationService'), profile: unusedService('ProfileService'),
     },
-    // S3: cualquier recurso pedido por id "no existe" (lo mismo que uno ajeno).
-    catalog: notFoundService(),
   };
 }
 
@@ -138,4 +135,10 @@ export function sampleQuery(r: RouteDefinition): Record<string, string> {
     if (value !== undefined) query[name] = value;
   }
   return query;
+}
+
+/** Cuerpo de ejemplo documentado de la ruta (válido para su esquema), para que la batería llegue al caso de uso. */
+export function sampleBody(r: RouteDefinition): object | null {
+  const doc = RUTAS_DOCUMENTADAS.find((d) => d.metodo === r.method && d.camino === r.path.replace(/:([A-Za-z_]+)/g, '{$1}'));
+  return (doc?.ejemplo as object | undefined) ?? null;
 }

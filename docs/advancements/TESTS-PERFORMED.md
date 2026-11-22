@@ -1,7 +1,7 @@
 # Pruebas realizadas — Backend Poppins (ORDEN-CC-BACKEND-1)
 
-Resumen: 214 pruebas · 214 pasan · 20 defectos encontrados y corregidos · cobertura 89.85 % líneas
-Última actualización: CP3.1 · sobre 93ca84d · 2026-11-22
+Resumen: 220 pruebas · 220 pasan · 21 defectos encontrados y corregidos · cobertura 90.08 % líneas
+Última actualización: CP3.2 · sobre 90829d2 · 2026-11-22
 
 ## Matriz requisito → pruebas
 
@@ -10,20 +10,21 @@ Resumen: 214 pruebas · 214 pasan · 20 defectos encontrados y corregidos · cob
 | RF-02 | PR-31-001, PR-31-003, PR-31-007, PR-31-010, PR-31-011 | ✅ |
 | RF-03 | PR-31-005, PR-31-008 | ✅ |
 | RF-04 | PR-31-006 | ✅ |
+| RF-09 | PR-32-006 | ✅ |
 | RS-01 | PR-12-015, PR-14-001, PR-14-002, PR-14-003, PR-14-004, PR-14-005, PR-14-013, PR-14-019, PR-14-023, PR-15-021, PR-21-001, PR-21-012, PR-21-018, PR-21-019, PR-21-023, PR-22-011, PR-23-007, PR-23-017 | ✅ |
 | RS-02 | PR-15-018, PR-23-005, PR-23-008 | ✅ |
 | RS-03 | PR-14-015, PR-14-021, PR-23-010, PR-23-015, PR-23-021 | ✅ |
 | RS-04 | PR-14-014, PR-14-015, PR-14-020, PR-14-021, PR-21-011, PR-21-014, PR-21-021, PR-21-024, PR-23-019 | ✅ |
 | RS-05 | PR-22-003, PR-22-013 | ✅ |
 | RS-06 | PR-00-003, PR-00-004, PR-14-012, PR-14-018, PR-21-008, PR-21-016, PR-22-001, PR-22-012, PR-23-004 | ✅ |
-| RS-07 | PR-21-009, PR-22-008, PR-22-009, PR-22-010, PR-22-014, PR-23-011, PR-31-004, PR-31-008 | ✅ |
+| RS-07 | PR-21-009, PR-22-008, PR-22-009, PR-22-010, PR-22-014, PR-23-011, PR-31-004, PR-31-008, PR-32-003, PR-32-004 | ✅ |
 | RS-08 | PR-12-005, PR-13-002, PR-13-015, PR-13-021, PR-23-021, PR-24-008, PR-24-010 | ✅ |
 | RS-09 | PR-00-001, PR-13-016, PR-31-009 | ✅ |
 | RS-11 | PR-12-001, PR-12-002, PR-12-003, PR-12-004, PR-12-015 | ✅ |
 | RS-12 | PR-12-009, PR-24-012 | ✅ |
 | RS-13 | PR-13-001, PR-13-005, PR-13-006, PR-13-007, PR-13-018, PR-13-019, PR-13-020 | ✅ |
 | RS-14 | PR-00-001, PR-00-007, PR-13-004, PR-13-016, PR-13-017, PR-13-024 | ✅ |
-| RS-15 | PR-12-014, PR-13-009, PR-13-010, PR-13-011, PR-13-023, PR-24-014 | ✅ |
+| RS-15 | PR-12-014, PR-13-009, PR-13-010, PR-13-011, PR-13-023, PR-24-014, PR-32-005 | ✅ |
 | RS-16 | PR-14-017, PR-14-024, PR-14-025, PR-24-001, PR-24-002, PR-24-004, PR-24-014 | ✅ |
 | RS-17 | PR-14-009, PR-23-014, PR-23-020 | ✅ |
 | RS-18 | PR-15-005 | ✅ |
@@ -36,6 +37,7 @@ Resumen: 214 pruebas · 214 pasan · 20 defectos encontrados y corregidos · cob
 | RN-02 | PR-13-001 | ✅ |
 | RN-04 | PR-13-001, PR-15-020, PR-21-005, PR-22-004, PR-22-018 | ✅ |
 | RN-05 | PR-13-001, PR-15-020 | ✅ |
+| RN-08 | PR-32-002, PR-32-005 | ✅ |
 | RN-09 | PR-14-007 | ✅ |
 | RN-10 | PR-13-003, PR-15-020 | ✅ |
 | RN-14 | PR-15-002, PR-15-015, PR-23-006, PR-23-017, PR-24-003, PR-24-009, PR-24-010, PR-24-013 | ✅ |
@@ -48,6 +50,7 @@ Resumen: 214 pruebas · 214 pasan · 20 defectos encontrados y corregidos · cob
 | §6.4 | PR-22-002, PR-22-019 | ✅ |
 | §6.5 | PR-22-008 | ✅ |
 | §7.2 | PR-31-001 | ✅ |
+| §7.3 | PR-32-006 | ✅ |
 | §8 | PR-15-021 | ✅ |
 | §8.1 | PR-15-008, PR-15-009, PR-15-010, PR-15-011, PR-15-012, PR-15-013, PR-15-014, PR-15-019, PR-15-022 | ✅ |
 | §8.3 | PR-11-018, PR-11-019, PR-11-020 | ✅ |
@@ -64,6 +67,7 @@ Resumen: 214 pruebas · 214 pasan · 20 defectos encontrados y corregidos · cob
 | CP2.2 | PR-22-004, PR-22-005, PR-22-006, PR-22-007, PR-22-015, PR-22-018 | ✅ |
 | CP2.3 | PR-23-016, PR-23-021 | ✅ |
 | CP2.4 | PR-24-005, PR-24-006, PR-24-008, PR-24-013, PR-24-014, PR-24-015 | ✅ |
+| CP3.2 | PR-32-004 | ✅ |
 | D-3 | PR-00-001, PR-13-016 | ✅ |
 | D-5 | PR-14-005, PR-14-023 | ✅ |
 | D-8 | PR-24-011 | ✅ |
@@ -90,17 +94,17 @@ Resumen: 214 pruebas · 214 pasan · 20 defectos encontrados y corregidos · cob
 | P3 | PR-12-020 | ✅ |
 | P6 | PR-13-014, PR-31-003, PR-31-007, PR-31-010 | ✅ |
 | Q1 | PR-11-021 | ✅ |
-| Q4 | PR-12-018, PR-12-019, PR-23-001 | ✅ |
+| Q4 | PR-12-018, PR-12-019, PR-23-001, PR-32-001 | ✅ |
 | Q6 | PR-12-004, PR-12-005, PR-12-006, PR-12-007, PR-12-008, PR-12-009, PR-12-016, PR-12-019 | ✅ |
 | S1 | PR-14-002, PR-21-001, PR-21-017, PR-21-018, PR-21-023, PR-22-011 | ✅ |
 | S2 | PR-22-001, PR-22-002, PR-22-012, PR-22-015, PR-22-019 | ✅ |
-| S3 | PR-22-009, PR-22-010, PR-22-014 | ✅ |
+| S3 | PR-22-009, PR-22-010, PR-22-014, PR-32-001, PR-32-004, PR-32-005 | ✅ |
 | S4 | PR-22-003, PR-22-013, PR-22-019 | ✅ |
 | S5 | PR-24-010 | ✅ |
 | S6 | PR-31-009 | ✅ |
 | S7 | PR-12-001, PR-12-002, PR-12-003, PR-12-004 | ✅ |
 | S8 | PR-24-012 | ✅ |
-| S10 | PR-13-009, PR-13-023 | ✅ |
+| S10 | PR-13-009, PR-13-023, PR-32-002, PR-32-005 | ✅ |
 | S11 | PR-14-025, PR-24-001, PR-24-002, PR-24-006, PR-24-011, PR-24-015 | ✅ |
 | S12 | PR-24-013 | ✅ |
 | S14 | PR-14-006, PR-14-007, PR-14-008 | ✅ |
@@ -531,4 +535,29 @@ contenedor: usa el binario del PATH o de `.herramientas/`. La corrección de DEF
 **Datos de prueba que quedaron:** ninguno (las empresas, categorías, adicionales, reservas y reseñas de prueba se borran al final).
 
 **Métricas del checkpoint:** S6 1/1 · P6 4/4 · S3 3/3 · Q4 3/3 · S1–S4 · S21 5/5 · Q1 208/208 · Q2 89,8 % (dominio 98,2 %, aplicación 96,6 %, auth 100 %) · A1–A6 sin violaciones · S17 0 · S20 0
+**Datos de prueba que quedaron:** ninguno
+
+### CP3.2 — Datos del hogar · sobre 90829d2 · 2026-11-22 · corrida —
+
+| ID | Tipo | Qué verifica | Requisitos | Archivo | Resultado | Duración |
+|---|---|---|---|---|---|---|
+| PR-32-001 | unitaria | toda ruta documentada con cuerpo trae un ejemplo que su propio esquema acepta (lo usan OpenAPI y la batería S3) | Q4, S3 | tests/unit/interfaces/routes-documented.test.ts | ✅ pasa | 9 ms |
+| PR-32-002 | unitaria | el alta exige un token que la pasarela conozca y cuyos últimos dígitos coincidan; nada se guarda si no | RN-08, S10 | tests/unit/payments/payment-methods.test.ts | ✅ pasa | 4 ms |
+| PR-32-003 | unitaria | un solo predeterminado: el primero lo es, marcar otro desmarca el anterior y borrar el predeterminado promueve otro; lo ajeno es 404 | RS-07 | tests/unit/payments/payment-methods.test.ts | ✅ pasa | 1 ms |
+| PR-32-004 | integracion | direcciones y teléfonos: una sola principal, marcar otra desmarca la anterior, borrar la principal promueve otra; lo ajeno es 404 | S3, RS-07, CP3.2 | tests/integration/household/household-data.test.ts | ✅ pasa | 6424 ms |
+| PR-32-005 | integracion | métodos de pago: alta con el token de la tokenización simulada; en la base token y dígitos van cifrados; el token nunca sale y los dígitos solo los ve su dueño | S10, RN-08, RS-15, S3 | tests/integration/household/household-data.test.ts | ✅ pasa | 4004 ms |
+| PR-32-006 | integracion | preferencias: los 13 tipos empiezan activos; desactivar uno no cambia los demás | §7.3, RF-09 | tests/integration/household/household-data.test.ts | ✅ pasa | 1132 ms |
+
+**Defectos encontrados y corregidos:** 
+
+| Defecto | Prueba que lo detectó | Causa | Corrección (commit) | Re-prueba |
+|---|---|---|---|---|
+| DEF-32-01 | PR-22-014 (S3, batería) | Las rutas `PATCH …/:id` exigen cuerpo: sin uno, la batería recibía 400 antes de llegar al caso de uso y no podía probar el 404 de un id ajeno | Cada ruta documentada con cuerpo lleva un `ejemplo` válido (sale en OpenAPI) y la batería lo envía; PR-32-001 exige que exista y que su esquema lo acepte (este commit) | ✅ S3 6/6 |
+
+**Fixtures:** `tests/support/doubles/fake-cases.ts` arma un `CasosDeUso` completo (servicios sin uso o "no encontrado"); test-app, la batería y route.test lo reutilizan, así un módulo nuevo se agrega en un solo lugar.
+**Pasarela:** el puerto suma `consultarToken` (el backend contrasta los últimos dígitos con la bóveda) y el simulador, `tokenizar` (solo recibe 4 dígitos). La página `/pasarela-simulada/tokenizar` responde 404 si el simulador no está activo o en producción.
+**Decisiones provisionales:** el primer dato (dirección, teléfono o método) nace principal/predeterminado; borrar el principal promueve el más antiguo; `principal` solo se puede poner en `true` (para cambiarlo se marca otro).
+**Datos de prueba que quedaron:** ninguno.
+
+**Métricas del checkpoint:** S3 6/6 · S10 4/4 · Q4 4/4 · S1–S4 · S21 5/5 · Q1 214/214 · Q2 90,1 % (dominio 96,6 %, aplicación 93,8 %, auth 100 %) · A1–A6 sin violaciones · S17 0 · S20 0
 **Datos de prueba que quedaron:** ninguno

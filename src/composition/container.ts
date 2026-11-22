@@ -8,6 +8,12 @@ import { createRegistrationService } from '../application/identity/registration.
 import { createProfileService } from '../application/identity/profile.js';
 import { createRegisterPendingCompany } from '../application/catalog/register-pending-company.js';
 import { createCatalogService } from '../application/catalog/catalog-service.js';
+import { createHouseholdDataService } from '../application/identity/household-data.js';
+import { createPaymentMethodService } from '../application/payments/payment-methods.js';
+import { createPreferencesService } from '../application/notifications/preferences.js';
+import { HouseholdDataPg } from '../infrastructure/repositories/identity/household-data.pg.js';
+import { PaymentMethodsPg } from '../infrastructure/repositories/payments/payment-methods.pg.js';
+import { NotificationPreferencesPg } from '../infrastructure/repositories/notifications/preferences.pg.js';
 import { ComparisonQueriesPg } from '../infrastructure/repositories/catalog/comparison-queries.pg.js';
 import { createOpenCompanyVerification } from '../application/administration/open-company-verification.js';
 import { createEnqueueEvent } from '../application/audit/enqueue-event.js';
@@ -117,8 +123,19 @@ export function crearContenedor(config: Configuracion): Contenedor {
           unitOfWork,
           openTicket: createOpenTicket({ tickets: new TicketsPg(pool), clock: reloj, slaHours: config.slaHoras }),
           audit: recordAudit,
-        }),      },
+        }),
+        householdData: createHouseholdDataService({ data: new HouseholdDataPg(pool), unitOfWork }),
+      },
       catalog: createCatalogService({ queries: new ComparisonQueriesPg(pool), clock: reloj }),
+      payments: {
+        methods: createPaymentMethodService({ methods: new PaymentMethodsPg(pool, cipher), gateway: adaptadores.pasarela, unitOfWork }),
+        // Las páginas del simulador existen solo con el simulador activo y fuera de producción (D-13).
+        simulator: {
+          enabled: config.pagos.proveedor === 'simulador' && config.entorno !== 'production',
+          tokenize: (lastDigits) => adaptadores.pasarela.tokenizar(lastDigits),
+        },
+      },
+      notifications: { preferences: createPreferencesService({ preferences: new NotificationPreferencesPg(pool), unitOfWork }) },
     },
   };
 }
