@@ -1,5 +1,9 @@
 import { z } from 'zod';
 import { esquemaError } from '../schemas/common/error.schema.js';
+import {
+  esquemaCategorias, esquemaConsultaComparacion, esquemaConsultaCupos, esquemaConsultaFicha, esquemaCupos, esquemaFichaEmpresa,
+  esquemaPaginaEmpresas, esquemaServiciosAdicionales,
+} from '../schemas/catalog/catalog.schema.js';
 import { esquemaEstadoSalud } from '../schemas/health/health.schema.js';
 import { esquemaCerrarSesiones, esquemaCredencialesPropias } from '../schemas/identity/own-account.schema.js';
 import {
@@ -26,6 +30,8 @@ export interface RutaDocumentada {
   publica: boolean;
   /** Esquema del cuerpo JSON de la petición, si lleva. Con `archivos`, es el campo `datos` de un multipart. */
   cuerpo?: z.ZodType;
+  /** Parámetros de consulta (cada clave del objeto es un parámetro `in: query`). */
+  consulta?: z.ZodObject;
   /** Campos de archivo de un cuerpo multipart/form-data (PDF, JPG o PNG de hasta 5 MB). */
   archivos?: readonly string[];
   respuestas: Record<number, { descripcion: string; esquema?: z.ZodType }>;
@@ -33,6 +39,60 @@ export interface RutaDocumentada {
 
 export const RUTAS_DOCUMENTADAS: readonly RutaDocumentada[] = [
   {
+    metodo: 'get',
+    camino: '/catalogo/categorias',
+    resumen: 'Categorías de servicio (público)',
+    etiqueta: 'catalogo',
+    publica: true,
+    respuestas: { 200: { descripcion: 'Categorías', esquema: esquemaCategorias } },
+  },
+  {
+    metodo: 'get',
+    camino: '/catalogo/servicios-adicionales',
+    resumen: 'Servicios adicionales (público)',
+    etiqueta: 'catalogo',
+    publica: true,
+    respuestas: { 200: { descripcion: 'Servicios adicionales', esquema: esquemaServiciosAdicionales } },
+  },
+  {
+    metodo: 'get',
+    camino: '/hogar/empresas',
+    resumen: 'Comparar empresas certificadas que cubren la dirección y ofrecen la categoría (RF-02, D-36, D-37)',
+    etiqueta: 'hogar',
+    publica: false,
+    consulta: esquemaConsultaComparacion,
+    respuestas: {
+      200: { descripcion: 'Página de empresas', esquema: esquemaPaginaEmpresas },
+      401: { descripcion: 'Sin sesión válida', esquema: esquemaError },
+      403: { descripcion: 'Solo hogares', esquema: esquemaError },
+    },
+  },
+  {
+    metodo: 'get',
+    camino: '/hogar/empresas/{id}',
+    resumen: 'Ficha de una empresa con servicios, adicionales, zonas y reseñas visibles (RF-03)',
+    etiqueta: 'hogar',
+    publica: false,
+    consulta: esquemaConsultaFicha,
+    respuestas: {
+      200: { descripcion: 'Ficha', esquema: esquemaFichaEmpresa },
+      401: { descripcion: 'Sin sesión válida', esquema: esquemaError },
+      403: { descripcion: 'Solo hogares', esquema: esquemaError },
+    },
+  },
+  {
+    metodo: 'get',
+    camino: '/hogar/empresas/{id}/cupos',
+    resumen: 'Cupos futuros con capacidad libre de una empresa para una categoría',
+    etiqueta: 'hogar',
+    publica: false,
+    consulta: esquemaConsultaCupos,
+    respuestas: {
+      200: { descripcion: 'Cupos', esquema: esquemaCupos },
+      401: { descripcion: 'Sin sesión válida', esquema: esquemaError },
+      403: { descripcion: 'Solo hogares', esquema: esquemaError },
+    },
+  },  {
     metodo: 'get',
     camino: '/salud',
     resumen: 'Vivacidad: el proceso responde',
@@ -190,6 +250,16 @@ function referencia(esquema: z.ZodType, componentes: Record<string, unknown>): R
   return { $ref: `#/components/schemas/${id}` };
 }
 
+/** Un parámetro `in: query` por clave del esquema de consulta. */
+function parametrosDeConsulta(ruta: RutaDocumentada): Record<string, unknown>[] {
+  if (!ruta.consulta) return [];
+  return Object.entries(ruta.consulta.shape).map(([name, schema]) => {
+    const json = z.toJSONSchema(schema as z.ZodType, { target: 'draft-2020-12', unrepresentable: 'any', io: 'input' }) as Record<string, unknown>;
+    delete json.$schema;
+    return { name, in: 'query', required: !(schema as z.ZodType).safeParse(undefined).success, schema: json };
+  });
+}
+
 /** Cuerpo JSON, o multipart con el JSON en `datos` y un archivo binario por campo. */
 function cuerpoDe(ruta: RutaDocumentada, esquemas: Record<string, unknown>): Record<string, unknown> {
   const schema = referencia(ruta.cuerpo!, esquemas);
@@ -236,6 +306,7 @@ export function generarDocumentoOpenApi(rutas: readonly RutaDocumentada[] = RUTA
       ...(ruta.cuerpo ? { requestBody: cuerpoDe(ruta, esquemas) } : {}),
       parameters: [
         { name: 'X-Correlation-Id', in: 'header', required: false, schema: { type: 'string', pattern: '^[A-Za-z0-9._-]{8,64}$' } },
+        ...parametrosDeConsulta(ruta),
       ],
       responses: respuestas,
     };

@@ -7,6 +7,8 @@ import { createRecordAudit } from '../application/audit/record-audit.js';
 import { createRegistrationService } from '../application/identity/registration.js';
 import { createProfileService } from '../application/identity/profile.js';
 import { createRegisterPendingCompany } from '../application/catalog/register-pending-company.js';
+import { createCatalogService } from '../application/catalog/catalog-service.js';
+import { ComparisonQueriesPg } from '../infrastructure/repositories/catalog/comparison-queries.pg.js';
 import { createOpenCompanyVerification } from '../application/administration/open-company-verification.js';
 import { createEnqueueEvent } from '../application/audit/enqueue-event.js';
 import { createOpenTicket } from '../application/support/open-ticket.js';
@@ -116,6 +118,7 @@ export function crearContenedor(config: Configuracion): Contenedor {
           openTicket: createOpenTicket({ tickets: new TicketsPg(pool), clock: reloj, slaHours: config.slaHoras }),
           audit: recordAudit,
         }),      },
+      catalog: createCatalogService({ queries: new ComparisonQueriesPg(pool), clock: reloj }),
     },
   };
 }

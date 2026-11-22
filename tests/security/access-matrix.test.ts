@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { v1Routes } from '../../src/interfaces/http/routes/v1/index.js';
 import type { RouteDefinition } from '../../src/interfaces/http/routes/route.js';
 import {
-  ADMIN_AAL1, BATTERY_ACTORS, buildBatteryApp, concretePath, fakeCases, FOREIGN_RESOURCE, levelsAllowed, OWN_RESOURCE, probeRoutes,
+  ADMIN_AAL1, BATTERY_ACTORS, buildBatteryApp, concretePath, fakeCases, FOREIGN_RESOURCE, levelsAllowed, OWN_RESOURCE, probeRoutes, sampleQuery,
 } from '../support/security/access-battery.js';
 
 /**
@@ -16,7 +16,7 @@ const app = buildBatteryApp(routes, cases);
 const protectedRoutes = routes.filter((r) => !r.roles.includes('anonymous'));
 
 const call = (r: RouteDefinition, token?: string, path = concretePath(r.path)) => {
-  const t = request(app)[r.method](`/api/v1${path}`);
+  const t = request(app)[r.method](`/api/v1${path}`).query(sampleQuery(r));
   return token ? t.set('Authorization', `Bearer ${token}`) : t;
 };
 const label = (r: RouteDefinition) => `${r.method.toUpperCase()} ${r.path}`;

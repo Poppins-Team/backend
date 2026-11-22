@@ -88,13 +88,13 @@ export class TestDataFactory {
     return `[PRUEBA ${this.runId}]`;
   }
 
-  async household(): Promise<TestHousehold> {
+  async household(options: { sector?: string; city?: string } = {}): Promise<TestHousehold> {
     const account = await this.account('hogar');
     await this.insert('public.usuario', 'id_usuario',
       `insert into public.usuario (id_usuario, id_auth, nombres, apellidos, correo)
        values ($1, $2, 'Hogar', $3, $4) returning id_usuario`,
       [account.profileId, account.authId, this.mark, account.email]);
-    const address = { street: 'Calle de Prueba 1', sector: 'Piantini', city: 'Santo Domingo' };
+    const address = { street: 'Calle de Prueba 1', sector: options.sector ?? 'Piantini', city: options.city ?? 'Santo Domingo' };
     const addressId = await this.insert('public.direccion', 'id_direccion',
       `insert into public.direccion (id_usuario, alias, calle, sector, ciudad, es_principal)
        values ($1, 'Casa', $2, $3, $4, true) returning id_direccion`,
@@ -103,7 +103,7 @@ export class TestDataFactory {
   }
 
   /** Empresa certificada con una zona y un responsable activo (D-30). */
-  async certifiedCompany(): Promise<TestCompany> {
+  async certifiedCompany(options: { zone?: string } = {}): Promise<TestCompany> {
     const n = this.next();
     const companyId = await this.insert('public.empresa', 'id_empresa',
       `insert into public.empresa (razon_social, nombre_comercial, rnc, correo_empresarial, telefono_contacto,
@@ -111,8 +111,8 @@ export class TestDataFactory {
        values ($1, $2, $3, $4, '809-000-0000', 'Calle de Prueba 2', 'certificada', now()) returning id_empresa`,
       [`${this.mark} Empresa ${n} SRL`, `${this.mark} Empresa ${n}`, `PRB-${this.runId}-${n}`, this.email('empresa', n)]);
     const zoneId = await this.insert('public.zona_empresa', 'id_zona_empresa',
-      `insert into public.zona_empresa (id_empresa, zona, provincia) values ($1, 'Piantini', 'Distrito Nacional')
-       returning id_zona_empresa`, [companyId]);
+      `insert into public.zona_empresa (id_empresa, zona, provincia) values ($1, $2, 'Distrito Nacional')
+       returning id_zona_empresa`, [companyId, options.zone ?? 'Piantini']);
     const manager = await this.account('responsable');
     await this.insert('public.responsable_empresa', 'id_responsable',
       `insert into public.responsable_empresa (id_responsable, id_empresa, id_auth, nombres, apellidos, correo,
@@ -214,6 +214,42 @@ export class TestDataFactory {
       bookingId, code, state, householdProfileId: household.profileId, companyId: company.companyId,
       staffProfileId: staff?.profileId ?? null, slotId: slot.slotId, paymentId, priceCents,
     };
+  }
+
+  /** La empresa ofrece la categoría con ese precio (servicio_empresa; se borra en cascada con la empresa). */
+  async offerService(company: TestCompany, categoryId: string, priceCents: number, durationMinutes = 120): Promise<void> {
+    await this.ctx.db.query(
+      'insert into public.servicio_empresa (id_empresa, id_categoria, precio, duracion_estimada) values ($1, $2, $3, $4)',
+      [company.companyId, categoryId, centavosANumeric(priceCents), durationMinutes]);
+  }
+
+  /** Servicio adicional marcado de la corrida. */
+  async addon(): Promise<string> {
+    return this.insert('public.servicio_adicional', 'id_servicio_adicional',
+      'insert into public.servicio_adicional (nombre) values ($1) returning id_servicio_adicional', [`${this.mark} Adicional ${this.next()}`]);
+  }
+
+  async offerAddon(company: TestCompany, addonId: string, priceCents: number): Promise<void> {
+    await this.ctx.db.query(
+      'insert into public.empresa_servicio_adicional (id_empresa, id_servicio_adicional, precio) values ($1, $2, $3)',
+      [company.companyId, addonId, centavosANumeric(priceCents)]);
+  }
+
+  async setCompanyStatus(company: TestCompany, status: 'pendiente' | 'certificada' | 'suspendida'): Promise<void> {
+    await this.ctx.db.query('update public.empresa set estado_operativo = $2::public.estado_operativo_empresa where id_empresa = $1',
+      [company.companyId, status]);
+  }
+
+  /** Reseña de una reserva completada (el trigger lo exige) con sus etiquetas; la reputación la recalcula el trigger. */
+  async review(booking: TestBooking, rating: number, options: { comment?: string; tags?: readonly string[]; status?: 'visible' | 'oculta' } = {}): Promise<string> {
+    const reviewId = await this.insert('public.resena', 'id_resena',
+      `insert into public.resena (id_reserva, calificacion, comentario, estado_moderacion)
+       values ($1, $2, $3, $4::public.estado_moderacion_resena) returning id_resena`,
+      [booking.bookingId, rating, options.comment ?? null, options.status ?? 'visible']);
+    for (const tag of options.tags ?? []) {
+      await this.ctx.db.query('insert into public.resena_etiqueta (id_resena, etiqueta) values ($1, $2::public.etiqueta_resena)', [reviewId, tag]);
+    }
+    return reviewId;
   }
 
   /** Sesión real de la cuenta: `aal2` con TOTP para administradores (D-34), `aal1` para el resto. Se reutiliza. */

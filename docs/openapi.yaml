@@ -9,6 +9,385 @@ servers:
 security:
   - bearerAuth: []
 paths:
+  /catalogo/categorias:
+    get:
+      summary: Categorías de servicio (público)
+      tags:
+        - catalogo
+      security: []
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "200":
+          description: Categorías
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Categorias"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /catalogo/servicios-adicionales:
+    get:
+      summary: Servicios adicionales (público)
+      tags:
+        - catalogo
+      security: []
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "200":
+          description: Servicios adicionales
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ServiciosAdicionales"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /hogar/empresas:
+    get:
+      summary: Comparar empresas certificadas que cubren la dirección y ofrecen la categoría (RF-02, D-36, D-37)
+      tags:
+        - hogar
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+        - name: categoria
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        - name: id_direccion
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        - name: fecha_desde
+          in: query
+          required: false
+          schema: {}
+        - name: fecha_hasta
+          in: query
+          required: false
+          schema: {}
+        - name: precio_max
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+            maximum: 100000000
+        - name: calificacion_min
+          in: query
+          required: false
+          schema:
+            type: number
+            minimum: 0
+            maximum: 5
+        - name: solo_disponibles
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - "true"
+              - "false"
+        - name: orden
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - recomendado
+              - precio
+              - calificacion
+        - name: pagina
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 10000
+        - name: limite
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+      responses:
+        "200":
+          description: Página de empresas
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaginaEmpresas"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Solo hogares
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /hogar/empresas/{id}:
+    get:
+      summary: Ficha de una empresa con servicios, adicionales, zonas y reseñas visibles (RF-03)
+      tags:
+        - hogar
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+        - name: pagina
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 10000
+        - name: limite
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+      responses:
+        "200":
+          description: Ficha
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FichaEmpresa"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Solo hogares
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /hogar/empresas/{id}/cupos:
+    get:
+      summary: Cupos futuros con capacidad libre de una empresa para una categoría
+      tags:
+        - hogar
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+        - name: categoria
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        - name: desde
+          in: query
+          required: false
+          schema: {}
+        - name: hasta
+          in: query
+          required: false
+          schema: {}
+      responses:
+        "200":
+          description: Cupos
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Cupos"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Solo hogares
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /registro/empresa:
     post:
       summary: "Registro de una empresa: queda pendiente de certificación con su responsable invitado (D-30)"
@@ -746,6 +1125,46 @@ components:
               pattern: ^\+?[0-9 ()-]{7,20}$
             - type: "null"
       additionalProperties: false
+    Categorias:
+      type: object
+      properties:
+        elementos:
+          type: array
+          items:
+            type: object
+            properties:
+              idCategoria:
+                type: string
+                format: uuid
+                pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+              nombre:
+                type: string
+              descripcion:
+                type:
+                  - string
+                  - "null"
+              precioReferencialCentavos:
+                anyOf:
+                  - type: integer
+                    minimum: -9007199254740991
+                    maximum: 9007199254740991
+                  - type: "null"
+              duracionReferencialMinutos:
+                anyOf:
+                  - type: integer
+                    minimum: -9007199254740991
+                    maximum: 9007199254740991
+                  - type: "null"
+            required:
+              - idCategoria
+              - nombre
+              - descripcion
+              - precioReferencialCentavos
+              - duracionReferencialMinutos
+            additionalProperties: false
+      required:
+        - elementos
+      additionalProperties: false
     CerrarSesiones:
       type: object
       properties:
@@ -802,6 +1221,37 @@ components:
           type: string
           minLength: 8
           maxLength: 72
+      additionalProperties: false
+    Cupos:
+      type: object
+      properties:
+        elementos:
+          type: array
+          items:
+            type: object
+            properties:
+              idCupo:
+                type: string
+                format: uuid
+                pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+              inicio:
+                type: string
+                description: Fecha ISO 8601
+              fin:
+                type: string
+                description: Fecha ISO 8601
+              capacidadLibre:
+                type: integer
+                minimum: -9007199254740991
+                maximum: 9007199254740991
+            required:
+              - idCupo
+              - inicio
+              - fin
+              - capacidadLibre
+            additionalProperties: false
+      required:
+        - elementos
       additionalProperties: false
     EmpresaRegistrada:
       type: object
@@ -867,6 +1317,207 @@ components:
         - estado
         - componentes
         - fecha
+      additionalProperties: false
+    FichaEmpresa:
+      type: object
+      properties:
+        idEmpresa:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        nombreComercial:
+          type: string
+        descripcion:
+          type:
+            - string
+            - "null"
+        logoUrl:
+          type:
+            - string
+            - "null"
+        calificacion:
+          type: number
+        totalResenas:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        servicios:
+          type: array
+          items:
+            type: object
+            properties:
+              idCategoria:
+                type: string
+                format: uuid
+                pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+              categoria:
+                type: string
+              precioCentavos:
+                type: integer
+                minimum: -9007199254740991
+                maximum: 9007199254740991
+              duracionMinutos:
+                type: integer
+                minimum: -9007199254740991
+                maximum: 9007199254740991
+            required:
+              - idCategoria
+              - categoria
+              - precioCentavos
+              - duracionMinutos
+            additionalProperties: false
+        adicionales:
+          type: array
+          items:
+            type: object
+            properties:
+              idServicioAdicional:
+                type: string
+                format: uuid
+                pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+              nombre:
+                type: string
+              precioCentavos:
+                type: integer
+                minimum: -9007199254740991
+                maximum: 9007199254740991
+            required:
+              - idServicioAdicional
+              - nombre
+              - precioCentavos
+            additionalProperties: false
+        zonas:
+          type: array
+          items:
+            type: object
+            properties:
+              zona:
+                type: string
+              provincia:
+                type: string
+            required:
+              - zona
+              - provincia
+            additionalProperties: false
+        distribucionCalificaciones:
+          type: object
+          properties:
+            "1":
+              type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+            "2":
+              type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+            "3":
+              type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+            "4":
+              type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+            "5":
+              type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+          required:
+            - "1"
+            - "2"
+            - "3"
+            - "4"
+            - "5"
+          additionalProperties: false
+        resenas:
+          type: object
+          properties:
+            elementos:
+              type: array
+              items:
+                type: object
+                properties:
+                  idResena:
+                    type: string
+                    format: uuid
+                    pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                  calificacion:
+                    type: integer
+                    minimum: -9007199254740991
+                    maximum: 9007199254740991
+                  comentario:
+                    type:
+                      - string
+                      - "null"
+                  etiquetas:
+                    type: array
+                    items:
+                      type: string
+                  fecha:
+                    type: string
+                    description: Fecha ISO 8601
+                required:
+                  - idResena
+                  - calificacion
+                  - comentario
+                  - etiquetas
+                  - fecha
+                additionalProperties: false
+            pagina:
+              type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+            limite:
+              type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+            total:
+              type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+          required:
+            - elementos
+            - pagina
+            - limite
+            - total
+          additionalProperties: false
+      required:
+        - idEmpresa
+        - nombreComercial
+        - descripcion
+        - logoUrl
+        - calificacion
+        - totalResenas
+        - servicios
+        - adicionales
+        - zonas
+        - distribucionCalificaciones
+        - resenas
+      additionalProperties: false
+    PaginaEmpresas:
+      type: object
+      properties:
+        elementos:
+          type: array
+          items:
+            $ref: "#/$defs/TarjetaEmpresa"
+        pagina:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        limite:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        total:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+      required:
+        - elementos
+        - pagina
+        - limite
+        - total
       additionalProperties: false
     PerfilCreado:
       type: object
@@ -1081,6 +1732,27 @@ components:
         - correo
         - contrasena
         - versionPolitica
+      additionalProperties: false
+    ServiciosAdicionales:
+      type: object
+      properties:
+        elementos:
+          type: array
+          items:
+            type: object
+            properties:
+              idServicioAdicional:
+                type: string
+                format: uuid
+                pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+              nombre:
+                type: string
+            required:
+              - idServicioAdicional
+              - nombre
+            additionalProperties: false
+      required:
+        - elementos
       additionalProperties: false
     SolicitudSupresion:
       type: object

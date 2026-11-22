@@ -23,7 +23,7 @@ export interface AppPrueba {
 const saludOk = async () => ({ estado: 'ok' as const, componentes: { proceso: 'ok' as const }, fecha: '2026-01-01T00:00:00.000Z' });
 
 /** App real con casos de uso falsos y un log en memoria (sin red). */
-export function crearAppPrueba(opciones: { casos?: Partial<CasosDeUso['salud']>; identity?: Partial<CasosDeUso['identity']>; http?: Partial<OpcionesHttp> } = {}): AppPrueba {
+export function crearAppPrueba(opciones: { casos?: Partial<CasosDeUso['salud']>; identity?: Partial<CasosDeUso['identity']>; catalog?: CasosDeUso['catalog']; http?: Partial<OpcionesHttp> } = {}): AppPrueba {
   const lineas: string[] = [];
   const logger = crearLoggerPino({ nivel: 'debug', destino: { write: (s: string) => { lineas.push(s); } } });
   const casos: CasosDeUso = {
@@ -35,6 +35,7 @@ export function crearAppPrueba(opciones: { casos?: Partial<CasosDeUso['salud']>;
       checkActiveSession: async () => undefined,
       ...opciones.identity,
     },
+    catalog: opciones.catalog ?? unusedService('CatalogService'),
   };
   const http: OpcionesHttp = {
     corsOrigenes: [ORIGEN_PERMITIDO],

@@ -15,7 +15,8 @@ import { mountRoutes } from '../../../src/interfaces/http/routes/mount.js';
 import { route, type RouteDefinition } from '../../../src/interfaces/http/routes/route.js';
 import { NoAutenticado } from '../../../src/shared/errors.js';
 import { loggerNulo } from '../../../src/shared/log.js';
-import { unusedAccountService, unusedService } from '../doubles/unused-account-service.js';
+import { RUTAS_DOCUMENTADAS } from '../../../src/interfaces/http/openapi/document.js';
+import { notFoundService, unusedAccountService, unusedService } from '../doubles/unused-account-service.js';
 
 /**
  * Batería de autorización (S1–S4, CP2.2): una app con las rutas reales de /api/v1 más rutas de prueba (una por
@@ -95,6 +96,8 @@ export function fakeCases(): CasosDeUso {
       checkActiveSession: async () => undefined,
       accounts: unusedAccountService(), registration: unusedService('RegistrationService'), profile: unusedService('ProfileService'),
     },
+    // S3: cualquier recurso pedido por id "no existe" (lo mismo que uno ajeno).
+    catalog: notFoundService(),
   };
 }
 
@@ -116,4 +119,23 @@ export function concretePath(path: string): string {
 
 export function levelsAllowed(r: RouteDefinition): readonly NivelAdmin[] {
   return r.levels ?? NIVELES_ADMIN;
+}
+
+/**
+ * Parámetros de consulta válidos para una ruta, sacados de su esquema documentado (`consulta`): a cada parámetro
+ * obligatorio se le da el primer valor de prueba que el esquema acepta. Así la batería llega al caso de uso también
+ * en rutas que exigen parámetros (`?categoria=…`).
+ */
+export function sampleQuery(r: RouteDefinition): Record<string, string> {
+  const doc = RUTAS_DOCUMENTADAS.find((d) => d.metodo === r.method && d.camino === r.path.replace(/:([A-Za-z_]+)/g, '{$1}'));
+  if (!doc?.consulta) return {};
+  const candidates = [randomUUID(), '1', 'true', '2030-01-01T00:00:00.000Z', 'recomendado'];
+  const query: Record<string, string> = {};
+  for (const [name, schema] of Object.entries(doc.consulta.shape)) {
+    const field = schema as { safeParse: (v: unknown) => { success: boolean } };
+    if (field.safeParse(undefined).success) continue;
+    const value = candidates.find((c) => field.safeParse(c).success);
+    if (value !== undefined) query[name] = value;
+  }
+  return query;
 }

@@ -21,3 +21,8 @@ export function parseBody<S extends z.ZodType>(schema: S, req: Request): z.outpu
   }));
   throw new ErrorValidacion('La petición no es válida', { campos }, 'validacion');
 }
+
+/** Igual que `parseBody` pero sobre `req.query`: los parámetros llegan como texto (los esquemas usan `z.coerce`). */
+export function parseQuery<S extends z.ZodType>(schema: S, req: Request): z.output<S> {
+  return parseBody(schema, { body: { ...req.query } } as Request);
+}

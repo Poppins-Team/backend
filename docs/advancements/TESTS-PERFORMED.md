@@ -1,21 +1,24 @@
 # Pruebas realizadas — Backend Poppins (ORDEN-CC-BACKEND-1)
 
-Resumen: 203 pruebas · 203 pasan · 19 defectos encontrados y corregidos · cobertura 90.12 % líneas
-Última actualización: CP2.4 · sobre 256a905 · 2026-11-22
+Resumen: 214 pruebas · 214 pasan · 20 defectos encontrados y corregidos · cobertura 89.85 % líneas
+Última actualización: CP3.1 · sobre 93ca84d · 2026-11-22
 
 ## Matriz requisito → pruebas
 
 | Requisito | Pruebas | Estado |
 |---|---|---|
+| RF-02 | PR-31-001, PR-31-003, PR-31-007, PR-31-010, PR-31-011 | ✅ |
+| RF-03 | PR-31-005, PR-31-008 | ✅ |
+| RF-04 | PR-31-006 | ✅ |
 | RS-01 | PR-12-015, PR-14-001, PR-14-002, PR-14-003, PR-14-004, PR-14-005, PR-14-013, PR-14-019, PR-14-023, PR-15-021, PR-21-001, PR-21-012, PR-21-018, PR-21-019, PR-21-023, PR-22-011, PR-23-007, PR-23-017 | ✅ |
 | RS-02 | PR-15-018, PR-23-005, PR-23-008 | ✅ |
 | RS-03 | PR-14-015, PR-14-021, PR-23-010, PR-23-015, PR-23-021 | ✅ |
 | RS-04 | PR-14-014, PR-14-015, PR-14-020, PR-14-021, PR-21-011, PR-21-014, PR-21-021, PR-21-024, PR-23-019 | ✅ |
 | RS-05 | PR-22-003, PR-22-013 | ✅ |
 | RS-06 | PR-00-003, PR-00-004, PR-14-012, PR-14-018, PR-21-008, PR-21-016, PR-22-001, PR-22-012, PR-23-004 | ✅ |
-| RS-07 | PR-21-009, PR-22-008, PR-22-009, PR-22-010, PR-22-014, PR-23-011 | ✅ |
+| RS-07 | PR-21-009, PR-22-008, PR-22-009, PR-22-010, PR-22-014, PR-23-011, PR-31-004, PR-31-008 | ✅ |
 | RS-08 | PR-12-005, PR-13-002, PR-13-015, PR-13-021, PR-23-021, PR-24-008, PR-24-010 | ✅ |
-| RS-09 | PR-00-001, PR-13-016 | ✅ |
+| RS-09 | PR-00-001, PR-13-016, PR-31-009 | ✅ |
 | RS-11 | PR-12-001, PR-12-002, PR-12-003, PR-12-004, PR-12-015 | ✅ |
 | RS-12 | PR-12-009, PR-24-012 | ✅ |
 | RS-13 | PR-13-001, PR-13-005, PR-13-006, PR-13-007, PR-13-018, PR-13-019, PR-13-020 | ✅ |
@@ -44,6 +47,7 @@ Resumen: 203 pruebas · 203 pasan · 19 defectos encontrados y corregidos · cob
 | §6.3 | PR-23-006, PR-23-007, PR-23-009, PR-23-012, PR-23-016, PR-23-017, PR-23-018, PR-24-003, PR-24-005 | ✅ |
 | §6.4 | PR-22-002, PR-22-019 | ✅ |
 | §6.5 | PR-22-008 | ✅ |
+| §7.2 | PR-31-001 | ✅ |
 | §8 | PR-15-021 | ✅ |
 | §8.1 | PR-15-008, PR-15-009, PR-15-010, PR-15-011, PR-15-012, PR-15-013, PR-15-014, PR-15-019, PR-15-022 | ✅ |
 | §8.3 | PR-11-018, PR-11-019, PR-11-020 | ✅ |
@@ -77,12 +81,14 @@ Resumen: 203 pruebas · 203 pasan · 19 defectos encontrados y corregidos · cob
 | D-30 | PR-21-004, PR-21-010, PR-22-005, PR-22-007, PR-22-016, PR-22-017, PR-24-004, PR-24-014 | ✅ |
 | D-33 | PR-21-007, PR-21-020, PR-24-007 | ✅ |
 | D-34 | PR-15-019, PR-21-006, PR-21-016, PR-22-003, PR-22-013, PR-22-019 | ✅ |
+| D-36 | PR-31-001 | ✅ |
+| D-37 | PR-31-002, PR-31-009 | ✅ |
 | D-38 | PR-24-009, PR-24-016 | ✅ |
 | D-39 | PR-24-009, PR-24-016 | ✅ |
 | D-40 | PR-00-005 | ✅ |
 | ER v2.1 | PR-00-002 | ✅ |
 | P3 | PR-12-020 | ✅ |
-| P6 | PR-13-014 | ✅ |
+| P6 | PR-13-014, PR-31-003, PR-31-007, PR-31-010 | ✅ |
 | Q1 | PR-11-021 | ✅ |
 | Q4 | PR-12-018, PR-12-019, PR-23-001 | ✅ |
 | Q6 | PR-12-004, PR-12-005, PR-12-006, PR-12-007, PR-12-008, PR-12-009, PR-12-016, PR-12-019 | ✅ |
@@ -91,6 +97,7 @@ Resumen: 203 pruebas · 203 pasan · 19 defectos encontrados y corregidos · cob
 | S3 | PR-22-009, PR-22-010, PR-22-014 | ✅ |
 | S4 | PR-22-003, PR-22-013, PR-22-019 | ✅ |
 | S5 | PR-24-010 | ✅ |
+| S6 | PR-31-009 | ✅ |
 | S7 | PR-12-001, PR-12-002, PR-12-003, PR-12-004 | ✅ |
 | S8 | PR-24-012 | ✅ |
 | S10 | PR-13-009, PR-13-023 | ✅ |
@@ -496,3 +503,32 @@ contenedor: usa el binario del PATH o de `.herramientas/`. La corrección de DEF
 
 **Métricas del checkpoint:** S5 1/1 · S11 6/6 · S12 1/1 · S8 1/1 · Q4 3/3 · S1–S4 en verde · S18 9/9 · S21 5/5 · Q1 197/197 · Q2 90,1 % (dominio 100 %, aplicación 97,9 %, auth 100 %) · A1–A6 sin violaciones · S17 0 · S20 0
 **Datos de prueba que quedaron:** consentimientos con version_politica prueba-<corrida> e id_auth nulo; administradores de prueba anonimizados y su bitácora (por diseño, §8.1)
+
+### CP3.1 — Catálogo público y comparación de empresas · sobre 93ca84d · 2026-11-22 · corrida —
+
+| ID | Tipo | Qué verifica | Requisitos | Archivo | Resultado | Duración |
+|---|---|---|---|---|---|---|
+| PR-31-001 | integracion | compara solo empresas certificadas con servicio en la categoría y cobertura de la dirección (sin distinguir mayúsculas ni acentos); una suspendida desaparece | RF-02, D-36, §7.2 | tests/integration/catalog/comparison-queries.test.ts | ✅ pasa | 3649 ms |
+| PR-31-002 | integracion | el orden recomendado pone primero las que tienen cupo en el rango y desempata por precio, calificación y reseñas; es estable y los otros órdenes también | D-37 | tests/integration/catalog/comparison-queries.test.ts | ✅ pasa | 3457 ms |
+| PR-31-003 | integracion | filtros precio_max, calificacion_min y solo_disponibles, y paginación con total | P6, RF-02 | tests/integration/catalog/comparison-queries.test.ts | ✅ pasa | 3026 ms |
+| PR-31-004 | integracion | una dirección de otro hogar o inexistente devuelve null | RS-07 | tests/integration/catalog/comparison-queries.test.ts | ✅ pasa | 802 ms |
+| PR-31-005 | integracion | ficha de empresa: servicios, adicionales con precio, zonas y distribución de calificaciones; las reseñas ocultas no cuentan; una empresa pendiente es null | RF-03 | tests/integration/catalog/comparison-queries.test.ts | ✅ pasa | 3237 ms |
+| PR-31-006 | integracion | cupos libres: solo futuros con capacidad libre dentro del rango; empresa que no ofrece la categoría o no certificada → null | RF-04 | tests/integration/catalog/comparison-queries.test.ts | ✅ pasa | 1209 ms |
+| PR-31-007 | unitaria | el servicio arma el rango por defecto (14 días desde ahora), rechaza rangos invertidos o de más de 31 días y pagina con P6 | P6, RF-02 | tests/unit/catalog/catalog-service.test.ts | ✅ pasa | 4 ms |
+| PR-31-008 | unitaria | dirección ajena, empresa no certificada o sin la categoría → 404 con su código | RS-07, RF-03 | tests/unit/catalog/catalog-service.test.ts | ✅ pasa | 1 ms |
+| PR-31-009 | api | inyección en orden y en los filtros (texto SQL, valores fuera de rango, parámetros desconocidos) → 400 y el caso de uso no se llama | S6, RS-09, D-37 | tests/api/catalog.test.ts | ✅ pasa | 90 ms |
+| PR-31-010 | api | el catálogo público responde sin token y la comparación pasa los parámetros normalizados al caso de uso | RF-02, P6 | tests/api/catalog.test.ts | ✅ pasa | 14 ms |
+| PR-31-011 | integracion | las categorías y los adicionales del catálogo se listan ordenados por nombre | RF-02 | tests/integration/catalog/comparison-queries.test.ts | ✅ pasa | 284 ms |
+
+**Defectos encontrados y corregidos:** 
+
+| Defecto | Prueba que lo detectó | Causa | Corrección (commit) | Re-prueba |
+|---|---|---|---|---|
+| DEF-31-01 | PR-22-014 (S3, batería) | La batería recorría la ruta nueva `/hogar/empresas/:id` con un doble de servicio que lanzaba un error genérico (500) en vez de "no existe"; y no mandaba los parámetros de consulta obligatorios | Los servicios de la batería responden 404 a cualquier recurso (`notFoundService`) y la batería genera una consulta válida desde el esquema documentado de cada ruta (`sampleQuery`): S3 queda genérico para las rutas futuras (este commit) | ✅ S3 3/3 |
+
+**Forma de trabajo:** el obrero de CP3.1-A no llegó a escribir código (freellmapi agotado, 429). Randy decidió que el cerebro siga con sus tokens; CP3.1 lo escribió el cerebro con las órdenes ya preparadas (`.obreros/ordenes/cp31a-*.md`, `cp31b-*.md`).
+**Decisiones provisionales:** los montos de la API van en centavos (`precioCentavos`); el rango de búsqueda de cupos es de 14 días por defecto y 31 como máximo; un parámetro de consulta no previsto da 400.
+**Datos de prueba que quedaron:** ninguno (las empresas, categorías, adicionales, reservas y reseñas de prueba se borran al final).
+
+**Métricas del checkpoint:** S6 1/1 · P6 4/4 · S3 3/3 · Q4 3/3 · S1–S4 · S21 5/5 · Q1 208/208 · Q2 89,8 % (dominio 98,2 %, aplicación 96,6 %, auth 100 %) · A1–A6 sin violaciones · S17 0 · S20 0
+**Datos de prueba que quedaron:** ninguno
