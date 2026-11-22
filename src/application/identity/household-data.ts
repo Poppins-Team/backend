@@ -8,7 +8,8 @@ import type { HouseholdDataService } from './contract.js';
  * otro desmarca el anterior en la misma transacción y borrar el principal promueve al más antiguo.
  */
 export function createHouseholdDataService(deps: { data: HouseholdData; unitOfWork: UnidadDeTrabajo }): HouseholdDataService {
-  const notFound = (what: string) => new NoEncontrado(`${what} no encontrado`, 'no_encontrado');
+  const notFound = (what: 'Dirección' | 'Teléfono') =>
+    new NoEncontrado(what === 'Dirección' ? 'Dirección no encontrada' : 'Teléfono no encontrado', 'no_encontrado');
 
   return {
     listAddresses: (actor) => deps.data.listAddresses(actor.profileId),

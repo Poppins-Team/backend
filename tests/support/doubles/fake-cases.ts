@@ -1,4 +1,4 @@
-﻿import type { CasosDeUso } from '../../../src/application/use-cases.js';
+import type { CasosDeUso } from '../../../src/application/use-cases.js';
 import { NoAutenticado } from '../../../src/shared/errors.js';
 import { notFoundService, unusedService } from './unused-account-service.js';
 
@@ -22,6 +22,7 @@ export function fakeCases(mode: 'unused' | 'notFound' = 'unused'): CasosDeUso {
       householdData: service('HouseholdDataService'),
     },
     catalog: service('CatalogService'),
+    bookings: service('BookingService'),
     payments: { methods: service('PaymentMethodService'), simulator: { enabled: false, tokenize: () => { throw new Error('simulador apagado'); } } },
     notifications: { preferences: service('PreferencesService') },
   };

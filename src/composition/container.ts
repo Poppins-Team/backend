@@ -8,6 +8,10 @@ import { createRegistrationService } from '../application/identity/registration.
 import { createProfileService } from '../application/identity/profile.js';
 import { createRegisterPendingCompany } from '../application/catalog/register-pending-company.js';
 import { createCatalogService } from '../application/catalog/catalog-service.js';
+import { createBookingService } from '../application/bookings/booking-service.js';
+import { BookingsPg } from '../infrastructure/repositories/bookings/bookings.pg.js';
+import { IdempotencyStorePg } from '../infrastructure/repositories/bookings/idempotency.pg.js';
+import { BookingSupplyPg } from '../infrastructure/repositories/catalog/booking-supply.pg.js';
 import { createHouseholdDataService } from '../application/identity/household-data.js';
 import { createPaymentMethodService } from '../application/payments/payment-methods.js';
 import { createPreferencesService } from '../application/notifications/preferences.js';
@@ -77,6 +81,7 @@ export function crearContenedor(config: Configuracion): Contenedor {
   const recordAudit = createRecordAudit({ auditLog: new AuditLogPg(pool), logger });
   const accounts = new AccountsPg(pool);
   const cipher = new CifradorCampos(config.cifradoLlave);
+  const householdData = createHouseholdDataService({ data: new HouseholdDataPg(pool), unitOfWork });
 
   return {
     logger,
@@ -124,9 +129,18 @@ export function crearContenedor(config: Configuracion): Contenedor {
           openTicket: createOpenTicket({ tickets: new TicketsPg(pool), clock: reloj, slaHours: config.slaHoras }),
           audit: recordAudit,
         }),
-        householdData: createHouseholdDataService({ data: new HouseholdDataPg(pool), unitOfWork }),
+        householdData,
       },
       catalog: createCatalogService({ queries: new ComparisonQueriesPg(pool), clock: reloj }),
+      bookings: createBookingService({
+        bookings: new BookingsPg(pool),
+        idempotency: new IdempotencyStorePg(pool),
+        supply: new BookingSupplyPg(pool),
+        addresses: householdData,
+        unitOfWork,
+        clock: reloj,
+        itbisRate: config.negocio.itbisTasa,
+      }),
       payments: {
         methods: createPaymentMethodService({ methods: new PaymentMethodsPg(pool, cipher), gateway: adaptadores.pasarela, unitOfWork }),
         // Las páginas del simulador existen solo con el simulador activo y fuera de producción (D-13).

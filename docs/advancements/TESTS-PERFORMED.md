@@ -1,7 +1,7 @@
 # Pruebas realizadas — Backend Poppins (ORDEN-CC-BACKEND-1)
 
-Resumen: 220 pruebas · 220 pasan · 21 defectos encontrados y corregidos · cobertura 90.08 % líneas
-Última actualización: CP3.2 · sobre 90829d2 · 2026-11-22
+Resumen: 228 pruebas · 228 pasan · 21 defectos encontrados y corregidos · cobertura 90.6 % líneas
+Última actualización: CP3.3 · sobre 04fb244 · 2026-11-22
 
 ## Matriz requisito → pruebas
 
@@ -9,7 +9,7 @@ Resumen: 220 pruebas · 220 pasan · 21 defectos encontrados y corregidos · cob
 |---|---|---|
 | RF-02 | PR-31-001, PR-31-003, PR-31-007, PR-31-010, PR-31-011 | ✅ |
 | RF-03 | PR-31-005, PR-31-008 | ✅ |
-| RF-04 | PR-31-006 | ✅ |
+| RF-04 | PR-31-006, PR-33-005 | ✅ |
 | RF-09 | PR-32-006 | ✅ |
 | RS-01 | PR-12-015, PR-14-001, PR-14-002, PR-14-003, PR-14-004, PR-14-005, PR-14-013, PR-14-019, PR-14-023, PR-15-021, PR-21-001, PR-21-012, PR-21-018, PR-21-019, PR-21-023, PR-22-011, PR-23-007, PR-23-017 | ✅ |
 | RS-02 | PR-15-018, PR-23-005, PR-23-008 | ✅ |
@@ -17,19 +17,19 @@ Resumen: 220 pruebas · 220 pasan · 21 defectos encontrados y corregidos · cob
 | RS-04 | PR-14-014, PR-14-015, PR-14-020, PR-14-021, PR-21-011, PR-21-014, PR-21-021, PR-21-024, PR-23-019 | ✅ |
 | RS-05 | PR-22-003, PR-22-013 | ✅ |
 | RS-06 | PR-00-003, PR-00-004, PR-14-012, PR-14-018, PR-21-008, PR-21-016, PR-22-001, PR-22-012, PR-23-004 | ✅ |
-| RS-07 | PR-21-009, PR-22-008, PR-22-009, PR-22-010, PR-22-014, PR-23-011, PR-31-004, PR-31-008, PR-32-003, PR-32-004 | ✅ |
+| RS-07 | PR-21-009, PR-22-008, PR-22-009, PR-22-010, PR-22-014, PR-23-011, PR-31-004, PR-31-008, PR-32-003, PR-32-004, PR-33-003, PR-33-008 | ✅ |
 | RS-08 | PR-12-005, PR-13-002, PR-13-015, PR-13-021, PR-23-021, PR-24-008, PR-24-010 | ✅ |
 | RS-09 | PR-00-001, PR-13-016, PR-31-009 | ✅ |
 | RS-11 | PR-12-001, PR-12-002, PR-12-003, PR-12-004, PR-12-015 | ✅ |
 | RS-12 | PR-12-009, PR-24-012 | ✅ |
-| RS-13 | PR-13-001, PR-13-005, PR-13-006, PR-13-007, PR-13-018, PR-13-019, PR-13-020 | ✅ |
+| RS-13 | PR-13-001, PR-13-005, PR-13-006, PR-13-007, PR-13-018, PR-13-019, PR-13-020, PR-33-006 | ✅ |
 | RS-14 | PR-00-001, PR-00-007, PR-13-004, PR-13-016, PR-13-017, PR-13-024 | ✅ |
 | RS-15 | PR-12-014, PR-13-009, PR-13-010, PR-13-011, PR-13-023, PR-24-014, PR-32-005 | ✅ |
 | RS-16 | PR-14-017, PR-14-024, PR-14-025, PR-24-001, PR-24-002, PR-24-004, PR-24-014 | ✅ |
 | RS-17 | PR-14-009, PR-23-014, PR-23-020 | ✅ |
 | RS-18 | PR-15-005 | ✅ |
 | RS-19 | PR-15-004, PR-15-005 | ✅ |
-| RS-20 | PR-14-006, PR-14-007 | ✅ |
+| RS-20 | PR-14-006, PR-14-007, PR-33-002, PR-33-007 | ✅ |
 | RS-21 | PR-00-004, PR-00-006, PR-15-012 | ✅ |
 | RS-22 | PR-12-007, PR-12-008, PR-12-010, PR-12-011, PR-12-017, PR-12-022, PR-13-002, PR-13-004, PR-13-017, PR-13-020, PR-13-022, PR-13-024, PR-14-004, PR-21-002 | ✅ |
 | RS-23 | PR-12-012, PR-12-013, PR-12-021 | ✅ |
@@ -37,9 +37,10 @@ Resumen: 220 pruebas · 220 pasan · 21 defectos encontrados y corregidos · cob
 | RN-02 | PR-13-001 | ✅ |
 | RN-04 | PR-13-001, PR-15-020, PR-21-005, PR-22-004, PR-22-018 | ✅ |
 | RN-05 | PR-13-001, PR-15-020 | ✅ |
+| RN-07 | PR-33-001, PR-33-005, PR-33-008 | ✅ |
 | RN-08 | PR-32-002, PR-32-005 | ✅ |
-| RN-09 | PR-14-007 | ✅ |
-| RN-10 | PR-13-003, PR-15-020 | ✅ |
+| RN-09 | PR-14-007, PR-33-002, PR-33-007 | ✅ |
+| RN-10 | PR-13-003, PR-15-020, PR-33-003, PR-33-006 | ✅ |
 | RN-14 | PR-15-002, PR-15-015, PR-23-006, PR-23-017, PR-24-003, PR-24-009, PR-24-010, PR-24-013 | ✅ |
 | RN-17 | PR-14-008 | ✅ |
 | §2 (sin DDL) | PR-00-006 | ✅ |
@@ -49,7 +50,7 @@ Resumen: 220 pruebas · 220 pasan · 21 defectos encontrados y corregidos · cob
 | §6.3 | PR-23-006, PR-23-007, PR-23-009, PR-23-012, PR-23-016, PR-23-017, PR-23-018, PR-24-003, PR-24-005 | ✅ |
 | §6.4 | PR-22-002, PR-22-019 | ✅ |
 | §6.5 | PR-22-008 | ✅ |
-| §7.2 | PR-31-001 | ✅ |
+| §7.2 | PR-31-001, PR-33-004 | ✅ |
 | §7.3 | PR-32-006 | ✅ |
 | §8 | PR-15-021 | ✅ |
 | §8.1 | PR-15-008, PR-15-009, PR-15-010, PR-15-011, PR-15-012, PR-15-013, PR-15-014, PR-15-019, PR-15-022 | ✅ |
@@ -82,9 +83,11 @@ Resumen: 220 pruebas · 220 pasan · 21 defectos encontrados y corregidos · cob
 | D-23 | PR-15-001 | ✅ |
 | D-24 | PR-23-015, PR-23-018 | ✅ |
 | D-26 | PR-13-013 | ✅ |
+| D-27 | PR-33-001 | ✅ |
 | D-30 | PR-21-004, PR-21-010, PR-22-005, PR-22-007, PR-22-016, PR-22-017, PR-24-004, PR-24-014 | ✅ |
 | D-33 | PR-21-007, PR-21-020, PR-24-007 | ✅ |
 | D-34 | PR-15-019, PR-21-006, PR-21-016, PR-22-003, PR-22-013, PR-22-019 | ✅ |
+| D-35 | PR-33-001, PR-33-005 | ✅ |
 | D-36 | PR-31-001 | ✅ |
 | D-37 | PR-31-002, PR-31-009 | ✅ |
 | D-38 | PR-24-009, PR-24-016 | ✅ |
@@ -98,12 +101,13 @@ Resumen: 220 pruebas · 220 pasan · 21 defectos encontrados y corregidos · cob
 | Q6 | PR-12-004, PR-12-005, PR-12-006, PR-12-007, PR-12-008, PR-12-009, PR-12-016, PR-12-019 | ✅ |
 | S1 | PR-14-002, PR-21-001, PR-21-017, PR-21-018, PR-21-023, PR-22-011 | ✅ |
 | S2 | PR-22-001, PR-22-002, PR-22-012, PR-22-015, PR-22-019 | ✅ |
-| S3 | PR-22-009, PR-22-010, PR-22-014, PR-32-001, PR-32-004, PR-32-005 | ✅ |
+| S3 | PR-22-009, PR-22-010, PR-22-014, PR-32-001, PR-32-004, PR-32-005, PR-33-008 | ✅ |
 | S4 | PR-22-003, PR-22-013, PR-22-019 | ✅ |
-| S5 | PR-24-010 | ✅ |
+| S5 | PR-24-010, PR-33-008 | ✅ |
 | S6 | PR-31-009 | ✅ |
 | S7 | PR-12-001, PR-12-002, PR-12-003, PR-12-004 | ✅ |
 | S8 | PR-24-012 | ✅ |
+| S9 | PR-33-003, PR-33-006 | ✅ |
 | S10 | PR-13-009, PR-13-023, PR-32-002, PR-32-005 | ✅ |
 | S11 | PR-14-025, PR-24-001, PR-24-002, PR-24-006, PR-24-011, PR-24-015 | ✅ |
 | S12 | PR-24-013 | ✅ |
@@ -560,4 +564,29 @@ contenedor: usa el binario del PATH o de `.herramientas/`. La corrección de DEF
 **Datos de prueba que quedaron:** ninguno.
 
 **Métricas del checkpoint:** S3 6/6 · S10 4/4 · Q4 4/4 · S1–S4 · S21 5/5 · Q1 214/214 · Q2 90,1 % (dominio 96,6 %, aplicación 93,8 %, auth 100 %) · A1–A6 sin violaciones · S17 0 · S20 0
+**Datos de prueba que quedaron:** ninguno
+
+### CP3.3 — Agendar con bloqueo atómico y precio congelado · sobre 04fb244 · 2026-11-22 · corrida —
+
+| ID | Tipo | Qué verifica | Requisitos | Archivo | Resultado | Duración |
+|---|---|---|---|---|---|---|
+| PR-33-001 | unitaria | los precios salen de las tarifas del servidor (categoría + adicionales + ITBIS redondeado a favor del negocio) y se congelan con la dirección; vence en 25 minutos | RN-07, D-27, D-35 | tests/unit/bookings/booking-service.test.ts | ✅ pasa | 4 ms |
+| PR-33-002 | unitaria | la misma Idempotency-Key devuelve la misma reserva sin crear otra; con otro cuerpo es 409; el orden de los adicionales no cambia la huella | RN-09, RS-20 | tests/unit/bookings/booking-service.test.ts | ✅ pasa | 2 ms |
+| PR-33-003 | unitaria | sin cupo → 409 cupo_no_disponible; empresa sin el servicio → 409; adicional no ofrecido → 400; dirección ajena → 404; nada se guarda | RN-10, RS-07, S9 | tests/unit/bookings/booking-service.test.ts | ✅ pasa | 1 ms |
+| PR-33-004 | unitaria | una colisión de codigo_reserva se reintenta con otro código | §7.2 | tests/unit/bookings/booking-service.test.ts | ✅ pasa | 1 ms |
+| PR-33-005 | integracion | agendar deja la reserva agendada con el precio calculado en el servidor, la dirección congelada, la fecha del cupo y 25 minutos para pagar; un cambio de tarifa posterior no la altera | RF-04, RN-07, D-35 | tests/integration/bookings/booking.test.ts | ✅ pasa | 3756 ms |
+| PR-33-006 | integracion | concurrencia: 8 hogares a la vez por el último cupo → exactamente 1 reserva y 7 respuestas 409; cupos_ocupados queda igual a la capacidad | RN-10, RS-13, S9 | tests/integration/bookings/booking.test.ts | ✅ pasa | 4519 ms |
+| PR-33-007 | integracion | la misma Idempotency-Key (en serie o en paralelo) crea una sola reserva y devuelve la misma; con otro cuerpo es 409 | RN-09, RS-20 | tests/integration/bookings/booking.test.ts | ✅ pasa | 3355 ms |
+| PR-33-008 | integracion | un precio mandado por el cliente → 400; sin Idempotency-Key → 400; dirección ajena → 404; empresa suspendida → 409; otro hogar no ve la reserva | S5, RN-07, RS-07, S3 | tests/integration/bookings/booking.test.ts | ✅ pasa | 4288 ms |
+
+**Defectos encontrados y corregidos:** 
+
+**Defectos encontrados y corregidos:** ninguno en CP3.3. Corrección menor de CP3.2: el 404 de una dirección decía "Dirección no encontrado"; ahora "Dirección no encontrada".
+
+**Cómo se garantiza el bloqueo (RN-10):** un solo `UPDATE cupo SET cupos_ocupados = cupos_ocupados + 1 WHERE … cupos_ocupados < capacidad AND fecha_hora_inicio > now()` dentro de la unidad de trabajo; con 8 hogares en paralelo por el último lugar, solo uno ve 1 fila afectada (PR-33-006). El cupo lo cambia solo el módulo catalog, por su contrato (Anexo B).
+**Idempotencia (RN-09):** la respuesta se guarda en `interno.idempotencia` en la misma transacción de la reserva; dos peticiones simultáneas con la misma clave chocan en la llave primaria y la segunda devuelve el resultado de la primera (PR-33-007). Una clave usada con otro cuerpo → 409 `idempotencia_distinta`.
+**Decisiones provisionales:** montos en centavos; ITBIS redondeado hacia arriba; empresa no certificada o sin la categoría → 409 `servicio_no_disponible`; límite de 30 intentos de agendar por IP cada 10 minutos; la respuesta guardada para la clave dura 24 horas.
+**Datos de prueba que quedaron:** ninguno (las filas de idempotencia se borran en cascada con la credencial de Auth).
+
+**Métricas del checkpoint:** S9 2/2 · S5 2/2 · S3 7/7 · Q4 4/4 · S1–S4 · S21 5/5 · Q1 222/222 · Q2 90,6 % (dominio 96,7 %, aplicación 94,6 %, auth 100 %) · A1–A6 sin violaciones · S17 0 · S20 0
 **Datos de prueba que quedaron:** ninguno

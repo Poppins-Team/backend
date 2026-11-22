@@ -1152,6 +1152,232 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+  /hogar/reservas:
+    get:
+      summary: Reservas del hogar, de la más próxima a la más antigua
+      tags:
+        - hogar
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+        - name: estado
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - agendada
+              - confirmada
+              - en_camino
+              - en_ejecucion
+              - completada
+              - cancelada
+        - name: pagina
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 10000
+        - name: limite
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+      responses:
+        "200":
+          description: Página de reservas
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaginaReservas"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Solo hogares
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    post:
+      summary: "Agendar: bloquea el cupo y congela precios y dirección (RF-04). Exige la cabecera Idempotency-Key"
+      tags:
+        - hogar
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NuevaReserva"
+            example:
+              idEmpresa: 00000000-0000-4000-8000-000000000001
+              idCategoria: 00000000-0000-4000-8000-000000000002
+              idCupo: 00000000-0000-4000-8000-000000000003
+              idDireccion: 00000000-0000-4000-8000-000000000004
+              adicionales: []
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: "8 a 100 caracteres: letras, números, - o _. Un reenvío con la misma clave devuelve el mismo resultado (RN-09)"
+          schema:
+            type: string
+      responses:
+        "201":
+          description: Reserva agendada (o la misma de un reenvío)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Reserva"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Solo hogares
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /hogar/reservas/{id}:
+    get:
+      summary: Detalle de una reserva propia con su desglose
+      tags:
+        - hogar
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "200":
+          description: Reserva
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Reserva"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Solo hogares
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /hogar/telefonos:
     get:
       summary: Teléfonos del hogar
@@ -2850,6 +3076,47 @@ components:
         - sector
         - ciudad
       additionalProperties: false
+    NuevaReserva:
+      type: object
+      properties:
+        idEmpresa:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        idCategoria:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        idCupo:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        idDireccion:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        adicionales:
+          default: []
+          maxItems: 20
+          type: array
+          items:
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        cantidadHabitaciones:
+          type: integer
+          minimum: 1
+          maximum: 50
+        notas:
+          type: string
+          maxLength: 1000
+      required:
+        - idEmpresa
+        - idCategoria
+        - idCupo
+        - idDireccion
+        - adicionales
+      additionalProperties: false
     NuevoMetodoPago:
       type: object
       properties:
@@ -2900,6 +3167,93 @@ components:
           type: array
           items:
             $ref: "#/$defs/TarjetaEmpresa"
+        pagina:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        limite:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        total:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+      required:
+        - elementos
+        - pagina
+        - limite
+        - total
+      additionalProperties: false
+    PaginaReservas:
+      type: object
+      properties:
+        elementos:
+          type: array
+          items:
+            type: object
+            properties:
+              idReserva:
+                type: string
+                format: uuid
+                pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+              codigo:
+                type: string
+              estado:
+                type: string
+                enum:
+                  - agendada
+                  - confirmada
+                  - en_camino
+                  - en_ejecucion
+                  - completada
+                  - cancelada
+              empresa:
+                type: object
+                properties:
+                  idEmpresa:
+                    type: string
+                    format: uuid
+                    pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                  nombreComercial:
+                    type: string
+                required:
+                  - idEmpresa
+                  - nombreComercial
+                additionalProperties: false
+              categoria:
+                type: object
+                properties:
+                  idCategoria:
+                    type: string
+                    format: uuid
+                    pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                  nombre:
+                    type: string
+                required:
+                  - idCategoria
+                  - nombre
+                additionalProperties: false
+              fechaHora:
+                type: string
+                description: Fecha ISO 8601
+              totalCentavos:
+                type: integer
+                minimum: -9007199254740991
+                maximum: 9007199254740991
+              fechaCreacion:
+                type: string
+                description: Fecha ISO 8601
+            required:
+              - idReserva
+              - codigo
+              - estado
+              - empresa
+              - categoria
+              - fechaHora
+              - totalCentavos
+              - fechaCreacion
+            additionalProperties: false
         pagina:
           type: integer
           minimum: -9007199254740991
@@ -3164,6 +3518,171 @@ components:
         - correo
         - contrasena
         - versionPolitica
+      additionalProperties: false
+    Reserva:
+      type: object
+      properties:
+        idReserva:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        codigo:
+          type: string
+        estado:
+          type: string
+          enum:
+            - agendada
+            - confirmada
+            - en_camino
+            - en_ejecucion
+            - completada
+            - cancelada
+        empresa:
+          type: object
+          properties:
+            idEmpresa:
+              type: string
+              format: uuid
+              pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+            nombreComercial:
+              type: string
+          required:
+            - idEmpresa
+            - nombreComercial
+          additionalProperties: false
+        categoria:
+          type: object
+          properties:
+            idCategoria:
+              type: string
+              format: uuid
+              pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+            nombre:
+              type: string
+          required:
+            - idCategoria
+            - nombre
+          additionalProperties: false
+        fechaHora:
+          type: string
+          description: Fecha ISO 8601
+        totalCentavos:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        fechaCreacion:
+          type: string
+          description: Fecha ISO 8601
+        idCupo:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        direccion:
+          type: object
+          properties:
+            alias:
+              type:
+                - string
+                - "null"
+            calle:
+              type: string
+            sector:
+              type: string
+            ciudad:
+              type: string
+          required:
+            - alias
+            - calle
+            - sector
+            - ciudad
+          additionalProperties: false
+        cantidadHabitaciones:
+          anyOf:
+            - type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+            - type: "null"
+        notas:
+          type:
+            - string
+            - "null"
+        desglose:
+          type: object
+          properties:
+            precioCategoriaCentavos:
+              type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+            adicionales:
+              type: array
+              items:
+                type: object
+                properties:
+                  idServicioAdicional:
+                    type: string
+                    format: uuid
+                    pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                  nombre:
+                    type: string
+                  precioCentavos:
+                    type: integer
+                    minimum: -9007199254740991
+                    maximum: 9007199254740991
+                required:
+                  - idServicioAdicional
+                  - nombre
+                  - precioCentavos
+                additionalProperties: false
+            subtotalAdicionalesCentavos:
+              type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+            subtotalCentavos:
+              type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+            itbisCentavos:
+              type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+            totalCentavos:
+              type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+          required:
+            - precioCategoriaCentavos
+            - adicionales
+            - subtotalAdicionalesCentavos
+            - subtotalCentavos
+            - itbisCentavos
+            - totalCentavos
+          additionalProperties: false
+        venceEn:
+          anyOf:
+            - type: string
+              description: Fecha ISO 8601
+            - type: "null"
+          description: "D-35: fin de la retención de 25 minutos para pagar (solo si está agendada)"
+        motivoCancelacion:
+          type:
+            - string
+            - "null"
+      required:
+        - idReserva
+        - codigo
+        - estado
+        - empresa
+        - categoria
+        - fechaHora
+        - totalCentavos
+        - fechaCreacion
+        - idCupo
+        - direccion
+        - cantidadHabitaciones
+        - notas
+        - desglose
+        - venceEn
+        - motivoCancelacion
       additionalProperties: false
     ServiciosAdicionales:
       type: object

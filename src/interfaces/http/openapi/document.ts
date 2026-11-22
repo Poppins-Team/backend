@@ -4,6 +4,7 @@ import {
   esquemaCategorias, esquemaConsultaComparacion, esquemaConsultaCupos, esquemaConsultaFicha, esquemaCupos, esquemaFichaEmpresa,
   esquemaPaginaEmpresas, esquemaServiciosAdicionales,
 } from '../schemas/catalog/catalog.schema.js';
+import { esquemaConsultaReservas, esquemaNuevaReserva, esquemaPaginaReservas, esquemaReserva } from '../schemas/bookings/bookings.schema.js';
 import { esquemaEstadoSalud } from '../schemas/health/health.schema.js';
 import {
   esquemaCambioDireccion, esquemaCambioMetodoPago, esquemaCambioPreferencias, esquemaCambioTelefono, esquemaConsultaTokenizar,
@@ -35,6 +36,8 @@ export interface RutaDocumentada {
   publica: boolean;
   /** Esquema del cuerpo JSON de la petición, si lleva. Con `archivos`, es el campo `datos` de un multipart. */
   cuerpo?: z.ZodType;
+  /** Cabeceras propias de la ruta (además de X-Correlation-Id). */
+  cabeceras?: readonly { nombre: string; requerida: boolean; descripcion: string }[];
   /** Cuerpo de ejemplo válido para `cuerpo`: sale en OpenAPI y lo usa la batería de seguridad. Una prueba exige que exista y valide. */
   ejemplo?: unknown;
   /** Parámetros de consulta (cada clave del objeto es un parámetro `in: query`). */
@@ -86,8 +89,21 @@ const RUTAS_DATOS_HOGAR: readonly RutaDocumentada[] = [
     respuestas: { 200: { descripcion: 'Token', esquema: esquemaTokenSimulado }, 404: { descripcion: 'Simulador apagado', esquema: esquemaError } },
   },
 ];
+/** Reservas del hogar (CP3.3). */
+const RUTAS_RESERVAS: readonly RutaDocumentada[] = [
+  {
+    ...rutaHogar('post', '/hogar/reservas', 'Agendar: bloquea el cupo y congela precios y dirección (RF-04). Exige la cabecera Idempotency-Key', [201, 'Reserva agendada (o la misma de un reenvío)', esquemaReserva], {
+      cuerpo: esquemaNuevaReserva,
+      ejemplo: { idEmpresa: '00000000-0000-4000-8000-000000000001', idCategoria: '00000000-0000-4000-8000-000000000002', idCupo: '00000000-0000-4000-8000-000000000003', idDireccion: '00000000-0000-4000-8000-000000000004', adicionales: [] },
+    }),
+    cabeceras: [{ nombre: 'Idempotency-Key', requerida: true, descripcion: '8 a 100 caracteres: letras, números, - o _. Un reenvío con la misma clave devuelve el mismo resultado (RN-09)' }],
+  },
+  rutaHogar('get', '/hogar/reservas', 'Reservas del hogar, de la más próxima a la más antigua', [200, 'Página de reservas', esquemaPaginaReservas], { consulta: esquemaConsultaReservas }),
+  rutaHogar('get', '/hogar/reservas/{id}', 'Detalle de una reserva propia con su desglose', [200, 'Reserva', esquemaReserva]),
+];
 export const RUTAS_DOCUMENTADAS: readonly RutaDocumentada[] = [
   ...RUTAS_DATOS_HOGAR,
+  ...RUTAS_RESERVAS,
   {
     metodo: 'get',
     camino: '/catalogo/categorias',
@@ -370,6 +386,7 @@ export function generarDocumentoOpenApi(rutas: readonly RutaDocumentada[] = RUTA
       ...(ruta.cuerpo ? { requestBody: cuerpoDe(ruta, esquemas) } : {}),
       parameters: [
         { name: 'X-Correlation-Id', in: 'header', required: false, schema: { type: 'string', pattern: '^[A-Za-z0-9._-]{8,64}$' } },
+        ...(ruta.cabeceras ?? []).map((c) => ({ name: c.nombre, in: 'header', required: c.requerida, description: c.descripcion, schema: { type: 'string' } })),
         ...parametrosDeConsulta(ruta),
       ],
       responses: respuestas,

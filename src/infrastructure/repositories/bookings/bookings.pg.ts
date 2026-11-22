@@ -1,0 +1,112 @@
+import type { Pool } from 'pg';
+import type { BookingDetail, BookingState, BookingSummary, Bookings, NewBooking } from '../../../domain/bookings/repositories/bookings.js';
+import type { Transaccion } from '../../../domain/common/unit-of-work.js';
+import { Conflicto } from '../../../shared/errors.js';
+import type { Mandato } from '../../../shared/mandate.js';
+import { centavosANumeric, numericACentavos } from '../../db/money-pg.js';
+import { RepositorioPg } from '../pg-repository.js';
+
+/** Reservas y sus adicionales (módulo bookings, §5.3). Las lecturas del hogar llevan `id_usuario` (RS-07). */
+export const MANDATO: Mandato = 'LE';
+
+interface Row {
+  id_reserva: string;
+  codigo_reserva: string;
+  estado_reserva: BookingState;
+  id_empresa: string;
+  nombre_comercial: string;
+  id_categoria: string;
+  categoria: string;
+  fecha_hora: Date;
+  precio_total: string;
+  fecha_creacion: Date;
+}
+
+interface DetailRow extends Row {
+  id_cupo: string;
+  direccion_alias: string | null;
+  direccion_calle: string;
+  direccion_sector: string;
+  direccion_ciudad: string;
+  cantidad_habitaciones: number | null;
+  notas: string | null;
+  precio_categoria: string;
+  subtotal_adicionales: string;
+  subtotal: string;
+  itbis: string;
+  motivo_cancelacion: string | null;
+}
+
+const SUMMARY = `r.id_reserva, r.codigo_reserva, r.estado_reserva, r.id_empresa, e.nombre_comercial, r.id_categoria,
+  c.nombre as categoria, r.fecha_hora, r.precio_total, r.fecha_creacion`;
+const FROM = `from public.reserva r
+  join public.empresa e on e.id_empresa = r.id_empresa
+  join public.categoria_servicio c on c.id_categoria = r.id_categoria`;
+
+const toSummary = (r: Row): BookingSummary => ({
+  bookingId: r.id_reserva, code: r.codigo_reserva, state: r.estado_reserva, companyId: r.id_empresa, companyName: r.nombre_comercial,
+  categoryId: r.id_categoria, categoryName: r.categoria, startsAt: r.fecha_hora, totalCents: numericACentavos(r.precio_total), createdAt: r.fecha_creacion,
+});
+
+export class BookingsPg extends RepositorioPg implements Bookings {
+  constructor(pool: Pool) {
+    super(pool);
+  }
+
+  async insert(b: NewBooking, tx: Transaccion): Promise<void> {
+    await this.consultar(tx,
+      `insert into public.reserva (id_reserva, codigo_reserva, id_usuario, id_empresa, id_categoria, id_cupo,
+         direccion_alias, direccion_calle, direccion_sector, direccion_ciudad, cantidad_habitaciones, notas, fecha_hora,
+         precio_categoria, subtotal_adicionales, subtotal, itbis, precio_total, estado_reserva)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, 'agendada')`,
+      [b.bookingId, b.code, b.householdId, b.companyId, b.categoryId, b.slotId,
+        b.address.alias, b.address.street, b.address.sector, b.address.city, b.rooms, b.notes, b.startsAt,
+        centavosANumeric(b.categoryPriceCents), centavosANumeric(b.addonsSubtotalCents), centavosANumeric(b.subtotalCents),
+        centavosANumeric(b.itbisCents), centavosANumeric(b.totalCents)],
+      { porRestriccion: { reserva_codigo_reserva_key: () => new Conflicto('Código de reserva repetido', 'codigo_repetido') } });
+    for (const a of b.addons) {
+      await this.consultar(tx,
+        'insert into public.reserva_servicio_adicional (id_reserva, id_servicio_adicional, precio_congelado) values ($1, $2, $3)',
+        [b.bookingId, a.addonId, centavosANumeric(a.priceCents)]);
+    }
+  }
+
+  async listForHousehold(householdId: string, f: { state?: BookingState; limit: number; offset: number }): Promise<{ items: BookingSummary[]; total: number }> {
+    const r = await this.consultar<Row & { total: string }>(undefined,
+      `select ${SUMMARY}, count(*) over () as total ${FROM}
+        where r.id_usuario = $1 and ($2::public.estado_reserva is null or r.estado_reserva = $2::public.estado_reserva)
+        order by r.fecha_hora desc, r.id_reserva desc
+        limit $3 offset $4`, [householdId, f.state ?? null, f.limit, f.offset]);
+    let total = r.rows[0] ? Number(r.rows[0].total) : 0;
+    if (!r.rows[0] && f.offset > 0) {
+      const count = await this.consultar<{ n: string }>(undefined,
+        `select count(*) as n from public.reserva r where r.id_usuario = $1
+           and ($2::public.estado_reserva is null or r.estado_reserva = $2::public.estado_reserva)`, [householdId, f.state ?? null]);
+      total = Number(count.rows[0]?.n ?? 0);
+    }
+    return { items: r.rows.map(toSummary), total };
+  }
+
+  async getForHousehold(householdId: string, bookingId: string, tx?: Transaccion): Promise<BookingDetail | null> {
+    const row = (await this.consultar<DetailRow>(tx,
+      `select ${SUMMARY}, r.id_cupo, r.direccion_alias, r.direccion_calle, r.direccion_sector, r.direccion_ciudad,
+              r.cantidad_habitaciones, r.notas, r.precio_categoria, r.subtotal_adicionales, r.subtotal, r.itbis, r.motivo_cancelacion
+         ${FROM}
+        where r.id_usuario = $1 and r.id_reserva = $2`, [householdId, bookingId])).rows[0];
+    if (!row) return null;
+    const addons = await this.consultar<{ id_servicio_adicional: string; nombre: string; precio_congelado: string }>(tx,
+      `select rsa.id_servicio_adicional, a.nombre, rsa.precio_congelado
+         from public.reserva_servicio_adicional rsa join public.servicio_adicional a using (id_servicio_adicional)
+        where rsa.id_reserva = $1 order by a.nombre, rsa.id_servicio_adicional`, [bookingId]);
+    return {
+      ...toSummary(row),
+      slotId: row.id_cupo,
+      address: { alias: row.direccion_alias, street: row.direccion_calle, sector: row.direccion_sector, city: row.direccion_ciudad },
+      rooms: row.cantidad_habitaciones, notes: row.notas,
+      categoryPriceCents: numericACentavos(row.precio_categoria),
+      addons: addons.rows.map((a) => ({ addonId: a.id_servicio_adicional, name: a.nombre, priceCents: numericACentavos(a.precio_congelado) })),
+      addonsSubtotalCents: numericACentavos(row.subtotal_adicionales), subtotalCents: numericACentavos(row.subtotal),
+      itbisCents: numericACentavos(row.itbis), cancellationReason: row.motivo_cancelacion,
+    };
+  }
+}

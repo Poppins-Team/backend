@@ -42,3 +42,9 @@ export interface CatalogService {
   /** 404 si la empresa no está certificada o no ofrece la categoría. */
   freeSlots(companyId: string, categoryId: string, from?: Date, to?: Date): Promise<SlotView[]>;
 }
+
+/**
+ * Contrato del catálogo para agendar (CP3.3): precios vigentes y bloqueo atómico del cupo. Es el único camino por el
+ * que otro módulo toca `cupo.cupos_ocupados` (Anexo B).
+ */
+export type { BookingQuote, BookingSupply as CatalogBookingSupply } from '../../domain/catalog/repositories/booking-supply.js';

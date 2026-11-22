@@ -1,3 +1,4 @@
+import type { BookingService } from './bookings/contract.js';
 import type { CatalogService } from './catalog/contract.js';
 import type { ConsultarPreparacion, ConsultarSalud } from './health/contract.js';
 import type {
@@ -14,6 +15,7 @@ export interface CasosDeUso {
     accounts: AccountService; registration: RegistrationService; profile: ProfileService; householdData: HouseholdDataService;
   };
   catalog: CatalogService;
+  bookings: BookingService;
   payments: { methods: PaymentMethodService; simulator: GatewaySimulator };
   notifications: { preferences: PreferencesService };
 }
