@@ -7,7 +7,7 @@ import { AdministradorAuthMemoria } from '../../support/doubles/in-memory-auth-a
 
 /** `create-superadmin` con dobles: Auth en memoria y un almacén falso (CP1.5, paso 4). */
 const VALID: SuperadminInput = {
-  email: '  Randy@Poppins.Example ', password: 'Clave-segura-2026', firstNames: 'Randy', lastNames: 'Admin', policyVersion: '1.0',
+  email: '  Randy@Poppins.Example ', password: 'Clave-segura-2026', firstNames: 'Randy', lastNames: 'Admin', policyVersion: '1.0', // gitleaks:allow (ficticia)
 };
 
 /** Credenciales vivas: las creadas menos las borradas (el doble anota cada llamada). */
