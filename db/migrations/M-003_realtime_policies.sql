@@ -105,7 +105,15 @@ revoke all on function interno.puede_usar_canal_reserva(text, boolean) from publ
 grant usage on schema interno to authenticated;
 grant execute on function interno.puede_usar_canal_reserva(text, boolean) to authenticated;
 
-alter table realtime.messages enable row level security;
+-- realtime.messages es de supabase_realtime_admin: postgres puede crear políticas sobre ella, pero no alterarla.
+-- Supabase la trae con RLS activado; si no lo estuviera, las políticas no servirían de nada y se aborta.
+do $$
+begin
+  if not (select c.relrowsecurity from pg_class c where c.oid = 'realtime.messages'::regclass) then
+    raise exception 'realtime.messages no tiene RLS activado: revisar la configuración de Realtime antes de aplicar M-003';
+  end if;
+end
+$$;
 
 drop policy if exists poppins_reserva_recibir on realtime.messages;
 create policy poppins_reserva_recibir on realtime.messages

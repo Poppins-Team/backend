@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto';
+import fs from 'node:fs';
 import type { PGlite } from '@electric-sql/pglite';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { applyFile, asAuthenticated, createReferenceDb } from '../../support/db/ephemeral-db.js';
+import { applyFile, asAuthenticated, createReferenceDb, SQL_FILES } from '../../support/db/ephemeral-db.js';
 
 /**
  * Migraciones del Anexo C sobre una base efímera (PGlite) con el esquema de referencia (CP1.5, paso 2).
@@ -103,6 +104,19 @@ async function canPublish(db: PGlite, sub: string, topic: string, event: string)
     throw e;
   }
 }
+
+describe('migraciones: lo que Supabase no permite', () => {
+  it('PR-15-023 · ninguna migración altera tablas de los esquemas de Supabase (auth, realtime, storage): postgres no es su dueño [Anexo C]', () => {
+    // En Supabase, postgres puede crear políticas sobre realtime.messages pero no alterar la tabla
+    // ("must be owner of table messages", visto al aplicar M-003 el 2026-11-22). PGlite corre como superusuario y
+    // no lo detecta, así que se revisa el texto.
+    const files = [SQL_FILES.m001, SQL_FILES.m002, SQL_FILES.m003, SQL_FILES.m001Reverse, SQL_FILES.m002Reverse, SQL_FILES.m003Reverse];
+    for (const file of files) {
+      const sql = fs.readFileSync(file, 'utf8').replace(/--.*$/gm, '');
+      expect(sql, file).not.toMatch(/\b(alter|drop|truncate)\s+table\s+(if\s+exists\s+)?(auth|realtime|storage)\./i);
+    }
+  });
+});
 
 describe('migraciones del Anexo C sobre una base efímera', () => {
   let db: PGlite;

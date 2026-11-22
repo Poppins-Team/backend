@@ -34,6 +34,10 @@ const SUPABASE_STUBS = `
     as $$ select nullif(current_setting('realtime.topic', true), '') $$;
   grant usage on schema realtime to authenticated;
   grant select, insert on realtime.messages to authenticated;
+  -- Como en Supabase: la tabla es de supabase_realtime_admin y viene con RLS activado.
+  create role supabase_realtime_admin nologin;
+  alter table realtime.messages enable row level security;
+  alter table realtime.messages owner to supabase_realtime_admin;
 `;
 
 export const SQL_FILES = {

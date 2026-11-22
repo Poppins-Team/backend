@@ -318,3 +318,5 @@ contenedor: usa el binario del PATH o de `.herramientas/`. La corrección de DEF
 
 **Métricas del checkpoint:** S21 5/5 · Q1 116/116 · Q2 88,8 % (dominio, aplicación y auth 100 %) · A1–A6 sin violaciones · S10 2/2 · S17 0 hallazgos · S20 0
 **Datos de prueba que quedaron:** ninguno: 0 filas, 0 credenciales y 0 factores TOTP de prueba tras la limpieza (consulta posterior en solo lectura)
+
+**Re-prueba 2026-11-22 (DEF-15-04):** al aplicar M-003 en Supabase falló con `must be owner of table messages`: la migración hacía `alter table realtime.messages enable row level security` y esa tabla es de `supabase_realtime_admin`. No se aplicó nada (corre en una transacción). Corrección: la línea se cambió por una comprobación de que RLS ya está activo (Supabase lo trae así); la base efímera ahora imita el dueño y el RLS de Supabase, y la prueba nueva **PR-15-023** (ninguna migración altera tablas de `auth`, `realtime` o `storage`) detecta la versión vieja. ✅ PR-15-001…007 y PR-15-023 pasan (8/8).
