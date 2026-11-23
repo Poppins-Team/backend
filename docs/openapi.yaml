@@ -41,6 +41,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "413":
           description: Cuerpo demasiado grande
           content:
@@ -87,6 +93,12 @@ paths:
                 $ref: "#/components/schemas/Error"
         "404":
           description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
           content:
             application/json:
               schema:
@@ -148,6 +160,12 @@ paths:
                 $ref: "#/components/schemas/Error"
         "404":
           description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
           content:
             application/json:
               schema:
@@ -222,6 +240,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "413":
           description: Cuerpo demasiado grande
           content:
@@ -275,6 +299,12 @@ paths:
                 $ref: "#/components/schemas/Error"
         "404":
           description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
           content:
             application/json:
               schema:
@@ -335,6 +365,12 @@ paths:
                 $ref: "#/components/schemas/Error"
         "404":
           description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
           content:
             application/json:
               schema:
@@ -403,6 +439,12 @@ paths:
                 $ref: "#/components/schemas/Error"
         "404":
           description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
           content:
             application/json:
               schema:
@@ -535,6 +577,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "413":
           description: Cuerpo demasiado grande
           content:
@@ -606,6 +654,12 @@ paths:
                 $ref: "#/components/schemas/Error"
         "404":
           description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
           content:
             application/json:
               schema:
@@ -686,6 +740,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "413":
           description: Cuerpo demasiado grande
           content:
@@ -743,6 +803,12 @@ paths:
                 $ref: "#/components/schemas/Error"
         "404":
           description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
           content:
             application/json:
               schema:
@@ -818,6 +884,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "413":
           description: Cuerpo demasiado grande
           content:
@@ -871,6 +943,12 @@ paths:
                 $ref: "#/components/schemas/Error"
         "404":
           description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
           content:
             application/json:
               schema:
@@ -931,6 +1009,12 @@ paths:
                 $ref: "#/components/schemas/Error"
         "404":
           description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
           content:
             application/json:
               schema:
@@ -1003,6 +1087,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "413":
           description: Cuerpo demasiado grande
           content:
@@ -1060,6 +1150,12 @@ paths:
                 $ref: "#/components/schemas/Error"
         "404":
           description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
           content:
             application/json:
               schema:
@@ -1130,6 +1226,12 @@ paths:
                 $ref: "#/components/schemas/Error"
         "404":
           description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
           content:
             application/json:
               schema:
@@ -1221,6 +1323,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "413":
           description: Cuerpo demasiado grande
           content:
@@ -1299,6 +1407,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "413":
           description: Cuerpo demasiado grande
           content:
@@ -1360,6 +1474,155 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /hogar/reservas/{id}/cancelacion:
+    get:
+      summary: "Vista previa de la cancelación: porcentaje, retenido y reembolso (§7.4)"
+      tags:
+        - hogar
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "200":
+          description: Vista previa
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VistaCancelacion"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Solo hogares
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Reserva no encontrada o de otro hogar
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /hogar/reservas/{id}/cancelar:
+    post:
+      summary: Cancelar desde agendada, confirmada o en_camino; exige el monto retenido aceptado (D-28)
+      tags:
+        - hogar
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CancelarReserva"
+            example:
+              motivo: Cambio de planes
+              montoRetenidoAceptadoCentavos: 0
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "200":
+          description: Reserva cancelada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VistaCancelacion"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Solo hogares
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Reserva no encontrada o de otro hogar
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Ya empezó o terminó (abra un ticket), ya está cancelada, o la penalidad cambió (trae la vista previa nueva)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "413":
           description: Cuerpo demasiado grande
           content:
@@ -1417,6 +1680,12 @@ paths:
                 $ref: "#/components/schemas/Error"
         "404":
           description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
           content:
             application/json:
               schema:
@@ -1519,6 +1788,73 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+  /hogar/reservas/{id}/seguimiento:
+    get:
+      summary: "Seguimiento: hitos, estado, personal asignado y contacto de la empresa (RF-06)"
+      tags:
+        - hogar
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "200":
+          description: Seguimiento
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Seguimiento"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Solo hogares
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Reserva no encontrada o de otro hogar
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /hogar/telefonos:
     get:
       summary: Teléfonos del hogar
@@ -1558,6 +1894,12 @@ paths:
                 $ref: "#/components/schemas/Error"
         "404":
           description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
           content:
             application/json:
               schema:
@@ -1631,6 +1973,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "413":
           description: Cuerpo demasiado grande
           content:
@@ -1684,6 +2032,12 @@ paths:
                 $ref: "#/components/schemas/Error"
         "404":
           description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
           content:
             application/json:
               schema:
@@ -1744,6 +2098,12 @@ paths:
                 $ref: "#/components/schemas/Error"
         "404":
           description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
           content:
             application/json:
               schema:
@@ -1816,6 +2176,310 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /hogar/tickets:
+    get:
+      summary: Tickets del hogar con paginación
+      tags:
+        - hogar
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+        - name: pagina
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 10000
+        - name: limite
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+      responses:
+        "200":
+          description: Página de tickets
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaginaTickets"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Solo hogares
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    post:
+      summary: Abrir un ticket de soporte
+      tags:
+        - hogar
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NuevoTicket"
+            example:
+              tipo: calidad
+              descripcion: La limpieza quedó incompleta
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "201":
+          description: Ticket creado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Ticket"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Solo hogares
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /hogar/tickets/{id}:
+    get:
+      summary: Detalle de un ticket con su hilo
+      tags:
+        - hogar
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "200":
+          description: Ticket
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Ticket"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Solo hogares
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Ticket no encontrado o de otro hogar
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /hogar/tickets/{id}/mensajes:
+    post:
+      summary: Agregar un mensaje al ticket
+      tags:
+        - hogar
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NuevoMensajeTicket"
+            example:
+              contenido: Gracias, quedo atento
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "201":
+          description: Mensaje creado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MensajeTicket"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Solo hogares
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Ticket no encontrado o de otro hogar
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: El ticket está resuelto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "413":
           description: Cuerpo demasiado grande
           content:
@@ -1868,6 +2532,12 @@ paths:
                 $ref: "#/components/schemas/Error"
         "404":
           description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
           content:
             application/json:
               schema:
@@ -1930,6 +2600,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "413":
           description: Cuerpo demasiado grande
           content:
@@ -1982,6 +2658,12 @@ paths:
                 $ref: "#/components/schemas/Error"
         "404":
           description: Simulador apagado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
           content:
             application/json:
               schema:
@@ -2264,6 +2946,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "413":
           description: Cuerpo demasiado grande
           content:
@@ -2310,6 +2998,12 @@ paths:
                 $ref: "#/components/schemas/Error"
         "404":
           description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
           content:
             application/json:
               schema:
@@ -2377,6 +3071,12 @@ paths:
                 $ref: "#/components/schemas/Error"
         "404":
           description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
           content:
             application/json:
               schema:
@@ -2449,6 +3149,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "413":
           description: Cuerpo demasiado grande
           content:
@@ -2514,6 +3220,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "413":
           description: Cuerpo demasiado grande
           content:
@@ -2575,6 +3287,12 @@ paths:
                 $ref: "#/components/schemas/Error"
         "404":
           description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
           content:
             application/json:
               schema:
@@ -2719,6 +3437,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "413":
           description: Cuerpo demasiado grande
           content:
@@ -2844,6 +3568,21 @@ components:
         principal:
           type: boolean
           const: true
+      additionalProperties: false
+    CancelarReserva:
+      type: object
+      properties:
+        motivo:
+          type: string
+          minLength: 3
+          maxLength: 500
+        montoRetenidoAceptadoCentavos:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+      required:
+        - motivo
+        - montoRetenidoAceptadoCentavos
       additionalProperties: false
     Categorias:
       type: object
@@ -3350,6 +4089,30 @@ components:
       required:
         - elementos
       additionalProperties: false
+    MensajeTicket:
+      type: object
+      properties:
+        idMensaje:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        autor:
+          type: string
+          enum:
+            - hogar
+            - empresa
+            - soporte
+        contenido:
+          type: string
+        fecha:
+          type: string
+          description: Fecha ISO 8601
+      required:
+        - idMensaje
+        - autor
+        - contenido
+        - fecha
+      additionalProperties: false
     MetodoPago:
       type: object
       properties:
@@ -3466,6 +4229,16 @@ components:
         - idDireccion
         - adicionales
       additionalProperties: false
+    NuevoMensajeTicket:
+      type: object
+      properties:
+        contenido:
+          type: string
+          minLength: 1
+          maxLength: 4000
+      required:
+        - contenido
+      additionalProperties: false
     NuevoMetodoPago:
       type: object
       properties:
@@ -3508,6 +4281,29 @@ components:
       required:
         - numero
         - tipo
+      additionalProperties: false
+    NuevoTicket:
+      type: object
+      properties:
+        tipo:
+          type: string
+          enum:
+            - problema_servicio
+            - cobro_incorrecto
+            - cancelacion
+            - calidad
+            - otro
+        idReserva:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        descripcion:
+          type: string
+          minLength: 1
+          maxLength: 4000
+      required:
+        - tipo
+        - descripcion
       additionalProperties: false
     PaginaEmpresas:
       type: object
@@ -3603,6 +4399,31 @@ components:
               - totalCentavos
               - fechaCreacion
             additionalProperties: false
+        pagina:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        limite:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        total:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+      required:
+        - elementos
+        - pagina
+        - limite
+        - total
+      additionalProperties: false
+    PaginaTickets:
+      type: object
+      properties:
+        elementos:
+          type: array
+          items:
+            $ref: "#/$defs/TicketResumen"
         pagina:
           type: integer
           minimum: -9007199254740991
@@ -4033,6 +4854,78 @@ components:
         - venceEn
         - motivoCancelacion
       additionalProperties: false
+    Seguimiento:
+      type: object
+      properties:
+        idReserva:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        estado:
+          type: string
+          enum:
+            - agendada
+            - confirmada
+            - en_camino
+            - en_ejecucion
+            - completada
+            - cancelada
+        hitos:
+          type: array
+          items:
+            type: object
+            properties:
+              evento:
+                type: string
+              etaMinutos:
+                anyOf:
+                  - type: integer
+                    minimum: -9007199254740991
+                    maximum: 9007199254740991
+                  - type: "null"
+              fecha:
+                type: string
+            required:
+              - evento
+              - etaMinutos
+              - fecha
+            additionalProperties: false
+        personal:
+          anyOf:
+            - type: object
+              properties:
+                nombres:
+                  type: string
+                apellidos:
+                  type: string
+                fotoUrl:
+                  type:
+                    - string
+                    - "null"
+              required:
+                - nombres
+                - apellidos
+                - fotoUrl
+              additionalProperties: false
+            - type: "null"
+        empresa:
+          type: object
+          properties:
+            nombreComercial:
+              type: string
+            telefono:
+              type: string
+          required:
+            - nombreComercial
+            - telefono
+          additionalProperties: false
+      required:
+        - idReserva
+        - estado
+        - hitos
+        - personal
+        - empresa
+      additionalProperties: false
     ServiciosAdicionales:
       type: object
       properties:
@@ -4098,6 +4991,79 @@ components:
         - tipo
         - principal
       additionalProperties: false
+    Ticket:
+      type: object
+      properties:
+        idTicket:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        codigo:
+          type: string
+        tipo:
+          type: string
+          enum:
+            - problema_servicio
+            - cobro_incorrecto
+            - cancelacion
+            - calidad
+            - otro
+        prioridad:
+          type: string
+          enum:
+            - alta
+            - media
+            - baja
+        estado:
+          type: string
+          enum:
+            - abierto
+            - en_proceso
+            - respondido
+            - resuelto
+        idReserva:
+          anyOf:
+            - type: string
+              format: uuid
+              pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+            - type: "null"
+        slaVencimiento:
+          type:
+            - string
+            - "null"
+        fechaCreacion:
+          type: string
+          description: Fecha ISO 8601
+        fechaActualizacion:
+          type: string
+          description: Fecha ISO 8601
+        resolucion:
+          type:
+            - string
+            - "null"
+        fechaResolucion:
+          anyOf:
+            - type: string
+              description: Fecha ISO 8601
+            - type: "null"
+        mensajes:
+          type: array
+          items:
+            $ref: "#/$defs/MensajeTicket"
+      required:
+        - idTicket
+        - codigo
+        - tipo
+        - prioridad
+        - estado
+        - idReserva
+        - slaVencimiento
+        - fechaCreacion
+        - fechaActualizacion
+        - resolucion
+        - fechaResolucion
+        - mensajes
+      additionalProperties: false
     TicketCreado:
       type: object
       properties:
@@ -4116,4 +5082,41 @@ components:
       required:
         - token
         - ultimosDigitos
+      additionalProperties: false
+    VistaCancelacion:
+      type: object
+      properties:
+        estado:
+          type: string
+          enum:
+            - agendada
+            - confirmada
+            - en_camino
+            - en_ejecucion
+            - completada
+            - cancelada
+        permitida:
+          type: boolean
+          description: false si ya empezó o terminó (la vía es el ticket) o si ya está cancelada
+        porcentaje:
+          type: number
+        montoCobradoCentavos:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        montoRetenidoCentavos:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        montoReembolsoCentavos:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+      required:
+        - estado
+        - permitida
+        - porcentaje
+        - montoCobradoCentavos
+        - montoRetenidoCentavos
+        - montoReembolsoCentavos
       additionalProperties: false

@@ -12,6 +12,34 @@ export const TICKET_PRIORITY: Readonly<Record<TicketType, TicketPriority>> = {
   otro: 'baja',
 };
 
+export type TicketState = 'abierto' | 'en_proceso' | 'respondido' | 'resuelto';
+
+export interface TicketSummary {
+  ticketId: string;
+  code: string;
+  type: TicketType;
+  priority: TicketPriority;
+  state: TicketState;
+  bookingId: string | null;
+  slaDue: Date | null;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface TicketMessage {
+  messageId: string;
+  /** Quién lo escribió: el hogar, un responsable de empresa o soporte. Nunca se expone el id del administrador. */
+  author: 'hogar' | 'empresa' | 'soporte';
+  content: string;
+  createdAt: Date;
+}
+
+export interface TicketDetail extends TicketSummary {
+  resolution: string | null;
+  resolvedAt: Date | null;
+  messages: TicketMessage[];
+}
+
 export interface NewTicket {
   /** Exactamente uno de los dos: el hogar o el responsable que lo abre. */
   householdId?: string;
@@ -27,4 +55,8 @@ export interface NewTicket {
 /** Tickets de soporte (módulo support, mandato **LE**). */
 export interface Tickets {
   open(ticket: NewTicket, tx: Transaccion): Promise<{ ticketId: string; code: string }>;
+  listForHousehold(householdId: string, page: { limit: number; offset: number }): Promise<{ items: TicketSummary[]; total: number }>;
+  /** Null si no existe o no es del hogar (RS-07: un ticket ajeno es 404). */
+  getForHousehold(householdId: string, ticketId: string, tx?: Transaccion): Promise<TicketDetail | null>;
+  addHouseholdMessage(ticketId: string, householdId: string, content: string, tx: Transaccion): Promise<TicketMessage>;
 }

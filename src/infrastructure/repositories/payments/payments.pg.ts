@@ -121,4 +121,20 @@ export class PaymentsPg extends RepositorioPg implements Payments {
       'select e.tasa_comision from public.reserva r join public.empresa e on e.id_empresa = r.id_empresa where r.id_reserva = $1', [bookingId])).rows[0];
     return row?.tasa_comision === null || row?.tasa_comision === undefined ? null : Number(row.tasa_comision);
   }
+
+  async approvedCharge(bookingId: string, tx?: Transaccion): Promise<{ chargedCents: number } | null> {
+    const row = (await this.consultar<{ monto_cobrado: string }>(tx,
+      "select monto_cobrado from public.pago where id_reserva = $1 and estado = 'aprobado'", [bookingId])).rows[0];
+    return row ? { chargedCents: numericACentavos(row.monto_cobrado) } : null;
+  }
+
+  async settleCancellation(bookingId: string, s: { commissionCents: number; netCents: number; refundCents: number; fullRefund: boolean }, tx: Transaccion): Promise<void> {
+    // RN-17: el pago nunca se borra; queda aprobado con lo reembolsado (o `reembolsado` si se devuelve todo).
+    await this.consultar(tx,
+      `update public.pago
+          set comision_poppins = $2, monto_neto = $3, monto_reembolsado = $4,
+              estado = case when $5 then 'reembolsado'::public.estado_pago else estado end
+        where id_reserva = $1 and estado = 'aprobado'`,
+      [bookingId, centavosANumeric(s.commissionCents), centavosANumeric(s.netCents), centavosANumeric(s.refundCents), s.fullRefund]);
+  }
 }

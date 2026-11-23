@@ -2,10 +2,12 @@ import { Router } from 'express';
 import type { CasosDeUso } from '../../../../application/use-cases.js';
 import { mountRoutes } from '../mount.js';
 import type { RouteDefinition } from '../route.js';
+import { bookingFollowUpRoutes } from './booking-follow-up.js';
 import { bookingRoutes } from './bookings.js';
 import { catalogRoutes } from './catalog.js';
 import { healthRoutes } from './health.js';
 import { householdDataRoutes } from './household.js';
+import { householdTicketRoutes } from './household-tickets.js';
 import { meRoutes } from './me.js';
 import { ownAccountRoutes } from './own-account.js';
 import { paymentRoutes } from './payments.js';
@@ -13,7 +15,7 @@ import { registrationRoutes } from './registration.js';
 
 /** Todas las rutas de /api/v1 con sus metadatos. Cada checkpoint agrega aquí su grupo. */
 export function v1Routes(casos: CasosDeUso): RouteDefinition[] {
-  return [...healthRoutes(casos), ...catalogRoutes(casos), ...householdDataRoutes(casos), ...bookingRoutes(casos), ...paymentRoutes(casos), ...registrationRoutes(casos), ...meRoutes(casos), ...ownAccountRoutes(casos)];
+  return [...healthRoutes(casos), ...catalogRoutes(casos), ...householdDataRoutes(casos), ...bookingRoutes(casos), ...paymentRoutes(casos), ...bookingFollowUpRoutes(casos),...registrationRoutes(casos), ...meRoutes(casos), ...ownAccountRoutes(casos), ...householdTicketRoutes(casos)];
 }
 
 /** Router de `/api/v1`. */

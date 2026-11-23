@@ -169,7 +169,12 @@ describe('perfil propio', () => {
     const svc = createProfileService({
       profiles, accounts: consentAccounts, unitOfWork: new FakeUnitOfWork(consentAccounts), audit: audit.record,
       openTicket: createOpenTicket({
-        tickets: { open: async (t) => { tickets.push(t); return { ticketId: 't-1', code: 'TCK-PRUEBA0001' }; } },
+        tickets: {
+          open: async (t) => { tickets.push(t); return { ticketId: 't-1', code: 'TCK-PRUEBA0001' }; },
+          listForHousehold: async () => ({ items: [], total: 0 }),
+          getForHousehold: async () => null,
+          addHouseholdMessage: async () => ({ messageId: 'm-1', author: 'hogar', content: '', createdAt: new Date() }),
+        },
         clock: { ahora: () => new Date('2026-11-22T12:00:00Z') }, slaHours: { baja: 72 },
       }),
     });

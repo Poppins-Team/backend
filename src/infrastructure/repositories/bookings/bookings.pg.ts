@@ -79,6 +79,14 @@ export class BookingsPg extends RepositorioPg implements Bookings, BookingTransi
     return r.rows[0] ? { slotId: r.rows[0].id_cupo } : null;
   }
 
+  async cancelFrom(bookingId: string, from: readonly BookingState[], reason: string, tx: Transaccion): Promise<{ slotId: string } | null> {
+    // UPDATE condicionado al estado de origen: dos cancelaciones simultáneas liberan el cupo una sola vez.
+    const r = await this.consultar<{ id_cupo: string }>(tx,
+      `update public.reserva set estado_reserva = 'cancelada', motivo_cancelacion = $3
+        where id_reserva = $1 and estado_reserva = any($2::public.estado_reserva[]) returning id_cupo`, [bookingId, [...from], reason]);
+    return r.rows[0] ? { slotId: r.rows[0].id_cupo } : null;
+  }
+
   async expiredHolds(createdBefore: Date, limit: number): Promise<{ bookingId: string }[]> {
     const r = await this.consultar<{ id_reserva: string }>(undefined,
       `select id_reserva from public.reserva where estado_reserva = 'agendada' and fecha_creacion < $1

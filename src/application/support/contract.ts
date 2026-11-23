@@ -1,6 +1,6 @@
 import type { Transaccion } from '../../domain/common/unit-of-work.js';
-import type { TicketType } from '../../domain/support/repositories/tickets.js';
-export type { TicketType };
+import type { TicketDetail, TicketMessage, TicketSummary, TicketType } from '../../domain/support/repositories/tickets.js';
+export type { TicketDetail, TicketMessage, TicketSummary, TicketType };
 
 export interface OpenTicketInput {
   /** Exactamente uno de los dos: el hogar o el responsable que lo abre. */
@@ -11,5 +11,13 @@ export interface OpenTicketInput {
   firstMessage: string;
 }
 
-/** Contrato del módulo support: abre un ticket; la prioridad y el SLA los fija el servidor (D-38). */
+/** Contrato del módulo support: abre un ticket; la prioridad y el SLA lo fija el servidor (D-38). */
 export type OpenTicket = (input: OpenTicketInput, tx: Transaccion) => Promise<{ ticketId: string; code: string }>;
+
+/** Tickets del hogar (CP3.5, RF-13). La prioridad y el SLA los fija el servidor (D-38). */
+export interface HouseholdTicketService {
+  open(actor: { profileId: string }, input: { type: TicketType; bookingId?: string; description: string }): Promise<TicketDetail>;
+  list(actor: { profileId: string }, page: { page?: number; limit?: number }): Promise<{ items: TicketSummary[]; total: number; page: number; limit: number }>;
+  get(actor: { profileId: string }, ticketId: string): Promise<TicketDetail>;
+  addMessage(actor: { profileId: string }, ticketId: string, content: string): Promise<TicketMessage>;
+}

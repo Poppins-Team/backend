@@ -81,6 +81,8 @@ export interface BookingTransitions {
   cancelUnpaid(bookingId: string, reason: string, tx: Transaccion): Promise<{ slotId: string } | null>;
   /** Reservas agendadas creadas antes de `createdBefore` (su retención venció). */
   expiredHolds(createdBefore: Date, limit: number): Promise<{ bookingId: string }[]>;
+  /** Cancela si la reserva está en uno de `from`; devuelve su cupo o null si ya no estaba (otra transición ganó). */
+  cancelFrom(bookingId: string, from: readonly BookingState[], reason: string, tx: Transaccion): Promise<{ slotId: string } | null>;
 }
 
 /** Respuesta guardada para una `Idempotency-Key` (RN-09, RS-20). Vive en `interno.idempotencia` (módulo bookings). */

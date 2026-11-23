@@ -1,9 +1,11 @@
-import type { BookingService } from './bookings/contract.js';
+import type { BookingCancellationService, BookingService } from './bookings/contract.js';
+import type { TrackingService } from './tracking/contract.js';
 import type { CatalogService } from './catalog/contract.js';
 import type { ConsultarPreparacion, ConsultarSalud } from './health/contract.js';
 import type {
   AccountService, Authenticate, Authorize, CheckActiveSession, HouseholdDataService, ProfileService, RegistrationService,
 } from './identity/contract.js';
+import type { HouseholdTicketService } from './support/contract.js';
 import type { PreferencesService } from './notifications/contract.js';
 import type { CheckoutService, GatewaySimulator, PaymentMethodService } from './payments/contract.js';
 
@@ -16,6 +18,9 @@ export interface CasosDeUso {
   };
   catalog: CatalogService;
   bookings: BookingService;
+  bookingCancellation: BookingCancellationService;
+  tracking: TrackingService;
   payments: { methods: PaymentMethodService; checkout: CheckoutService; simulator: GatewaySimulator };
   notifications: { preferences: PreferencesService };
+  support: { householdTickets: HouseholdTicketService };
 }

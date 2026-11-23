@@ -171,6 +171,10 @@ function makePaymentsRepo(): Payments {
     commissionRate: async (_bookingId: string, _tx?: Transaccion) => {
       return null;
     },
+
+    // La cancelación (CP3.5) no se usa en estas pruebas.
+    approvedCharge: async () => { throw new Error('unused: approvedCharge'); },
+    settleCancellation: async () => { throw new Error('unused: settleCancellation'); },
   };
 }
 
@@ -194,6 +198,8 @@ function makeBookingsRepo(): BookingTransitions {
       b.state = 'confirmada';
       return true;
     },
+
+    cancelFrom: async () => { throw new Error('unused: cancelFrom'); },
 
     cancelUnpaid: async (bookingId: string, _reason: string, _tx?: Transaccion) => {
       const b = state.bookings.get(bookingId);

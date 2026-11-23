@@ -1,5 +1,5 @@
 import type { CasosDeUso } from '../../../src/application/use-cases.js';
-import { NoAutenticado } from '../../../src/shared/errors.js';
+import { NoAutenticado, NoEncontrado } from '../../../src/shared/errors.js';
 import { notFoundService, unusedService } from './unused-account-service.js';
 
 /**
@@ -23,11 +23,29 @@ export function fakeCases(mode: 'unused' | 'notFound' = 'unused'): CasosDeUso {
     },
     catalog: service('CatalogService'),
     bookings: service('BookingService'),
+    bookingCancellation: service('BookingCancellationService'),
+    tracking: service('TrackingService'),
     payments: {
       methods: service('PaymentMethodService'),
       checkout: service('CheckoutService'),
       simulator: { enabled: false, tokenize: () => { throw new Error('simulador apagado'); }, pay: () => { throw new Error('simulador apagado'); } },
     },
     notifications: { preferences: service('PreferencesService') },
+    support: {
+      householdTickets: {
+        open: mode === 'notFound'
+          ? async () => { throw new NoEncontrado('Ticket no encontrado', 'ticket_no_encontrado'); }
+          : () => { throw new Error('unused: householdTickets.open'); },
+        list: mode === 'notFound'
+          ? async () => ({ items: [], total: 0, page: 1, limit: 20 })
+          : () => { throw new Error('unused: householdTickets.list'); },
+        get: mode === 'notFound'
+          ? async () => { throw new NoEncontrado('Ticket no encontrado', 'ticket_no_encontrado'); }
+          : () => { throw new Error('unused: householdTickets.get'); },
+        addMessage: mode === 'notFound'
+          ? async () => { throw new NoEncontrado('Ticket no encontrado', 'ticket_no_encontrado'); }
+          : () => { throw new Error('unused: householdTickets.addMessage'); },
+      },
+    },
   };
 }

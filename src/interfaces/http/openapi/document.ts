@@ -5,6 +5,7 @@ import {
   esquemaPaginaEmpresas, esquemaServiciosAdicionales,
 } from '../schemas/catalog/catalog.schema.js';
 import { esquemaConsultaReservas, esquemaNuevaReserva, esquemaPaginaReservas, esquemaReserva } from '../schemas/bookings/bookings.schema.js';
+import { esquemaCancelar, esquemaSeguimiento, esquemaVistaCancelacion } from '../schemas/bookings/follow-up.schema.js';
 import { esquemaEstadoSalud } from '../schemas/health/health.schema.js';
 import {
   esquemaCambioDireccion, esquemaCambioMetodoPago, esquemaCambioPreferencias, esquemaCambioTelefono, esquemaConsultaTokenizar,
@@ -21,6 +22,10 @@ import {
 import {
   esquemaConsultaPaginaPago, esquemaEstadoPago, esquemaIniciarPago, esquemaNotificacionRecibida, esquemaSesionPago,
 } from '../schemas/payments/payments.schema.js';
+import {
+  esquemaNuevoTicket, esquemaNuevoMensaje, esquemaConsultaTickets, esquemaMensajeTicket,
+  esquemaTicket, esquemaPaginaTickets,
+} from '../schemas/support/tickets.schema.js';
 
 /**
  * Documento OpenAPI 3.1 generado desde los esquemas zod (D-12). `scripts/generate-openapi.ts` lo escribe en
@@ -61,6 +66,13 @@ function rutaHogar(metodo: Metodo, camino: string, resumen: string, ok: [number,
       403: { descripcion: 'Solo hogares', esquema: esquemaError },
     },
   };
+}
+
+/** Agrega respuestas de error (con el esquema de error) a una ruta ya armada. */
+function conRespuestas(ruta: RutaDocumentada, extra: Record<number, string>): RutaDocumentada {
+  const respuestas = { ...ruta.respuestas };
+  for (const [codigo, descripcion] of Object.entries(extra)) respuestas[Number(codigo)] = { descripcion, esquema: esquemaError };
+  return { ...ruta, respuestas };
 }
 
 const listaDirecciones = listOf(esquemaDireccion, 'ListaDirecciones');
@@ -145,10 +157,43 @@ const RUTAS_PAGOS: readonly RutaDocumentada[] = [
     },
   },
 ];
+/** Tickets del hogar (CP3.5, RF-13). */
+const RUTAS_TICKETS: readonly RutaDocumentada[] = [
+  rutaHogar('post', '/hogar/tickets', 'Abrir un ticket de soporte', [201, 'Ticket creado', esquemaTicket], {
+    cuerpo: esquemaNuevoTicket,
+    ejemplo: { tipo: 'calidad', descripcion: 'La limpieza quedó incompleta' },
+  }),
+  rutaHogar('get', '/hogar/tickets', 'Tickets del hogar con paginación', [200, 'Página de tickets', esquemaPaginaTickets], { consulta: esquemaConsultaTickets }),
+  conRespuestas(rutaHogar('get', '/hogar/tickets/{id}', 'Detalle de un ticket con su hilo', [200, 'Ticket', esquemaTicket]), {
+    404: 'Ticket no encontrado o de otro hogar',
+  }),
+  conRespuestas(rutaHogar('post', '/hogar/tickets/{id}/mensajes', 'Agregar un mensaje al ticket', [201, 'Mensaje creado', esquemaMensajeTicket], {
+    cuerpo: esquemaNuevoMensaje,
+    ejemplo: { contenido: 'Gracias, quedo atento' },
+  }), { 404: 'Ticket no encontrado o de otro hogar', 409: 'El ticket está resuelto' }),
+];
+/** Seguimiento y cancelación del hogar (CP3.5, RF-06, D-28). */
+const RUTAS_SEGUIMIENTO: readonly RutaDocumentada[] = [
+  conRespuestas(rutaHogar('get', '/hogar/reservas/{id}/seguimiento', 'Seguimiento: hitos, estado, personal asignado y contacto de la empresa (RF-06)', [200, 'Seguimiento', esquemaSeguimiento]), {
+    404: 'Reserva no encontrada o de otro hogar',
+  }),
+  conRespuestas(rutaHogar('get', '/hogar/reservas/{id}/cancelacion', 'Vista previa de la cancelación: porcentaje, retenido y reembolso (§7.4)', [200, 'Vista previa', esquemaVistaCancelacion]), {
+    404: 'Reserva no encontrada o de otro hogar',
+  }),
+  conRespuestas(rutaHogar('post', '/hogar/reservas/{id}/cancelar', 'Cancelar desde agendada, confirmada o en_camino; exige el monto retenido aceptado (D-28)', [200, 'Reserva cancelada', esquemaVistaCancelacion], {
+    cuerpo: esquemaCancelar,
+    ejemplo: { motivo: 'Cambio de planes', montoRetenidoAceptadoCentavos: 0 },
+  }), {
+    404: 'Reserva no encontrada o de otro hogar',
+    409: 'Ya empezó o terminó (abra un ticket), ya está cancelada, o la penalidad cambió (trae la vista previa nueva)',
+  }),
+];
 export const RUTAS_DOCUMENTADAS: readonly RutaDocumentada[] = [
   ...RUTAS_DATOS_HOGAR,
   ...RUTAS_RESERVAS,
   ...RUTAS_PAGOS,
+  ...RUTAS_TICKETS,
+  ...RUTAS_SEGUIMIENTO,
   {
     metodo: 'get',
     camino: '/catalogo/categorias',
@@ -358,6 +403,7 @@ export const RUTAS_DOCUMENTADAS: readonly RutaDocumentada[] = [
 const ERRORES_COMUNES: Record<number, string> = {
   400: 'Petición inválida',
   404: 'No encontrado',
+  409: 'Conflicto',
   413: 'Cuerpo demasiado grande',
   429: 'Demasiadas peticiones',
   500: 'Error interno',

@@ -31,5 +31,21 @@ export interface BookingService {
 /** Ventana de retención para pagar una reserva agendada (D-35). */
 export const HOLD_MINUTES = 25;
 
+/** Vista previa o resultado de una cancelación del hogar (§7.4). Con `allowed: false` los montos van en 0. */
+export interface CancellationView {
+  state: BookingState;
+  allowed: boolean;
+  percent: number;
+  chargedCents: number;
+  retainedCents: number;
+  refundCents: number;
+}
+
+/** Cancelación por el hogar (CP3.5, D-28, §7.1). */
+export interface BookingCancellationService {
+  preview(actor: ActorContext, bookingId: string): Promise<CancellationView>;
+  cancel(actor: ActorContext, bookingId: string, input: { reason: string; acceptedRetainedCents: number }): Promise<CancellationView>;
+}
+
 /** Contrato de bookings para el pago (CP3.4): leer la reserva pagable y sus transiciones por pago (§7.1). */
 export type { BookingTransitions as BookingPaymentTransitions, PayableBooking } from '../../domain/bookings/repositories/bookings.js';

@@ -24,6 +24,11 @@ import { ComparisonQueriesPg } from '../infrastructure/repositories/catalog/comp
 import { createOpenCompanyVerification } from '../application/administration/open-company-verification.js';
 import { createEnqueueEvent } from '../application/audit/enqueue-event.js';
 import { createOpenTicket } from '../application/support/open-ticket.js';
+import { createHouseholdTicketService } from '../application/support/household-tickets.js';
+import { createBookingCancellationService } from '../application/bookings/cancellation.js';
+import { createCancellationSettlement } from '../application/payments/cancellation-settlement.js';
+import { createTrackingService } from '../application/tracking/tracking-service.js';
+import { TrackingQueriesPg } from '../infrastructure/repositories/tracking/tracking-queries.pg.js';
 import { CompaniesPg } from '../infrastructure/repositories/catalog/companies.pg.js';
 import { CompanyVerificationsPg } from '../infrastructure/repositories/administration/company-verifications.pg.js';
 import { OutboxPg } from '../infrastructure/repositories/audit/outbox.pg.js';
@@ -88,6 +93,11 @@ export function crearContenedor(config: Configuracion): Contenedor {
   const bookingSupply = new BookingSupplyPg(pool);
   const paymentMethodsRepo = new PaymentMethodsPg(pool, cipher);
   const enqueueEvent = createEnqueueEvent({ outbox: new OutboxPg(pool) });
+  const paymentsRepo = new PaymentsPg(pool);
+
+  // Instancia única de TicketsPg para compartir entre openTicket y householdTickets
+  const tickets = new TicketsPg(pool);
+  const openTicket = createOpenTicket({ tickets, clock: reloj, slaHours: config.slaHoras });
 
   return {
     logger,
@@ -132,7 +142,7 @@ export function crearContenedor(config: Configuracion): Contenedor {
           profiles: new OwnProfilesPg(pool),
           accounts,
           unitOfWork,
-          openTicket: createOpenTicket({ tickets: new TicketsPg(pool), clock: reloj, slaHours: config.slaHoras }),
+          openTicket,
           audit: recordAudit,
         }),
         householdData,
@@ -150,7 +160,7 @@ export function crearContenedor(config: Configuracion): Contenedor {
       payments: {
         methods: createPaymentMethodService({ methods: paymentMethodsRepo, gateway: adaptadores.pasarela, unitOfWork }),
         checkout: createCheckoutService({
-          payments: new PaymentsPg(pool),
+          payments: paymentsRepo,
           methods: paymentMethodsRepo,
           bookings: bookingsRepo,
           supply: bookingSupply,
@@ -171,6 +181,24 @@ export function crearContenedor(config: Configuracion): Contenedor {
         },
       },
       notifications: { preferences: createPreferencesService({ preferences: new NotificationPreferencesPg(pool), unitOfWork }) },
+      tracking: createTrackingService({ queries: new TrackingQueriesPg(pool) }),
+      bookingCancellation: createBookingCancellationService({
+        bookings: bookingsRepo,
+        settlement: createCancellationSettlement({ payments: paymentsRepo, enqueue: enqueueEvent, defaultCommission: config.negocio.comisionPorDefecto }),
+        supply: bookingSupply,
+        enqueue: enqueueEvent,
+        unitOfWork,
+        penalties: { confirmedPercent: config.negocio.penalidadCancelacionConfirmada, onTheWayPercent: config.negocio.penalidadCancelacionEnCamino },
+      }),
+      support: {
+        householdTickets: createHouseholdTicketService({
+          tickets,
+          openTicket,
+          enqueue: enqueueEvent,
+          unitOfWork,
+          ownsBooking: async (householdId, bookingId) => (await bookingsRepo.getForHousehold(householdId, bookingId)) !== null,
+        }),
+      },
     },
   };
 }
