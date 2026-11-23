@@ -112,9 +112,15 @@ export class RunRegistry {
     this.save();
   }
 
+  /**
+   * Archivo de la corrida: bajo `pruebas/<ID_CORRIDA>/`, o en la carpeta `empresas/<id>/` de una empresa que la
+   * propia corrida registró (los documentos del registro de empresa, CP2.4). Cualquier otra ruta se rechaza.
+   */
   addFile(bucket: Bucket, filePath: string): void {
-    if (!filePath.startsWith(`pruebas/${this.runId}/`)) {
-      throw new Error(`Los archivos de prueba van bajo pruebas/${this.runId}/`);
+    const companyFolder = /^empresas\/([0-9a-f-]{36})\//.exec(filePath)?.[1];
+    const ownCompany = companyFolder !== undefined && this.rows('public.empresa').includes(companyFolder);
+    if (!filePath.startsWith(`pruebas/${this.runId}/`) && !ownCompany) {
+      throw new Error(`Los archivos de prueba van bajo pruebas/${this.runId}/ o en la carpeta de una empresa de la corrida`);
     }
     this.record.files.push({ bucket, path: filePath });
     this.save();

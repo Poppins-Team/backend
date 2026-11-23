@@ -1,43 +1,49 @@
 # Pruebas realizadas — Backend Poppins (ORDEN-CC-BACKEND-1)
 
-Resumen: 123 pruebas · 123 pasan · 13 defectos encontrados y corregidos · cobertura 88.77 % líneas
-Última actualización: CP1.5 · sobre 1038490 · 2026-11-22
+Resumen: 203 pruebas · 203 pasan · 19 defectos encontrados y corregidos · cobertura 90.12 % líneas
+Última actualización: CP2.4 · sobre 256a905 · 2026-11-22
 
 ## Matriz requisito → pruebas
 
 | Requisito | Pruebas | Estado |
 |---|---|---|
-| RS-01 | PR-12-015, PR-14-001, PR-14-002, PR-14-003, PR-14-004, PR-14-005, PR-14-013, PR-14-019, PR-14-023, PR-15-021 | ✅ |
-| RS-02 | PR-15-018 | ✅ |
-| RS-03 | PR-14-015, PR-14-021 | ✅ |
-| RS-04 | PR-14-014, PR-14-015, PR-14-020, PR-14-021 | ✅ |
-| RS-06 | PR-00-003, PR-00-004, PR-14-012, PR-14-018 | ✅ |
-| RS-08 | PR-12-005, PR-13-002, PR-13-015, PR-13-021 | ✅ |
+| RS-01 | PR-12-015, PR-14-001, PR-14-002, PR-14-003, PR-14-004, PR-14-005, PR-14-013, PR-14-019, PR-14-023, PR-15-021, PR-21-001, PR-21-012, PR-21-018, PR-21-019, PR-21-023, PR-22-011, PR-23-007, PR-23-017 | ✅ |
+| RS-02 | PR-15-018, PR-23-005, PR-23-008 | ✅ |
+| RS-03 | PR-14-015, PR-14-021, PR-23-010, PR-23-015, PR-23-021 | ✅ |
+| RS-04 | PR-14-014, PR-14-015, PR-14-020, PR-14-021, PR-21-011, PR-21-014, PR-21-021, PR-21-024, PR-23-019 | ✅ |
+| RS-05 | PR-22-003, PR-22-013 | ✅ |
+| RS-06 | PR-00-003, PR-00-004, PR-14-012, PR-14-018, PR-21-008, PR-21-016, PR-22-001, PR-22-012, PR-23-004 | ✅ |
+| RS-07 | PR-21-009, PR-22-008, PR-22-009, PR-22-010, PR-22-014, PR-23-011 | ✅ |
+| RS-08 | PR-12-005, PR-13-002, PR-13-015, PR-13-021, PR-23-021, PR-24-008, PR-24-010 | ✅ |
 | RS-09 | PR-00-001, PR-13-016 | ✅ |
 | RS-11 | PR-12-001, PR-12-002, PR-12-003, PR-12-004, PR-12-015 | ✅ |
-| RS-12 | PR-12-009 | ✅ |
+| RS-12 | PR-12-009, PR-24-012 | ✅ |
 | RS-13 | PR-13-001, PR-13-005, PR-13-006, PR-13-007, PR-13-018, PR-13-019, PR-13-020 | ✅ |
 | RS-14 | PR-00-001, PR-00-007, PR-13-004, PR-13-016, PR-13-017, PR-13-024 | ✅ |
-| RS-15 | PR-12-014, PR-13-009, PR-13-010, PR-13-011, PR-13-023 | ✅ |
-| RS-16 | PR-14-017, PR-14-024, PR-14-025 | ✅ |
-| RS-17 | PR-14-009 | ✅ |
+| RS-15 | PR-12-014, PR-13-009, PR-13-010, PR-13-011, PR-13-023, PR-24-014 | ✅ |
+| RS-16 | PR-14-017, PR-14-024, PR-14-025, PR-24-001, PR-24-002, PR-24-004, PR-24-014 | ✅ |
+| RS-17 | PR-14-009, PR-23-014, PR-23-020 | ✅ |
 | RS-18 | PR-15-005 | ✅ |
 | RS-19 | PR-15-004, PR-15-005 | ✅ |
 | RS-20 | PR-14-006, PR-14-007 | ✅ |
 | RS-21 | PR-00-004, PR-00-006, PR-15-012 | ✅ |
-| RS-22 | PR-12-007, PR-12-008, PR-12-010, PR-12-011, PR-12-017, PR-12-022, PR-13-002, PR-13-004, PR-13-017, PR-13-020, PR-13-022, PR-13-024, PR-14-004 | ✅ |
+| RS-22 | PR-12-007, PR-12-008, PR-12-010, PR-12-011, PR-12-017, PR-12-022, PR-13-002, PR-13-004, PR-13-017, PR-13-020, PR-13-022, PR-13-024, PR-14-004, PR-21-002 | ✅ |
 | RS-23 | PR-12-012, PR-12-013, PR-12-021 | ✅ |
 | RS-24 | PR-15-002 | ✅ |
 | RN-02 | PR-13-001 | ✅ |
-| RN-04 | PR-13-001, PR-15-020 | ✅ |
+| RN-04 | PR-13-001, PR-15-020, PR-21-005, PR-22-004, PR-22-018 | ✅ |
 | RN-05 | PR-13-001, PR-15-020 | ✅ |
 | RN-09 | PR-14-007 | ✅ |
 | RN-10 | PR-13-003, PR-15-020 | ✅ |
-| RN-14 | PR-15-002, PR-15-015 | ✅ |
+| RN-14 | PR-15-002, PR-15-015, PR-23-006, PR-23-017, PR-24-003, PR-24-009, PR-24-010, PR-24-013 | ✅ |
 | RN-17 | PR-14-008 | ✅ |
 | §2 (sin DDL) | PR-00-006 | ✅ |
 | §5.4 | PR-14-011 | ✅ |
 | §6.1 | PR-15-015, PR-15-016, PR-15-017 | ✅ |
+| §6.2 | PR-23-002, PR-23-003, PR-23-004, PR-23-008, PR-23-011, PR-23-013 | ✅ |
+| §6.3 | PR-23-006, PR-23-007, PR-23-009, PR-23-012, PR-23-016, PR-23-017, PR-23-018, PR-24-003, PR-24-005 | ✅ |
+| §6.4 | PR-22-002, PR-22-019 | ✅ |
+| §6.5 | PR-22-008 | ✅ |
 | §8 | PR-15-021 | ✅ |
 | §8.1 | PR-15-008, PR-15-009, PR-15-010, PR-15-011, PR-15-012, PR-15-013, PR-15-014, PR-15-019, PR-15-022 | ✅ |
 | §8.3 | PR-11-018, PR-11-019, PR-11-020 | ✅ |
@@ -45,37 +51,55 @@ Resumen: 123 pruebas · 123 pasan · 13 defectos encontrados y corregidos · cob
 | A1 | PR-11-001, PR-11-002, PR-11-003, PR-11-013, PR-11-014, PR-11-015, PR-11-016, PR-11-017, PR-13-008 | ✅ |
 | A2 | PR-11-001, PR-11-002, PR-11-003 | ✅ |
 | A3 | PR-11-004, PR-11-005, PR-11-008, PR-11-009 | ✅ |
-| A4 | PR-11-006, PR-11-009, PR-11-010, PR-11-012 | ✅ |
+| A4 | PR-11-006, PR-11-009, PR-11-010, PR-11-012, PR-21-015 | ✅ |
 | A5 | PR-11-007, PR-11-011 | ✅ |
 | A6 | PR-11-001, PR-11-002, PR-11-003 | ✅ |
 | Anexo C | PR-15-006, PR-15-007 | ✅ |
+| CP1.2 | PR-21-022 | ✅ |
+| CP2.1 | PR-21-003, PR-21-004, PR-21-005, PR-21-006, PR-21-010, PR-21-012, PR-21-013, PR-21-015, PR-21-016, PR-21-017, PR-21-019, PR-21-023 | ✅ |
+| CP2.2 | PR-22-004, PR-22-005, PR-22-006, PR-22-007, PR-22-015, PR-22-018 | ✅ |
+| CP2.3 | PR-23-016, PR-23-021 | ✅ |
+| CP2.4 | PR-24-005, PR-24-006, PR-24-008, PR-24-013, PR-24-014, PR-24-015 | ✅ |
 | D-3 | PR-00-001, PR-13-016 | ✅ |
 | D-5 | PR-14-005, PR-14-023 | ✅ |
-| D-10 | PR-14-017, PR-14-024 | ✅ |
+| D-8 | PR-24-011 | ✅ |
+| D-10 | PR-14-017, PR-14-024, PR-24-011 | ✅ |
 | D-14 | PR-14-009 | ✅ |
 | D-15 | PR-14-010 | ✅ |
 | D-16 | PR-14-026 | ✅ |
 | D-18 | PR-13-012, PR-13-013 | ✅ |
-| D-20 | PR-14-001, PR-14-012, PR-14-014, PR-14-018, PR-14-020, PR-14-027, PR-15-003, PR-15-015 | ✅ |
-| D-21 | PR-14-027, PR-15-003, PR-15-016 | ✅ |
-| D-22 | PR-14-014, PR-14-016, PR-14-020, PR-14-022 | ✅ |
+| D-20 | PR-14-001, PR-14-012, PR-14-014, PR-14-018, PR-14-020, PR-14-027, PR-15-003, PR-15-015, PR-23-006 | ✅ |
+| D-21 | PR-14-027, PR-15-003, PR-15-016, PR-23-002, PR-23-003, PR-23-009 | ✅ |
+| D-22 | PR-14-014, PR-14-016, PR-14-020, PR-14-022, PR-23-014, PR-23-020 | ✅ |
 | D-23 | PR-15-001 | ✅ |
+| D-24 | PR-23-015, PR-23-018 | ✅ |
 | D-26 | PR-13-013 | ✅ |
-| D-34 | PR-15-019 | ✅ |
+| D-30 | PR-21-004, PR-21-010, PR-22-005, PR-22-007, PR-22-016, PR-22-017, PR-24-004, PR-24-014 | ✅ |
+| D-33 | PR-21-007, PR-21-020, PR-24-007 | ✅ |
+| D-34 | PR-15-019, PR-21-006, PR-21-016, PR-22-003, PR-22-013, PR-22-019 | ✅ |
+| D-38 | PR-24-009, PR-24-016 | ✅ |
+| D-39 | PR-24-009, PR-24-016 | ✅ |
 | D-40 | PR-00-005 | ✅ |
 | ER v2.1 | PR-00-002 | ✅ |
 | P3 | PR-12-020 | ✅ |
 | P6 | PR-13-014 | ✅ |
 | Q1 | PR-11-021 | ✅ |
-| Q4 | PR-12-018, PR-12-019 | ✅ |
+| Q4 | PR-12-018, PR-12-019, PR-23-001 | ✅ |
 | Q6 | PR-12-004, PR-12-005, PR-12-006, PR-12-007, PR-12-008, PR-12-009, PR-12-016, PR-12-019 | ✅ |
-| S1 | PR-14-002 | ✅ |
+| S1 | PR-14-002, PR-21-001, PR-21-017, PR-21-018, PR-21-023, PR-22-011 | ✅ |
+| S2 | PR-22-001, PR-22-002, PR-22-012, PR-22-015, PR-22-019 | ✅ |
+| S3 | PR-22-009, PR-22-010, PR-22-014 | ✅ |
+| S4 | PR-22-003, PR-22-013, PR-22-019 | ✅ |
+| S5 | PR-24-010 | ✅ |
 | S7 | PR-12-001, PR-12-002, PR-12-003, PR-12-004 | ✅ |
+| S8 | PR-24-012 | ✅ |
 | S10 | PR-13-009, PR-13-023 | ✅ |
-| S11 | PR-14-025 | ✅ |
+| S11 | PR-14-025, PR-24-001, PR-24-002, PR-24-006, PR-24-011, PR-24-015 | ✅ |
+| S12 | PR-24-013 | ✅ |
 | S14 | PR-14-006, PR-14-007, PR-14-008 | ✅ |
+| S15 | PR-23-018 | ✅ |
 | S16 | PR-12-008, PR-12-010, PR-12-013, PR-12-021 | ✅ |
-| S18 | PR-14-015, PR-14-021 | ✅ |
+| S18 | PR-14-015, PR-14-021, PR-21-011, PR-21-014, PR-21-021, PR-21-024, PR-22-006, PR-23-012, PR-23-019 | ✅ |
 | S21 | PR-15-008, PR-15-009, PR-15-010, PR-15-013, PR-15-022 | ✅ |
 
 ## Registro por checkpoint
@@ -320,3 +344,155 @@ contenedor: usa el binario del PATH o de `.herramientas/`. La corrección de DEF
 **Datos de prueba que quedaron:** ninguno: 0 filas, 0 credenciales y 0 factores TOTP de prueba tras la limpieza (consulta posterior en solo lectura)
 
 **Re-prueba 2026-11-22 (DEF-15-04):** al aplicar M-003 en Supabase falló con `must be owner of table messages`: la migración hacía `alter table realtime.messages enable row level security` y esa tabla es de `supabase_realtime_admin`. No se aplicó nada (corre en una transacción). Corrección: la línea se cambió por una comprobación de que RLS ya está activo (Supabase lo trae así); la base efímera ahora imita el dueño y el RLS de Supabase, y la prueba nueva **PR-15-023** (ninguna migración altera tablas de `auth`, `realtime` o `storage`) detecta la versión vieja. ✅ PR-15-001…007 y PR-15-023 pasan (8/8).
+
+### CP2.1 — Autenticación y contexto del actor · sobre 4245958 · 2026-11-22 · corrida —
+
+| ID | Tipo | Qué verifica | Requisitos | Archivo | Resultado | Duración |
+|---|---|---|---|---|---|---|
+| PR-21-001 | unitaria | un token inválido o vencido se rechaza con 401 y no se consulta ningún perfil | RS-01, S1 | tests/unit/identity/authenticate.test.ts | ✅ pasa | 3 ms |
+| PR-21-002 | unitaria | si no hay llaves de verificación falla cerrado con 503 | RS-22 | tests/unit/identity/authenticate.test.ts | ✅ pasa | 1 ms |
+| PR-21-003 | unitaria | arma el contexto del hogar con su estado de cuenta | CP2.1 | tests/unit/identity/authenticate.test.ts | ✅ pasa | 0 ms |
+| PR-21-004 | unitaria | arma el contexto del responsable con su empresa y el estado de la empresa | CP2.1, D-30 | tests/unit/identity/authenticate.test.ts | ✅ pasa | 0 ms |
+| PR-21-005 | unitaria | arma el contexto del personal con su empresa y su estado de verificación | CP2.1, RN-04 | tests/unit/identity/authenticate.test.ts | ✅ pasa | 0 ms |
+| PR-21-006 | unitaria | arma el contexto del administrador con su nivel y su aal | CP2.1, D-34 | tests/unit/identity/authenticate.test.ts | ✅ pasa | 0 ms |
+| PR-21-007 | unitaria | un token válido sin rol ni perfil queda como unregistered (Google sin completar) | D-33 | tests/unit/identity/authenticate.test.ts | ✅ pasa | 0 ms |
+| PR-21-008 | unitaria | rol desconocido, id_perfil que no es uuid, o solo uno de los dos → 401 genérico | RS-06 | tests/unit/identity/authenticate.test.ts | ✅ pasa | 1 ms |
+| PR-21-009 | unitaria | perfil inexistente o de otra credencial (id_auth distinto) → 401 genérico | RS-07 | tests/unit/identity/authenticate.test.ts | ✅ pasa | 1 ms |
+| PR-21-010 | unitaria | una cuenta suspendida → 403 cuenta_suspendida; una invitada sí se autentica | CP2.1, D-30 | tests/unit/identity/authenticate.test.ts | ✅ pasa | 0 ms |
+| PR-21-011 | unitaria | checkActiveSession lanza 401 sesion_revocada si Auth dice que la sesión no está activa y no lanza si sí | RS-04, S18 | tests/unit/identity/authenticate.test.ts | ✅ pasa | 1 ms |
+| PR-21-012 | integracion | con tokens reales arma el contexto correcto para hogar, responsable, personal y administrador | CP2.1, RS-01 | tests/integration/identity/authenticate.test.ts | ✅ pasa | 3292 ms |
+| PR-21-013 | integracion | un hogar suspendido en la base recibe 403 cuenta_suspendida y uno cuyo perfil ya no existe recibe 401 | CP2.1 | tests/integration/identity/authenticate.test.ts | ✅ pasa | 1197 ms |
+| PR-21-014 | integracion | un token emitido antes de suspender la credencial en Auth deja de pasar checkActiveSession | RS-04, S18 | tests/integration/identity/authenticate.test.ts | ✅ pasa | 1031 ms |
+| PR-21-015 | integracion | el repositorio de perfiles devuelve null para ids que no existen en los 4 roles | CP2.1, A4 | tests/integration/identity/authenticate.test.ts | ✅ pasa | 253 ms |
+| PR-21-016 | unitaria | route() aplica los valores por defecto y rechaza declaraciones inválidas (roles vacíos, anonymous mezclado, anonymous sensible, levels sin administrador, /admin sin aal2, camino sin /) | CP2.1, D-34, RS-06 | tests/unit/interfaces/route.test.ts | ✅ pasa | 4 ms |
+| PR-21-017 | unitaria | v1Routes enumera todas las rutas sin repetidos y las de salud son anónimas | S1, CP2.1 | tests/unit/interfaces/route.test.ts | ✅ pasa | 1 ms |
+| PR-21-018 | api | sin Authorization, con otro esquema o con un token mal formado → 401 uniforme con WWW-Authenticate: Bearer | S1, RS-01 | tests/api/authentication.test.ts | ✅ pasa | 51 ms |
+| PR-21-019 | api | un token que el caso de uso rechaza da 401 con su código; uno válido entrega el contexto del actor al handler | CP2.1, RS-01 | tests/api/authentication.test.ts | ✅ pasa | 5 ms |
+| PR-21-020 | api | un token sin rol: 403 registro_incompleto en una ruta normal y pasa en una ruta unregistered | D-33 | tests/api/authentication.test.ts | ✅ pasa | 6 ms |
+| PR-21-021 | api | una ruta sensible consulta la sesión real: revocada → 401 sesion_revocada; una no sensible no la consulta | RS-04, S18 | tests/api/authentication.test.ts | ✅ pasa | 12 ms |
+| PR-21-022 | api | las rutas de salud siguen respondiendo sin token | CP1.2 | tests/api/authentication.test.ts | ✅ pasa | 12 ms |
+| PR-21-023 | integracion | un token real alterado da 401; uno válido entrega el contexto del actor a la ruta | S1, RS-01, CP2.1 | tests/integration/identity/http-authentication.test.ts | ✅ pasa | 1201 ms |
+| PR-21-024 | integracion | un token emitido antes de suspender la credencial pasa en una ruta normal pero falla en una sensible | RS-04, S18 | tests/integration/identity/http-authentication.test.ts | ✅ pasa | 1005 ms |
+
+**Defectos encontrados y corregidos:** 
+
+| Defecto | Prueba que lo detectó | Causa | Corrección (commit) | Re-prueba |
+|---|---|---|---|---|
+| DEF-21-01 | PR-11-004 | Al pasar a inglés los valores de `MODULOS`, el reemplazo cambió también la clave de la tabla `seguimiento` (mismo texto que el módulo) | La clave vuelve a `seguimiento`; solo cambia su módulo a `tracking` (este commit) | ✅ PR-11-004 pasa |
+| DEF-21-02 | `tsc` (Q3) | El repositorio de perfiles leía `rows[0]` sin comprobarlo (`noUncheckedIndexedAccess`) | `const row = rows[0]; if (!row) return null;` en los 4 roles (este commit) | ✅ tsc sin errores; PR-21-012…015 pasan |
+
+**Forma de trabajo:** CP2.1-A lo escribió un obrero de freellmapi (verificado por el cerebro). CP2.1-B quedó a medias por un 429 de freellmapi (todos los modelos agotados) y el obrero se salió de la orden en `test-app.ts` y `tests/api/health.test.ts`: el cerebro revirtió esos cambios y terminó los arreglos. Con freellmapi sin cupo, Randy decidió que el cerebro siga con sus tokens; CP2.1-C lo escribió el cerebro.
+**Nota:** `MODULOS` pasó a inglés (`identity`, `catalog`, `bookings`…) porque las carpetas de repositorios deben ser uno de sus valores.
+
+**Métricas del checkpoint:** S1 5/5 · S18 6/6 · S21 5/5 · Q1 141/141 · Q2 91,0 % (dominio, aplicación y auth 100 %) · A1–A6 sin violaciones · S17 0 · S20 0
+**Datos de prueba que quedaron:** ninguno: las cuentas, perfiles y empresas de prueba se borran al final de cada archivo
+
+### CP2.2 — Autorización: roles, niveles, propiedad y puertas de estado · sobre fe7a6dc · 2026-11-22 · corrida —
+
+| ID | Tipo | Qué verifica | Requisitos | Archivo | Resultado | Duración |
+|---|---|---|---|---|---|---|
+| PR-22-001 | unitaria | cada rol pasa solo por las rutas que lo declaran; un rol no declarado se niega (todas las combinaciones) | S2, RS-06 | tests/unit/identity/authorization-policy.test.ts | ✅ pasa | 2 ms |
+| PR-22-002 | unitaria | la matriz de capacidades por nivel es la de §6.4 y cada nivel solo pasa por las suyas | S2, §6.4 | tests/unit/identity/authorization-policy.test.ts | ✅ pasa | 1 ms |
+| PR-22-003 | unitaria | una ruta aal2 niega aal1 a cualquier rol, también al superadmin | S4, RS-05, D-34 | tests/unit/identity/authorization-policy.test.ts | ✅ pasa | 0 ms |
+| PR-22-004 | unitaria | el personal opera solo verificado; pendiente o rechazado se niega | CP2.2, RN-04 | tests/unit/identity/authorization-policy.test.ts | ✅ pasa | 0 ms |
+| PR-22-005 | unitaria | puertas del responsable (D-30): empresa × cuenta × puerta × método | CP2.2, D-30 | tests/unit/identity/authorization-policy.test.ts | ✅ pasa | 0 ms |
+| PR-22-006 | unitaria | una cuenta suspendida se niega en cualquier ruta, aun declarada | CP2.2, S18 | tests/unit/identity/authorization-policy.test.ts | ✅ pasa | 0 ms |
+| PR-22-007 | unitaria | authorize: una negación es 403 con su código y mensaje genérico; el invitado de empresa certificada se activa una vez | CP2.2, D-30 | tests/unit/identity/authorization-policy.test.ts | ✅ pasa | 2 ms |
+| PR-22-008 | unitaria | ownerScope da el alcance de cada rol: hogar por usuario, responsable por empresa, personal por sí mismo, administrador global | RS-07, §6.5 | tests/unit/identity/ownership.test.ts | ✅ pasa | 2 ms |
+| PR-22-009 | unitaria | un recurso ajeno o inexistente es 404 igual, nunca 403 | S3, RS-07 | tests/unit/identity/ownership.test.ts | ✅ pasa | 1 ms |
+| PR-22-010 | unitaria | un id de ruta que no es uuid da 404 (no 400 ni 500) y uno válido se normaliza | S3, RS-07 | tests/unit/identity/ownership.test.ts | ✅ pasa | 1 ms |
+| PR-22-011 | seguridad | toda ruta no anónima responde 401 sin token, con un token desconocido o con uno mal formado | S1, RS-01 | tests/security/access-matrix.test.ts | ✅ pasa | 128 ms |
+| PR-22-012 | seguridad | en cada ruta, cada rol no declarado recibe 403 y cada nivel de administrador no permitido recibe 403 | S2, RS-06 | tests/security/access-matrix.test.ts | ✅ pasa | 148 ms |
+| PR-22-013 | seguridad | un administrador con sesión aal1 recibe 403 aal2_requerido en todo /admin/*, aun siendo superadmin | S4, RS-05, D-34 | tests/security/access-matrix.test.ts | ✅ pasa | 22 ms |
+| PR-22-014 | seguridad | cada ruta con :id responde 404 a un id ajeno, inexistente o mal formado, y 200 al propio | S3, RS-07 | tests/security/access-matrix.test.ts | ✅ pasa | 8 ms |
+| PR-22-015 | seguridad | cada rol y cada nivel declarado sí pasa por sus rutas de prueba (la batería no niega todo) | S2, CP2.2 | tests/security/access-matrix.test.ts | ✅ pasa | 53 ms |
+| PR-22-016 | integracion | un responsable invitado de una empresa certificada se activa en su primer acceso y queda activo en la base | D-30 | tests/integration/identity/authorization.test.ts | ✅ pasa | 1442 ms |
+| PR-22-017 | integracion | con la empresa pendiente el responsable solo entra a las rutas marcadas y no se activa; con la empresa suspendida solo lee | D-30 | tests/integration/identity/authorization.test.ts | ✅ pasa | 1129 ms |
+| PR-22-018 | integracion | el personal sin verificar recibe 403 personal_no_verificado | RN-04, CP2.2 | tests/integration/identity/authorization.test.ts | ✅ pasa | 975 ms |
+| PR-22-019 | integracion | un administrador entra a /admin solo con sesión aal2 real y solo a las capacidades de su nivel | S4, S2, D-34, §6.4 | tests/integration/identity/authorization.test.ts | ✅ pasa | 1172 ms |
+
+**Defectos encontrados y corregidos:** 
+
+**Defectos encontrados y corregidos:** ninguno.
+
+**Pruebas de checkpoints anteriores que se cambiaron:** `tests/api/authentication.test.ts`, `tests/unit/interfaces/route.test.ts` y `tests/integration/identity/http-authentication.test.ts` (CP2.1) arman el objeto `identity` de los casos de uso: se les agregó `authorize`, que CP2.2 sumó al contrato. Sus aserciones no cambiaron.
+**Comprobación de la batería:** con la autorización quitada a propósito (pasa todo), PR-22-012 (S2) y PR-22-013 (S4) fallan; con la autorización real pasan.
+**Decisiones provisionales:** con la empresa suspendida el responsable solo usa rutas GET (D-30 "solo conserva la lectura"); con la empresa pendiente, solo las rutas marcadas `pending-company-read`, sea invitado o activo; el nivel de administrador se evalúa antes que el aal2 (a un nivel no permitido no se le pide elevar la sesión); un id de ruta que no es uuid responde 404.
+
+**Métricas del checkpoint:** S1 6/6 · S2 5/5 · S3 3/3 · S4 3/3 · S18 7/7 · S21 5/5 · Q1 160/160 · Q2 91,9 % (dominio, aplicación y auth 100 %) · A1–A6 sin violaciones · S17 0 · S20 0
+**Datos de prueba que quedaron:** ninguno: las cuentas, perfiles, empresas y factores TOTP de prueba se borran al final de cada archivo
+
+### CP2.3 — Servicio de cuentas · sobre 2e7ef52 · 2026-11-22 · corrida —
+
+| ID | Tipo | Qué verifica | Requisitos | Archivo | Resultado | Duración |
+|---|---|---|---|---|---|---|
+| PR-23-001 | unitaria | cada ruta de /api/v1 está en OpenAPI con el mismo método y camino, y no hay rutas documentadas que no existan | Q4 | tests/unit/interfaces/routes-documented.test.ts | ✅ pasa | 3 ms |
+| PR-23-002 | unitaria | tabla de verdad completa: cada actor × acción × objetivo coincide con §6.2 | D-21, §6.2 | tests/unit/identity/account-policy.test.ts | ✅ pasa | 5 ms |
+| PR-23-003 | unitaria | sobre sí mismo la jerarquía también se aplica: solo el superadmin edita sus credenciales por esta vía, y nadie se suspende ni se elimina | D-21, §6.2 | tests/unit/identity/account-policy.test.ts | ✅ pasa | 0 ms |
+| PR-23-004 | unitaria | un actor suspendido no gestiona nada, aun siendo superadmin | §6.2, RS-06 | tests/unit/identity/account-policy.test.ts | ✅ pasa | 3 ms |
+| PR-23-005 | unitaria | la política de contraseñas exige 8 a 72 caracteres con letras y números | RS-02 | tests/unit/identity/account-policy.test.ts | ✅ pasa | 0 ms |
+| PR-23-006 | unitaria | el superadmin crea un administrador: credencial con app_metadata, perfil, consentimiento y bitácora en la misma transacción | §6.3, D-20, RN-14 | tests/unit/identity/account-service.test.ts | ✅ pasa | 4 ms |
+| PR-23-007 | unitaria | si el perfil falla se borra la credencial creada; un correo repetido da el mismo error genérico en Auth o en la base | §6.3, RS-01 | tests/unit/identity/account-service.test.ts | ✅ pasa | 2 ms |
+| PR-23-008 | unitaria | crear respeta la jerarquía y valida antes de tocar Auth: contraseña débil, zona del personal, nivel no permitido | §6.2, RS-02 | tests/unit/identity/account-service.test.ts | ✅ pasa | 1 ms |
+| PR-23-009 | unitaria | cambiar el propio correo lo sincroniza en Auth y en el perfil; si la base falla, Auth vuelve al correo anterior | §6.3, D-21 | tests/unit/identity/account-service.test.ts | ✅ pasa | 1 ms |
+| PR-23-010 | unitaria | cambiar la propia contraseña cierra las demás sesiones y conserva la actual | RS-03 | tests/unit/identity/account-service.test.ts | ✅ pasa | 1 ms |
+| PR-23-011 | unitaria | editar credenciales de otro aplica la jerarquía contra el objetivo leído de la base: ajeno de otra empresa 404, superior 403 | §6.2, RS-07 | tests/unit/identity/account-service.test.ts | ✅ pasa | 1 ms |
+| PR-23-012 | unitaria | suspender pone el estado, banea en Auth y deja bitácora; reactivar lo deshace; si la base falla, Auth se revierte | §6.3, S18 | tests/unit/identity/account-service.test.ts | ✅ pasa | 1 ms |
+| PR-23-013 | unitaria | no se suspende ni elimina al último responsable activo de una empresa certificada (409) | §6.2 | tests/unit/identity/account-service.test.ts | ✅ pasa | 0 ms |
+| PR-23-014 | unitaria | eliminar sin historial borra perfil y credencial; con historial anonimiza, suspende y borra la credencial | D-22, RS-17 | tests/unit/identity/account-service.test.ts | ✅ pasa | 1 ms |
+| PR-23-015 | unitaria | cerrar sesiones: global cierra todas; otras conserva la actual; queda registro de auditoría | RS-03, D-24 | tests/unit/identity/account-service.test.ts | ✅ pasa | 0 ms |
+| PR-23-016 | integracion | si el perfil no se puede guardar (zona de otra empresa), la credencial recién creada se borra de Auth | §6.3, CP2.3 | tests/integration/identity/accounts.test.ts | ✅ pasa | 2590 ms |
+| PR-23-017 | integracion | crear una cuenta deja credencial, perfil y consentimiento coherentes; un correo repetido no deja credencial huérfana | §6.3, RN-14, RS-01 | tests/integration/identity/accounts.test.ts | ✅ pasa | 1607 ms |
+| PR-23-018 | integracion | un superadmin edita el correo de un hogar: queda igual en Auth y en el perfil, y la acción queda en la bitácora | §6.3, S15, D-24 | tests/integration/identity/accounts.test.ts | ✅ pasa | 1871 ms |
+| PR-23-019 | integracion | suspender revoca: el token emitido antes deja de pasar la sesión activa y la autenticación responde 403; reactivar lo devuelve | S18, RS-04 | tests/integration/identity/accounts.test.ts | ✅ pasa | 3069 ms |
+| PR-23-020 | integracion | eliminar: sin historial borra perfil y credencial; con historial (una reserva) anonimiza, suspende y borra la credencial | D-22, RS-17 | tests/integration/identity/accounts.test.ts | ✅ pasa | 4389 ms |
+| PR-23-021 | integracion | PATCH /yo/credenciales con la app real: 400 con un campo de más; 204 cambia la contraseña y cierra las demás sesiones | RS-08, RS-03, CP2.3 | tests/integration/identity/accounts.test.ts | ✅ pasa | 3661 ms |
+
+**Defectos encontrados y corregidos:** 
+
+| Defecto | Prueba que lo detectó | Causa | Corrección (commit) | Re-prueba |
+|---|---|---|---|---|
+| DEF-23-01 | PR-23-021 | `AdministradorAuthSupabase.cerrarSesiones` (CP1.4) daba 500 si la sesión ya no existía: supabase-js lo lanza como `AuthSessionMissingError` en vez de devolverlo. Pasa después de cambiar la contraseña, porque Supabase cierra todas las sesiones | El adaptador trata `AuthSessionMissingError` / `session_not_found` como "nada que cerrar"; el servicio cierra las demás sesiones antes de cambiar la contraseña (este commit) | ✅ PR-23-021 pasa; PR-14-021 sigue pasando |
+| DEF-23-02 | `eslint` (no-irregular-whitespace) | Un comentario de `document.ts` editado desde PowerShell convirtió `` `v `` en un tabulador vertical | Comentario corregido y búsqueda de caracteres de control en `src/`, `tests/` y `scripts/`: ninguno más (este commit) | ✅ eslint sin errores |
+
+**Pruebas de checkpoints anteriores que se cambiaron:** PR-12-019 (CP1.2) exigía que OpenAPI tuviera solo `/salud` y `/salud/listo`; ahora exige que las contenga, y la correspondencia exacta rutas ↔ OpenAPI la cubre la nueva PR-23-001. Las dobles de CP2.1–CP2.2 reciben `accounts: unusedAccountService()` porque el contrato de identidad creció; `mountRoutes` ahora pide solo `authenticate`, `authorize` y `checkActiveSession`.
+**Comportamiento observado de Supabase:** al cambiar la contraseña con la API de administración se cierran todas las sesiones de la cuenta, también la actual: la app debe volver a iniciar sesión (RS-03 se cumple con creces).
+**Datos de prueba que quedaron:** filas de `bitacora_auditoria` de los administradores de prueba (anonimizados al limpiar) y filas de `interno.consentimiento` de las cuentas creadas por el servicio, con `version_politica = prueba-<corrida>` e `id_auth` nulo: poppins_api solo tiene SELECT e INSERT sobre esa tabla (M-001).
+
+**Métricas del checkpoint:** S15 1/1 · S18 9/9 · Q4 3/3 · S1 6/6 · S2 5/5 · S3 3/3 · S4 3/3 · S21 5/5 · Q1 181/181 · Q2 89,1 % (dominio 100 %, aplicación 96,6 %, auth 100 %; política de cuentas 100 %) · A1–A6 sin violaciones · S17 0 · S20 0
+**Datos de prueba que quedaron:** filas de bitácora de administradores de prueba (anonimizados) y consentimientos con version_politica prueba-<corrida> e id_auth nulo
+
+### CP2.4 — Registro, consentimiento y perfil propio · sobre 256a905 · 2026-11-22 · corrida —
+
+| ID | Tipo | Qué verifica | Requisitos | Archivo | Resultado | Duración |
+|---|---|---|---|---|---|---|
+| PR-24-001 | unitaria | una foto JPG sale sin EXIF; PNG y PDF se aceptan con su tipo real | S11, RS-16 | tests/unit/adapters/file-inspector.test.ts | ✅ pasa | 14 ms |
+| PR-24-002 | unitaria | un ejecutable renombrado, bytes cualquiera o una imagen corrupta se rechazan con 400 | S11, RS-16 | tests/unit/adapters/file-inspector.test.ts | ✅ pasa | 8 ms |
+| PR-24-003 | unitaria | registrar un hogar crea credencial con rol, perfil, teléfono y consentimiento con la IP; si la base falla no queda credencial | RN-14, §6.3 | tests/unit/identity/registration.test.ts | ✅ pasa | 5 ms |
+| PR-24-004 | unitaria | registrar una empresa: credencial, documentos sin EXIF en rutas aleatorias, empresa pendiente, responsable invitado, verificación y evento | D-30, RS-16 | tests/unit/identity/registration.test.ts | ✅ pasa | 10 ms |
+| PR-24-005 | unitaria | un RNC repetido (o cualquier falla de la base) no deja credencial ni archivos | CP2.4, §6.3 | tests/unit/identity/registration.test.ts | ✅ pasa | 4 ms |
+| PR-24-006 | unitaria | documentos incompletos, repetidos o un ejecutable renombrado se rechazan antes de crear la credencial | S11, CP2.4 | tests/unit/identity/registration.test.ts | ✅ pasa | 3 ms |
+| PR-24-007 | unitaria | completar con Google: solo una credencial de Google sin rol; queda hogar con su perfil; si la base falla se restaura el app_metadata | D-33 | tests/unit/identity/registration.test.ts | ✅ pasa | 1 ms |
+| PR-24-008 | unitaria | actualizar el perfil propio aplica los cambios; el administrador no tiene teléfono; sin cambios es 400 | CP2.4, RS-08 | tests/unit/identity/registration.test.ts | ✅ pasa | 1 ms |
+| PR-24-009 | unitaria | aceptar una política nueva deja su consentimiento; la supresión abre un ticket "otro" de prioridad baja con SLA y solo la pide un hogar | RN-14, D-39, D-38 | tests/unit/identity/registration.test.ts | ✅ pasa | 1 ms |
+| PR-24-010 | api | rol, estado o cualquier campo no previsto en el cuerpo → 400, y sin versión de política no hay registro | S5, RS-08, RN-14 | tests/api/registration.test.ts | ✅ pasa | 102 ms |
+| PR-24-011 | api | subida: un archivo de más de 5 MB → 413, un campo de archivo no declarado → 400, datos que no son JSON → 400 | S11, D-8, D-10 | tests/api/registration.test.ts | ✅ pasa | 26 ms |
+| PR-24-012 | api | el registro tiene límite de uso por IP: el intento 11 en 15 minutos recibe 429 | S8, RS-12 | tests/api/registration.test.ts | ✅ pasa | 31 ms |
+| PR-24-013 | integracion | registro de hogar: credencial con rol, perfil con teléfono, consentimiento; luego GET y PATCH /yo con su sesión | CP2.4, RN-14, S12 | tests/integration/identity/registration.test.ts | ✅ pasa | 2915 ms |
+| PR-24-014 | integracion | registro de empresa: pendiente, 2 zonas, responsable invitado, verificación con 3 documentos cifrados en Storage, foto sin EXIF y evento verificacion_pendiente | CP2.4, D-30, RS-15, RS-16 | tests/integration/identity/registration.test.ts | ✅ pasa | 2812 ms |
+| PR-24-015 | integracion | un RNC repetido da 409 y no deja credencial huérfana; un ejecutable renombrado da 400 sin crear nada | CP2.4, S11 | tests/integration/identity/registration.test.ts | ✅ pasa | 3743 ms |
+| PR-24-016 | integracion | la solicitud de supresión abre un ticket "otro" de prioridad baja a nombre del hogar | D-39, D-38 | tests/integration/identity/registration.test.ts | ✅ pasa | 984 ms |
+
+**Defectos encontrados y corregidos:** 
+
+| Defecto | Prueba que lo detectó | Causa | Corrección (commit) | Re-prueba |
+|---|---|---|---|---|
+| DEF-24-01 | A1 (`npm run depcruise`) | `middlewares/uploads.ts` importaba el valor `MAX_UPLOAD_BYTES` del dominio; la capa HTTP solo puede importar tipos del dominio | La constante se expone por `application/identity/contract.ts` (este commit) | ✅ 0 violaciones |
+| DEF-24-02 | PR-23-001 (Q4) | Las 7 rutas nuevas estaban montadas pero no documentadas en OpenAPI | Documentadas (incluido el cuerpo multipart de `/registro/empresa`) y `docs/openapi.yaml` regenerado (este commit) | ✅ Q4 3/3 |
+
+**Dependencias nuevas (D-10):** multer 2.5.0, file-type 22.3.0 y sharp 0.35.5 (+ @types/multer 2.3.0); todas con más de 2 semanas y `npm audit` en 0.
+**Decisiones provisionales:** límite de registro 10 por IP cada 15 minutos (RS-12); el registro de empresa exige los 3 documentos (rnc, poliza, representante_legal); `/registro/hogar/completar` solo acepta credenciales con proveedor Google y es sensible; las descripciones de error de registro no revelan si el correo existe (`registro_no_completado`), pero un RNC repetido sí se informa (`empresa_duplicada`: el RNC es un dato público).
+**Datos de prueba que quedaron:** consentimientos de las cuentas registradas (`version_politica = prueba-<corrida>`, id_auth nulo). Consulta posterior en solo lectura: 0 empresas, usuarios, tickets, verificaciones, eventos de outbox, archivos y credenciales de prueba.
+
+**Métricas del checkpoint:** S5 1/1 · S11 6/6 · S12 1/1 · S8 1/1 · Q4 3/3 · S1–S4 en verde · S18 9/9 · S21 5/5 · Q1 197/197 · Q2 90,1 % (dominio 100 %, aplicación 97,9 %, auth 100 %) · A1–A6 sin violaciones · S17 0 · S20 0
+**Datos de prueba que quedaron:** consentimientos con version_politica prueba-<corrida> e id_auth nulo; administradores de prueba anonimizados y su bitácora (por diseño, §8.1)

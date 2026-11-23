@@ -9,6 +9,224 @@ servers:
 security:
   - bearerAuth: []
 paths:
+  /registro/empresa:
+    post:
+      summary: "Registro de una empresa: queda pendiente de certificación con su responsable invitado (D-30)"
+      tags:
+        - registro
+      security: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - datos
+                - rnc
+                - poliza
+                - representante_legal
+              properties:
+                datos:
+                  type: string
+                  description: JSON con el esquema indicado
+                  contentMediaType: application/json
+                  contentSchema:
+                    $ref: "#/components/schemas/RegistroEmpresa"
+                rnc:
+                  type: string
+                  format: binary
+                poliza:
+                  type: string
+                  format: binary
+                representante_legal:
+                  type: string
+                  format: binary
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "201":
+          description: Empresa registrada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EmpresaRegistrada"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: RNC o correo ya registrados, o registro no completado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /registro/hogar:
+    post:
+      summary: "Registro de un hogar: credencial, perfil, teléfono opcional y consentimiento (RN-14)"
+      tags:
+        - registro
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegistroHogar"
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "201":
+          description: Cuenta creada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PerfilCreado"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: No se pudo completar el registro con esos datos
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /registro/hogar/completar:
+    post:
+      summary: Completar el perfil de hogar de una cuenta de Google sin rol (D-33)
+      tags:
+        - registro
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CompletarRegistroHogar"
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "201":
+          description: Perfil creado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PerfilCreado"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: La cuenta no es de Google o ya tiene rol
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: El registro ya estaba completo
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /salud:
     get:
       summary: "Vivacidad: el proceso responde"
@@ -115,6 +333,395 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/EstadoSalud"
+  /yo:
+    get:
+      summary: Perfil propio y su estado según el rol
+      tags:
+        - cuenta
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "200":
+          description: Perfil
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PerfilPropio"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Sin acceso con esta cuenta
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    patch:
+      summary: Cambiar los datos editables del perfil propio (lista blanca por rol; el administrador no tiene teléfono)
+      tags:
+        - cuenta
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CambioPerfil"
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "200":
+          description: Perfil actualizado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PerfilPropio"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Sin acceso con esta cuenta
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /yo/cerrar-sesiones:
+    post:
+      summary: Cerrar todas las sesiones o todas menos la actual
+      tags:
+        - cuenta
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CerrarSesiones"
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "204":
+          description: Sesiones cerradas
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Sin acceso con esta cuenta
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /yo/consentimiento:
+    post:
+      summary: Aceptar una versión nueva de la política de privacidad
+      tags:
+        - cuenta
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Consentimiento"
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "204":
+          description: Consentimiento registrado
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Sin acceso con esta cuenta
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /yo/credenciales:
+    patch:
+      summary: Cambiar el correo o la contraseña propios (cierra las demás sesiones si cambia la contraseña)
+      tags:
+        - cuenta
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CredencialesPropias"
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "204":
+          description: Credenciales actualizadas
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Sin acceso con esta cuenta
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: El correo no se pudo cambiar
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /yo/solicitud-supresion:
+    post:
+      summary: "Solicitar la supresión de los datos propios: abre un ticket para operaciones (D-39)"
+      tags:
+        - cuenta
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SolicitudSupresion"
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "201":
+          description: Solicitud registrada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TicketCreado"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Solo un hogar puede solicitarla
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
 components:
   securitySchemes:
     bearerAuth:
@@ -122,6 +729,95 @@ components:
       scheme: bearer
       bearerFormat: JWT
   schemas:
+    CambioPerfil:
+      type: object
+      properties:
+        nombres:
+          type: string
+          minLength: 1
+          maxLength: 100
+        apellidos:
+          type: string
+          minLength: 1
+          maxLength: 100
+        telefono:
+          anyOf:
+            - type: string
+              pattern: ^\+?[0-9 ()-]{7,20}$
+            - type: "null"
+      additionalProperties: false
+    CerrarSesiones:
+      type: object
+      properties:
+        alcance:
+          type: string
+          enum:
+            - global
+            - otras
+      required:
+        - alcance
+      additionalProperties: false
+    CompletarRegistroHogar:
+      type: object
+      properties:
+        nombres:
+          type: string
+          minLength: 1
+          maxLength: 100
+        apellidos:
+          type: string
+          minLength: 1
+          maxLength: 100
+        telefono:
+          type: string
+          pattern: ^\+?[0-9 ()-]{7,20}$
+        versionPolitica:
+          type: string
+          minLength: 1
+          maxLength: 50
+      required:
+        - nombres
+        - apellidos
+        - versionPolitica
+      additionalProperties: false
+    Consentimiento:
+      type: object
+      properties:
+        versionPolitica:
+          type: string
+          minLength: 1
+          maxLength: 50
+      required:
+        - versionPolitica
+      additionalProperties: false
+    CredencialesPropias:
+      type: object
+      properties:
+        correo:
+          type: string
+          maxLength: 254
+          format: email
+          pattern: ^(?:[A-Za-z0-9_'+\-]+\.)*[A-Za-z0-9_'+\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\-]*\.)+[A-Za-z]{2,}$
+        contrasena:
+          type: string
+          minLength: 8
+          maxLength: 72
+      additionalProperties: false
+    EmpresaRegistrada:
+      type: object
+      properties:
+        idEmpresa:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        idResponsable:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+      required:
+        - idEmpresa
+        - idResponsable
+      additionalProperties: false
     Error:
       type: object
       properties:
@@ -171,4 +867,233 @@ components:
         - estado
         - componentes
         - fecha
+      additionalProperties: false
+    PerfilCreado:
+      type: object
+      properties:
+        idPerfil:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+      required:
+        - idPerfil
+      additionalProperties: false
+    PerfilPropio:
+      type: object
+      properties:
+        rol:
+          type: string
+          enum:
+            - hogar
+            - responsable
+            - personal
+            - administrador
+        idPerfil:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        nombres:
+          type: string
+        apellidos:
+          type: string
+        correo:
+          type: string
+        telefono:
+          type:
+            - string
+            - "null"
+        estadoCuenta:
+          type: string
+          enum:
+            - active
+            - suspended
+            - invited
+        empresa:
+          type: object
+          properties:
+            idEmpresa:
+              type: string
+              format: uuid
+              pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+            nombreComercial:
+              type: string
+            estado:
+              type: string
+              enum:
+                - pending
+                - certified
+                - suspended
+          required:
+            - idEmpresa
+            - nombreComercial
+            - estado
+          additionalProperties: false
+        estadoVerificacion:
+          type: string
+          enum:
+            - pending
+            - verified
+            - rejected
+        nivel:
+          type: string
+          enum:
+            - superadmin
+            - operaciones
+            - soporte
+            - finanzas
+      required:
+        - rol
+        - idPerfil
+        - nombres
+        - apellidos
+        - correo
+        - telefono
+        - estadoCuenta
+      additionalProperties: false
+    RegistroEmpresa:
+      type: object
+      properties:
+        empresa:
+          type: object
+          properties:
+            razonSocial:
+              type: string
+              minLength: 1
+              maxLength: 200
+            nombreComercial:
+              type: string
+              minLength: 1
+              maxLength: 200
+            rnc:
+              type: string
+              pattern: ^(\d{9}|\d{11})$
+            correoEmpresarial:
+              type: string
+              maxLength: 254
+              format: email
+              pattern: ^(?:[A-Za-z0-9_'+\-]+\.)*[A-Za-z0-9_'+\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\-]*\.)+[A-Za-z]{2,}$
+            telefono:
+              type: string
+              pattern: ^\+?[0-9 ()-]{7,20}$
+            direccionFiscal:
+              type: string
+              minLength: 1
+              maxLength: 300
+            descripcion:
+              type: string
+              maxLength: 2000
+          required:
+            - razonSocial
+            - nombreComercial
+            - rnc
+            - correoEmpresarial
+            - telefono
+            - direccionFiscal
+          additionalProperties: false
+        zonas:
+          minItems: 1
+          maxItems: 50
+          type: array
+          items:
+            type: object
+            properties:
+              zona:
+                type: string
+                minLength: 1
+                maxLength: 100
+              provincia:
+                type: string
+                minLength: 1
+                maxLength: 100
+            required:
+              - zona
+              - provincia
+            additionalProperties: false
+        responsable:
+          type: object
+          properties:
+            nombres:
+              type: string
+              minLength: 1
+              maxLength: 100
+            apellidos:
+              type: string
+              minLength: 1
+              maxLength: 100
+            correo:
+              type: string
+              maxLength: 254
+              format: email
+              pattern: ^(?:[A-Za-z0-9_'+\-]+\.)*[A-Za-z0-9_'+\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\-]*\.)+[A-Za-z]{2,}$
+            telefono:
+              type: string
+              pattern: ^\+?[0-9 ()-]{7,20}$
+            contrasena:
+              type: string
+              minLength: 8
+              maxLength: 72
+          required:
+            - nombres
+            - apellidos
+            - correo
+            - contrasena
+          additionalProperties: false
+        versionPolitica:
+          type: string
+          minLength: 1
+          maxLength: 50
+      required:
+        - empresa
+        - zonas
+        - responsable
+        - versionPolitica
+      additionalProperties: false
+    RegistroHogar:
+      type: object
+      properties:
+        nombres:
+          type: string
+          minLength: 1
+          maxLength: 100
+        apellidos:
+          type: string
+          minLength: 1
+          maxLength: 100
+        correo:
+          type: string
+          maxLength: 254
+          format: email
+          pattern: ^(?:[A-Za-z0-9_'+\-]+\.)*[A-Za-z0-9_'+\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\-]*\.)+[A-Za-z]{2,}$
+        contrasena:
+          type: string
+          minLength: 8
+          maxLength: 72
+        telefono:
+          type: string
+          pattern: ^\+?[0-9 ()-]{7,20}$
+        versionPolitica:
+          type: string
+          minLength: 1
+          maxLength: 50
+      required:
+        - nombres
+        - apellidos
+        - correo
+        - contrasena
+        - versionPolitica
+      additionalProperties: false
+    SolicitudSupresion:
+      type: object
+      properties:
+        motivo:
+          type: string
+          maxLength: 1000
+      additionalProperties: false
+    TicketCreado:
+      type: object
+      properties:
+        codigoTicket:
+          type: string
+      required:
+        - codigoTicket
       additionalProperties: false

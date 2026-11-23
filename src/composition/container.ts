@@ -1,5 +1,29 @@
 import type { CasosDeUso } from '../application/use-cases.js';
 import { crearConsultarSalud } from '../application/health/check-health.js';
+import { createAuthenticate } from '../application/identity/authenticate.js';
+import { createAuthorize } from '../application/identity/authorize.js';
+import { createAccountService } from '../application/identity/accounts.js';
+import { createRecordAudit } from '../application/audit/record-audit.js';
+import { createRegistrationService } from '../application/identity/registration.js';
+import { createProfileService } from '../application/identity/profile.js';
+import { createRegisterPendingCompany } from '../application/catalog/register-pending-company.js';
+import { createOpenCompanyVerification } from '../application/administration/open-company-verification.js';
+import { createEnqueueEvent } from '../application/audit/enqueue-event.js';
+import { createOpenTicket } from '../application/support/open-ticket.js';
+import { CompaniesPg } from '../infrastructure/repositories/catalog/companies.pg.js';
+import { CompanyVerificationsPg } from '../infrastructure/repositories/administration/company-verifications.pg.js';
+import { OutboxPg } from '../infrastructure/repositories/audit/outbox.pg.js';
+import { TicketsPg } from '../infrastructure/repositories/support/tickets.pg.js';
+import { OwnProfilesPg } from '../infrastructure/repositories/identity/own-profiles.pg.js';
+import { CifradorCampos } from '../infrastructure/db/field-cipher.js';
+import { FileInspectorSharp } from '../infrastructure/adapters/file-inspector.js';
+import { createCheckActiveSession } from '../application/identity/check-active-session.js';
+import { ActorProfilesPg } from '../infrastructure/repositories/identity/actor-profiles.pg.js';
+import { ManagerActivationPg } from '../infrastructure/repositories/identity/manager-activation.pg.js';
+import { AccountsPg } from '../infrastructure/repositories/identity/accounts.pg.js';
+import { AccountHistoryPg } from '../infrastructure/repositories/identity/account-history.pg.js';
+import { AuditLogPg } from '../infrastructure/repositories/audit/audit-log.pg.js';
+import { UnidadDeTrabajoPg } from '../infrastructure/db/unit-of-work.pg.js';
 import type { Logger } from '../shared/log.js';
 import type { Configuracion } from '../config/config.js';
 import { crearLoggerPino } from '../infrastructure/adapters/pino-logger.js';
@@ -40,6 +64,11 @@ export function crearContenedor(config: Configuracion): Contenedor {
   ];
 
   const adaptadores = crearAdaptadores(config, logger, reloj);
+  const actorProfiles = new ActorProfilesPg(pool);
+  const unitOfWork = new UnidadDeTrabajoPg(pool);
+  const recordAudit = createRecordAudit({ auditLog: new AuditLogPg(pool), logger });
+  const accounts = new AccountsPg(pool);
+  const cipher = new CifradorCampos(config.cifradoLlave);
 
   return {
     logger,
@@ -57,6 +86,36 @@ export function crearContenedor(config: Configuracion): Contenedor {
         consultar: crearConsultarSalud({ sondas: [new SondaProceso()], reloj }),
         consultarPreparacion: crearConsultarSalud({ sondas: sondasPreparacion, reloj, limiteMs: 3000 }),
       },
+      identity: {
+        authenticate: createAuthenticate({ tokenVerifier: adaptadores.verificadorToken, profiles: actorProfiles }),
+        authorize: createAuthorize({ managerActivation: new ManagerActivationPg(pool) }),
+        checkActiveSession: createCheckActiveSession({ authAdmin: adaptadores.administradorAuth }),
+        accounts: createAccountService({
+          auth: adaptadores.administradorAuth,
+          accounts,
+          history: new AccountHistoryPg(pool),
+          unitOfWork,
+          audit: recordAudit,
+          confirmEmailOnCreate: config.auth.correoConfirmadoAlCrear,
+        }),
+        registration: createRegistrationService({
+          auth: adaptadores.administradorAuth,
+          accounts,
+          unitOfWork,
+          storage: adaptadores.almacen,
+          fileInspector: new FileInspectorSharp(),
+          registerPendingCompany: createRegisterPendingCompany({ companies: new CompaniesPg(pool) }),
+          openCompanyVerification: createOpenCompanyVerification({ verifications: new CompanyVerificationsPg(pool, cipher) }),
+          enqueueEvent: createEnqueueEvent({ outbox: new OutboxPg(pool) }),
+          confirmEmailOnCreate: config.auth.correoConfirmadoAlCrear,
+        }),
+        profile: createProfileService({
+          profiles: new OwnProfilesPg(pool),
+          accounts,
+          unitOfWork,
+          openTicket: createOpenTicket({ tickets: new TicketsPg(pool), clock: reloj, slaHours: config.slaHoras }),
+          audit: recordAudit,
+        }),      },
     },
   };
 }

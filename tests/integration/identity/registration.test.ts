@@ -1,0 +1,178 @@
+import request from 'supertest';
+import type { Express } from 'express';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { crearApp } from '../../../src/app.js';
+import { crearContenedor, type Contenedor } from '../../../src/composition/container.js';
+import { crearClienteServicio } from '../../../src/infrastructure/adapters/supabase/client.js';
+import { CifradorCampos } from '../../../src/infrastructure/db/field-cipher.js';
+import { DOCUMENT_PATH_CONTEXT } from '../../../src/infrastructure/repositories/administration/company-verifications.pg.js';
+import { loggerNulo } from '../../../src/shared/log.js';
+import { exifOf, fakeExecutable, jpegWithExif, minimalPdf, pngImage } from '../../support/files.js';
+import { signIn } from '../../support/sessions.js';
+import { startTestRun, type TestRunContext } from '../../support/test-run-context.js';
+
+/**
+ * Registro de punta a punta con la app real (CP2.4, "Completo cuando"). Lo que crea la API se anota en el registro
+ * de la corrida para que la limpieza lo borre. Quedan, por diseño, los consentimientos (`version_politica =
+ * prueba-<corrida>`, id_auth nulo al borrar la credencial): poppins_api no puede borrarlos (M-001).
+ */
+let run: TestRunContext;
+let container: Contenedor;
+let app: Express;
+const PASSWORD = 'Clave-Prueba-2026'; // gitleaks:allow (ficticia)
+
+const policy = () => `prueba-${run.runId}`;
+const email = (kind: string) => `${kind}.${Date.now()}.${run.runId}@pruebas.poppins.invalid`.toLowerCase();
+const sessionConfig = () => ({ supabaseUrl: run.config.supabase.url, anonKey: run.config.supabase.llaveAnonima });
+
+async function authUserByEmail(address: string): Promise<string | undefined> {
+  const admin = crearClienteServicio({ url: run.config.supabase.url, llaveServiceRole: run.config.supabase.llaveServiceRole }).auth.admin;
+  for (let page = 1; ; page++) {
+    const { data, error } = await admin.listUsers({ page, perPage: 1000 });
+    if (error) throw new Error(error.message);
+    const found = data.users.find((u) => u.email === address);
+    if (found || data.users.length < 1000) return found?.id;
+  }
+}
+
+/** Anota lo que registró la API: perfil y credencial del hogar. */
+async function trackHousehold(profileId: string): Promise<string> {
+  const authId = (await run.pool.query<{ id_auth: string }>('select id_auth from public.usuario where id_usuario = $1', [profileId])).rows[0]!.id_auth;
+  run.registry.addAuthUser(authId);
+  run.registry.addRow('public.usuario', profileId);
+  return authId;
+}
+
+/** Anota lo que registró la API para una empresa: empresa, responsable, verificación, outbox, archivos y credencial. */
+async function trackCompany(companyId: string, managerId: string): Promise<{ paths: string[] }> {
+  run.registry.addRow('public.empresa', companyId);
+  run.registry.addRow('public.responsable_empresa', managerId);
+  const authId = (await run.pool.query<{ id_auth: string }>('select id_auth from public.responsable_empresa where id_responsable = $1', [managerId])).rows[0]!.id_auth;
+  run.registry.addAuthUser(authId);
+  const verification = (await run.pool.query<{ id: string }>('select id_verificacion_empresa as id from public.verificacion_empresa where id_empresa = $1', [companyId])).rows[0]!.id;
+  run.registry.addRow('public.verificacion_empresa', verification);
+  for (const row of (await run.pool.query<{ id: string }>("select id from interno.outbox where agregado = 'empresa' and id_agregado = $1", [companyId])).rows) {
+    run.registry.addRow('interno.outbox', row.id);
+  }
+  const cipher = new CifradorCampos(run.config.cifradoLlave);
+  const docs = await run.pool.query<{ archivo_url: string }>(
+    'select archivo_url from public.documento_verificacion_empresa where id_verificacion_empresa = $1', [verification]);
+  const paths = docs.rows.map((d) => cipher.descifrar(d.archivo_url, DOCUMENT_PATH_CONTEXT));
+  for (const p of paths) run.registry.addFile('documentos-verificacion', p);
+  return { paths };
+}
+
+async function companyRequest(rnc: string, managerEmail: string, rncFile: Buffer = minimalPdf()) {
+  const datos = {
+    empresa: {
+      razonSocial: `[PRUEBA ${run.runId}] Limpia SRL`, nombreComercial: `[PRUEBA ${run.runId}] Limpia`, rnc,
+      correoEmpresarial: email('empresa'), telefono: '809-555-0000', direccionFiscal: 'Calle de Prueba 3',
+    },
+    zonas: [{ zona: 'Piantini', provincia: 'Distrito Nacional' }, { zona: 'Naco', provincia: 'Distrito Nacional' }],
+    responsable: { nombres: 'Rosa', apellidos: 'Responsable', correo: managerEmail, contrasena: PASSWORD },
+    versionPolitica: policy(),
+  };
+  return request(app).post('/api/v1/registro/empresa').field('datos', JSON.stringify(datos))
+    .attach('rnc', rncFile, 'rnc.pdf')
+    .attach('poliza', await pngImage(), 'poliza.png')
+    .attach('representante_legal', await jpegWithExif(), 'representante.jpg');
+}
+
+const uniqueRnc = () => String(Date.now()).slice(-9);
+
+beforeAll(async () => {
+  run = await startTestRun();
+  container = crearContenedor(run.config);
+  app = crearApp({ casos: container.casos, http: container.http, logger: loggerNulo });
+}, 60_000);
+
+afterAll(async () => {
+  await container?.cerrar();
+  await run.finish();
+}, 120_000);
+
+describe('registro de punta a punta contra Supabase real', () => {
+  it('PR-24-013 · registro de hogar: credencial con rol, perfil con teléfono, consentimiento; luego GET y PATCH /yo con su sesión [CP2.4, RN-14, S12]', async () => {
+    const address = email('hogar');
+    const res = await request(app).post('/api/v1/registro/hogar').send({
+      nombres: 'Ana', apellidos: 'Registro', correo: address, contrasena: PASSWORD, telefono: '809-555-1234', versionPolitica: policy(),
+    });
+    expect(res.status).toBe(201);
+    const authId = await trackHousehold(res.body.idPerfil);
+    expect((await run.adapters.administradorAuth.obtener(authId))?.appMetadata).toEqual({ rol: 'hogar', id_perfil: res.body.idPerfil });
+    expect((await run.pool.query('select rol, canal from interno.consentimiento where id_auth = $1 and version_politica = $2', [authId, policy()])).rows)
+      .toEqual([{ rol: 'hogar', canal: 'app' }]);
+
+    const { accessToken } = await signIn(sessionConfig(), address, PASSWORD);
+    const me = await request(app).get('/api/v1/yo').set('Authorization', `Bearer ${accessToken}`);
+    expect(me.status).toBe(200);
+    expect(me.body).toEqual({
+      rol: 'hogar', idPerfil: res.body.idPerfil, nombres: 'Ana', apellidos: 'Registro', correo: address, telefono: '809-555-1234', estadoCuenta: 'active',
+    });
+    const patched = await request(app).patch('/api/v1/yo').set('Authorization', `Bearer ${accessToken}`).send({ apellidos: 'Cambiado', telefono: null });
+    expect(patched.status).toBe(200);
+    expect(patched.body).toMatchObject({ apellidos: 'Cambiado', telefono: null });
+    await request(app).post('/api/v1/yo/consentimiento').set('Authorization', `Bearer ${accessToken}`).send({ versionPolitica: `${policy()}-v2` }).expect(204);
+  }, 120_000);
+
+  it('PR-24-014 · registro de empresa: pendiente, 2 zonas, responsable invitado, verificación con 3 documentos cifrados en Storage, foto sin EXIF y evento verificacion_pendiente [CP2.4, D-30, RS-15, RS-16]', async () => {
+    const managerEmail = email('responsable');
+    const res = await companyRequest(uniqueRnc(), managerEmail);
+    expect(res.status).toBe(201);
+    const { idEmpresa, idResponsable } = res.body as { idEmpresa: string; idResponsable: string };
+    const { paths } = await trackCompany(idEmpresa, idResponsable);
+
+    const company = (await run.pool.query('select estado_operativo, (select count(*)::int from public.zona_empresa z where z.id_empresa = e.id_empresa) as zonas from public.empresa e where id_empresa = $1', [idEmpresa])).rows[0];
+    expect(company).toEqual({ estado_operativo: 'pendiente', zonas: 2 });
+    expect((await run.pool.query('select estado_cuenta from public.responsable_empresa where id_responsable = $1', [idResponsable])).rows[0]).toEqual({ estado_cuenta: 'invitado' });
+    const docs = await run.pool.query<{ tipo: string; archivo_url: string }>(
+      'select d.tipo, d.archivo_url from public.documento_verificacion_empresa d join public.verificacion_empresa v using (id_verificacion_empresa) where v.id_empresa = $1 and v.estado_verificacion = $2', [idEmpresa, 'pendiente']);
+    expect(docs.rows.map((d) => d.tipo).sort()).toEqual(['poliza', 'representante_legal', 'rnc']);
+    for (const d of docs.rows) expect(d.archivo_url.startsWith('v1:')).toBe(true);
+    expect((await run.pool.query("select tipo_evento from interno.outbox where agregado = 'empresa' and id_agregado = $1", [idEmpresa])).rows)
+      .toEqual([{ tipo_evento: 'verificacion_pendiente' }]);
+
+    const photoPath = paths.find((p) => p.endsWith('.jpg'))!;
+    const url = await run.adapters.almacen.urlFirmada('documentos-verificacion', photoPath, 60);
+    const stored = Buffer.from(await (await fetch(url)).arrayBuffer());
+    expect(await exifOf(stored)).toBeUndefined();
+
+    // D-30: con la empresa pendiente el responsable entra a /yo y ve el estado de su empresa.
+    const { accessToken } = await signIn(sessionConfig(), managerEmail, PASSWORD);
+    const me = await request(app).get('/api/v1/yo').set('Authorization', `Bearer ${accessToken}`);
+    expect(me.status).toBe(200);
+    expect(me.body).toMatchObject({ rol: 'responsable', estadoCuenta: 'invited', empresa: { idEmpresa, estado: 'pending' } });
+  }, 120_000);
+
+  it('PR-24-015 · un RNC repetido da 409 y no deja credencial huérfana; un ejecutable renombrado da 400 sin crear nada [CP2.4, S11]', async () => {
+    const rnc = uniqueRnc();
+    const first = await companyRequest(rnc, email('responsable'));
+    expect(first.status).toBe(201);
+    await trackCompany(first.body.idEmpresa, first.body.idResponsable);
+
+    const secondEmail = email('responsable');
+    const duplicated = await companyRequest(rnc, secondEmail);
+    expect(duplicated.status).toBe(409);
+    expect(duplicated.body.error.codigo).toBe('empresa_duplicada');
+    expect(await authUserByEmail(secondEmail)).toBeUndefined();
+
+    const exeEmail = email('responsable');
+    const exe = await companyRequest(uniqueRnc(), exeEmail, fakeExecutable());
+    expect(exe.status).toBe(400);
+    expect(exe.body.error.codigo).toBe('tipo_archivo_no_permitido');
+    expect(await authUserByEmail(exeEmail)).toBeUndefined();
+  }, 120_000);
+
+  it('PR-24-016 · la solicitud de supresión abre un ticket "otro" de prioridad baja a nombre del hogar [D-39, D-38]', async () => {
+    const household = await run.factory.household();
+    const { accessToken } = await run.factory.session(household);
+    const res = await request(app).post('/api/v1/yo/solicitud-supresion').set('Authorization', `Bearer ${accessToken}`).send({ motivo: 'Prueba de supresión' });
+    expect(res.status).toBe(201);
+    expect(res.body.codigoTicket).toMatch(/^TCK-[0-9A-Z]{10}$/);
+    const ticket = (await run.pool.query<{ id_ticket: string; tipo: string; prioridad: string; estado_ticket: string }>(
+      'select id_ticket, tipo, prioridad, estado_ticket from public.ticket_soporte where codigo_ticket = $1 and id_usuario = $2', [res.body.codigoTicket, household.profileId])).rows[0]!;
+    run.registry.addRow('public.ticket_soporte', ticket.id_ticket);
+    expect(ticket).toMatchObject({ tipo: 'otro', prioridad: 'baja', estado_ticket: 'abierto' });
+    expect((await run.pool.query('select count(*)::int as n from public.mensaje_ticket where id_ticket = $1', [ticket.id_ticket])).rows[0]).toEqual({ n: 1 });
+  }, 120_000);
+});

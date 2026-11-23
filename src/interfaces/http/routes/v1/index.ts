@@ -1,10 +1,20 @@
 import { Router } from 'express';
 import type { CasosDeUso } from '../../../../application/use-cases.js';
-import { crearRutasSalud } from './health.js';
+import { mountRoutes } from '../mount.js';
+import type { RouteDefinition } from '../route.js';
+import { healthRoutes } from './health.js';
+import { meRoutes } from './me.js';
+import { ownAccountRoutes } from './own-account.js';
+import { registrationRoutes } from './registration.js';
 
-/** Router de `/api/v1`. Cada grupo de rutas se monta aquí. */
+/** Todas las rutas de /api/v1 con sus metadatos. Cada checkpoint agrega aquí su grupo. */
+export function v1Routes(casos: CasosDeUso): RouteDefinition[] {
+  return [...healthRoutes(casos), ...registrationRoutes(casos), ...meRoutes(casos), ...ownAccountRoutes(casos)];
+}
+
+/** Router de `/api/v1`. */
 export function crearRouterV1(casos: CasosDeUso): Router {
   const router = Router();
-  router.use(crearRutasSalud(casos));
+  mountRoutes(router, v1Routes(casos), casos.identity);
   return router;
 }
