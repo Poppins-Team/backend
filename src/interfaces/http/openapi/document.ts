@@ -35,6 +35,10 @@ import {
   esquemaResultadoEliminacionCuenta,
 } from '../schemas/admin/accounts.schema.js';
 import {
+  esquemaComision, esquemaComisionEmpresa, esquemaConciliacion, esquemaConsultaConciliacion, esquemaConsultaPagina, esquemaConsultaPagosAdmin,
+  esquemaLiquidacion, esquemaPagoAdmin, esquemaPaginaPagosAdmin, esquemaPaginaReembolsosPendientes, esquemaReembolso, esquemaResultadoLiquidacion,
+} from '../schemas/admin/payments.schema.js';
+import {
   EVIDENCE_FIELD, EVIDENCE_MAX, esquemaAsignacion, esquemaCompletar, esquemaConsultaAsignaciones, esquemaConsultaIncidencias, esquemaIncidencia,
   esquemaIniciarTrayecto, esquemaNuevaIncidencia, esquemaPaginaAsignaciones, esquemaPaginaIncidencias,
 } from '../schemas/staff/field-operations.schema.js';
@@ -518,6 +522,36 @@ const RUTAS_ADMIN_CUENTAS: readonly RutaDocumentada[] = [
   }),
 ];
 
+const TODOS = 'todos los niveles';
+const FINANZAS = 'superadmin y finanzas';
+const pagoNoEncontrado = { 404: { descripcion: 'Pago no encontrado', esquema: esquemaError } };
+
+/** Administración: pagos, reembolsos, liquidaciones, conciliación y comisión (CP6.3, RN-17). */
+const RUTAS_ADMIN_PAGOS: readonly RutaDocumentada[] = [
+  rutaAdmin('get', '/admin/pagos', 'Pagos por estado y fecha de creación', TODOS, [200, 'Página de pagos', esquemaPaginaPagosAdmin], { consulta: esquemaConsultaPagosAdmin }),
+  rutaAdmin('get', '/admin/pagos/conciliacion', 'Conciliación de un día: cada pago cobrado contra lo que responde la pasarela', FINANZAS, [200, 'Conciliación', esquemaConciliacion], {
+    consulta: esquemaConsultaConciliacion, respuestas: { 503: { descripcion: 'La pasarela no responde', esquema: esquemaError } },
+  }),
+  rutaAdmin('get', '/admin/pagos/{id}', 'Un pago con sus intentos (sin tokens)', TODOS, [200, 'Pago', esquemaPagoAdmin], { respuestas: pagoNoEncontrado }),
+  rutaAdmin('post', '/admin/pagos/{id}/reembolsar', 'Reembolso parcial o total contra la pasarela; el acumulado nunca supera lo cobrado (el pago no se borra)', FINANZAS, [200, 'Pago reembolsado', esquemaPagoAdmin], {
+    cuerpo: esquemaReembolso, ejemplo: { montoCentavos: 50_000, motivo: 'Servicio incompleto' },
+    respuestas: {
+      ...pagoNoEncontrado, ...conflicto('Excede lo cobrado, el pago no está aprobado o la pasarela lo rechazó'),
+      503: { descripcion: 'La pasarela no responde', esquema: esquemaError },
+    },
+  }),
+  rutaAdmin('get', '/admin/reembolsos/pendientes', 'Reembolsos que el worker aún no pudo procesar ante la pasarela', FINANZAS, [200, 'Página de reembolsos pendientes', esquemaPaginaReembolsosPendientes], {
+    consulta: esquemaConsultaPagina,
+  }),
+  rutaAdmin('post', '/admin/liquidaciones', 'Liquidar pagos aprobados de reservas completadas (todos o ninguno)', FINANZAS, [200, 'Pagos liquidados', esquemaResultadoLiquidacion], {
+    cuerpo: esquemaLiquidacion, ejemplo: { idsPago: ['00000000-0000-4000-8000-000000000001'] },
+    respuestas: conflicto('Algún pago no es liquidable (lista en detalles)'),
+  }),
+  rutaAdmin('patch', '/admin/empresas/{id}/comision', 'Comisión propia de la empresa (porcentaje) o null para la general (D-26)', FINANZAS, [200, 'Comisión', esquemaComisionEmpresa], {
+    cuerpo: esquemaComision, ejemplo: { tasaComision: 12.5 }, respuestas: empresaNoEncontrada,
+  }),
+];
+
 export const RUTAS_DOCUMENTADAS: readonly RutaDocumentada[] = [
   ...RUTAS_DATOS_HOGAR,
   ...RUTAS_RESERVAS,
@@ -533,6 +567,7 @@ export const RUTAS_DOCUMENTADAS: readonly RutaDocumentada[] = [
   ...RUTAS_PERSONAL,
   ...RUTAS_ADMIN_CERTIFICACION,
   ...RUTAS_ADMIN_CUENTAS,
+  ...RUTAS_ADMIN_PAGOS,
   {
     metodo: 'get',
     camino: '/catalogo/categorias',

@@ -10,7 +10,7 @@ import type {
 } from './identity/contract.js';
 import type { CompanyTicketService, HouseholdTicketService } from './support/contract.js';
 import type { PreferencesService } from './notifications/contract.js';
-import type { CheckoutService, GatewaySimulator, PaymentMethodService } from './payments/contract.js';
+import type { AdminPaymentsService, CheckoutService, GatewaySimulator, PaymentMethodService } from './payments/contract.js';
 
 /** Agregado de contratos que recibe la capa de interfaces (lo arma `composition/container.ts`). */
 export interface CasosDeUso {
@@ -31,7 +31,7 @@ export interface CasosDeUso {
   /** Rol personal (Nivel 5): asignaciones, acciones en campo e incidencias. */
   staff: { assignments: FieldOperationsService };
   /** Rol administrador (Nivel 6). */
-  admin: { certification: CertificationService; accounts: AdminAccountsService };
+  admin: { certification: CertificationService; accounts: AdminAccountsService; payments: AdminPaymentsService };
   payments: { methods: PaymentMethodService; checkout: CheckoutService; simulator: GatewaySimulator };
   notifications: { preferences: PreferencesService };
   support: { householdTickets: HouseholdTicketService };

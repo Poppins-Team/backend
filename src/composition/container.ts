@@ -52,6 +52,9 @@ import { CompanyStatusPg } from '../infrastructure/repositories/catalog/company-
 import { AdminIdentityPg } from '../infrastructure/repositories/identity/admin-identity.pg.js';
 import { createAdminAccountsService } from '../application/identity/admin-accounts.js';
 import { AdminAccountQueriesPg } from '../infrastructure/repositories/identity/account-queries.pg.js';
+import { createAdminPaymentsService } from '../application/payments/admin-payments.js';
+import { AdminPaymentQueriesPg } from '../infrastructure/repositories/payments/admin-payment-queries.pg.js';
+import { AdminPaymentsPg } from '../infrastructure/repositories/payments/admin-payments.pg.js';
 import { BUSINESS_TIME_ZONE } from '../shared/time-zone.js';
 import { createCompanyInsightsService } from '../application/company_operations/insights.js';
 import { CompanyInsightsPg } from '../infrastructure/repositories/company_operations/company-insights.pg.js';
@@ -137,6 +140,7 @@ export function crearContenedor(config: Configuracion): Contenedor {
   const reviewsRepo = new ReviewsPg(pool);
   const companyBookingQueries = new CompanyBookingQueriesPg(pool);
   const trackingEvents = new TrackingEventsPg(pool);
+  const companyStatus = new CompanyStatusPg(pool);
   const cancellationSettlement = createCancellationSettlement({ payments: paymentsRepo, enqueue: enqueueEvent, defaultCommission: config.negocio.comisionPorDefecto });
 
   // Instancia única de TicketsPg para compartir entre openTicket y householdTickets
@@ -284,13 +288,23 @@ export function crearContenedor(config: Configuracion): Contenedor {
           queries: new AdminReviewQueriesPg(pool),
           companyVerifications,
           staffVerifications,
-          companyStatus: new CompanyStatusPg(pool),
+          companyStatus,
           identity: new AdminIdentityPg(pool),
           storage: adaptadores.almacen,
           audit: recordAudit,
           unitOfWork,
         }),
         accounts: createAdminAccountsService({ queries: new AdminAccountQueriesPg(pool), accounts: accountService }),
+        payments: createAdminPaymentsService({
+          queries: new AdminPaymentQueriesPg(pool),
+          changes: new AdminPaymentsPg(pool),
+          gateway: adaptadores.pasarela,
+          companyStatus,
+          enqueue: enqueueEvent,
+          audit: recordAudit,
+          unitOfWork,
+          timeZone: BUSINESS_TIME_ZONE,
+        }),
       },
       reviews: createReviewService({ reviews: reviewsRepo, bookings: bookingsRepo, enqueue: enqueueEvent, unitOfWork }),
       bookingCancellation: createBookingCancellationService({

@@ -21,6 +21,7 @@ import { reviewRoutes } from './reviews.js';
 import { staffRoutes } from './staff.js';
 import { adminCertificationRoutes } from './admin-certification.js';
 import { adminAccountRoutes } from './admin-accounts.js';
+import { adminPaymentRoutes } from './admin-payments.js';
 
 /** Todas las rutas de /api/v1 con sus metadatos. Cada checkpoint agrega aquí su grupo. */
 export function v1Routes(casos: CasosDeUso): RouteDefinition[] {
@@ -28,7 +29,7 @@ export function v1Routes(casos: CasosDeUso): RouteDefinition[] {
     ...healthRoutes(casos), ...catalogRoutes(casos), ...householdDataRoutes(casos), ...bookingRoutes(casos), ...paymentRoutes(casos),
     ...bookingFollowUpRoutes(casos), ...reviewRoutes(casos), ...registrationRoutes(casos), ...meRoutes(casos), ...ownAccountRoutes(casos),
     ...householdTicketRoutes(casos), ...companyRoutes(casos), ...teamRoutes(casos), ...scheduleRoutes(casos), ...companyBookingRoutes(casos), ...companyInsightRoutes(casos),
-    ...staffRoutes(casos), ...adminCertificationRoutes(casos), ...adminAccountRoutes(casos),
+    ...staffRoutes(casos), ...adminCertificationRoutes(casos), ...adminAccountRoutes(casos), ...adminPaymentRoutes(casos),
   ];
 }
 

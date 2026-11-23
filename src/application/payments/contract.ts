@@ -2,6 +2,7 @@ import type { Transaccion } from '../../domain/common/unit-of-work.js';
 import type { ActorContext } from '../../domain/identity/actor.js';
 import type { PaymentMethod, PaymentMethodType } from '../../domain/payments/repositories/payment-methods.js';
 import type { AttemptResult, PaymentView } from '../../domain/payments/repositories/payments.js';
+import type { AdminPaymentDetail, AdminPaymentSummary, PaymentState, PendingRefund } from '../../domain/payments/repositories/admin-payments.js';
 export type { PaymentMethod, PaymentMethodType };
 export { PAYMENT_METHOD_TYPES } from '../../domain/payments/repositories/payment-methods.js';
 
@@ -65,3 +66,46 @@ export interface CheckoutService {
   /** Para el worker (CP7.2): concilia con la pasarela y cancela las retenciones vencidas (D-35). */
   expireHolds(): Promise<{ confirmed: number; cancelled: number }>;
 }
+
+export type {
+  AdminPaymentAttempt, AdminPaymentDetail, AdminPaymentSummary, PaymentState, PendingRefund, SettlementState,
+} from '../../domain/payments/repositories/admin-payments.js';
+
+/** Una diferencia entre un pago y lo que responde la pasarela (CP6.3). */
+export interface ReconciliationDifference {
+  paymentId: string;
+  bookingCode: string;
+  reference: string | null;
+  kind: 'desconocido_en_pasarela' | 'estado_distinto' | 'monto_distinto';
+  local: { state: string; chargedCents: number };
+  gateway: { result: string; amountCents: number | null } | null;
+}
+
+export interface ReconciliationReport {
+  day: string;
+  reviewed: number;
+  matching: number;
+  /** true si el día tenía más pagos que el máximo revisado por consulta. */
+  truncated: boolean;
+  differences: ReconciliationDifference[];
+}
+
+/**
+ * Pagos para la administración (CP6.3, §6.4): consultar (todos los niveles); reembolsar, liquidar, conciliar y fijar
+ * la comisión (superadmin y finanzas). Todo cambio queda en la bitácora; un pago nunca se borra (RN-17).
+ */
+export interface AdminPaymentsService {
+  list(actor: ActorContext, q: { state?: PaymentState; from?: Date; to?: Date; page?: number; limit?: number }): Promise<{ items: AdminPaymentSummary[]; page: number; limit: number; total: number }>;
+  get(actor: ActorContext, paymentId: string): Promise<AdminPaymentDetail>;
+  /** Reembolso parcial o total contra la pasarela; el acumulado nunca supera lo cobrado (409). */
+  refund(actor: ActorContext, paymentId: string, input: { amountCents: number; reason: string }): Promise<AdminPaymentDetail>;
+  pendingRefunds(actor: ActorContext, q: { page?: number; limit?: number }): Promise<{ items: PendingRefund[]; page: number; limit: number; total: number }>;
+  /** Solo pagos aprobados de reservas completadas y por liquidar; si alguno no lo es, 409 y no se liquida ninguno. */
+  settle(actor: ActorContext, paymentIds: readonly string[]): Promise<{ settled: number }>;
+  reconcile(actor: ActorContext, day: string): Promise<ReconciliationReport>;
+  /** Comisión propia de la empresa (porcentaje) o null para volver a la general (D-26). */
+  setCommission(actor: ActorContext, companyId: string, rate: number | null): Promise<{ companyId: string; commissionRate: number | null }>;
+}
+
+/** Máximo de pagos que revisa una conciliación (cada uno es una consulta a la pasarela). */
+export const RECONCILIATION_MAX = 500;

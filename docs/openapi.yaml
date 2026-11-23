@@ -901,6 +901,81 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+  /admin/empresas/{id}/comision:
+    patch:
+      summary: Comisión propia de la empresa (porcentaje) o null para la general (D-26) (superadmin y finanzas; aal2)
+      tags:
+        - admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Comision"
+            example:
+              tasaComision: 12.5
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "200":
+          description: Comisión
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ComisionEmpresa"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Nivel no permitido o sesión sin aal2
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Empresa no encontrada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /admin/empresas/{id}/reactivar:
     post:
       summary: Reactivar una empresa suspendida (superadmin y operaciones; aal2)
@@ -1096,6 +1171,492 @@ paths:
                 $ref: "#/components/schemas/Error"
         "409":
           description: La empresa no está certificada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /admin/liquidaciones:
+    post:
+      summary: Liquidar pagos aprobados de reservas completadas (todos o ninguno) (superadmin y finanzas; aal2)
+      tags:
+        - admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Liquidacion"
+            example:
+              idsPago:
+                - 00000000-0000-4000-8000-000000000001
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "200":
+          description: Pagos liquidados
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResultadoLiquidacion"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Nivel no permitido o sesión sin aal2
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Algún pago no es liquidable (lista en detalles)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /admin/pagos:
+    get:
+      summary: Pagos por estado y fecha de creación (todos los niveles; aal2)
+      tags:
+        - admin
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+        - name: estado
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - pendiente
+              - aprobado
+              - rechazado
+              - reembolsado
+        - name: desde
+          in: query
+          required: false
+          schema: {}
+        - name: hasta
+          in: query
+          required: false
+          schema: {}
+        - name: pagina
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 10000
+        - name: limite
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+      responses:
+        "200":
+          description: Página de pagos
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaginaPagosAdmin"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Nivel no permitido o sesión sin aal2
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /admin/pagos/{id}:
+    get:
+      summary: Un pago con sus intentos (sin tokens) (todos los niveles; aal2)
+      tags:
+        - admin
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "200":
+          description: Pago
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PagoAdmin"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Nivel no permitido o sesión sin aal2
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Pago no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /admin/pagos/{id}/reembolsar:
+    post:
+      summary: Reembolso parcial o total contra la pasarela; el acumulado nunca supera lo cobrado (el pago no se borra) (superadmin y finanzas; aal2)
+      tags:
+        - admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Reembolso"
+            example:
+              montoCentavos: 50000
+              motivo: Servicio incompleto
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "200":
+          description: Pago reembolsado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PagoAdmin"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Nivel no permitido o sesión sin aal2
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Pago no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Excede lo cobrado, el pago no está aprobado o la pasarela lo rechazó
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "503":
+          description: La pasarela no responde
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /admin/pagos/conciliacion:
+    get:
+      summary: "Conciliación de un día: cada pago cobrado contra lo que responde la pasarela (superadmin y finanzas; aal2)"
+      tags:
+        - admin
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+        - name: fecha
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+            pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$
+            description: Día (AAAA-MM-DD) en la zona del negocio
+      responses:
+        "200":
+          description: Conciliación
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Conciliacion"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Nivel no permitido o sesión sin aal2
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "503":
+          description: La pasarela no responde
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /admin/reembolsos/pendientes:
+    get:
+      summary: Reembolsos que el worker aún no pudo procesar ante la pasarela (superadmin y finanzas; aal2)
+      tags:
+        - admin
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+        - name: pagina
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 10000
+        - name: limite
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+      responses:
+        "200":
+          description: Página de reembolsos pendientes
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaginaReembolsosPendientes"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Nivel no permitido o sesión sin aal2
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
           content:
             application/json:
               schema:
@@ -9591,6 +10152,35 @@ components:
       required:
         - alcance
       additionalProperties: false
+    Comision:
+      type: object
+      properties:
+        tasaComision:
+          anyOf:
+            - type: number
+              minimum: 0
+              maximum: 100
+              multipleOf: 0.01
+            - type: "null"
+          description: Porcentaje; null vuelve a la comisión general
+      required:
+        - tasaComision
+      additionalProperties: false
+    ComisionEmpresa:
+      type: object
+      properties:
+        idEmpresa:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        tasaComision:
+          type:
+            - number
+            - "null"
+      required:
+        - idEmpresa
+        - tasaComision
+      additionalProperties: false
     CompletarRegistroHogar:
       type: object
       properties:
@@ -9613,6 +10203,87 @@ components:
         - nombres
         - apellidos
         - versionPolitica
+      additionalProperties: false
+    Conciliacion:
+      type: object
+      properties:
+        fecha:
+          type: string
+        revisados:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        coincidencias:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        truncado:
+          type: boolean
+        diferencias:
+          type: array
+          items:
+            type: object
+            properties:
+              idPago:
+                type: string
+                format: uuid
+                pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+              codigoReserva:
+                type: string
+              referencia:
+                type:
+                  - string
+                  - "null"
+              tipo:
+                type: string
+                enum:
+                  - desconocido_en_pasarela
+                  - estado_distinto
+                  - monto_distinto
+              local:
+                type: object
+                properties:
+                  estado:
+                    type: string
+                  montoCentavos:
+                    type: integer
+                    minimum: -9007199254740991
+                    maximum: 9007199254740991
+                required:
+                  - estado
+                  - montoCentavos
+                additionalProperties: false
+              pasarela:
+                anyOf:
+                  - type: object
+                    properties:
+                      resultado:
+                        type: string
+                      montoCentavos:
+                        anyOf:
+                          - type: integer
+                            minimum: -9007199254740991
+                            maximum: 9007199254740991
+                          - type: "null"
+                    required:
+                      - resultado
+                      - montoCentavos
+                    additionalProperties: false
+                  - type: "null"
+            required:
+              - idPago
+              - codigoReserva
+              - referencia
+              - tipo
+              - local
+              - pasarela
+            additionalProperties: false
+      required:
+        - fecha
+        - revisados
+        - coincidencias
+        - truncado
+        - diferencias
       additionalProperties: false
     Consentimiento:
       type: object
@@ -10609,6 +11280,20 @@ components:
         - contrasena
         - versionPolitica
       additionalProperties: false
+    Liquidacion:
+      type: object
+      properties:
+        idsPago:
+          minItems: 1
+          maxItems: 100
+          type: array
+          items:
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+      required:
+        - idsPago
+      additionalProperties: false
     ListaAdicionalesEmpresa:
       type: array
       items:
@@ -11523,6 +12208,102 @@ components:
         - limite
         - total
       additionalProperties: false
+    PaginaPagosAdmin:
+      type: object
+      properties:
+        elementos:
+          type: array
+          items:
+            type: object
+            properties:
+              idPago:
+                type: string
+                format: uuid
+                pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+              idReserva:
+                type: string
+                format: uuid
+                pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+              codigoReserva:
+                type: string
+              idEmpresa:
+                type: string
+                format: uuid
+                pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+              empresa:
+                type: string
+              estado:
+                type: string
+                enum:
+                  - pendiente
+                  - aprobado
+                  - rechazado
+                  - reembolsado
+              estadoLiquidacion:
+                type: string
+                enum:
+                  - por_liquidar
+                  - liquidada
+              metodoPago:
+                type: string
+              montoCobradoCentavos:
+                type: integer
+                minimum: -9007199254740991
+                maximum: 9007199254740991
+              comisionCentavos:
+                type: integer
+                minimum: -9007199254740991
+                maximum: 9007199254740991
+              netoCentavos:
+                type: integer
+                minimum: -9007199254740991
+                maximum: 9007199254740991
+              reembolsadoCentavos:
+                type: integer
+                minimum: -9007199254740991
+                maximum: 9007199254740991
+              fechaTransaccion:
+                anyOf:
+                  - type: string
+                    description: Fecha ISO 8601
+                  - type: "null"
+              fechaCreacion:
+                type: string
+                description: Fecha ISO 8601
+            required:
+              - idPago
+              - idReserva
+              - codigoReserva
+              - idEmpresa
+              - empresa
+              - estado
+              - estadoLiquidacion
+              - metodoPago
+              - montoCobradoCentavos
+              - comisionCentavos
+              - netoCentavos
+              - reembolsadoCentavos
+              - fechaTransaccion
+              - fechaCreacion
+            additionalProperties: false
+        pagina:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        limite:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        total:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+      required:
+        - elementos
+        - pagina
+        - limite
+        - total
+      additionalProperties: false
     PaginaPagosEmpresa:
       type: object
       properties:
@@ -11590,6 +12371,76 @@ components:
               - estadoLiquidacion
               - fechaLiquidacion
               - fechaTransaccion
+            additionalProperties: false
+        pagina:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        limite:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        total:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+      required:
+        - elementos
+        - pagina
+        - limite
+        - total
+      additionalProperties: false
+    PaginaReembolsosPendientes:
+      type: object
+      properties:
+        elementos:
+          type: array
+          items:
+            type: object
+            properties:
+              idEvento:
+                type: string
+                format: uuid
+                pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+              idReserva:
+                type: string
+                format: uuid
+                pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+              codigoReserva:
+                type: string
+              idPago:
+                anyOf:
+                  - type: string
+                    format: uuid
+                    pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                  - type: "null"
+              montoCentavos:
+                type: integer
+                minimum: -9007199254740991
+                maximum: 9007199254740991
+              estadoEvento:
+                type: string
+              intentos:
+                type: integer
+                minimum: -9007199254740991
+                maximum: 9007199254740991
+              ultimoError:
+                type:
+                  - string
+                  - "null"
+              fechaCreacion:
+                type: string
+                description: Fecha ISO 8601
+            required:
+              - idEvento
+              - idReserva
+              - codigoReserva
+              - idPago
+              - montoCentavos
+              - estadoEvento
+              - intentos
+              - ultimoError
+              - fechaCreacion
             additionalProperties: false
         pagina:
           type: integer
@@ -11964,6 +12815,119 @@ components:
         - limite
         - total
       additionalProperties: false
+    PagoAdmin:
+      type: object
+      properties:
+        idPago:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        idReserva:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        codigoReserva:
+          type: string
+        idEmpresa:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        empresa:
+          type: string
+        estado:
+          type: string
+          enum:
+            - pendiente
+            - aprobado
+            - rechazado
+            - reembolsado
+        estadoLiquidacion:
+          type: string
+          enum:
+            - por_liquidar
+            - liquidada
+        metodoPago:
+          type: string
+        montoCobradoCentavos:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        comisionCentavos:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        netoCentavos:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        reembolsadoCentavos:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        fechaTransaccion:
+          anyOf:
+            - type: string
+              description: Fecha ISO 8601
+            - type: "null"
+        fechaCreacion:
+          type: string
+          description: Fecha ISO 8601
+        referencia:
+          type:
+            - string
+            - "null"
+        estadoReserva:
+          type: string
+        fechaLiquidacion:
+          anyOf:
+            - type: string
+              description: Fecha ISO 8601
+            - type: "null"
+        intentos:
+          type: array
+          items:
+            type: object
+            properties:
+              referencia:
+                type:
+                  - string
+                  - "null"
+              resultado:
+                type: string
+              motivo:
+                type:
+                  - string
+                  - "null"
+              fecha:
+                type: string
+                description: Fecha ISO 8601
+            required:
+              - referencia
+              - resultado
+              - motivo
+              - fecha
+            additionalProperties: false
+          description: Sin tokens ni datos de tarjeta (RS-15)
+      required:
+        - idPago
+        - idReserva
+        - codigoReserva
+        - idEmpresa
+        - empresa
+        - estado
+        - estadoLiquidacion
+        - metodoPago
+        - montoCobradoCentavos
+        - comisionCentavos
+        - netoCentavos
+        - reembolsadoCentavos
+        - fechaTransaccion
+        - fechaCreacion
+        - referencia
+        - estadoReserva
+        - fechaLiquidacion
+        - intentos
+      additionalProperties: false
     PerfilCreado:
       type: object
       properties:
@@ -12192,6 +13156,21 @@ components:
           maxLength: 500
       required:
         - idPersonal
+        - motivo
+      additionalProperties: false
+    Reembolso:
+      type: object
+      properties:
+        montoCentavos:
+          type: integer
+          minimum: 1
+          maximum: 100000000
+        motivo:
+          type: string
+          minLength: 3
+          maxLength: 500
+      required:
+        - montoCentavos
         - motivo
       additionalProperties: false
     RegistroEmpresa:
@@ -12841,6 +13820,16 @@ components:
             - anonimizado
       required:
         - resultado
+      additionalProperties: false
+    ResultadoLiquidacion:
+      type: object
+      properties:
+        liquidados:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+      required:
+        - liquidados
       additionalProperties: false
     Seguimiento:
       type: object

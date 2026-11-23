@@ -1,7 +1,7 @@
 # Pruebas realizadas — Backend Poppins (ORDEN-CC-BACKEND-1)
 
-Resumen: 382 pruebas · 382 pasan · 21 defectos encontrados y corregidos · cobertura 95.05 % líneas
-Última actualización: CP6.2 · sobre a48f39f · 2026-11-23
+Resumen: 390 pruebas · 390 pasan · 21 defectos encontrados y corregidos · cobertura 94.57 % líneas
+Última actualización: CP6.3 · sobre 41d6bea · 2026-11-23
 
 ## Matriz requisito → pruebas
 
@@ -50,7 +50,7 @@ Resumen: 382 pruebas · 382 pasan · 21 defectos encontrados y corregidos · cob
 | RN-10 | PR-13-003, PR-15-020, PR-33-003, PR-33-006, PR-43-011 | ✅ |
 | RN-13 | PR-51-013, PR-51-014, PR-51-021 | ✅ |
 | RN-14 | PR-15-002, PR-15-015, PR-23-006, PR-23-017, PR-24-003, PR-24-009, PR-24-010, PR-24-013 | ✅ |
-| RN-17 | PR-14-008 | ✅ |
+| RN-17 | PR-14-008, PR-63-001, PR-63-002, PR-63-006 | ✅ |
 | ?7.2 | PR-35-006 | ✅ |
 | §2 (sin DDL) | PR-00-006 | ✅ |
 | §5.4 | PR-14-011 | ✅ |
@@ -61,7 +61,7 @@ Resumen: 382 pruebas · 382 pasan · 21 defectos encontrados y corregidos · cob
 | §6.5 | PR-22-008, PR-45-013 | ✅ |
 | §7.1 | PR-35-022, PR-35-025, PR-35-026, PR-35-032, PR-35-034, PR-44-001, PR-51-001, PR-51-002, PR-51-003, PR-51-006, PR-51-015 | ✅ |
 | §7.2 | PR-31-001, PR-33-004 | ✅ |
-| §7.3 | PR-32-006 | ✅ |
+| §7.3 | PR-32-006, PR-63-001 | ✅ |
 | §7.4 | PR-35-023, PR-35-027, PR-35-030, PR-44-005, PR-44-014 | ✅ |
 | §8 | PR-15-021 | ✅ |
 | §8.1 | PR-15-008, PR-15-009, PR-15-010, PR-15-011, PR-15-012, PR-15-013, PR-15-014, PR-15-019, PR-15-022 | ✅ |
@@ -87,7 +87,7 @@ Resumen: 382 pruebas · 382 pasan · 21 defectos encontrados y corregidos · cob
 | CP4.5 | PR-45-001, PR-45-003, PR-45-004, PR-45-005, PR-45-006, PR-45-010, PR-45-011, PR-45-012, PR-45-014 | ✅ |
 | CP5.1 | PR-51-004, PR-51-005, PR-51-009, PR-51-011, PR-51-012, PR-51-013, PR-51-014, PR-51-015, PR-51-017, PR-51-019, PR-51-020 | ✅ |
 | CP6.2 | PR-62-002 | ✅ |
-| CP6.3 | PR-34-021 | ✅ |
+| CP6.3 | PR-34-021, PR-63-003, PR-63-004, PR-63-007, PR-63-008 | ✅ |
 | D-3 | PR-00-001, PR-13-016 | ✅ |
 | D-5 | PR-14-005, PR-14-023 | ✅ |
 | D-8 | PR-24-011 | ✅ |
@@ -102,7 +102,7 @@ Resumen: 382 pruebas · 382 pasan · 21 defectos encontrados y corregidos · cob
 | D-23 | PR-15-001 | ✅ |
 | D-24 | PR-23-015, PR-23-018 | ✅ |
 | D-25 | PR-34-004, PR-34-005, PR-34-016, PR-34-017, PR-34-023, PR-34-027 | ✅ |
-| D-26 | PR-13-013, PR-34-011, PR-35-027 | ✅ |
+| D-26 | PR-13-013, PR-34-011, PR-35-027, PR-63-005, PR-63-008 | ✅ |
 | D-27 | PR-33-001 | ✅ |
 | D-28 | PR-35-020, PR-35-021, PR-35-023, PR-35-024, PR-35-030, PR-35-031, PR-35-033, PR-44-005, PR-44-014 | ✅ |
 | D-29 | PR-44-004, PR-44-013 | ✅ |
@@ -124,20 +124,20 @@ Resumen: 382 pruebas · 382 pasan · 21 defectos encontrados y corregidos · cob
 | Q4 | PR-12-018, PR-12-019, PR-23-001, PR-32-001 | ✅ |
 | Q6 | PR-12-004, PR-12-005, PR-12-006, PR-12-007, PR-12-008, PR-12-009, PR-12-016, PR-12-019 | ✅ |
 | S1 | PR-14-002, PR-21-001, PR-21-017, PR-21-018, PR-21-023, PR-22-011 | ✅ |
-| S2 | PR-22-001, PR-22-002, PR-22-012, PR-22-015, PR-22-019, PR-41-010, PR-51-019, PR-61-008, PR-62-001, PR-62-003, PR-62-004, PR-62-005 | ✅ |
+| S2 | PR-22-001, PR-22-002, PR-22-012, PR-22-015, PR-22-019, PR-41-010, PR-51-019, PR-61-008, PR-62-001, PR-62-003, PR-62-004, PR-62-005, PR-63-006 | ✅ |
 | S3 | PR-22-009, PR-22-010, PR-22-014, PR-32-001, PR-32-004, PR-32-005, PR-33-008, PR-35-012, PR-35-035, PR-36-012, PR-41-013, PR-42-012, PR-43-011, PR-44-010, PR-45-012, PR-45-013, PR-51-008, PR-51-018 | ✅ |
 | S4 | PR-22-003, PR-22-013, PR-22-019 | ✅ |
 | S5 | PR-24-010, PR-33-008, PR-35-011, PR-36-013, PR-41-011, PR-42-004, PR-42-011, PR-51-013, PR-51-014, PR-51-021 | ✅ |
 | S6 | PR-31-009 | ✅ |
 | S7 | PR-12-001, PR-12-002, PR-12-003, PR-12-004 | ✅ |
 | S8 | PR-24-012 | ✅ |
-| S9 | PR-33-003, PR-33-006, PR-35-033, PR-35-034, PR-36-011, PR-43-001, PR-43-002, PR-43-010, PR-43-011, PR-44-012, PR-44-013, PR-51-001, PR-51-002, PR-51-003, PR-51-004, PR-51-015, PR-51-017, PR-51-020, PR-51-021, PR-61-002, PR-61-004, PR-61-010 | ✅ |
+| S9 | PR-33-003, PR-33-006, PR-35-033, PR-35-034, PR-36-011, PR-43-001, PR-43-002, PR-43-010, PR-43-011, PR-44-012, PR-44-013, PR-51-001, PR-51-002, PR-51-003, PR-51-004, PR-51-015, PR-51-017, PR-51-020, PR-51-021, PR-61-002, PR-61-004, PR-61-010, PR-63-002, PR-63-003 | ✅ |
 | S10 | PR-13-009, PR-13-023, PR-32-002, PR-32-005, PR-51-016 | ✅ |
 | S11 | PR-14-025, PR-24-001, PR-24-002, PR-24-006, PR-24-011, PR-24-015, PR-42-011, PR-51-005, PR-51-006, PR-51-016, PR-51-017, PR-61-006, PR-61-008 | ✅ |
 | S12 | PR-24-013 | ✅ |
 | S13 | PR-44-010, PR-51-010 | ✅ |
-| S14 | PR-14-006, PR-14-007, PR-14-008, PR-35-030, PR-44-014 | ✅ |
-| S15 | PR-23-018, PR-61-001, PR-61-003, PR-61-005, PR-61-006, PR-61-007, PR-61-008, PR-61-009, PR-61-010, PR-62-001, PR-62-003, PR-62-004, PR-62-005 | ✅ |
+| S14 | PR-14-006, PR-14-007, PR-14-008, PR-35-030, PR-44-014, PR-63-001, PR-63-002, PR-63-004, PR-63-006, PR-63-007 | ✅ |
+| S15 | PR-23-018, PR-61-001, PR-61-003, PR-61-005, PR-61-006, PR-61-007, PR-61-008, PR-61-009, PR-61-010, PR-62-001, PR-62-003, PR-62-004, PR-62-005, PR-63-001, PR-63-003, PR-63-004, PR-63-005, PR-63-006, PR-63-007, PR-63-008 | ✅ |
 | S16 | PR-12-008, PR-12-010, PR-12-013, PR-12-021 | ✅ |
 | S18 | PR-14-015, PR-14-021, PR-21-011, PR-21-014, PR-21-021, PR-21-024, PR-22-006, PR-23-012, PR-23-019, PR-62-003 | ✅ |
 | S21 | PR-15-008, PR-15-009, PR-15-010, PR-15-013, PR-15-022 | ✅ |
@@ -864,6 +864,23 @@ contenedor: usa el binario del PATH o de `.herramientas/`. La corrección de DEF
 | PR-62-003 | integracion | tabla de verdad por HTTP: quién suspende a quién (superadmin, operaciones, soporte, finanzas × hogar, responsable, personal, administrador, superadmin), con la bitácora de cada suspensión | §6.2, §6.4, S2, S15, S18 | tests/integration/admin/accounts.test.ts | ✅ pasa | 21508 ms |
 | PR-62-004 | integracion | soporte consulta cuentas (lista con texto y detalle con tickets) pero no las gestiona; operaciones cambia credenciales y elimina un hogar sin historial | §6.4, D-22, S2, S15 | tests/integration/admin/accounts.test.ts | ✅ pasa | 5529 ms |
 | PR-62-005 | integracion | administradores: solo el superadmin crea (nunca superadmin) y cambia niveles; no se degrada al último superadmin; todo en la bitácora | §6.2, S2, S15 | tests/integration/admin/accounts.test.ts | ✅ pasa | 5274 ms |
+
+**Defectos encontrados y corregidos:** ninguno
+**Métricas del checkpoint:** —
+**Datos de prueba que quedaron:** ninguno
+
+### CP6.3 — Admin: pagos, reembolsos y liquidaciones · sobre 41d6bea · 2026-11-23 · corrida —
+
+| ID | Tipo | Qué verifica | Requisitos | Archivo | Resultado | Duración |
+|---|---|---|---|---|---|---|
+| PR-63-001 | unitaria | reembolso parcial y luego el resto: se acumula, pasa a reembolsado al completar, encola reembolso_procesado y deja la bitácora con el motivo | RN-17, §7.3, S14, S15 | tests/unit/payments/admin-payments.test.ts | ✅ pasa | 6 ms |
+| PR-63-002 | unitaria | un reembolso que excede lo cobrado, sobre un pago no aprobado o rechazado por la pasarela es 409 y nada cambia; si la pasarela no responde, 503 | RN-17, S14, S9 | tests/unit/payments/admin-payments.test.ts | ✅ pasa | 1 ms |
+| PR-63-003 | unitaria | liquidar: solo aprobados de reservas completadas y por liquidar; si uno no lo es, 409 con su id y no se liquida ninguno | CP6.3, S9, S15 | tests/unit/payments/admin-payments.test.ts | ✅ pasa | 1 ms |
+| PR-63-004 | unitaria | la conciliación detecta un monto distinto, un estado distinto y una referencia que la pasarela no conoce, y queda en la bitácora | CP6.3, S14, S15 | tests/unit/payments/admin-payments.test.ts | ✅ pasa | 2 ms |
+| PR-63-005 | unitaria | la comisión de una empresa se fija o vuelve a la general (null), con bitácora; una empresa inexistente es 404 | D-26, S15 | tests/unit/payments/admin-payments.test.ts | ✅ pasa | 1 ms |
+| PR-63-006 | integracion | reembolso parcial contra la pasarela: se acumula con bitácora y evento; uno que excede lo cobrado → 409 y nada cambia; operaciones consulta pero no reembolsa | RN-17, S14, S15, S2 | tests/integration/admin/payments.test.ts | ✅ pasa | 6253 ms |
+| PR-63-007 | integracion | la conciliación del día detecta las diferencias plantadas (monto distinto y referencia desconocida) y no marca el pago que cuadra | CP6.3, S14, S15 | tests/integration/admin/payments.test.ts | ✅ pasa | 4760 ms |
+| PR-63-008 | integracion | liquidar: un pago de reserva no completada → 409 y ninguno se liquida; los completados quedan liquidados con fecha; la comisión de la empresa se fija con bitácora | CP6.3, D-26, S15 | tests/integration/admin/payments.test.ts | ✅ pasa | 4433 ms |
 
 **Defectos encontrados y corregidos:** ninguno
 **Métricas del checkpoint:** —
