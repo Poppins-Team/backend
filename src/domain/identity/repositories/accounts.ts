@@ -1,6 +1,7 @@
 import type { Transaccion } from '../../common/unit-of-work.js';
 import type { AccountStatus, CompanyStatus } from '../actor.js';
 import type { NivelAdmin, Rol } from '../roles.js';
+export type { NivelAdmin };
 
 /** Cuenta tal como está en su tabla de perfil (CP2.3). */
 export interface AccountRecord {
@@ -58,6 +59,13 @@ export interface Accounts {
   /** D-22: nombres "Usuario eliminado", correo `eliminado+<id>@poppins.invalid`, datos personales borrados y cuenta suspendida. */
   anonymize(role: Rol, profileId: string, tx: Transaccion): Promise<void>;
   recordConsent(consent: ConsentRecord, tx: Transaccion): Promise<void>;
+  /** Cambia el nivel de un administrador (CP6.2). */
+  setAdminLevel(adminId: string, level: NivelAdmin, tx: Transaccion): Promise<void>;
+  /**
+   * Superadmins distintos de `exceptAdminId`. Bloquea las filas de los superadmins (`for update`): dos degradaciones
+   * simultáneas no pueden dejar el sistema sin ninguno (§6.2).
+   */
+  countOtherSuperadmins(exceptAdminId: string, tx: Transaccion): Promise<number>;
 }
 
 /**

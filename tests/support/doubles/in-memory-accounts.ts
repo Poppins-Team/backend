@@ -1,7 +1,7 @@
 import type { AuditEvent, RecordAudit } from '../../../src/application/audit/contract.js';
 import type { Transaccion, UnidadDeTrabajo } from '../../../src/domain/common/unit-of-work.js';
 import type { AccountHistory, AccountRecord, Accounts, ConsentRecord, NewProfile } from '../../../src/domain/identity/repositories/accounts.js';
-import type { Rol } from '../../../src/domain/identity/roles.js';
+import type { NivelAdmin, Rol } from '../../../src/domain/identity/roles.js';
 import { Conflicto } from '../../../src/shared/errors.js';
 
 /** Perfil guardado en memoria: lo que leería `find` más los datos que borra la anonimización. */
@@ -103,6 +103,15 @@ export class InMemoryAccounts implements Accounts {
   async recordConsent(c: ConsentRecord): Promise<void> {
     this.check('recordConsent');
     this.consents.push({ ...c });
+  }
+
+  async setAdminLevel(adminId: string, level: NivelAdmin): Promise<void> {
+    this.check('setAdminLevel');
+    this.get('administrador', adminId)!.level = level;
+  }
+
+  async countOtherSuperadmins(exceptAdminId: string): Promise<number> {
+    return [...this.rows.values()].filter((r) => r.role === 'administrador' && r.level === 'superadmin' && r.profileId !== exceptAdminId).length;
   }
 }
 

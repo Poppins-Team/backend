@@ -50,6 +50,8 @@ import { createCertificationService } from '../application/administration/certif
 import { AdminReviewQueriesPg } from '../infrastructure/repositories/administration/review-queries.pg.js';
 import { CompanyStatusPg } from '../infrastructure/repositories/catalog/company-status.pg.js';
 import { AdminIdentityPg } from '../infrastructure/repositories/identity/admin-identity.pg.js';
+import { createAdminAccountsService } from '../application/identity/admin-accounts.js';
+import { AdminAccountQueriesPg } from '../infrastructure/repositories/identity/account-queries.pg.js';
 import { BUSINESS_TIME_ZONE } from '../shared/time-zone.js';
 import { createCompanyInsightsService } from '../application/company_operations/insights.js';
 import { CompanyInsightsPg } from '../infrastructure/repositories/company_operations/company-insights.pg.js';
@@ -288,6 +290,7 @@ export function crearContenedor(config: Configuracion): Contenedor {
           audit: recordAudit,
           unitOfWork,
         }),
+        accounts: createAdminAccountsService({ queries: new AdminAccountQueriesPg(pool), accounts: accountService }),
       },
       reviews: createReviewService({ reviews: reviewsRepo, bookings: bookingsRepo, enqueue: enqueueEvent, unitOfWork }),
       bookingCancellation: createBookingCancellationService({

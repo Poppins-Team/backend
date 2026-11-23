@@ -1,7 +1,7 @@
 # Pruebas realizadas — Backend Poppins (ORDEN-CC-BACKEND-1)
 
-Resumen: 377 pruebas · 377 pasan · 21 defectos encontrados y corregidos · cobertura 94.57 % líneas
-Última actualización: CP6.1 · sobre 10ca07a · 2026-11-23
+Resumen: 382 pruebas · 382 pasan · 21 defectos encontrados y corregidos · cobertura 95.05 % líneas
+Última actualización: CP6.2 · sobre a48f39f · 2026-11-23
 
 ## Matriz requisito → pruebas
 
@@ -55,9 +55,9 @@ Resumen: 377 pruebas · 377 pasan · 21 defectos encontrados y corregidos · cob
 | §2 (sin DDL) | PR-00-006 | ✅ |
 | §5.4 | PR-14-011 | ✅ |
 | §6.1 | PR-15-015, PR-15-016, PR-15-017 | ✅ |
-| §6.2 | PR-23-002, PR-23-003, PR-23-004, PR-23-008, PR-23-011, PR-23-013, PR-42-012, PR-42-014 | ✅ |
+| §6.2 | PR-23-002, PR-23-003, PR-23-004, PR-23-008, PR-23-011, PR-23-013, PR-42-012, PR-42-014, PR-62-001, PR-62-002, PR-62-003, PR-62-005 | ✅ |
 | §6.3 | PR-23-006, PR-23-007, PR-23-009, PR-23-012, PR-23-016, PR-23-017, PR-23-018, PR-24-003, PR-24-005, PR-42-003, PR-51-007 | ✅ |
-| §6.4 | PR-22-002, PR-22-019 | ✅ |
+| §6.4 | PR-22-002, PR-22-019, PR-62-001, PR-62-003, PR-62-004 | ✅ |
 | §6.5 | PR-22-008, PR-45-013 | ✅ |
 | §7.1 | PR-35-022, PR-35-025, PR-35-026, PR-35-032, PR-35-034, PR-44-001, PR-51-001, PR-51-002, PR-51-003, PR-51-006, PR-51-015 | ✅ |
 | §7.2 | PR-31-001, PR-33-004 | ✅ |
@@ -86,6 +86,7 @@ Resumen: 377 pruebas · 377 pasan · 21 defectos encontrados y corregidos · cob
 | CP4.4 | PR-43-004, PR-44-002, PR-44-003, PR-44-006, PR-44-011, PR-44-012 | ✅ |
 | CP4.5 | PR-45-001, PR-45-003, PR-45-004, PR-45-005, PR-45-006, PR-45-010, PR-45-011, PR-45-012, PR-45-014 | ✅ |
 | CP5.1 | PR-51-004, PR-51-005, PR-51-009, PR-51-011, PR-51-012, PR-51-013, PR-51-014, PR-51-015, PR-51-017, PR-51-019, PR-51-020 | ✅ |
+| CP6.2 | PR-62-002 | ✅ |
 | CP6.3 | PR-34-021 | ✅ |
 | D-3 | PR-00-001, PR-13-016 | ✅ |
 | D-5 | PR-14-005, PR-14-023 | ✅ |
@@ -97,7 +98,7 @@ Resumen: 377 pruebas · 377 pasan · 21 defectos encontrados y corregidos · cob
 | D-18 | PR-13-012, PR-13-013 | ✅ |
 | D-20 | PR-14-001, PR-14-012, PR-14-014, PR-14-018, PR-14-020, PR-14-027, PR-15-003, PR-15-015, PR-23-006 | ✅ |
 | D-21 | PR-14-027, PR-15-003, PR-15-016, PR-23-002, PR-23-003, PR-23-009 | ✅ |
-| D-22 | PR-14-014, PR-14-016, PR-14-020, PR-14-022, PR-23-014, PR-23-020, PR-42-014 | ✅ |
+| D-22 | PR-14-014, PR-14-016, PR-14-020, PR-14-022, PR-23-014, PR-23-020, PR-42-014, PR-62-004 | ✅ |
 | D-23 | PR-15-001 | ✅ |
 | D-24 | PR-23-015, PR-23-018 | ✅ |
 | D-25 | PR-34-004, PR-34-005, PR-34-016, PR-34-017, PR-34-023, PR-34-027 | ✅ |
@@ -123,7 +124,7 @@ Resumen: 377 pruebas · 377 pasan · 21 defectos encontrados y corregidos · cob
 | Q4 | PR-12-018, PR-12-019, PR-23-001, PR-32-001 | ✅ |
 | Q6 | PR-12-004, PR-12-005, PR-12-006, PR-12-007, PR-12-008, PR-12-009, PR-12-016, PR-12-019 | ✅ |
 | S1 | PR-14-002, PR-21-001, PR-21-017, PR-21-018, PR-21-023, PR-22-011 | ✅ |
-| S2 | PR-22-001, PR-22-002, PR-22-012, PR-22-015, PR-22-019, PR-41-010, PR-51-019, PR-61-008 | ✅ |
+| S2 | PR-22-001, PR-22-002, PR-22-012, PR-22-015, PR-22-019, PR-41-010, PR-51-019, PR-61-008, PR-62-001, PR-62-003, PR-62-004, PR-62-005 | ✅ |
 | S3 | PR-22-009, PR-22-010, PR-22-014, PR-32-001, PR-32-004, PR-32-005, PR-33-008, PR-35-012, PR-35-035, PR-36-012, PR-41-013, PR-42-012, PR-43-011, PR-44-010, PR-45-012, PR-45-013, PR-51-008, PR-51-018 | ✅ |
 | S4 | PR-22-003, PR-22-013, PR-22-019 | ✅ |
 | S5 | PR-24-010, PR-33-008, PR-35-011, PR-36-013, PR-41-011, PR-42-004, PR-42-011, PR-51-013, PR-51-014, PR-51-021 | ✅ |
@@ -136,9 +137,9 @@ Resumen: 377 pruebas · 377 pasan · 21 defectos encontrados y corregidos · cob
 | S12 | PR-24-013 | ✅ |
 | S13 | PR-44-010, PR-51-010 | ✅ |
 | S14 | PR-14-006, PR-14-007, PR-14-008, PR-35-030, PR-44-014 | ✅ |
-| S15 | PR-23-018, PR-61-001, PR-61-003, PR-61-005, PR-61-006, PR-61-007, PR-61-008, PR-61-009, PR-61-010 | ✅ |
+| S15 | PR-23-018, PR-61-001, PR-61-003, PR-61-005, PR-61-006, PR-61-007, PR-61-008, PR-61-009, PR-61-010, PR-62-001, PR-62-003, PR-62-004, PR-62-005 | ✅ |
 | S16 | PR-12-008, PR-12-010, PR-12-013, PR-12-021 | ✅ |
-| S18 | PR-14-015, PR-14-021, PR-21-011, PR-21-014, PR-21-021, PR-21-024, PR-22-006, PR-23-012, PR-23-019 | ✅ |
+| S18 | PR-14-015, PR-14-021, PR-21-011, PR-21-014, PR-21-021, PR-21-024, PR-22-006, PR-23-012, PR-23-019, PR-62-003 | ✅ |
 | S21 | PR-15-008, PR-15-009, PR-15-010, PR-15-013, PR-15-022 | ✅ |
 
 ## Registro por checkpoint
@@ -849,6 +850,20 @@ contenedor: usa el binario del PATH o de `.herramientas/`. La corrección de DEF
 | PR-61-008 | integracion | documentos: soporte y finanzas → 403; operaciones recibe una URL firmada que vence a los 5 minutos y la lectura queda en la bitácora | RS-15, RS-16, S2, S11, S15 | tests/integration/admin/certification.test.ts | ✅ pasa | 4921 ms |
 | PR-61-009 | integracion | verificación de personal: aparece en la lista de pendientes; aprobar lo deja verificado y rechazar a otro lo deja rechazado, cada decisión con su fila en la bitácora | RF-12, RN-04, S15 | tests/integration/admin/certification.test.ts | ✅ pasa | 4979 ms |
 | PR-61-010 | integracion | suspender deja a la empresa de solo lectura para su responsable (D-30) y reactivar la devuelve; ambas en la bitácora | D-30, S15, S9 | tests/integration/admin/certification.test.ts | ✅ pasa | 3276 ms |
+
+**Defectos encontrados y corregidos:** ninguno
+**Métricas del checkpoint:** —
+**Datos de prueba que quedaron:** ninguno
+
+### CP6.2 — Admin: cuentas y administradores · sobre a48f39f · 2026-11-23 · corrida —
+
+| ID | Tipo | Qué verifica | Requisitos | Archivo | Resultado | Duración |
+|---|---|---|---|---|---|---|
+| PR-62-001 | unitaria | el superadmin cambia el nivel de un administrador y deja la bitácora; nadie más puede y nadie sube a superadmin | §6.2, §6.4, S2, S15 | tests/unit/identity/account-service.test.ts | ✅ pasa | 2 ms |
+| PR-62-002 | unitaria | un superadmin solo se degrada a sí mismo y nunca si es el último (409); no degrada a otro superadmin (403) | §6.2, CP6.2 | tests/unit/identity/account-service.test.ts | ✅ pasa | 1 ms |
+| PR-62-003 | integracion | tabla de verdad por HTTP: quién suspende a quién (superadmin, operaciones, soporte, finanzas × hogar, responsable, personal, administrador, superadmin), con la bitácora de cada suspensión | §6.2, §6.4, S2, S15, S18 | tests/integration/admin/accounts.test.ts | ✅ pasa | 21508 ms |
+| PR-62-004 | integracion | soporte consulta cuentas (lista con texto y detalle con tickets) pero no las gestiona; operaciones cambia credenciales y elimina un hogar sin historial | §6.4, D-22, S2, S15 | tests/integration/admin/accounts.test.ts | ✅ pasa | 5529 ms |
+| PR-62-005 | integracion | administradores: solo el superadmin crea (nunca superadmin) y cambia niveles; no se degrada al último superadmin; todo en la bitácora | §6.2, S2, S15 | tests/integration/admin/accounts.test.ts | ✅ pasa | 5274 ms |
 
 **Defectos encontrados y corregidos:** ninguno
 **Métricas del checkpoint:** —

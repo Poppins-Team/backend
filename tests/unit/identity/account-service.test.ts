@@ -228,3 +228,30 @@ describe('servicio de cuentas: suspender, reactivar y eliminar', () => {
     expect(audit.events.map((e) => e.action)).toEqual(['cerrar_otras_sesiones', 'cerrar_todas_las_sesiones']);
   });
 });
+
+describe('servicio de cuentas: nivel de administrador (CP6.2)', () => {
+  it('PR-62-001 · el superadmin cambia el nivel de un administrador y deja la bitácora; nadie más puede y nadie sube a superadmin [§6.2, §6.4, S2, S15]', async () => {
+    const superadmin = await seed('administrador');
+    const support = await seed('administrador', { level: 'soporte' });
+    await service.changeAdminLevel(superadmin, support.profileId, 'finanzas');
+    expect(accounts.get('administrador', support.profileId)!.level).toBe('finanzas');
+    expect(audit.events).toEqual([expect.objectContaining({ action: 'cambiar_nivel_administrador', entity: 'administrador', entityId: support.profileId, detail: { nivel: 'finanzas' } })]);
+
+    const operations = await seed('administrador', { level: 'operaciones' });
+    await expect(service.changeAdminLevel(operations, support.profileId, 'soporte')).rejects.toMatchObject({ estadoHttp: 403, codigo: 'jerarquia' });
+    await expect(service.changeAdminLevel(superadmin, support.profileId, 'superadmin' as never)).rejects.toMatchObject({ estadoHttp: 403, codigo: 'jerarquia' });
+    await expect(service.changeAdminLevel(superadmin, '00000000-0000-4000-9000-000000000999', 'soporte')).rejects.toMatchObject({ estadoHttp: 404 });
+    expect(audit.events).toHaveLength(1);
+  });
+
+  it('PR-62-002 · un superadmin solo se degrada a sí mismo y nunca si es el último (409); no degrada a otro superadmin (403) [§6.2, CP6.2]', async () => {
+    const first = await seed('administrador');
+    await expect(service.changeAdminLevel(first, first.profileId, 'operaciones')).rejects.toMatchObject({ estadoHttp: 409, codigo: 'ultimo_superadmin' });
+    expect(accounts.get('administrador', first.profileId)!.level).toBe('superadmin');
+    const second = await seed('administrador');
+    await expect(service.changeAdminLevel(first, second.profileId, 'operaciones')).rejects.toMatchObject({ estadoHttp: 403, codigo: 'jerarquia' });
+    await service.changeAdminLevel(first, first.profileId, 'operaciones');
+    expect(accounts.get('administrador', first.profileId)!.level).toBe('operaciones');
+    await expect(service.changeAdminLevel(second, second.profileId, 'soporte')).rejects.toMatchObject({ estadoHttp: 409, codigo: 'ultimo_superadmin' });
+  });
+});

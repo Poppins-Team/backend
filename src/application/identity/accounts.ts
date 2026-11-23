@@ -215,6 +215,27 @@ export function createAccountService(deps: AccountServiceDeps): AccountService {
       return { outcome: withHistory ? 'anonymized' as const : 'deleted' as const };
     },
 
+    async changeAdminLevel(actor, adminId, level) {
+      if (actor.role !== 'administrador' || actor.level !== 'superadmin' || actor.accountStatus !== 'active') {
+        throw new Prohibido('Solo un superadmin cambia niveles', 'jerarquia');
+      }
+      if ((level as string) === 'superadmin') throw new Prohibido('Nadie sube a superadmin por la API (§6.2)', 'jerarquia');
+      await deps.unitOfWork.ejecutar(async (tx) => {
+        const target = await deps.accounts.find('administrador', adminId, tx);
+        if (!target) throw new NoEncontrado('Cuenta no encontrada');
+        if (target.level === 'superadmin') {
+          // Un superadmin no degrada a otro (como no lo suspende ni lo elimina); a sí mismo, solo si no es el último.
+          if (target.profileId !== actor.profileId) throw new Prohibido('No puede cambiar el nivel de otro superadmin', 'jerarquia');
+          if (await deps.accounts.countOtherSuperadmins(adminId, tx) === 0) {
+            throw new Conflicto('Es el último superadmin', 'ultimo_superadmin');
+          }
+        }
+        if (target.level === level) return;
+        await deps.accounts.setAdminLevel(adminId, level, tx);
+        await deps.audit({ actor, action: 'cambiar_nivel_administrador', entity: 'administrador', entityId: adminId, detail: { nivel: level } }, tx);
+      });
+    },
+
     async closeSessions(actor: ActorContext, accessToken: string, scope: 'global' | 'otras') {
       await deps.auth.cerrarSesiones(accessToken, scope);
       await deps.audit({ actor, action: scope === 'global' ? 'cerrar_todas_las_sesiones' : 'cerrar_otras_sesiones', entity: entityOf(actor.role), entityId: actor.profileId });

@@ -31,6 +31,10 @@ import {
   esquemaPaginaEmpresasAdmin, esquemaPaginaVerificaciones, esquemaUrlDocumento, esquemaVerificacionPersonalAdmin,
 } from '../schemas/admin/certification.schema.js';
 import {
+  esquemaConsultaCuentas, esquemaCredencialesCuenta, esquemaCuenta, esquemaNivelAdministrador, esquemaNuevoAdministrador, esquemaPaginaCuentas,
+  esquemaResultadoEliminacionCuenta,
+} from '../schemas/admin/accounts.schema.js';
+import {
   EVIDENCE_FIELD, EVIDENCE_MAX, esquemaAsignacion, esquemaCompletar, esquemaConsultaAsignaciones, esquemaConsultaIncidencias, esquemaIncidencia,
   esquemaIniciarTrayecto, esquemaNuevaIncidencia, esquemaPaginaAsignaciones, esquemaPaginaIncidencias,
 } from '../schemas/staff/field-operations.schema.js';
@@ -479,6 +483,41 @@ const RUTAS_ADMIN_CERTIFICACION: readonly RutaDocumentada[] = [
   }),
 ];
 
+const cuentaNoEncontrada = { 404: { descripcion: 'Cuenta no encontrada (rol o id)', esquema: esquemaError } };
+const jerarquia = (descripcion: string) => ({ 403: { descripcion, esquema: esquemaError } });
+
+/** Administración: cuentas y administradores (CP6.2, §6.2). */
+const RUTAS_ADMIN_CUENTAS: readonly RutaDocumentada[] = [
+  rutaAdmin('get', '/admin/cuentas', 'Cuentas de los cuatro roles, con filtro por rol, estado y texto', 'superadmin, operaciones y soporte', [200, 'Página de cuentas', esquemaPaginaCuentas], {
+    consulta: esquemaConsultaCuentas,
+  }),
+  rutaAdmin('get', '/admin/cuentas/{rol}/{id}', 'Una cuenta con sus tickets (incluidas las disputas de cobro), incidencias y reservas', 'superadmin, operaciones y soporte', [200, 'Cuenta', esquemaCuenta], {
+    respuestas: cuentaNoEncontrada,
+  }),
+  rutaAdmin('post', '/admin/cuentas/{rol}/{id}/suspender', 'Suspender (ban en Auth y estado en la base; jerarquía de §6.2)', 'superadmin y operaciones', [200, 'Cuenta suspendida', esquemaCuenta], {
+    respuestas: { ...cuentaNoEncontrada, ...jerarquia('Nivel no permitido, sin aal2 o fuera de la jerarquía'), ...conflicto('Último responsable activo de la empresa') },
+  }),
+  rutaAdmin('post', '/admin/cuentas/{rol}/{id}/reactivar', 'Reactivar una cuenta suspendida', 'superadmin y operaciones', [200, 'Cuenta reactivada', esquemaCuenta], {
+    respuestas: { ...cuentaNoEncontrada, ...jerarquia('Nivel no permitido, sin aal2 o fuera de la jerarquía') },
+  }),
+  rutaAdmin('patch', '/admin/cuentas/{rol}/{id}/credenciales', 'Cambiar el correo o la contraseña de otra cuenta (jerarquía de §6.2)', 'superadmin y operaciones', [204, 'Credenciales cambiadas'], {
+    cuerpo: esquemaCredencialesCuenta, ejemplo: { contrasena: 'NuevaClave2026' },
+    respuestas: { ...cuentaNoEncontrada, ...jerarquia('Nivel no permitido, sin aal2 o fuera de la jerarquía'), ...conflicto('El correo no se pudo cambiar') },
+  }),
+  rutaAdmin('delete', '/admin/cuentas/{rol}/{id}', 'Eliminar (D-22: con historial se anonimiza; la credencial siempre se borra)', 'superadmin y operaciones', [200, 'Resultado', esquemaResultadoEliminacionCuenta], {
+    respuestas: { ...cuentaNoEncontrada, ...jerarquia('Nivel no permitido, sin aal2 o fuera de la jerarquía'), ...conflicto('Último responsable activo de la empresa') },
+  }),
+  rutaAdmin('post', '/admin/administradores', 'Crear un administrador de operaciones, soporte o finanzas (nunca superadmin)', 'solo superadmin', [201, 'Administrador creado', esquemaCuenta], {
+    cuerpo: esquemaNuevoAdministrador,
+    ejemplo: { nombres: 'Luis', apellidos: 'Mena', correo: 'luis@poppins.do', contrasena: 'Ejemplo2026', nivel: 'soporte', versionPolitica: '1.0' },
+    respuestas: conflicto('No se pudo crear la cuenta con esos datos'),
+  }),
+  rutaAdmin('patch', '/admin/administradores/{id}/nivel', 'Cambiar el nivel de un administrador; un superadmin solo se degrada a sí mismo y nunca si es el último', 'solo superadmin', [200, 'Administrador', esquemaCuenta], {
+    cuerpo: esquemaNivelAdministrador, ejemplo: { nivel: 'finanzas' },
+    respuestas: { ...cuentaNoEncontrada, ...conflicto('Es el último superadmin') },
+  }),
+];
+
 export const RUTAS_DOCUMENTADAS: readonly RutaDocumentada[] = [
   ...RUTAS_DATOS_HOGAR,
   ...RUTAS_RESERVAS,
@@ -493,6 +532,7 @@ export const RUTAS_DOCUMENTADAS: readonly RutaDocumentada[] = [
   ...RUTAS_EMPRESA_INFORMES,
   ...RUTAS_PERSONAL,
   ...RUTAS_ADMIN_CERTIFICACION,
+  ...RUTAS_ADMIN_CUENTAS,
   {
     metodo: 'get',
     camino: '/catalogo/categorias',

@@ -6,7 +6,7 @@ import type { CatalogService, CompanyManagementService } from './catalog/contrac
 import type { CompanyBookingService, CompanyInsightsService, ScheduleService, TeamService } from './company_operations/contract.js';
 import type { ConsultarPreparacion, ConsultarSalud } from './health/contract.js';
 import type {
-  AccountService, Authenticate, Authorize, CheckActiveSession, HouseholdDataService, ProfileService, RegistrationService,
+  AccountService, AdminAccountsService, Authenticate, Authorize, CheckActiveSession, HouseholdDataService, ProfileService, RegistrationService,
 } from './identity/contract.js';
 import type { CompanyTicketService, HouseholdTicketService } from './support/contract.js';
 import type { PreferencesService } from './notifications/contract.js';
@@ -31,7 +31,7 @@ export interface CasosDeUso {
   /** Rol personal (Nivel 5): asignaciones, acciones en campo e incidencias. */
   staff: { assignments: FieldOperationsService };
   /** Rol administrador (Nivel 6). */
-  admin: { certification: CertificationService };
+  admin: { certification: CertificationService; accounts: AdminAccountsService };
   payments: { methods: PaymentMethodService; checkout: CheckoutService; simulator: GatewaySimulator };
   notifications: { preferences: PreferencesService };
   support: { householdTickets: HouseholdTicketService };

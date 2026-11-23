@@ -6,6 +6,7 @@ import type { NivelAdmin, Rol } from '../../domain/identity/roles.js';
 import type { OwnProfileChanges, OwnProfileView } from '../../domain/identity/repositories/own-profiles.js';
 import type { Address, AddressInput, Phone, PhoneInput } from '../../domain/identity/repositories/household-data.js';
 import type { CompanyDocumentType } from '../administration/contract.js';
+import type { AdminAccountDetail, AdminAccountState, AdminAccountSummary } from '../../domain/identity/repositories/account-queries.js';
 export type { CompanyDocumentType, OwnProfileChanges, OwnProfileView };
 /** Límite por archivo subido (D-8), para la capa HTTP. */
 export { MAX_UPLOAD_BYTES } from '../../domain/common/file-inspector.js';
@@ -71,6 +72,11 @@ export interface AccountService {
   remove(actor: ActorContext, target: AccountRef): Promise<{ outcome: 'deleted' | 'anonymized' }>;
   /** `POST /yo/cerrar-sesiones` (RS-03). */
   closeSessions(actor: ActorContext, accessToken: string, scope: 'global' | 'otras'): Promise<void>;
+  /**
+   * CP6.2, solo superadmin: cambia el nivel de un administrador. Nunca sube a superadmin (§6.2). Un superadmin solo
+   * se degrada a sí mismo y nunca si es el último (409 `ultimo_superadmin`).
+   */
+  changeAdminLevel(actor: ActorContext, adminId: string, level: Exclude<NivelAdmin, 'superadmin'>): Promise<void>;
 }
 
 /** Datos de una persona que se registra a sí misma. Sin versión de política no hay cuenta (RN-14). */
@@ -132,6 +138,25 @@ export interface ProfileService {
 }
 
 export type { Address, AddressInput, Phone, PhoneInput, PhoneType } from '../../domain/identity/repositories/household-data.js';
+
+export type {
+  AccountIncident, AccountTicket, AdminAccountDetail, AdminAccountState, AdminAccountSummary,
+} from '../../domain/identity/repositories/account-queries.js';
+
+/**
+ * Cuentas y administradores desde /admin (CP6.2). Toda escritura pasa por el servicio de cuentas: jerarquía de §6.2,
+ * compensación con Auth y bitácora.
+ */
+export interface AdminAccountsService {
+  list(actor: ActorContext, q: { role?: Rol; state?: AdminAccountState; q?: string; page?: number; limit?: number }): Promise<{ items: AdminAccountSummary[]; page: number; limit: number; total: number }>;
+  get(actor: ActorContext, role: Rol, profileId: string): Promise<AdminAccountDetail>;
+  suspend(actor: ActorContext, role: Rol, profileId: string): Promise<AdminAccountDetail>;
+  reactivate(actor: ActorContext, role: Rol, profileId: string): Promise<AdminAccountDetail>;
+  editCredentials(actor: ActorContext, role: Rol, profileId: string, changes: CredentialChanges): Promise<void>;
+  remove(actor: ActorContext, role: Rol, profileId: string): Promise<{ outcome: 'deleted' | 'anonymized' }>;
+  createAdmin(actor: ActorContext, input: Omit<CreateAccountInput, 'role' | 'zoneId' | 'withinTransaction' | 'level'> & { level: Exclude<NivelAdmin, 'superadmin'> }): Promise<AdminAccountDetail>;
+  changeAdminLevel(actor: ActorContext, adminId: string, level: Exclude<NivelAdmin, 'superadmin'>): Promise<AdminAccountDetail>;
+}
 
 /** Contrato de identity para la administración (CP6.1): activar responsables invitados y verificar personal. */
 export type { AdminIdentityChanges } from '../../domain/identity/repositories/admin-identity.js';
