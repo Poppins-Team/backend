@@ -1,0 +1,6 @@
+# Falsos positivos revisados: valores ficticios de tests/apoyo/http/app-prueba.ts (entornoFalso), no son secretos reales.
+# Ese archivo ahora es tests/support/http/test-app.ts; las huellas conservan la ruta vieja porque señalan el commit f53ae60.
+f53ae604a553de6641f37e3dc71b9c5f55d1bb6c:tests/apoyo/http/app-prueba.ts:generic-api-key:48
+f53ae604a553de6641f37e3dc71b9c5f55d1bb6c:tests/apoyo/http/app-prueba.ts:generic-api-key:57
+# Contraseña ficticia de la prueba unitaria de create-superadmin (CP1.5); la línea ya lleva gitleaks:allow.
+80ad9bd5ef6aabf186e1a56b35097aed281d7ac9:tests/unit/scripts/create-superadmin.test.ts:generic-api-key:10
