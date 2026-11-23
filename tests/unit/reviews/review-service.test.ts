@@ -28,6 +28,7 @@ function setup(state: BookingState, owner = 'hogar-1') {
       },
       getForHousehold: async (_h, id) => { const r = stored.get(id); return r ? view(r) : null; },
       listForHousehold: async (_h, page) => { pages.push(page); return { items: [...stored.values()].map(view), total: stored.size }; },
+      report: async () => 'not_found',
     },
     enqueue: async (e) => { events.push(e); },
     unitOfWork: { ejecutar: (work) => work({ tipo: 'transaccion' }) },

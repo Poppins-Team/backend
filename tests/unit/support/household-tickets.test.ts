@@ -45,6 +45,9 @@ describe('householdTickets service', () => {
           }],
         } as TicketDetail),
         addHouseholdMessage: vi.fn(),
+        listForCompany: vi.fn(),
+        getForCompany: vi.fn(),
+        addManagerMessage: vi.fn(),
       };
 
       const mockUnitOfWork: UnidadDeTrabajo = {
@@ -86,6 +89,9 @@ describe('householdTickets service', () => {
         listForHousehold: vi.fn(),
         getForHousehold: vi.fn(),
         addHouseholdMessage: vi.fn(),
+        listForCompany: vi.fn(),
+        getForCompany: vi.fn(),
+        addManagerMessage: vi.fn(),
       };
 
       const mockUnitOfWork: UnidadDeTrabajo = {
@@ -120,6 +126,9 @@ describe('householdTickets service', () => {
         listForHousehold: vi.fn(),
         getForHousehold: vi.fn().mockResolvedValue(null),
         addHouseholdMessage: vi.fn(),
+        listForCompany: vi.fn(),
+        getForCompany: vi.fn(),
+        addManagerMessage: vi.fn(),
       };
 
       const mockUnitOfWork: UnidadDeTrabajo = {
@@ -162,6 +171,9 @@ describe('householdTickets service', () => {
           messages: [],
         } as TicketDetail),
         addHouseholdMessage: vi.fn(),
+        listForCompany: vi.fn(),
+        getForCompany: vi.fn(),
+        addManagerMessage: vi.fn(),
       };
 
       const mockUnitOfWork: UnidadDeTrabajo = {
@@ -198,6 +210,9 @@ describe('householdTickets service', () => {
         listForHousehold: vi.fn().mockResolvedValue({ items: [], total: 0 }),
         getForHousehold: vi.fn(),
         addHouseholdMessage: vi.fn(),
+        listForCompany: vi.fn(),
+        getForCompany: vi.fn(),
+        addManagerMessage: vi.fn(),
       };
 
       const mockUnitOfWork: UnidadDeTrabajo = {

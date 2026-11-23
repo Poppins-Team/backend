@@ -1,7 +1,9 @@
 import { randomInt } from 'node:crypto';
 import type { Pool } from 'pg';
 import type { Transaccion } from '../../../domain/common/unit-of-work.js';
-import type { NewTicket, TicketDetail, TicketMessage, TicketSummary, Tickets, TicketState } from '../../../domain/support/repositories/tickets.js';
+import type {
+  NewTicket, TicketDetail, TicketMessage, TicketPriority, TicketSummary, Tickets, TicketState, TicketType,
+} from '../../../domain/support/repositories/tickets.js';
 import type { Mandato } from '../../../shared/mandate.js';
 import { Conflicto } from '../../../shared/errors.js';
 import { RepositorioPg } from '../pg-repository.js';
@@ -9,7 +11,7 @@ import { RepositorioPg } from '../pg-repository.js';
 /** Tickets y sus mensajes (módulo support, §5.3). */
 export const MANDATO: Mandato = 'LE';
 
-/** Código legible para el cliente: `TK-` + 6 caracteres Crockford (?7.2). */
+/** Código legible para el cliente: `TK-` + 6 caracteres Crockford (§7.2). */
 const ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 export function ticketCode(): string {
   return `TK-${Array.from({ length: 6 }, () => ALPHABET[randomInt(ALPHABET.length)]).join('')}`;
@@ -71,85 +73,83 @@ export class TicketsPg extends RepositorioPg implements Tickets {
   }
 
   async getForHousehold(householdId: string, ticketId: string, tx?: Transaccion): Promise<TicketDetail | null> {
-    // Primero obtener el ticket
-    const ticketRow = (await this.consultar<{
-      codigo_ticket: string; tipo: string; prioridad: string; estado_ticket: TicketState;
-      id_reserva: string | null; sla_vencimiento: Date | null; fecha_creacion: Date; fecha_actualizacion: Date;
-      id_usuario: string | null; id_responsable: string | null; id_administrador: string | null;
-      resolucion: string | null; fecha_resolucion: Date | null;
-    }>(tx,
-      `select codigo_ticket, tipo, prioridad, estado_ticket, id_reserva, sla_vencimiento, fecha_creacion, fecha_actualizacion,
-              id_usuario, id_responsable, id_administrador, resolucion, fecha_resolucion
-       from public.ticket_soporte
-       where id_ticket = $1 and id_usuario = $2`,
-      [ticketId, householdId])).rows[0];
-
-    if (!ticketRow) return null;
-
-    // Obtener los mensajes del ticket
-    const messageRows = (await this.consultar<{
-      id_mensaje: string; contenido: string; fecha_creacion: Date;
-      id_usuario: string | null; id_responsable: string | null; id_administrador: string | null;
-    }>(tx,
-      `select id_mensaje, contenido, fecha_creacion, id_usuario, id_responsable, id_administrador
-       from public.mensaje_ticket
-       where id_ticket = $1
-       order by fecha_creacion, id_mensaje`,
-      [ticketId])).rows;
-
-    // Determinar el autor de cada mensaje
-    const messages: TicketMessage[] = messageRows.map((row) => {
-      let msgAuthor: 'hogar' | 'empresa' | 'soporte' = 'hogar';
-      if (row.id_responsable !== null) {
-        msgAuthor = 'empresa';
-      } else if (row.id_administrador !== null) {
-        msgAuthor = 'soporte';
-      }
-      return {
-        messageId: row.id_mensaje,
-        author: msgAuthor,
-        content: row.contenido,
-        createdAt: row.fecha_creacion,
-      };
-    });
-
-    return {
-      ticketId,
-      code: ticketRow.codigo_ticket,
-      type: ticketRow.tipo as 'problema_servicio' | 'cobro_incorrecto' | 'cancelacion' | 'calidad' | 'otro',
-      priority: ticketRow.prioridad as 'alta' | 'media' | 'baja',
-      state: ticketRow.estado_ticket,
-      bookingId: ticketRow.id_reserva,
-      slaDue: ticketRow.sla_vencimiento,
-      createdAt: ticketRow.fecha_creacion,
-      updatedAt: ticketRow.fecha_actualizacion,
-      resolution: ticketRow.resolucion,
-      resolvedAt: ticketRow.fecha_resolucion,
-      messages,
-    };
+    return this.loadDetail(ticketId, 't.id_usuario = $2', householdId, tx);
   }
 
   async addHouseholdMessage(ticketId: string, householdId: string, content: string, tx: Transaccion): Promise<TicketMessage> {
-    // Verificar el estado del ticket y actualizarlo si está respondido
-    await this.consultar(tx,
-      `update public.ticket_soporte set estado_ticket = 'en_proceso'
-       where id_ticket = $1 and estado_ticket = 'respondido'`,
-      [ticketId]);
-
-    const r = await this.consultar<{
-      id_mensaje: string; fecha_creacion: Date;
-    }>(tx,
-      `insert into public.mensaje_ticket (id_ticket, id_usuario, contenido)
-       values ($1, $2, $3)
-       returning id_mensaje, fecha_creacion`,
+    // Si soporte ya había respondido, el ticket vuelve a quedar en proceso.
+    await this.consultar(tx, "update public.ticket_soporte set estado_ticket = 'en_proceso' where id_ticket = $1 and estado_ticket = 'respondido'", [ticketId]);
+    const r = await this.consultar<{ id_mensaje: string; fecha_creacion: Date }>(tx,
+      'insert into public.mensaje_ticket (id_ticket, id_usuario, contenido) values ($1, $2, $3) returning id_mensaje, fecha_creacion',
       [ticketId, householdId, content]);
-
     const row = r.rows[0]!;
+    return { messageId: row.id_mensaje, author: 'hogar', content, createdAt: row.fecha_creacion };
+  }
+
+  async listForCompany(companyId: string, page: { limit: number; offset: number }): Promise<{ items: TicketSummary[]; total: number }> {
+    const r = await this.consultar<{
+      id_ticket: string; codigo_ticket: string; tipo: string; prioridad: string; estado_ticket: TicketState;
+      id_reserva: string | null; sla_vencimiento: Date | null; fecha_creacion: Date; fecha_actualizacion: Date; total: string;
+    }>(undefined,
+      `select t.id_ticket, t.codigo_ticket, t.tipo, t.prioridad, t.estado_ticket, t.id_reserva, t.sla_vencimiento, t.fecha_creacion,
+              t.fecha_actualizacion, count(*) over () as total
+         from public.ticket_soporte t
+        where ${companyOwns('$1')}
+        order by t.fecha_creacion desc, t.id_ticket
+        limit $2 offset $3`, [companyId, page.limit, page.offset]);
     return {
-      messageId: row.id_mensaje,
-      author: 'hogar',
-      content,
-      createdAt: row.fecha_creacion,
+      total: r.rows[0] ? Number(r.rows[0].total) : 0,
+      items: r.rows.map((row) => ({
+        ticketId: row.id_ticket, code: row.codigo_ticket, type: row.tipo as TicketType, priority: row.prioridad as TicketPriority,
+        state: row.estado_ticket, bookingId: row.id_reserva, slaDue: row.sla_vencimiento, createdAt: row.fecha_creacion, updatedAt: row.fecha_actualizacion,
+      })),
     };
   }
+
+  async getForCompany(companyId: string, ticketId: string, tx?: Transaccion): Promise<TicketDetail | null> {
+    return this.loadDetail(ticketId, companyOwns('$2'), companyId, tx);
+  }
+
+  async addManagerMessage(ticketId: string, managerId: string, content: string, tx: Transaccion): Promise<TicketMessage> {
+    await this.consultar(tx, "update public.ticket_soporte set estado_ticket = 'en_proceso' where id_ticket = $1 and estado_ticket = 'respondido'", [ticketId]);
+    const r = await this.consultar<{ id_mensaje: string; fecha_creacion: Date }>(tx,
+      'insert into public.mensaje_ticket (id_ticket, id_responsable, contenido) values ($1, $2, $3) returning id_mensaje, fecha_creacion',
+      [ticketId, managerId, content]);
+    const row = r.rows[0]!;
+    return { messageId: row.id_mensaje, author: 'empresa', content, createdAt: row.fecha_creacion };
+  }
+
+  /** Detalle con su hilo, si `owner` (condición sobre `t` con el dueño en `$2`) se cumple; si no, null (RS-07). */
+  private async loadDetail(ticketId: string, owner: string, ownerId: string, tx?: Transaccion): Promise<TicketDetail | null> {
+    const t = (await this.consultar<{
+      codigo_ticket: string; tipo: string; prioridad: string; estado_ticket: TicketState; id_reserva: string | null;
+      sla_vencimiento: Date | null; fecha_creacion: Date; fecha_actualizacion: Date; resolucion: string | null; fecha_resolucion: Date | null;
+    }>(tx,
+      `select t.codigo_ticket, t.tipo, t.prioridad, t.estado_ticket, t.id_reserva, t.sla_vencimiento, t.fecha_creacion, t.fecha_actualizacion,
+              t.resolucion, t.fecha_resolucion
+         from public.ticket_soporte t where t.id_ticket = $1 and ${owner}`, [ticketId, ownerId])).rows[0];
+    if (!t) return null;
+    const messages = (await this.consultar<{ id_mensaje: string; contenido: string; fecha_creacion: Date; id_responsable: string | null; id_administrador: string | null }>(tx,
+      `select id_mensaje, contenido, fecha_creacion, id_responsable, id_administrador
+         from public.mensaje_ticket where id_ticket = $1 order by fecha_creacion, id_mensaje`, [ticketId])).rows;
+    return {
+      ticketId, code: t.codigo_ticket, type: t.tipo as TicketType, priority: t.prioridad as TicketPriority, state: t.estado_ticket,
+      bookingId: t.id_reserva, slaDue: t.sla_vencimiento, createdAt: t.fecha_creacion, updatedAt: t.fecha_actualizacion,
+      resolution: t.resolucion, resolvedAt: t.fecha_resolucion,
+      // El autor sale de la FK que tiene el mensaje; el id del administrador nunca se expone.
+      messages: messages.map((m) => ({
+        messageId: m.id_mensaje, content: m.contenido, createdAt: m.fecha_creacion,
+        author: m.id_responsable !== null ? 'empresa' as const : m.id_administrador !== null ? 'soporte' as const : 'hogar' as const,
+      })),
+    };
+  }
+}
+
+/**
+ * Tickets de una empresa: los que abrieron sus responsables y los de sus reservas (§6.5). `param` es el marcador del
+ * id de la empresa (`$1`, `$2`…), siempre uno fijo del código: el valor va como parámetro, nunca en el texto.
+ */
+function companyOwns(param: '$1' | '$2'): string {
+  return `(t.id_responsable in (select re.id_responsable from public.responsable_empresa re where re.id_empresa = ${param})
+  or t.id_reserva in (select r.id_reserva from public.reserva r where r.id_empresa = ${param}))`;
 }

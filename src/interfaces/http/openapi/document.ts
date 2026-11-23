@@ -21,6 +21,10 @@ import {
 import {
   esquemaAsignar, esquemaCancelarEmpresa, esquemaConsultaReservasEmpresa, esquemaPaginaReservasEmpresa, esquemaReasignar, esquemaReservaEmpresa,
 } from '../schemas/company/company-bookings.schema.js';
+import {
+  esquemaConsultaMetricas, esquemaConsultaPagosEmpresa, esquemaConsultaResenasEmpresa, esquemaMetricas, esquemaPaginaPagosEmpresa,
+  esquemaPaginaResenasEmpresa,
+} from '../schemas/company/insights.schema.js';
 import { esquemaEstadoSalud } from '../schemas/health/health.schema.js';
 import {
   esquemaCambioDireccion, esquemaCambioMetodoPago, esquemaCambioPreferencias, esquemaCambioTelefono, esquemaConsultaTokenizar,
@@ -333,6 +337,29 @@ const RUTAS_RESERVAS_EMPRESA: readonly RutaDocumentada[] = [
     respuestas: { ...nf('Reserva'), 409: { descripcion: 'La reserva no está confirmada (por ejemplo, ya va en camino)', esquema: esquemaError } },
   }),
 ];
+/** Empresa: métricas, pagos, reseñas y tickets (CP4.5). */
+const RUTAS_EMPRESA_INFORMES: readonly RutaDocumentada[] = [
+  rutaEmpresa('get', '/empresa/metricas', 'Métricas: servicios por categoría, ingresos brutos y netos, ticket promedio, tendencia de calificación, puntualidad y recompra (JSON o CSV)', [200, 'Métricas (o text/csv con formato=csv)', esquemaMetricas], {
+    consulta: esquemaConsultaMetricas, respuestas: { 400: { descripcion: 'Rango inválido (máximo 366 días)', esquema: esquemaError } },
+  }),
+  rutaEmpresa('get', '/empresa/pagos', 'Pagos de las reservas de la empresa, con comisión, neto y estado de liquidación', [200, 'Página de pagos', esquemaPaginaPagosEmpresa], {
+    consulta: esquemaConsultaPagosEmpresa,
+  }),
+  rutaEmpresa('get', '/empresa/resenas', 'Reseñas de las reservas de la empresa', [200, 'Página de reseñas', esquemaPaginaResenasEmpresa], { consulta: esquemaConsultaResenasEmpresa }),
+  rutaEmpresa('post', '/empresa/resenas/{id}/reportar', 'Reportar una reseña: pasa a reportada y sigue contando hasta que un administrador la oculte', [204, 'Reportada'], {
+    respuestas: { ...nf('Reseña'), 409: { descripcion: 'Ya reportada u oculta', esquema: esquemaError } },
+  }),
+  rutaEmpresa('get', '/empresa/tickets', 'Tickets de la empresa: los propios y los de sus reservas', [200, 'Página de tickets', esquemaPaginaTickets], { consulta: esquemaConsultaTickets }),
+  rutaEmpresa('post', '/empresa/tickets', 'Abrir un ticket propio (reserva opcional de la empresa)', [201, 'Ticket creado', esquemaTicket], {
+    cuerpo: esquemaNuevoTicket, ejemplo: { tipo: 'cobro_incorrecto', descripcion: 'La liquidación de la semana no cuadra' },
+    respuestas: nf('Reserva'),
+  }),
+  rutaEmpresa('get', '/empresa/tickets/{id}', 'Detalle de un ticket con su hilo', [200, 'Ticket', esquemaTicket], { respuestas: nf('Ticket') }),
+  rutaEmpresa('post', '/empresa/tickets/{id}/mensajes', 'Responder en un ticket', [201, 'Mensaje creado', esquemaMensajeTicket], {
+    cuerpo: esquemaNuevoMensaje, ejemplo: { contenido: 'Adjuntamos el detalle en este mensaje' },
+    respuestas: { ...nf('Ticket'), 409: { descripcion: 'El ticket está resuelto', esquema: esquemaError } },
+  }),
+];
 export const RUTAS_DOCUMENTADAS: readonly RutaDocumentada[] = [
   ...RUTAS_DATOS_HOGAR,
   ...RUTAS_RESERVAS,
@@ -344,6 +371,7 @@ export const RUTAS_DOCUMENTADAS: readonly RutaDocumentada[] = [
   ...RUTAS_EQUIPO,
   ...RUTAS_AGENDA,
   ...RUTAS_RESERVAS_EMPRESA,
+  ...RUTAS_EMPRESA_INFORMES,
   {
     metodo: 'get',
     camino: '/catalogo/categorias',

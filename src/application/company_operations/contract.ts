@@ -1,6 +1,7 @@
 import type { ActorContext } from '../../domain/identity/actor.js';
 import type { VerificationRecord } from '../administration/contract.js';
 import type { AgendaBooking, AgendaSlot } from '../../domain/company_operations/repositories/agenda-queries.js';
+import type { CompanyMetrics, CompanyPayment, CompanyReview } from '../../domain/company_operations/repositories/company-insights.js';
 import type {
   CompanyBookingDetail, CompanyBookingSummary, CompanyVisibleState,
 } from '../../domain/company_operations/repositories/company-booking-queries.js';
@@ -54,6 +55,21 @@ export type { AgendaBooking, AgendaSlot } from '../../domain/company_operations/
 export type { CompanySlot };
 
 export type AgendaView = 'dia' | 'semana' | 'mes';
+
+export type { CompanyMetrics, CompanyPayment, CompanyReview } from '../../domain/company_operations/repositories/company-insights.js';
+
+/**
+ * Métricas, pagos y reseñas de la empresa (CP4.5). Las vistas cruzadas son de solo lectura; reportar una reseña es
+ * el único cambio (módulo reviews).
+ */
+export interface CompanyInsightsService {
+  metrics(actor: ActorContext, q: { from?: Date; to?: Date }): Promise<{ from: Date; to: Date; toleranceMinutes: number; metrics: CompanyMetrics }>;
+  /** Las mismas métricas en CSV (UTF-8, separado por comas). */
+  metricsCsv(actor: ActorContext, q: { from?: Date; to?: Date }): Promise<string>;
+  payments(actor: ActorContext, q: { settlementState?: 'por_liquidar' | 'liquidada'; page?: number; limit?: number }): Promise<{ items: CompanyPayment[]; total: number; page: number; limit: number }>;
+  reviews(actor: ActorContext, q: { page?: number; limit?: number }): Promise<{ items: CompanyReview[]; total: number; page: number; limit: number }>;
+  reportReview(actor: ActorContext, reviewId: string): Promise<void>;
+}
 
 export type {
   CompanyBookingDetail, CompanyBookingSummary, CompanyVisibleState, StaffCandidate,

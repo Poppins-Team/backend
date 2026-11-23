@@ -519,6 +519,185 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+  /empresa/metricas:
+    get:
+      summary: "Métricas: servicios por categoría, ingresos brutos y netos, ticket promedio, tendencia de calificación, puntualidad y recompra (JSON o CSV)"
+      tags:
+        - empresa
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+        - name: desde
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date-time
+            pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+        - name: hasta
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date-time
+            pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+        - name: formato
+          in: query
+          required: false
+          schema:
+            description: csv descarga las mismas métricas como archivo
+            type: string
+            enum:
+              - json
+              - csv
+      responses:
+        "200":
+          description: Métricas (o text/csv con formato=csv)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MetricasEmpresa"
+        "400":
+          description: Rango inválido (máximo 366 días)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Solo responsables; empresa no certificada o suspendida (D-30)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /empresa/pagos:
+    get:
+      summary: Pagos de las reservas de la empresa, con comisión, neto y estado de liquidación
+      tags:
+        - empresa
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+        - name: estadoLiquidacion
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - por_liquidar
+              - liquidada
+        - name: pagina
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 10000
+        - name: limite
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+      responses:
+        "200":
+          description: Página de pagos
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaginaPagosEmpresa"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Solo responsables; empresa no certificada o suspendida (D-30)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /empresa/perfil:
     get:
       summary: Perfil de la empresa (también con la empresa pendiente, D-30)
@@ -1361,6 +1540,150 @@ paths:
                 $ref: "#/components/schemas/Error"
         "409":
           description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /empresa/resenas:
+    get:
+      summary: Reseñas de las reservas de la empresa
+      tags:
+        - empresa
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+        - name: pagina
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 10000
+        - name: limite
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+      responses:
+        "200":
+          description: Página de reseñas
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaginaResenasEmpresa"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Solo responsables; empresa no certificada o suspendida (D-30)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /empresa/resenas/{id}/reportar:
+    post:
+      summary: "Reportar una reseña: pasa a reportada y sigue contando hasta que un administrador la oculte"
+      tags:
+        - empresa
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "204":
+          description: Reportada
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Solo responsables; empresa no certificada o suspendida (D-30)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Reseña no encontrado o de otra empresa
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Ya reportada u oculta
           content:
             application/json:
               schema:
@@ -2301,6 +2624,304 @@ paths:
                 $ref: "#/components/schemas/Error"
         "409":
           description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /empresa/tickets:
+    get:
+      summary: "Tickets de la empresa: los propios y los de sus reservas"
+      tags:
+        - empresa
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+        - name: pagina
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 10000
+        - name: limite
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+      responses:
+        "200":
+          description: Página de tickets
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaginaTickets"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Solo responsables; empresa no certificada o suspendida (D-30)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    post:
+      summary: Abrir un ticket propio (reserva opcional de la empresa)
+      tags:
+        - empresa
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NuevoTicket"
+            example:
+              tipo: cobro_incorrecto
+              descripcion: La liquidación de la semana no cuadra
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "201":
+          description: Ticket creado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Ticket"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Solo responsables; empresa no certificada o suspendida (D-30)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Reserva no encontrado o de otra empresa
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /empresa/tickets/{id}:
+    get:
+      summary: Detalle de un ticket con su hilo
+      tags:
+        - empresa
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "200":
+          description: Ticket
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Ticket"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Solo responsables; empresa no certificada o suspendida (D-30)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Ticket no encontrado o de otra empresa
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /empresa/tickets/{id}/mensajes:
+    post:
+      summary: Responder en un ticket
+      tags:
+        - empresa
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NuevoMensajeTicket"
+            example:
+              contenido: Adjuntamos el detalle en este mensaje
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "201":
+          description: Mensaje creado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MensajeTicket"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Solo responsables; empresa no certificada o suspendida (D-30)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Ticket no encontrado o de otra empresa
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: El ticket está resuelto
           content:
             application/json:
               schema:
@@ -7479,6 +8100,137 @@ components:
         - predeterminado
         - fechaCreacion
       additionalProperties: false
+    MetricasEmpresa:
+      type: object
+      properties:
+        desde:
+          type: string
+          description: Fecha ISO 8601
+        hasta:
+          type: string
+          description: Fecha ISO 8601
+        toleranciaPuntualidadMinutos:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        serviciosPorCategoria:
+          type: array
+          items:
+            type: object
+            properties:
+              idCategoria:
+                type: string
+                format: uuid
+                pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+              nombre:
+                type: string
+              completados:
+                type: integer
+                minimum: -9007199254740991
+                maximum: 9007199254740991
+            required:
+              - idCategoria
+              - nombre
+              - completados
+            additionalProperties: false
+        ingresosBrutosCentavos:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+          description: Cobrado menos reembolsado
+        ingresosNetosCentavos:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        comisionCentavos:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        reembolsadoCentavos:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        reservasPagadas:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        ticketPromedioCentavos:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        tendenciaCalificacion:
+          type: array
+          items:
+            type: object
+            properties:
+              semana:
+                type: string
+              promedio:
+                type: number
+              resenas:
+                type: integer
+                minimum: -9007199254740991
+                maximum: 9007199254740991
+            required:
+              - semana
+              - promedio
+              - resenas
+            additionalProperties: false
+        puntualidad:
+          type: object
+          properties:
+            medidas:
+              type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+            aTiempo:
+              type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+            tasa:
+              type:
+                - number
+                - "null"
+          required:
+            - medidas
+            - aTiempo
+            - tasa
+          additionalProperties: false
+        recompra:
+          type: object
+          properties:
+            hogares:
+              type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+            hogaresQueRepiten:
+              type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+            tasa:
+              type:
+                - number
+                - "null"
+          required:
+            - hogares
+            - hogaresQueRepiten
+            - tasa
+          additionalProperties: false
+      required:
+        - desde
+        - hasta
+        - toleranciaPuntualidadMinutos
+        - serviciosPorCategoria
+        - ingresosBrutosCentavos
+        - ingresosNetosCentavos
+        - comisionCentavos
+        - reembolsadoCentavos
+        - reservasPagadas
+        - ticketPromedioCentavos
+        - tendenciaCalificacion
+        - puntualidad
+        - recompra
+      additionalProperties: false
     NotificacionRecibida:
       type: object
       properties:
@@ -7820,6 +8572,92 @@ components:
         - limite
         - total
       additionalProperties: false
+    PaginaPagosEmpresa:
+      type: object
+      properties:
+        elementos:
+          type: array
+          items:
+            type: object
+            properties:
+              idPago:
+                type: string
+                format: uuid
+                pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+              idReserva:
+                type: string
+                format: uuid
+                pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+              codigoReserva:
+                type: string
+              fechaReserva:
+                type: string
+                description: Fecha ISO 8601
+              estado:
+                type: string
+              montoCobradoCentavos:
+                type: integer
+                minimum: -9007199254740991
+                maximum: 9007199254740991
+              comisionCentavos:
+                type: integer
+                minimum: -9007199254740991
+                maximum: 9007199254740991
+              netoCentavos:
+                type: integer
+                minimum: -9007199254740991
+                maximum: 9007199254740991
+              reembolsadoCentavos:
+                type: integer
+                minimum: -9007199254740991
+                maximum: 9007199254740991
+              estadoLiquidacion:
+                type: string
+                enum:
+                  - por_liquidar
+                  - liquidada
+              fechaLiquidacion:
+                anyOf:
+                  - type: string
+                    description: Fecha ISO 8601
+                  - type: "null"
+              fechaTransaccion:
+                anyOf:
+                  - type: string
+                    description: Fecha ISO 8601
+                  - type: "null"
+            required:
+              - idPago
+              - idReserva
+              - codigoReserva
+              - fechaReserva
+              - estado
+              - montoCobradoCentavos
+              - comisionCentavos
+              - netoCentavos
+              - reembolsadoCentavos
+              - estadoLiquidacion
+              - fechaLiquidacion
+              - fechaTransaccion
+            additionalProperties: false
+        pagina:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        limite:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        total:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+      required:
+        - elementos
+        - pagina
+        - limite
+        - total
+      additionalProperties: false
     PaginaResenas:
       type: object
       properties:
@@ -7827,6 +8665,73 @@ components:
           type: array
           items:
             $ref: "#/$defs/Resena"
+        pagina:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        limite:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        total:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+      required:
+        - elementos
+        - pagina
+        - limite
+        - total
+      additionalProperties: false
+    PaginaResenasEmpresa:
+      type: object
+      properties:
+        elementos:
+          type: array
+          items:
+            type: object
+            properties:
+              idResena:
+                type: string
+                format: uuid
+                pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+              idReserva:
+                type: string
+                format: uuid
+                pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+              codigoReserva:
+                type: string
+              calificacion:
+                type: integer
+                minimum: -9007199254740991
+                maximum: 9007199254740991
+              comentario:
+                type:
+                  - string
+                  - "null"
+              etiquetas:
+                type: array
+                items:
+                  type: string
+              estadoModeracion:
+                type: string
+                enum:
+                  - visible
+                  - reportada
+                  - oculta
+              fecha:
+                type: string
+                description: Fecha ISO 8601
+            required:
+              - idResena
+              - idReserva
+              - codigoReserva
+              - calificacion
+              - comentario
+              - etiquetas
+              - estadoModeracion
+              - fecha
+            additionalProperties: false
         pagina:
           type: integer
           minimum: -9007199254740991

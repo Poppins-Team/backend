@@ -135,7 +135,7 @@ export class ComparisonQueriesPg extends RepositorioPg implements ComparisonQuer
     const distribution = await this.consultar<{ calificacion: number; n: number }>(undefined,
       `select r.calificacion, count(*)::int as n
          from public.resena r join public.reserva rv on rv.id_reserva = r.id_reserva
-        where rv.id_empresa = $1 and r.estado_moderacion = 'visible' group by r.calificacion`, [companyId]);
+        where rv.id_empresa = $1 and r.estado_moderacion <> 'oculta' group by r.calificacion`, [companyId]);
 
     const ratingDistribution: CompanyProfile['ratingDistribution'] = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
     for (const d of distribution.rows) {
@@ -161,7 +161,7 @@ export class ComparisonQueriesPg extends RepositorioPg implements ComparisonQuer
          from public.resena r
          join public.reserva rv on rv.id_reserva = r.id_reserva
          left join public.resena_etiqueta t on t.id_resena = r.id_resena
-        where rv.id_empresa = $1 and r.estado_moderacion = 'visible'
+        where rv.id_empresa = $1 and r.estado_moderacion <> 'oculta'
         group by r.id_resena
         order by r.fecha_creacion desc, r.id_resena desc
         limit $2 offset $3`, [companyId, limit, offset])).rows;
@@ -169,7 +169,7 @@ export class ComparisonQueriesPg extends RepositorioPg implements ComparisonQuer
     if (!rows[0] && offset > 0) {
       const count = await this.consultar<{ n: string }>(undefined,
         `select count(*) as n from public.resena r join public.reserva rv on rv.id_reserva = r.id_reserva
-          where rv.id_empresa = $1 and r.estado_moderacion = 'visible'`, [companyId]);
+          where rv.id_empresa = $1 and r.estado_moderacion <> 'oculta'`, [companyId]);
       total = Number(count.rows[0]?.n ?? 0);
     }
     return {

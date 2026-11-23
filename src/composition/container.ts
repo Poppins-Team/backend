@@ -44,6 +44,9 @@ import { createCompanyBookingService } from '../application/company_operations/c
 import { CompanyBookingQueriesPg } from '../infrastructure/repositories/company_operations/company-booking-queries.pg.js';
 import { TrackingEventsPg } from '../infrastructure/repositories/tracking/tracking-events.pg.js';
 import { BUSINESS_TIME_ZONE } from '../shared/time-zone.js';
+import { createCompanyInsightsService } from '../application/company_operations/insights.js';
+import { CompanyInsightsPg } from '../infrastructure/repositories/company_operations/company-insights.pg.js';
+import { createCompanyTicketService } from '../application/support/company-tickets.js';
 import { CompaniesPg } from '../infrastructure/repositories/catalog/companies.pg.js';
 import { CompanyVerificationsPg } from '../infrastructure/repositories/administration/company-verifications.pg.js';
 import { OutboxPg } from '../infrastructure/repositories/audit/outbox.pg.js';
@@ -122,6 +125,8 @@ export function crearContenedor(config: Configuracion): Contenedor {
     confirmEmailOnCreate: config.auth.correoConfirmadoAlCrear,
   });
   const staffVerifications = new StaffVerificationsPg(pool, cipher);
+  const reviewsRepo = new ReviewsPg(pool);
+  const companyBookingQueries = new CompanyBookingQueriesPg(pool);
   const cancellationSettlement = createCancellationSettlement({ payments: paymentsRepo, enqueue: enqueueEvent, defaultCommission: config.negocio.comisionPorDefecto });
 
   // Instancia única de TicketsPg para compartir entre openTicket y householdTickets
@@ -214,8 +219,23 @@ export function crearContenedor(config: Configuracion): Contenedor {
           enqueue: enqueueEvent,
           unitOfWork,
         }),
+        insights: createCompanyInsightsService({
+          queries: new CompanyInsightsPg(pool),
+          reportReview: (companyId, reviewId, tx) => reviewsRepo.report(companyId, reviewId, tx),
+          audit: recordAudit,
+          unitOfWork,
+          clock: reloj,
+          toleranceMinutes: config.negocio.punctualityToleranceMinutes,
+        }),
+        tickets: createCompanyTicketService({
+          tickets,
+          openTicket,
+          enqueue: enqueueEvent,
+          unitOfWork,
+          companyOwnsBooking: (companyId, bookingId) => companyBookingQueries.belongs(companyId, bookingId),
+        }),
         bookings: createCompanyBookingService({
-          queries: new CompanyBookingQueriesPg(pool),
+          queries: companyBookingQueries,
           transitions: bookingsRepo,
           tracking: new TrackingEventsPg(pool),
           supply: bookingSupply,
@@ -238,7 +258,7 @@ export function crearContenedor(config: Configuracion): Contenedor {
           unitOfWork,
         }),
       },
-      reviews: createReviewService({ reviews: new ReviewsPg(pool), bookings: bookingsRepo, enqueue: enqueueEvent, unitOfWork }),
+      reviews: createReviewService({ reviews: reviewsRepo, bookings: bookingsRepo, enqueue: enqueueEvent, unitOfWork }),
       bookingCancellation: createBookingCancellationService({
         bookings: bookingsRepo,
         settlement: cancellationSettlement,

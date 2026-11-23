@@ -30,4 +30,9 @@ export interface Reviews {
   insert(review: NewReview, tx: Transaccion): Promise<{ reviewId: string } | null>;
   getForHousehold(householdId: string, reviewId: string, tx?: Transaccion): Promise<ReviewView | null>;
   listForHousehold(householdId: string, page: { limit: number; offset: number }): Promise<{ items: ReviewView[]; total: number }>;
+  /**
+   * La empresa reporta una reseña suya (CP4.5): `visible` → `reportada`. Sigue contando en la reputación hasta que
+   * un administrador la oculte (M-004). `not_found` si no es de la empresa; `not_visible` si ya estaba reportada u oculta.
+   */
+  report(companyId: string, reviewId: string, tx: Transaccion): Promise<'reported' | 'not_found' | 'not_visible'>;
 }

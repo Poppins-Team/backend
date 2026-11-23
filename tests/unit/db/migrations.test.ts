@@ -110,7 +110,7 @@ describe('migraciones: lo que Supabase no permite', () => {
     // En Supabase, postgres puede crear políticas sobre realtime.messages pero no alterar la tabla
     // ("must be owner of table messages", visto al aplicar M-003 el 2026-11-22). PGlite corre como superusuario y
     // no lo detecta, así que se revisa el texto.
-    const files = [SQL_FILES.m001, SQL_FILES.m002, SQL_FILES.m003, SQL_FILES.m001Reverse, SQL_FILES.m002Reverse, SQL_FILES.m003Reverse];
+    const files = [SQL_FILES.m001, SQL_FILES.m002, SQL_FILES.m003, SQL_FILES.m004, SQL_FILES.m001Reverse, SQL_FILES.m002Reverse, SQL_FILES.m003Reverse, SQL_FILES.m004Reverse];
     for (const file of files) {
       const sql = fs.readFileSync(file, 'utf8').replace(/--.*$/gm, '');
       expect(sql, file).not.toMatch(/\b(alter|drop|truncate)\s+table\s+(if\s+exists\s+)?(auth|realtime|storage)\./i);

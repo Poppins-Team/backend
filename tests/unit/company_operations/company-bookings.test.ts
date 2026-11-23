@@ -39,6 +39,7 @@ function service() {
       detail: async (c, id) => (c === booking.companyId && id === booking.bookingId && booking.state !== 'agendada' ? detail() : null),
       candidates: async (_c, _b, _tz, staffId) => (staffId ? (candidates.has(staffId) ? [candidates.get(staffId)!] : []) : [...candidates.values()]),
       lockStaff: async () => undefined,
+      belongs: async () => true,
     },
     transitions: {
       lockForCompany: async (c, id) => (c === booking.companyId && id === booking.bookingId ? { ...booking } : null),

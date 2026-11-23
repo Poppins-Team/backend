@@ -50,6 +50,8 @@ export interface CompanyBookingQueries {
   detail(companyId: string, bookingId: string, tx?: Transaccion): Promise<CompanyBookingDetail | null>;
   /** Personal de la empresa evaluado para la reserva; con `staffId`, solo ese (vacío si no es de la empresa). */
   candidates(companyId: string, bookingId: string, timeZone: string, staffId?: string, tx?: Transaccion): Promise<StaffCandidate[]>;
+  /** ¿La reserva es de la empresa? (cualquier estado; para abrir un ticket sobre ella, CP4.5). */
+  belongs(companyId: string, bookingId: string): Promise<boolean>;
   /** Serializa las asignaciones de un mismo personal: dos reservas simultáneas no se lo quedan a la vez. */
   lockStaff(staffId: string, tx: Transaccion): Promise<void>;
 }

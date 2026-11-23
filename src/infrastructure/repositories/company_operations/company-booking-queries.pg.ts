@@ -123,6 +123,11 @@ export class CompanyBookingQueriesPg extends RepositorioPg implements CompanyBoo
     }));
   }
 
+  async belongs(companyId: string, bookingId: string): Promise<boolean> {
+    const r = await this.consultar(undefined, 'select 1 from public.reserva where id_reserva = $1 and id_empresa = $2', [bookingId, companyId]);
+    return (r.rowCount ?? 0) > 0;
+  }
+
   async lockStaff(staffId: string, tx: Transaccion): Promise<void> {
     await this.consultar(tx, "select pg_advisory_xact_lock(hashtext('personal:' || $1))", [staffId]);
   }
