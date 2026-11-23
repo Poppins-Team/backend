@@ -168,10 +168,12 @@ describe('registro de punta a punta contra Supabase real', () => {
     const { accessToken } = await run.factory.session(household);
     const res = await request(app).post('/api/v1/yo/solicitud-supresion').set('Authorization', `Bearer ${accessToken}`).send({ motivo: 'Prueba de supresión' });
     expect(res.status).toBe(201);
-    expect(res.body.codigoTicket).toMatch(/^TCK-[0-9A-Z]{10}$/);
+    // Se registra antes de cualquier aserción para que la limpieza lo borre aunque una falle.
     const ticket = (await run.pool.query<{ id_ticket: string; tipo: string; prioridad: string; estado_ticket: string }>(
-      'select id_ticket, tipo, prioridad, estado_ticket from public.ticket_soporte where codigo_ticket = $1 and id_usuario = $2', [res.body.codigoTicket, household.profileId])).rows[0]!;
+      'select id_ticket, tipo, prioridad, estado_ticket from public.ticket_soporte where id_usuario = $1', [household.profileId])).rows[0]!;
     run.registry.addRow('public.ticket_soporte', ticket.id_ticket);
+    // §7.2: TK- + 6 caracteres Crockford (CP3.5).
+    expect(res.body.codigoTicket).toMatch(/^TK-[0-9A-HJKMNP-TV-Z]{6}$/);
     expect(ticket).toMatchObject({ tipo: 'otro', prioridad: 'baja', estado_ticket: 'abierto' });
     expect((await run.pool.query('select count(*)::int as n from public.mensaje_ticket where id_ticket = $1', [ticket.id_ticket])).rows[0]).toEqual({ n: 1 });
   }, 120_000);

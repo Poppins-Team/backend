@@ -1,0 +1,39 @@
+import type { Transaccion } from '../../common/unit-of-work.js';
+
+/** Enum `metodo_pago_tipo`. */
+export const PAYMENT_METHOD_TYPES = ['tarjeta_credito', 'tarjeta_debito', 'transferencia'] as const;
+export type PaymentMethodType = (typeof PAYMENT_METHOD_TYPES)[number];
+
+/** Lo que ve el hogar dueño. Nunca el token de la pasarela (RS-15). */
+export interface PaymentMethod {
+  paymentMethodId: string;
+  type: PaymentMethodType;
+  /** Descifrado: solo se entrega al hogar dueño. */
+  lastDigits: string | null;
+  expiry: string | null;
+  isDefault: boolean;
+  createdAt: Date;
+}
+
+export interface NewPaymentMethod {
+  type: PaymentMethodType;
+  /** Token de la bóveda de la pasarela; el repositorio lo cifra. Nunca un número de tarjeta (RN-08). */
+  gatewayToken: string;
+  lastDigits: string;
+  expiry?: string | null;
+  isDefault: boolean;
+}
+
+/** Métodos de pago (módulo payments, mandato **LE**). Todo se filtra por el hogar dueño (RS-07). */
+export interface PaymentMethods {
+  list(userId: string): Promise<PaymentMethod[]>;
+  get(userId: string, paymentMethodId: string): Promise<PaymentMethod | null>;
+  add(userId: string, method: NewPaymentMethod, tx: Transaccion): Promise<string>;
+  count(userId: string, tx: Transaccion): Promise<number>;
+  clearDefault(userId: string, tx: Transaccion): Promise<void>;
+  setDefault(userId: string, paymentMethodId: string, tx: Transaccion): Promise<boolean>;
+  /** Token descifrado de un método propio, solo para cobrar con la pasarela; nunca sale por la API (RS-15). */
+  gatewayToken(userId: string, paymentMethodId: string): Promise<{ type: PaymentMethodType; token: string } | null>;
+  /** `pago.id_metodo_pago` queda nulo por la FK; el tipo congelado del pago se conserva. */
+  delete(userId: string, paymentMethodId: string, tx: Transaccion): Promise<boolean>;
+}

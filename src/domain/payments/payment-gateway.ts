@@ -51,4 +51,9 @@ export interface PasarelaPago {
   verificarNotificacion(cuerpoCrudo: string, cabeceraFirma: string | undefined): NotificacionVerificada;
   consultar(referencia: string): Promise<EstadoTransaccion>;
   reembolsar(datos: DatosReembolso): Promise<{ resultado: 'aprobado' | 'rechazado'; referenciaReembolso: string }>;
+  /**
+   * Datos de un token de su bóveda (CP3.2): los últimos dígitos que la pasarela asoció al tokenizar, o null si no
+   * conoce el token. El backend no confía en los dígitos que manda el cliente sin contrastarlos.
+   */
+  consultarToken(token: string): Promise<{ ultimosDigitos: string } | null>;
 }

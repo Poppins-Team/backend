@@ -3,15 +3,12 @@ import { describe, expect, it } from 'vitest';
 import type { CasosDeUso } from '../../../src/application/use-cases.js';
 import { route, summarizeRoutes, assertUniqueRoutes, type RouteInput } from '../../../src/interfaces/http/routes/route.js';
 import { v1Routes } from '../../../src/interfaces/http/routes/v1/index.js';
-import { unusedAccountService, unusedService } from '../../support/doubles/unused-account-service.js';
+import { fakeCases as baseFakeCases } from '../../support/doubles/fake-cases.js';
 
 const handler: RequestHandler = (_req, res) => { res.end(); };
 const base: RouteInput = { method: 'get', path: '/x', roles: ['hogar'], handler };
 
-const fakeCases: CasosDeUso = {
-  salud: { consultar: async () => ({ estado: 'ok', componentes: {}, fecha: '' }), consultarPreparacion: async () => ({ estado: 'ok', componentes: {}, fecha: '' }) },
-  identity: { authenticate: async () => { throw new Error('no se usa'); }, authorize: async (actor) => actor, checkActiveSession: async () => undefined, accounts: unusedAccountService(), registration: unusedService('RegistrationService'), profile: unusedService('ProfileService') },
-};
+const fakeCases: CasosDeUso = baseFakeCases();
 
 describe('declaración de rutas', () => {
   it('PR-21-016 · route() aplica los valores por defecto y rechaza declaraciones inválidas (roles vacíos, anonymous mezclado, anonymous sensible, levels sin administrador, /admin sin aal2, camino sin /) [CP2.1, D-34, RS-06]', () => {

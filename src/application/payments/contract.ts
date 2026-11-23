@@ -1,0 +1,67 @@
+import type { Transaccion } from '../../domain/common/unit-of-work.js';
+import type { ActorContext } from '../../domain/identity/actor.js';
+import type { PaymentMethod, PaymentMethodType } from '../../domain/payments/repositories/payment-methods.js';
+import type { AttemptResult, PaymentView } from '../../domain/payments/repositories/payments.js';
+export type { PaymentMethod, PaymentMethodType };
+export { PAYMENT_METHOD_TYPES } from '../../domain/payments/repositories/payment-methods.js';
+
+export interface NewPaymentMethodInput {
+  type: PaymentMethodType;
+  /** Token que devolvió la página de tokenización de la pasarela. */
+  gatewayToken: string;
+  lastDigits: string;
+  expiry?: string;
+  isDefault?: boolean;
+}
+
+/** Métodos de pago del hogar (CP3.2). El token nunca sale en ninguna respuesta; `ultimos_digitos` solo lo ve su dueño. */
+export interface PaymentMethodService {
+  list(actor: ActorContext): Promise<PaymentMethod[]>;
+  get(actor: ActorContext, paymentMethodId: string): Promise<PaymentMethod>;
+  add(actor: ActorContext, input: NewPaymentMethodInput): Promise<PaymentMethod>;
+  setDefault(actor: ActorContext, paymentMethodId: string): Promise<PaymentMethod>;
+  remove(actor: ActorContext, paymentMethodId: string): Promise<void>;
+}
+
+/** Controles del simulador de pasarela para sus páginas (solo con el simulador activo y fuera de producción). */
+export interface GatewaySimulator {
+  enabled: boolean;
+  /** Página de tokenización: recibe solo los últimos 4 dígitos, nunca el número completo. */
+  tokenize(lastDigits: string): string;
+  /** Página de pago: resuelve el intento como lo haría el hogar y devuelve la notificación firmada que la pasarela enviaría. */
+  pay(reference: string, result: 'aprobado' | 'rechazado'): { body: string; signature: string };
+}
+
+export type { AttemptResult, PaymentView } from '../../domain/payments/repositories/payments.js';
+
+export interface StartPaymentInput {
+  /** Un método guardado propio, o… */
+  paymentMethodId?: string;
+  /** …el tipo para pagar con una tarjeta nueva en la página alojada. */
+  methodType?: PaymentMethodType;
+}
+
+export interface CheckoutSession {
+  reference: string;
+  payUrl: string;
+  expiresAt: Date;
+}
+
+export type NotificationOutcome = 'confirmada' | 'rechazado' | 'cancelada' | 'pendiente' | 'ya_procesado' | 'ignorado' | 'aprobado_sin_reserva';
+
+/** Lo que la cancelación necesita de pagos (CP3.5, §7.4). */
+export interface CancellationSettlement {
+  approvedCharge(bookingId: string, tx?: Transaccion): Promise<{ chargedCents: number } | null>;
+  /** Retiene `retainedCents`, recalcula comisión y neto sobre lo retenido y encola el reembolso del resto. */
+  settle(bookingId: string, retainedCents: number, tx: Transaccion): Promise<{ refundCents: number }>;
+}
+
+/** Pagar (CP3.4, RF-05, RS-20). La app nunca confirma un pago: solo la notificación firmada + la consulta S2S. */
+export interface CheckoutService {
+  start(actor: ActorContext, bookingId: string, input: StartPaymentInput, idempotencyKey: string): Promise<CheckoutSession>;
+  status(actor: ActorContext, bookingId: string): Promise<{ payment: PaymentView | null; attempts: { reference: string; result: AttemptResult; createdAt: Date }[] }>;
+  /** `POST /pagos/notificacion`. Lanza NoAutenticado si la firma no vale. */
+  handleNotification(rawBody: string, signature: string | undefined): Promise<{ reference: string; outcome: NotificationOutcome }>;
+  /** Para el worker (CP7.2): concilia con la pasarela y cancela las retenciones vencidas (D-35). */
+  expireHolds(): Promise<{ confirmed: number; cancelled: number }>;
+}

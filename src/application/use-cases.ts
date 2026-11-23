@@ -1,8 +1,28 @@
+import type { BookingCancellationService, BookingService } from './bookings/contract.js';
+import type { TrackingService } from './tracking/contract.js';
+import type { ReviewService } from './reviews/contract.js';
+import type { CatalogService } from './catalog/contract.js';
 import type { ConsultarPreparacion, ConsultarSalud } from './health/contract.js';
-import type { AccountService, Authenticate, Authorize, CheckActiveSession, ProfileService, RegistrationService } from './identity/contract.js';
+import type {
+  AccountService, Authenticate, Authorize, CheckActiveSession, HouseholdDataService, ProfileService, RegistrationService,
+} from './identity/contract.js';
+import type { HouseholdTicketService } from './support/contract.js';
+import type { PreferencesService } from './notifications/contract.js';
+import type { CheckoutService, GatewaySimulator, PaymentMethodService } from './payments/contract.js';
 
 /** Agregado de contratos que recibe la capa de interfaces (lo arma `composition/container.ts`). */
 export interface CasosDeUso {
   salud: { consultar: ConsultarSalud; consultarPreparacion: ConsultarPreparacion };
-  identity: { authenticate: Authenticate; authorize: Authorize; checkActiveSession: CheckActiveSession; accounts: AccountService; registration: RegistrationService; profile: ProfileService };
+  identity: {
+    authenticate: Authenticate; authorize: Authorize; checkActiveSession: CheckActiveSession;
+    accounts: AccountService; registration: RegistrationService; profile: ProfileService; householdData: HouseholdDataService;
+  };
+  catalog: CatalogService;
+  bookings: BookingService;
+  bookingCancellation: BookingCancellationService;
+  tracking: TrackingService;
+  reviews: ReviewService;
+  payments: { methods: PaymentMethodService; checkout: CheckoutService; simulator: GatewaySimulator };
+  notifications: { preferences: PreferencesService };
+  support: { householdTickets: HouseholdTicketService };
 }

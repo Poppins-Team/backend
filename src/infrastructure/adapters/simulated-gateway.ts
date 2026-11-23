@@ -1,4 +1,4 @@
-import { createHmac, timingSafeEqual } from 'node:crypto';
+import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import type { Centavos } from '../../shared/money.js';
 import { Conflicto, NoAutenticado, ServicioExternoNoDisponible } from '../../shared/errors.js';
 import type { Reloj } from '../../shared/clock.js';
@@ -43,6 +43,8 @@ export interface OpcionesPasarelaSimulada {
 
 export class PasarelaSimulada implements PasarelaPago {
   private readonly transacciones = new Map<string, Transaccion>();
+  /** Bóveda simulada: token → últimos 4 dígitos. La página de tokenización nunca recibe el número completo. */
+  private readonly tokens = new Map<string, string>();
   private comportamiento: ComportamientoPasarela = 'normal';
   private readonly tolerancia: number;
   private readonly vigenciaMs: number;
@@ -123,7 +125,21 @@ export class PasarelaSimulada implements PasarelaPago {
     return { resultado: 'aprobado', referenciaReembolso: datos.referenciaReembolso };
   }
 
+  async consultarToken(token: string): Promise<{ ultimosDigitos: string } | null> {
+    this.exigirRespuesta();
+    const ultimos = this.tokens.get(token);
+    return ultimos === undefined ? null : { ultimosDigitos: ultimos };
+  }
+
   // ---------------------------------------------------------------- control (página simulada y pruebas)
+
+  /** Página de tokenización simulada (CP3.2): guarda los últimos 4 dígitos y devuelve un token opaco. */
+  tokenizar(ultimosDigitos: string): string {
+    if (!/^\d{4}$/.test(ultimosDigitos)) throw new RangeError('Se esperan 4 dígitos');
+    const token = `tok_sim_${randomBytes(12).toString('hex')}`;
+    this.tokens.set(token, ultimosDigitos);
+    return token;
+  }
 
   /**
    * Resuelve un pago como lo haría el hogar en la página alojada y devuelve la notificación firmada que la pasarela

@@ -9,6 +9,2843 @@ servers:
 security:
   - bearerAuth: []
 paths:
+  /catalogo/categorias:
+    get:
+      summary: Categorías de servicio (público)
+      tags:
+        - catalogo
+      security: []
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "200":
+          description: Categorías
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Categorias"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /catalogo/servicios-adicionales:
+    get:
+      summary: Servicios adicionales (público)
+      tags:
+        - catalogo
+      security: []
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "200":
+          description: Servicios adicionales
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ServiciosAdicionales"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /hogar/direcciones:
+    get:
+      summary: Direcciones del hogar
+      tags:
+        - hogar
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "200":
+          description: Direcciones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListaDirecciones"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Solo hogares
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    post:
+      summary: Agregar una dirección (la primera es la principal)
+      tags:
+        - hogar
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NuevaDireccion"
+            example:
+              calle: "Calle 1 #2"
+              sector: Piantini
+              ciudad: Santo Domingo
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "201":
+          description: Dirección creada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Direccion"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Solo hogares
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /hogar/direcciones/{id}:
+    delete:
+      summary: Borrar una dirección (si era la principal, pasa a serlo la más antigua)
+      tags:
+        - hogar
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "204":
+          description: Borrada
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Solo hogares
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    get:
+      summary: Una dirección propia
+      tags:
+        - hogar
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "200":
+          description: Dirección
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Direccion"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Solo hogares
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    patch:
+      summary: Cambiar una dirección o marcarla principal
+      tags:
+        - hogar
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CambioDireccion"
+            example:
+              alias: Casa
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "200":
+          description: Dirección
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Direccion"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Solo hogares
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /hogar/empresas:
+    get:
+      summary: Comparar empresas certificadas que cubren la dirección y ofrecen la categoría (RF-02, D-36, D-37)
+      tags:
+        - hogar
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+        - name: categoria
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        - name: id_direccion
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        - name: fecha_desde
+          in: query
+          required: false
+          schema: {}
+        - name: fecha_hasta
+          in: query
+          required: false
+          schema: {}
+        - name: precio_max
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+            maximum: 100000000
+        - name: calificacion_min
+          in: query
+          required: false
+          schema:
+            type: number
+            minimum: 0
+            maximum: 5
+        - name: solo_disponibles
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - "true"
+              - "false"
+        - name: orden
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - recomendado
+              - precio
+              - calificacion
+        - name: pagina
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 10000
+        - name: limite
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+      responses:
+        "200":
+          description: Página de empresas
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaginaEmpresas"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Solo hogares
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /hogar/empresas/{id}:
+    get:
+      summary: Ficha de una empresa con servicios, adicionales, zonas y reseñas visibles (RF-03)
+      tags:
+        - hogar
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+        - name: pagina
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 10000
+        - name: limite
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+      responses:
+        "200":
+          description: Ficha
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FichaEmpresa"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Solo hogares
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /hogar/empresas/{id}/cupos:
+    get:
+      summary: Cupos futuros con capacidad libre de una empresa para una categoría
+      tags:
+        - hogar
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+        - name: categoria
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        - name: desde
+          in: query
+          required: false
+          schema: {}
+        - name: hasta
+          in: query
+          required: false
+          schema: {}
+      responses:
+        "200":
+          description: Cupos
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Cupos"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Solo hogares
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /hogar/metodos-pago:
+    get:
+      summary: Métodos de pago (sin el token de la pasarela)
+      tags:
+        - hogar
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "200":
+          description: Métodos
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListaMetodosPago"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Solo hogares
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    post:
+      summary: Agregar un método con el token de la pasarela y los últimos 4 dígitos (RN-08)
+      tags:
+        - hogar
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NuevoMetodoPago"
+            example:
+              tipo: tarjeta_credito
+              token: tok_sim_000000000000000000000000
+              ultimosDigitos: "4242"
+              vencimiento: 12/29
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "201":
+          description: Método creado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MetodoPago"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Solo hogares
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /hogar/metodos-pago/{id}:
+    delete:
+      summary: Borrar un método (los pagos conservan el tipo congelado)
+      tags:
+        - hogar
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "204":
+          description: Borrado
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Solo hogares
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    get:
+      summary: Un método de pago propio
+      tags:
+        - hogar
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "200":
+          description: Método
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MetodoPago"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Solo hogares
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    patch:
+      summary: Marcar como predeterminado
+      tags:
+        - hogar
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CambioMetodoPago"
+            example:
+              predeterminado: true
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "200":
+          description: Método
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MetodoPago"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Solo hogares
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /hogar/preferencias-notificacion:
+    get:
+      summary: Preferencias por tipo de evento (sin fila, activo)
+      tags:
+        - hogar
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "200":
+          description: Preferencias
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Preferencias"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Solo hogares
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    put:
+      summary: Activar o desactivar tipos de evento
+      tags:
+        - hogar
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CambioPreferencias"
+            example:
+              preferencias:
+                - tipo: pago_procesado
+                  activo: false
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "200":
+          description: Preferencias
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Preferencias"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Solo hogares
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /hogar/resenas:
+    get:
+      summary: Reseñas escritas por el hogar
+      tags:
+        - hogar
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+        - name: pagina
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 10000
+        - name: limite
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+      responses:
+        "200":
+          description: Página de reseñas
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaginaResenas"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Solo hogares
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /hogar/reservas:
+    get:
+      summary: Reservas del hogar, de la más próxima a la más antigua
+      tags:
+        - hogar
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+        - name: estado
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - agendada
+              - confirmada
+              - en_camino
+              - en_ejecucion
+              - completada
+              - cancelada
+        - name: pagina
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 10000
+        - name: limite
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+      responses:
+        "200":
+          description: Página de reservas
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaginaReservas"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Solo hogares
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    post:
+      summary: "Agendar: bloquea el cupo y congela precios y dirección (RF-04). Exige la cabecera Idempotency-Key"
+      tags:
+        - hogar
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NuevaReserva"
+            example:
+              idEmpresa: 00000000-0000-4000-8000-000000000001
+              idCategoria: 00000000-0000-4000-8000-000000000002
+              idCupo: 00000000-0000-4000-8000-000000000003
+              idDireccion: 00000000-0000-4000-8000-000000000004
+              adicionales: []
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: "8 a 100 caracteres: letras, números, - o _. Un reenvío con la misma clave devuelve el mismo resultado (RN-09)"
+          schema:
+            type: string
+      responses:
+        "201":
+          description: Reserva agendada (o la misma de un reenvío)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Reserva"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Solo hogares
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /hogar/reservas/{id}:
+    get:
+      summary: Detalle de una reserva propia con su desglose
+      tags:
+        - hogar
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "200":
+          description: Reserva
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Reserva"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Solo hogares
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /hogar/reservas/{id}/cancelacion:
+    get:
+      summary: "Vista previa de la cancelación: porcentaje, retenido y reembolso (§7.4)"
+      tags:
+        - hogar
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "200":
+          description: Vista previa
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VistaCancelacion"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Solo hogares
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Reserva no encontrada o de otro hogar
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /hogar/reservas/{id}/cancelar:
+    post:
+      summary: Cancelar desde agendada, confirmada o en_camino; exige el monto retenido aceptado (D-28)
+      tags:
+        - hogar
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CancelarReserva"
+            example:
+              motivo: Cambio de planes
+              montoRetenidoAceptadoCentavos: 0
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "200":
+          description: Reserva cancelada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VistaCancelacion"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Solo hogares
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Reserva no encontrada o de otro hogar
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Ya empezó o terminó (abra un ticket), ya está cancelada, o la penalidad cambió (trae la vista previa nueva)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /hogar/reservas/{id}/pago:
+    get:
+      summary: Estado del pago de una reserva
+      tags:
+        - hogar
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "200":
+          description: Estado del pago
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EstadoPago"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Solo hogares
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    post:
+      summary: Iniciar el pago de una reserva (RF-05, D-25). Exige la cabecera Idempotency-Key
+      tags:
+        - hogar
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/IniciarPago"
+            example:
+              metodoPagoTipo: tarjeta_credito
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: "8 a 100 caracteres: letras, números, - o _. Un reenvío con la misma clave devuelve la misma sesión (RN-09)"
+          schema:
+            type: string
+      responses:
+        "201":
+          description: Sesión de pago creada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SesionPago"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Solo hogares
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Reserva o método de pago no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: La reserva no está pendiente de pago o venció la retención
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Máximo de intentos de pago (3 por reserva, 5 por hora)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /hogar/reservas/{id}/resena:
+    post:
+      summary: Reseñar una reserva propia completada (una por reserva, RN-02)
+      tags:
+        - hogar
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NuevaResena"
+            example:
+              calificacion: 5
+              comentario: Muy puntuales y amables
+              etiquetas:
+                - puntual
+                - amable
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "201":
+          description: Reseña publicada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Resena"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Solo hogares
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Reserva no encontrada o de otro hogar
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: La reserva no está completada o ya fue reseñada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /hogar/reservas/{id}/seguimiento:
+    get:
+      summary: "Seguimiento: hitos, estado, personal asignado y contacto de la empresa (RF-06)"
+      tags:
+        - hogar
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "200":
+          description: Seguimiento
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Seguimiento"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Solo hogares
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Reserva no encontrada o de otro hogar
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /hogar/telefonos:
+    get:
+      summary: Teléfonos del hogar
+      tags:
+        - hogar
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "200":
+          description: Teléfonos
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListaTelefonos"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Solo hogares
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    post:
+      summary: Agregar un teléfono (el primero es el principal)
+      tags:
+        - hogar
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NuevoTelefono"
+            example:
+              numero: 809-555-0101
+              tipo: movil
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "201":
+          description: Teléfono creado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Telefono"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Solo hogares
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /hogar/telefonos/{id}:
+    delete:
+      summary: Borrar un teléfono
+      tags:
+        - hogar
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "204":
+          description: Borrado
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Solo hogares
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    get:
+      summary: Un teléfono propio
+      tags:
+        - hogar
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "200":
+          description: Teléfono
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Telefono"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Solo hogares
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    patch:
+      summary: Cambiar un teléfono o marcarlo principal
+      tags:
+        - hogar
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CambioTelefono"
+            example:
+              numero: 809-555-0102
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "200":
+          description: Teléfono
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Telefono"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Solo hogares
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /hogar/tickets:
+    get:
+      summary: Tickets del hogar con paginación
+      tags:
+        - hogar
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+        - name: pagina
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 10000
+        - name: limite
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+      responses:
+        "200":
+          description: Página de tickets
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaginaTickets"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Solo hogares
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    post:
+      summary: Abrir un ticket de soporte
+      tags:
+        - hogar
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NuevoTicket"
+            example:
+              tipo: calidad
+              descripcion: La limpieza quedó incompleta
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "201":
+          description: Ticket creado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Ticket"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Solo hogares
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /hogar/tickets/{id}:
+    get:
+      summary: Detalle de un ticket con su hilo
+      tags:
+        - hogar
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "200":
+          description: Ticket
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Ticket"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Solo hogares
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Ticket no encontrado o de otro hogar
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /hogar/tickets/{id}/mensajes:
+    post:
+      summary: Agregar un mensaje al ticket
+      tags:
+        - hogar
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NuevoMensajeTicket"
+            example:
+              contenido: Gracias, quedo atento
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "201":
+          description: Mensaje creado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MensajeTicket"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Solo hogares
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Ticket no encontrado o de otro hogar
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: El ticket está resuelto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /pagos/notificacion:
+    post:
+      summary: Recibir notificación de pago de la pasarela (RF-05)
+      tags:
+        - pago
+      security: []
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "200":
+          description: Notificación recibida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotificacionRecibida"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Firma inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /pasarela-simulada/pagar/{ref}:
+    get:
+      summary: "Página del simulador: confirmar o rechazar un pago"
+      tags:
+        - pasarela
+      security: []
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+        - name: resultado
+          in: query
+          required: true
+          schema:
+            type: string
+            enum:
+              - aprobado
+              - rechazado
+      responses:
+        "200":
+          description: Notificación recibida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotificacionRecibida"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Simulador apagado o referencia inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /pasarela-simulada/tokenizar:
+    get:
+      summary: "Página de tokenización del simulador: solo con el simulador activo y fuera de producción (recibe solo los últimos 4 dígitos)"
+      tags:
+        - pasarela
+      security: []
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+        - name: ultimos
+          in: query
+          required: true
+          schema:
+            type: string
+            pattern: ^\d{4}$
+      responses:
+        "200":
+          description: Token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TokenSimulado"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Simulador apagado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /registro/empresa:
     post:
       summary: "Registro de una empresa: queda pendiente de certificación con su responsable invitado (D-30)"
@@ -104,6 +2941,12 @@ paths:
           application/json:
             schema:
               $ref: "#/components/schemas/RegistroHogar"
+            example:
+              nombres: Ana
+              apellidos: Pérez
+              correo: ana@ejemplo.do
+              contrasena: Ejemplo2026
+              versionPolitica: "1.0"
       parameters:
         - name: X-Correlation-Id
           in: header
@@ -165,6 +3008,10 @@ paths:
           application/json:
             schema:
               $ref: "#/components/schemas/CompletarRegistroHogar"
+            example:
+              nombres: Ana
+              apellidos: Pérez
+              versionPolitica: "1.0"
       parameters:
         - name: X-Correlation-Id
           in: header
@@ -259,6 +3106,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "413":
           description: Cuerpo demasiado grande
           content:
@@ -305,6 +3158,12 @@ paths:
                 $ref: "#/components/schemas/Error"
         "404":
           description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
           content:
             application/json:
               schema:
@@ -376,6 +3235,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "413":
           description: Cuerpo demasiado grande
           content:
@@ -404,6 +3269,8 @@ paths:
           application/json:
             schema:
               $ref: "#/components/schemas/CambioPerfil"
+            example:
+              telefono: 809-555-0101
       parameters:
         - name: X-Correlation-Id
           in: header
@@ -442,6 +3309,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "413":
           description: Cuerpo demasiado grande
           content:
@@ -471,6 +3344,8 @@ paths:
           application/json:
             schema:
               $ref: "#/components/schemas/CerrarSesiones"
+            example:
+              alcance: otras
       parameters:
         - name: X-Correlation-Id
           in: header
@@ -505,6 +3380,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "413":
           description: Cuerpo demasiado grande
           content:
@@ -534,6 +3415,8 @@ paths:
           application/json:
             schema:
               $ref: "#/components/schemas/Consentimiento"
+            example:
+              versionPolitica: "1.1"
       parameters:
         - name: X-Correlation-Id
           in: header
@@ -568,6 +3451,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "413":
           description: Cuerpo demasiado grande
           content:
@@ -597,6 +3486,8 @@ paths:
           application/json:
             schema:
               $ref: "#/components/schemas/CredencialesPropias"
+            example:
+              correo: nuevo@ejemplo.do
       parameters:
         - name: X-Correlation-Id
           in: header
@@ -666,6 +3557,8 @@ paths:
           application/json:
             schema:
               $ref: "#/components/schemas/SolicitudSupresion"
+            example:
+              motivo: Ya no uso la app
       parameters:
         - name: X-Correlation-Id
           in: header
@@ -704,6 +3597,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "413":
           description: Cuerpo demasiado grande
           content:
@@ -729,6 +3628,39 @@ components:
       scheme: bearer
       bearerFormat: JWT
   schemas:
+    CambioDireccion:
+      type: object
+      properties:
+        alias:
+          anyOf:
+            - type: string
+              maxLength: 60
+            - type: "null"
+        calle:
+          type: string
+          minLength: 1
+          maxLength: 200
+        sector:
+          type: string
+          minLength: 1
+          maxLength: 100
+        ciudad:
+          type: string
+          minLength: 1
+          maxLength: 100
+        principal:
+          type: boolean
+          const: true
+      additionalProperties: false
+    CambioMetodoPago:
+      type: object
+      properties:
+        predeterminado:
+          type: boolean
+          const: true
+      required:
+        - predeterminado
+      additionalProperties: false
     CambioPerfil:
       type: object
       properties:
@@ -745,6 +3677,112 @@ components:
             - type: string
               pattern: ^\+?[0-9 ()-]{7,20}$
             - type: "null"
+      additionalProperties: false
+    CambioPreferencias:
+      type: object
+      properties:
+        preferencias:
+          minItems: 1
+          maxItems: 13
+          type: array
+          items:
+            type: object
+            properties:
+              tipo:
+                type: string
+                enum:
+                  - reserva_confirmada
+                  - personal_asignado
+                  - personal_en_camino
+                  - servicio_iniciado
+                  - servicio_completado
+                  - pago_procesado
+                  - resena_recibida
+                  - ticket_respondido
+                  - incidencia_reportada
+                  - reserva_cancelada
+                  - reembolso_procesado
+                  - ticket_abierto
+                  - verificacion_pendiente
+              activo:
+                type: boolean
+            required:
+              - tipo
+              - activo
+            additionalProperties: false
+      required:
+        - preferencias
+      additionalProperties: false
+    CambioTelefono:
+      type: object
+      properties:
+        numero:
+          type: string
+          pattern: ^\+?[0-9 ()-]{7,20}$
+        tipo:
+          type: string
+          enum:
+            - movil
+            - casa
+            - trabajo
+        principal:
+          type: boolean
+          const: true
+      additionalProperties: false
+    CancelarReserva:
+      type: object
+      properties:
+        motivo:
+          type: string
+          minLength: 3
+          maxLength: 500
+        montoRetenidoAceptadoCentavos:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+      required:
+        - motivo
+        - montoRetenidoAceptadoCentavos
+      additionalProperties: false
+    Categorias:
+      type: object
+      properties:
+        elementos:
+          type: array
+          items:
+            type: object
+            properties:
+              idCategoria:
+                type: string
+                format: uuid
+                pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+              nombre:
+                type: string
+              descripcion:
+                type:
+                  - string
+                  - "null"
+              precioReferencialCentavos:
+                anyOf:
+                  - type: integer
+                    minimum: -9007199254740991
+                    maximum: 9007199254740991
+                  - type: "null"
+              duracionReferencialMinutos:
+                anyOf:
+                  - type: integer
+                    minimum: -9007199254740991
+                    maximum: 9007199254740991
+                  - type: "null"
+            required:
+              - idCategoria
+              - nombre
+              - descripcion
+              - precioReferencialCentavos
+              - duracionReferencialMinutos
+            additionalProperties: false
+      required:
+        - elementos
       additionalProperties: false
     CerrarSesiones:
       type: object
@@ -803,6 +3841,64 @@ components:
           minLength: 8
           maxLength: 72
       additionalProperties: false
+    Cupos:
+      type: object
+      properties:
+        elementos:
+          type: array
+          items:
+            type: object
+            properties:
+              idCupo:
+                type: string
+                format: uuid
+                pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+              inicio:
+                type: string
+                description: Fecha ISO 8601
+              fin:
+                type: string
+                description: Fecha ISO 8601
+              capacidadLibre:
+                type: integer
+                minimum: -9007199254740991
+                maximum: 9007199254740991
+            required:
+              - idCupo
+              - inicio
+              - fin
+              - capacidadLibre
+            additionalProperties: false
+      required:
+        - elementos
+      additionalProperties: false
+    Direccion:
+      type: object
+      properties:
+        idDireccion:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        alias:
+          type:
+            - string
+            - "null"
+        calle:
+          type: string
+        sector:
+          type: string
+        ciudad:
+          type: string
+        principal:
+          type: boolean
+      required:
+        - idDireccion
+        - alias
+        - calle
+        - sector
+        - ciudad
+        - principal
+      additionalProperties: false
     EmpresaRegistrada:
       type: object
       properties:
@@ -843,6 +3939,71 @@ components:
       required:
         - error
       additionalProperties: false
+    EstadoPago:
+      type: object
+      properties:
+        pago:
+          anyOf:
+            - type: object
+              properties:
+                estado:
+                  type: string
+                  enum:
+                    - pendiente
+                    - aprobado
+                    - rechazado
+                    - reembolsado
+                montoCobradoCentavos:
+                  type: integer
+                  minimum: -9007199254740991
+                  maximum: 9007199254740991
+                metodoPago:
+                  type: string
+                  enum:
+                    - tarjeta_credito
+                    - tarjeta_debito
+                    - transferencia
+                fechaTransaccion:
+                  type:
+                    - string
+                    - "null"
+                montoReembolsadoCentavos:
+                  type: integer
+                  minimum: -9007199254740991
+                  maximum: 9007199254740991
+              required:
+                - estado
+                - montoCobradoCentavos
+                - metodoPago
+                - fechaTransaccion
+                - montoReembolsadoCentavos
+              additionalProperties: false
+            - type: "null"
+        intentos:
+          type: array
+          items:
+            type: object
+            properties:
+              referencia:
+                type: string
+              resultado:
+                type: string
+                enum:
+                  - pendiente
+                  - aprobado
+                  - rechazado
+                  - sin_respuesta
+              fecha:
+                type: string
+            required:
+              - referencia
+              - resultado
+              - fecha
+            additionalProperties: false
+      required:
+        - pago
+        - intentos
+      additionalProperties: false
     EstadoSalud:
       type: object
       properties:
@@ -867,6 +4028,630 @@ components:
         - estado
         - componentes
         - fecha
+      additionalProperties: false
+    FichaEmpresa:
+      type: object
+      properties:
+        idEmpresa:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        nombreComercial:
+          type: string
+        descripcion:
+          type:
+            - string
+            - "null"
+        logoUrl:
+          type:
+            - string
+            - "null"
+        calificacion:
+          type: number
+        totalResenas:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        servicios:
+          type: array
+          items:
+            type: object
+            properties:
+              idCategoria:
+                type: string
+                format: uuid
+                pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+              categoria:
+                type: string
+              precioCentavos:
+                type: integer
+                minimum: -9007199254740991
+                maximum: 9007199254740991
+              duracionMinutos:
+                type: integer
+                minimum: -9007199254740991
+                maximum: 9007199254740991
+            required:
+              - idCategoria
+              - categoria
+              - precioCentavos
+              - duracionMinutos
+            additionalProperties: false
+        adicionales:
+          type: array
+          items:
+            type: object
+            properties:
+              idServicioAdicional:
+                type: string
+                format: uuid
+                pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+              nombre:
+                type: string
+              precioCentavos:
+                type: integer
+                minimum: -9007199254740991
+                maximum: 9007199254740991
+            required:
+              - idServicioAdicional
+              - nombre
+              - precioCentavos
+            additionalProperties: false
+        zonas:
+          type: array
+          items:
+            type: object
+            properties:
+              zona:
+                type: string
+              provincia:
+                type: string
+            required:
+              - zona
+              - provincia
+            additionalProperties: false
+        distribucionCalificaciones:
+          type: object
+          properties:
+            "1":
+              type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+            "2":
+              type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+            "3":
+              type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+            "4":
+              type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+            "5":
+              type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+          required:
+            - "1"
+            - "2"
+            - "3"
+            - "4"
+            - "5"
+          additionalProperties: false
+        resenas:
+          type: object
+          properties:
+            elementos:
+              type: array
+              items:
+                type: object
+                properties:
+                  idResena:
+                    type: string
+                    format: uuid
+                    pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                  calificacion:
+                    type: integer
+                    minimum: -9007199254740991
+                    maximum: 9007199254740991
+                  comentario:
+                    type:
+                      - string
+                      - "null"
+                  etiquetas:
+                    type: array
+                    items:
+                      type: string
+                  fecha:
+                    type: string
+                    description: Fecha ISO 8601
+                required:
+                  - idResena
+                  - calificacion
+                  - comentario
+                  - etiquetas
+                  - fecha
+                additionalProperties: false
+            pagina:
+              type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+            limite:
+              type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+            total:
+              type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+          required:
+            - elementos
+            - pagina
+            - limite
+            - total
+          additionalProperties: false
+      required:
+        - idEmpresa
+        - nombreComercial
+        - descripcion
+        - logoUrl
+        - calificacion
+        - totalResenas
+        - servicios
+        - adicionales
+        - zonas
+        - distribucionCalificaciones
+        - resenas
+      additionalProperties: false
+    IniciarPago:
+      type: object
+      properties:
+        idMetodoPago:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        metodoPagoTipo:
+          type: string
+          enum:
+            - tarjeta_credito
+            - tarjeta_debito
+            - transferencia
+      additionalProperties: false
+    ListaDirecciones:
+      type: object
+      properties:
+        elementos:
+          type: array
+          items:
+            $ref: "#/$defs/Direccion"
+      required:
+        - elementos
+      additionalProperties: false
+    ListaMetodosPago:
+      type: object
+      properties:
+        elementos:
+          type: array
+          items:
+            $ref: "#/$defs/MetodoPago"
+      required:
+        - elementos
+      additionalProperties: false
+    ListaTelefonos:
+      type: object
+      properties:
+        elementos:
+          type: array
+          items:
+            $ref: "#/$defs/Telefono"
+      required:
+        - elementos
+      additionalProperties: false
+    MensajeTicket:
+      type: object
+      properties:
+        idMensaje:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        autor:
+          type: string
+          enum:
+            - hogar
+            - empresa
+            - soporte
+        contenido:
+          type: string
+        fecha:
+          type: string
+          description: Fecha ISO 8601
+      required:
+        - idMensaje
+        - autor
+        - contenido
+        - fecha
+      additionalProperties: false
+    MetodoPago:
+      type: object
+      properties:
+        idMetodoPago:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        tipo:
+          type: string
+          enum:
+            - tarjeta_credito
+            - tarjeta_debito
+            - transferencia
+        ultimosDigitos:
+          type:
+            - string
+            - "null"
+        vencimiento:
+          type:
+            - string
+            - "null"
+        predeterminado:
+          type: boolean
+        fechaCreacion:
+          type: string
+      required:
+        - idMetodoPago
+        - tipo
+        - ultimosDigitos
+        - vencimiento
+        - predeterminado
+        - fechaCreacion
+      additionalProperties: false
+    NotificacionRecibida:
+      type: object
+      properties:
+        recibido:
+          type: boolean
+          const: true
+        referencia:
+          type: string
+        resultado:
+          type: string
+      required:
+        - recibido
+        - referencia
+        - resultado
+      additionalProperties: false
+    NuevaDireccion:
+      type: object
+      properties:
+        alias:
+          anyOf:
+            - type: string
+              maxLength: 60
+            - type: "null"
+        calle:
+          type: string
+          minLength: 1
+          maxLength: 200
+        sector:
+          type: string
+          minLength: 1
+          maxLength: 100
+        ciudad:
+          type: string
+          minLength: 1
+          maxLength: 100
+        principal:
+          type: boolean
+      required:
+        - calle
+        - sector
+        - ciudad
+      additionalProperties: false
+    NuevaResena:
+      type: object
+      properties:
+        calificacion:
+          type: integer
+          minimum: 1
+          maximum: 5
+        comentario:
+          type: string
+          minLength: 1
+          maxLength: 1000
+        etiquetas:
+          default: []
+          maxItems: 4
+          type: array
+          items:
+            type: string
+            enum:
+              - puntual
+              - detallista
+              - amable
+              - eficiente
+      required:
+        - calificacion
+        - etiquetas
+      additionalProperties: false
+    NuevaReserva:
+      type: object
+      properties:
+        idEmpresa:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        idCategoria:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        idCupo:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        idDireccion:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        adicionales:
+          default: []
+          maxItems: 20
+          type: array
+          items:
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        cantidadHabitaciones:
+          type: integer
+          minimum: 1
+          maximum: 50
+        notas:
+          type: string
+          maxLength: 1000
+      required:
+        - idEmpresa
+        - idCategoria
+        - idCupo
+        - idDireccion
+        - adicionales
+      additionalProperties: false
+    NuevoMensajeTicket:
+      type: object
+      properties:
+        contenido:
+          type: string
+          minLength: 1
+          maxLength: 4000
+      required:
+        - contenido
+      additionalProperties: false
+    NuevoMetodoPago:
+      type: object
+      properties:
+        tipo:
+          type: string
+          enum:
+            - tarjeta_credito
+            - tarjeta_debito
+            - transferencia
+        token:
+          type: string
+          pattern: ^[A-Za-z0-9_-]{8,200}$
+        ultimosDigitos:
+          type: string
+          pattern: ^\d{4}$
+        vencimiento:
+          type: string
+          pattern: ^(0[1-9]|1[0-2])\/\d{2}$
+        predeterminado:
+          type: boolean
+      required:
+        - tipo
+        - token
+        - ultimosDigitos
+      additionalProperties: false
+    NuevoTelefono:
+      type: object
+      properties:
+        numero:
+          type: string
+          pattern: ^\+?[0-9 ()-]{7,20}$
+        tipo:
+          type: string
+          enum:
+            - movil
+            - casa
+            - trabajo
+        principal:
+          type: boolean
+      required:
+        - numero
+        - tipo
+      additionalProperties: false
+    NuevoTicket:
+      type: object
+      properties:
+        tipo:
+          type: string
+          enum:
+            - problema_servicio
+            - cobro_incorrecto
+            - cancelacion
+            - calidad
+            - otro
+        idReserva:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        descripcion:
+          type: string
+          minLength: 1
+          maxLength: 4000
+      required:
+        - tipo
+        - descripcion
+      additionalProperties: false
+    PaginaEmpresas:
+      type: object
+      properties:
+        elementos:
+          type: array
+          items:
+            $ref: "#/$defs/TarjetaEmpresa"
+        pagina:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        limite:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        total:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+      required:
+        - elementos
+        - pagina
+        - limite
+        - total
+      additionalProperties: false
+    PaginaResenas:
+      type: object
+      properties:
+        elementos:
+          type: array
+          items:
+            $ref: "#/$defs/Resena"
+        pagina:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        limite:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        total:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+      required:
+        - elementos
+        - pagina
+        - limite
+        - total
+      additionalProperties: false
+    PaginaReservas:
+      type: object
+      properties:
+        elementos:
+          type: array
+          items:
+            type: object
+            properties:
+              idReserva:
+                type: string
+                format: uuid
+                pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+              codigo:
+                type: string
+              estado:
+                type: string
+                enum:
+                  - agendada
+                  - confirmada
+                  - en_camino
+                  - en_ejecucion
+                  - completada
+                  - cancelada
+              empresa:
+                type: object
+                properties:
+                  idEmpresa:
+                    type: string
+                    format: uuid
+                    pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                  nombreComercial:
+                    type: string
+                required:
+                  - idEmpresa
+                  - nombreComercial
+                additionalProperties: false
+              categoria:
+                type: object
+                properties:
+                  idCategoria:
+                    type: string
+                    format: uuid
+                    pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                  nombre:
+                    type: string
+                required:
+                  - idCategoria
+                  - nombre
+                additionalProperties: false
+              fechaHora:
+                type: string
+                description: Fecha ISO 8601
+              totalCentavos:
+                type: integer
+                minimum: -9007199254740991
+                maximum: 9007199254740991
+              fechaCreacion:
+                type: string
+                description: Fecha ISO 8601
+            required:
+              - idReserva
+              - codigo
+              - estado
+              - empresa
+              - categoria
+              - fechaHora
+              - totalCentavos
+              - fechaCreacion
+            additionalProperties: false
+        pagina:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        limite:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        total:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+      required:
+        - elementos
+        - pagina
+        - limite
+        - total
+      additionalProperties: false
+    PaginaTickets:
+      type: object
+      properties:
+        elementos:
+          type: array
+          items:
+            $ref: "#/$defs/TicketResumen"
+        pagina:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        limite:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        total:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+      required:
+        - elementos
+        - pagina
+        - limite
+        - total
       additionalProperties: false
     PerfilCreado:
       type: object
@@ -949,6 +4734,39 @@ components:
         - correo
         - telefono
         - estadoCuenta
+      additionalProperties: false
+    Preferencias:
+      type: object
+      properties:
+        elementos:
+          type: array
+          items:
+            type: object
+            properties:
+              tipo:
+                type: string
+                enum:
+                  - reserva_confirmada
+                  - personal_asignado
+                  - personal_en_camino
+                  - servicio_iniciado
+                  - servicio_completado
+                  - pago_procesado
+                  - resena_recibida
+                  - ticket_respondido
+                  - incidencia_reportada
+                  - reserva_cancelada
+                  - reembolso_procesado
+                  - ticket_abierto
+                  - verificacion_pendiente
+              activo:
+                type: boolean
+            required:
+              - tipo
+              - activo
+            additionalProperties: false
+      required:
+        - elementos
       additionalProperties: false
     RegistroEmpresa:
       type: object
@@ -1082,12 +4900,440 @@ components:
         - contrasena
         - versionPolitica
       additionalProperties: false
+    Resena:
+      type: object
+      properties:
+        idResena:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        idReserva:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        empresa:
+          type: object
+          properties:
+            idEmpresa:
+              type: string
+              format: uuid
+              pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+            nombreComercial:
+              type: string
+          required:
+            - idEmpresa
+            - nombreComercial
+          additionalProperties: false
+        calificacion:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        comentario:
+          type:
+            - string
+            - "null"
+        etiquetas:
+          type: array
+          items:
+            type: string
+            enum:
+              - puntual
+              - detallista
+              - amable
+              - eficiente
+        estadoModeracion:
+          type: string
+          enum:
+            - visible
+            - reportada
+            - oculta
+        fecha:
+          type: string
+          description: Fecha ISO 8601
+      required:
+        - idResena
+        - idReserva
+        - empresa
+        - calificacion
+        - comentario
+        - etiquetas
+        - estadoModeracion
+        - fecha
+      additionalProperties: false
+    Reserva:
+      type: object
+      properties:
+        idReserva:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        codigo:
+          type: string
+        estado:
+          type: string
+          enum:
+            - agendada
+            - confirmada
+            - en_camino
+            - en_ejecucion
+            - completada
+            - cancelada
+        empresa:
+          type: object
+          properties:
+            idEmpresa:
+              type: string
+              format: uuid
+              pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+            nombreComercial:
+              type: string
+          required:
+            - idEmpresa
+            - nombreComercial
+          additionalProperties: false
+        categoria:
+          type: object
+          properties:
+            idCategoria:
+              type: string
+              format: uuid
+              pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+            nombre:
+              type: string
+          required:
+            - idCategoria
+            - nombre
+          additionalProperties: false
+        fechaHora:
+          type: string
+          description: Fecha ISO 8601
+        totalCentavos:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        fechaCreacion:
+          type: string
+          description: Fecha ISO 8601
+        idCupo:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        direccion:
+          type: object
+          properties:
+            alias:
+              type:
+                - string
+                - "null"
+            calle:
+              type: string
+            sector:
+              type: string
+            ciudad:
+              type: string
+          required:
+            - alias
+            - calle
+            - sector
+            - ciudad
+          additionalProperties: false
+        cantidadHabitaciones:
+          anyOf:
+            - type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+            - type: "null"
+        notas:
+          type:
+            - string
+            - "null"
+        desglose:
+          type: object
+          properties:
+            precioCategoriaCentavos:
+              type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+            adicionales:
+              type: array
+              items:
+                type: object
+                properties:
+                  idServicioAdicional:
+                    type: string
+                    format: uuid
+                    pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                  nombre:
+                    type: string
+                  precioCentavos:
+                    type: integer
+                    minimum: -9007199254740991
+                    maximum: 9007199254740991
+                required:
+                  - idServicioAdicional
+                  - nombre
+                  - precioCentavos
+                additionalProperties: false
+            subtotalAdicionalesCentavos:
+              type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+            subtotalCentavos:
+              type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+            itbisCentavos:
+              type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+            totalCentavos:
+              type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+          required:
+            - precioCategoriaCentavos
+            - adicionales
+            - subtotalAdicionalesCentavos
+            - subtotalCentavos
+            - itbisCentavos
+            - totalCentavos
+          additionalProperties: false
+        venceEn:
+          anyOf:
+            - type: string
+              description: Fecha ISO 8601
+            - type: "null"
+          description: "D-35: fin de la retención de 25 minutos para pagar (solo si está agendada)"
+        motivoCancelacion:
+          type:
+            - string
+            - "null"
+      required:
+        - idReserva
+        - codigo
+        - estado
+        - empresa
+        - categoria
+        - fechaHora
+        - totalCentavos
+        - fechaCreacion
+        - idCupo
+        - direccion
+        - cantidadHabitaciones
+        - notas
+        - desglose
+        - venceEn
+        - motivoCancelacion
+      additionalProperties: false
+    Seguimiento:
+      type: object
+      properties:
+        idReserva:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        estado:
+          type: string
+          enum:
+            - agendada
+            - confirmada
+            - en_camino
+            - en_ejecucion
+            - completada
+            - cancelada
+        hitos:
+          type: array
+          items:
+            type: object
+            properties:
+              evento:
+                type: string
+              etaMinutos:
+                anyOf:
+                  - type: integer
+                    minimum: -9007199254740991
+                    maximum: 9007199254740991
+                  - type: "null"
+              fecha:
+                type: string
+            required:
+              - evento
+              - etaMinutos
+              - fecha
+            additionalProperties: false
+        personal:
+          anyOf:
+            - type: object
+              properties:
+                nombres:
+                  type: string
+                apellidos:
+                  type: string
+                fotoUrl:
+                  type:
+                    - string
+                    - "null"
+              required:
+                - nombres
+                - apellidos
+                - fotoUrl
+              additionalProperties: false
+            - type: "null"
+        empresa:
+          type: object
+          properties:
+            nombreComercial:
+              type: string
+            telefono:
+              type: string
+          required:
+            - nombreComercial
+            - telefono
+          additionalProperties: false
+      required:
+        - idReserva
+        - estado
+        - hitos
+        - personal
+        - empresa
+      additionalProperties: false
+    ServiciosAdicionales:
+      type: object
+      properties:
+        elementos:
+          type: array
+          items:
+            type: object
+            properties:
+              idServicioAdicional:
+                type: string
+                format: uuid
+                pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+              nombre:
+                type: string
+            required:
+              - idServicioAdicional
+              - nombre
+            additionalProperties: false
+      required:
+        - elementos
+      additionalProperties: false
+    SesionPago:
+      type: object
+      properties:
+        referencia:
+          type: string
+        urlPago:
+          type: string
+        expira:
+          type: string
+      required:
+        - referencia
+        - urlPago
+        - expira
+      additionalProperties: false
     SolicitudSupresion:
       type: object
       properties:
         motivo:
           type: string
           maxLength: 1000
+      additionalProperties: false
+    Telefono:
+      type: object
+      properties:
+        idTelefono:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        numero:
+          type: string
+        tipo:
+          type: string
+          enum:
+            - movil
+            - casa
+            - trabajo
+        principal:
+          type: boolean
+      required:
+        - idTelefono
+        - numero
+        - tipo
+        - principal
+      additionalProperties: false
+    Ticket:
+      type: object
+      properties:
+        idTicket:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        codigo:
+          type: string
+        tipo:
+          type: string
+          enum:
+            - problema_servicio
+            - cobro_incorrecto
+            - cancelacion
+            - calidad
+            - otro
+        prioridad:
+          type: string
+          enum:
+            - alta
+            - media
+            - baja
+        estado:
+          type: string
+          enum:
+            - abierto
+            - en_proceso
+            - respondido
+            - resuelto
+        idReserva:
+          anyOf:
+            - type: string
+              format: uuid
+              pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+            - type: "null"
+        slaVencimiento:
+          type:
+            - string
+            - "null"
+        fechaCreacion:
+          type: string
+          description: Fecha ISO 8601
+        fechaActualizacion:
+          type: string
+          description: Fecha ISO 8601
+        resolucion:
+          type:
+            - string
+            - "null"
+        fechaResolucion:
+          anyOf:
+            - type: string
+              description: Fecha ISO 8601
+            - type: "null"
+        mensajes:
+          type: array
+          items:
+            $ref: "#/$defs/MensajeTicket"
+      required:
+        - idTicket
+        - codigo
+        - tipo
+        - prioridad
+        - estado
+        - idReserva
+        - slaVencimiento
+        - fechaCreacion
+        - fechaActualizacion
+        - resolucion
+        - fechaResolucion
+        - mensajes
       additionalProperties: false
     TicketCreado:
       type: object
@@ -1096,4 +5342,52 @@ components:
           type: string
       required:
         - codigoTicket
+      additionalProperties: false
+    TokenSimulado:
+      type: object
+      properties:
+        token:
+          type: string
+        ultimosDigitos:
+          type: string
+      required:
+        - token
+        - ultimosDigitos
+      additionalProperties: false
+    VistaCancelacion:
+      type: object
+      properties:
+        estado:
+          type: string
+          enum:
+            - agendada
+            - confirmada
+            - en_camino
+            - en_ejecucion
+            - completada
+            - cancelada
+        permitida:
+          type: boolean
+          description: false si ya empezó o terminó (la vía es el ticket) o si ya está cancelada
+        porcentaje:
+          type: number
+        montoCobradoCentavos:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        montoRetenidoCentavos:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        montoReembolsoCentavos:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+      required:
+        - estado
+        - permitida
+        - porcentaje
+        - montoCobradoCentavos
+        - montoRetenidoCentavos
+        - montoReembolsoCentavos
       additionalProperties: false

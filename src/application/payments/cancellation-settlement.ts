@@ -1,0 +1,37 @@
+import type { Payments } from '../../domain/payments/repositories/payments.js';
+import { porcentajeDe } from '../../shared/money.js';
+import type { EnqueueEvent } from '../audit/contract.js';
+import type { CancellationSettlement } from './contract.js';
+
+export interface CancellationSettlementDeps {
+  payments: Pick<Payments, 'approvedCharge' | 'commissionRate' | 'settleCancellation'>;
+  enqueue: EnqueueEvent;
+  /** D-26: comisión por defecto (porcentaje) si la empresa no tiene una propia. */
+  defaultCommission: number;
+}
+
+/**
+ * Liquidación de una cancelación (§7.4): la comisión y el neto se recalculan **sobre lo retenido** con la tasa de la
+ * empresa, y el resto queda como `monto_reembolsado`. El reembolso ante la pasarela lo hace el worker con el evento
+ * `reembolso_requerido` (CP7.2).
+ */
+export function createCancellationSettlement(deps: CancellationSettlementDeps): CancellationSettlement {
+  return {
+    approvedCharge: (bookingId, tx) => deps.payments.approvedCharge(bookingId, tx),
+
+    async settle(bookingId, retainedCents, tx) {
+      const charge = await deps.payments.approvedCharge(bookingId, tx);
+      if (!charge) return { refundCents: 0 };
+      const rate = (await deps.payments.commissionRate(bookingId, tx)) ?? deps.defaultCommission;
+      const commissionCents = porcentajeDe(retainedCents, rate, 'abajo');
+      const refundCents = charge.chargedCents - retainedCents;
+      await deps.payments.settleCancellation(bookingId, {
+        commissionCents, netCents: retainedCents - commissionCents, refundCents, fullRefund: retainedCents === 0,
+      }, tx);
+      if (refundCents > 0) {
+        await deps.enqueue({ eventType: 'reembolso_requerido', aggregate: 'reserva', aggregateId: bookingId, payload: { montoCentavos: refundCents } }, tx);
+      }
+      return { refundCents };
+    },
+  };
+}

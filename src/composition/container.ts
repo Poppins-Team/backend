@@ -7,9 +7,30 @@ import { createRecordAudit } from '../application/audit/record-audit.js';
 import { createRegistrationService } from '../application/identity/registration.js';
 import { createProfileService } from '../application/identity/profile.js';
 import { createRegisterPendingCompany } from '../application/catalog/register-pending-company.js';
+import { createCatalogService } from '../application/catalog/catalog-service.js';
+import { createBookingService } from '../application/bookings/booking-service.js';
+import { BookingsPg } from '../infrastructure/repositories/bookings/bookings.pg.js';
+import { IdempotencyStorePg } from '../infrastructure/repositories/bookings/idempotency.pg.js';
+import { BookingSupplyPg } from '../infrastructure/repositories/catalog/booking-supply.pg.js';
+import { createHouseholdDataService } from '../application/identity/household-data.js';
+import { createPaymentMethodService } from '../application/payments/payment-methods.js';
+import { createCheckoutService } from '../application/payments/checkout.js';
+import { PaymentsPg } from '../infrastructure/repositories/payments/payments.pg.js';
+import { createPreferencesService } from '../application/notifications/preferences.js';
+import { HouseholdDataPg } from '../infrastructure/repositories/identity/household-data.pg.js';
+import { PaymentMethodsPg } from '../infrastructure/repositories/payments/payment-methods.pg.js';
+import { NotificationPreferencesPg } from '../infrastructure/repositories/notifications/preferences.pg.js';
+import { ComparisonQueriesPg } from '../infrastructure/repositories/catalog/comparison-queries.pg.js';
 import { createOpenCompanyVerification } from '../application/administration/open-company-verification.js';
 import { createEnqueueEvent } from '../application/audit/enqueue-event.js';
 import { createOpenTicket } from '../application/support/open-ticket.js';
+import { createHouseholdTicketService } from '../application/support/household-tickets.js';
+import { createBookingCancellationService } from '../application/bookings/cancellation.js';
+import { createCancellationSettlement } from '../application/payments/cancellation-settlement.js';
+import { createTrackingService } from '../application/tracking/tracking-service.js';
+import { TrackingQueriesPg } from '../infrastructure/repositories/tracking/tracking-queries.pg.js';
+import { createReviewService } from '../application/reviews/review-service.js';
+import { ReviewsPg } from '../infrastructure/repositories/reviews/reviews.pg.js';
 import { CompaniesPg } from '../infrastructure/repositories/catalog/companies.pg.js';
 import { CompanyVerificationsPg } from '../infrastructure/repositories/administration/company-verifications.pg.js';
 import { OutboxPg } from '../infrastructure/repositories/audit/outbox.pg.js';
@@ -69,6 +90,16 @@ export function crearContenedor(config: Configuracion): Contenedor {
   const recordAudit = createRecordAudit({ auditLog: new AuditLogPg(pool), logger });
   const accounts = new AccountsPg(pool);
   const cipher = new CifradorCampos(config.cifradoLlave);
+  const householdData = createHouseholdDataService({ data: new HouseholdDataPg(pool), unitOfWork });
+  const bookingsRepo = new BookingsPg(pool);
+  const bookingSupply = new BookingSupplyPg(pool);
+  const paymentMethodsRepo = new PaymentMethodsPg(pool, cipher);
+  const enqueueEvent = createEnqueueEvent({ outbox: new OutboxPg(pool) });
+  const paymentsRepo = new PaymentsPg(pool);
+
+  // Instancia única de TicketsPg para compartir entre openTicket y householdTickets
+  const tickets = new TicketsPg(pool);
+  const openTicket = createOpenTicket({ tickets, clock: reloj, slaHours: config.slaHoras });
 
   return {
     logger,
@@ -106,16 +137,71 @@ export function crearContenedor(config: Configuracion): Contenedor {
           fileInspector: new FileInspectorSharp(),
           registerPendingCompany: createRegisterPendingCompany({ companies: new CompaniesPg(pool) }),
           openCompanyVerification: createOpenCompanyVerification({ verifications: new CompanyVerificationsPg(pool, cipher) }),
-          enqueueEvent: createEnqueueEvent({ outbox: new OutboxPg(pool) }),
+          enqueueEvent,
           confirmEmailOnCreate: config.auth.correoConfirmadoAlCrear,
         }),
         profile: createProfileService({
           profiles: new OwnProfilesPg(pool),
           accounts,
           unitOfWork,
-          openTicket: createOpenTicket({ tickets: new TicketsPg(pool), clock: reloj, slaHours: config.slaHoras }),
+          openTicket,
           audit: recordAudit,
-        }),      },
+        }),
+        householdData,
+      },
+      catalog: createCatalogService({ queries: new ComparisonQueriesPg(pool), clock: reloj }),
+      bookings: createBookingService({
+        bookings: bookingsRepo,
+        idempotency: new IdempotencyStorePg(pool),
+        supply: bookingSupply,
+        addresses: householdData,
+        unitOfWork,
+        clock: reloj,
+        itbisRate: config.negocio.itbisTasa,
+      }),
+      payments: {
+        methods: createPaymentMethodService({ methods: paymentMethodsRepo, gateway: adaptadores.pasarela, unitOfWork }),
+        checkout: createCheckoutService({
+          payments: paymentsRepo,
+          methods: paymentMethodsRepo,
+          bookings: bookingsRepo,
+          supply: bookingSupply,
+          enqueue: enqueueEvent,
+          gateway: adaptadores.pasarela,
+          unitOfWork,
+          clock: reloj,
+          defaultCommission: config.negocio.comisionPorDefecto,
+        }),
+        // Las páginas del simulador existen solo con el simulador activo y fuera de producción (D-13).
+        simulator: {
+          enabled: config.pagos.proveedor === 'simulador' && config.entorno !== 'production',
+          tokenize: (lastDigits) => adaptadores.pasarela.tokenizar(lastDigits),
+          pay: (reference, result) => {
+            const r = adaptadores.pasarela.resolver(reference, result);
+            return { body: r.cuerpo, signature: r.firma };
+          },
+        },
+      },
+      notifications: { preferences: createPreferencesService({ preferences: new NotificationPreferencesPg(pool), unitOfWork }) },
+      tracking: createTrackingService({ queries: new TrackingQueriesPg(pool) }),
+      reviews: createReviewService({ reviews: new ReviewsPg(pool), bookings: bookingsRepo, enqueue: enqueueEvent, unitOfWork }),
+      bookingCancellation: createBookingCancellationService({
+        bookings: bookingsRepo,
+        settlement: createCancellationSettlement({ payments: paymentsRepo, enqueue: enqueueEvent, defaultCommission: config.negocio.comisionPorDefecto }),
+        supply: bookingSupply,
+        enqueue: enqueueEvent,
+        unitOfWork,
+        penalties: { confirmedPercent: config.negocio.penalidadCancelacionConfirmada, onTheWayPercent: config.negocio.penalidadCancelacionEnCamino },
+      }),
+      support: {
+        householdTickets: createHouseholdTicketService({
+          tickets,
+          openTicket,
+          enqueue: enqueueEvent,
+          unitOfWork,
+          ownsBooking: async (householdId, bookingId) => (await bookingsRepo.getForHousehold(householdId, bookingId)) !== null,
+        }),
+      },
     },
   };
 }

@@ -1,42 +1,54 @@
 # Pruebas realizadas — Backend Poppins (ORDEN-CC-BACKEND-1)
 
-Resumen: 203 pruebas · 203 pasan · 19 defectos encontrados y corregidos · cobertura 90.12 % líneas
-Última actualización: CP2.4 · sobre 256a905 · 2026-11-22
+Resumen: 294 pruebas · 294 pasan · 21 defectos encontrados y corregidos · cobertura 91.84 % líneas
+Última actualización: CP3.6 · sobre 2b4b40a · 2026-11-23
 
 ## Matriz requisito → pruebas
 
 | Requisito | Pruebas | Estado |
 |---|---|---|
+| RF-02 | PR-31-001, PR-31-003, PR-31-007, PR-31-010, PR-31-011 | ✅ |
+| RF-03 | PR-31-005, PR-31-008 | ✅ |
+| RF-04 | PR-31-006, PR-33-005 | ✅ |
+| RF-05 | PR-34-001, PR-34-002, PR-34-003, PR-34-006, PR-34-007, PR-34-008, PR-34-009, PR-34-010, PR-34-011, PR-34-022 | ✅ |
+| RF-06 | PR-35-036 | ✅ |
+| RF-07 | PR-36-001, PR-36-004, PR-36-010, PR-36-014 | ✅ |
+| RF-09 | PR-32-006 | ✅ |
+| RF-13 | PR-35-001, PR-35-004, PR-35-005, PR-35-010, PR-35-014, PR-35-016, PR-35-017, PR-35-022, PR-35-025, PR-35-034 | ✅ |
 | RS-01 | PR-12-015, PR-14-001, PR-14-002, PR-14-003, PR-14-004, PR-14-005, PR-14-013, PR-14-019, PR-14-023, PR-15-021, PR-21-001, PR-21-012, PR-21-018, PR-21-019, PR-21-023, PR-22-011, PR-23-007, PR-23-017 | ✅ |
 | RS-02 | PR-15-018, PR-23-005, PR-23-008 | ✅ |
 | RS-03 | PR-14-015, PR-14-021, PR-23-010, PR-23-015, PR-23-021 | ✅ |
 | RS-04 | PR-14-014, PR-14-015, PR-14-020, PR-14-021, PR-21-011, PR-21-014, PR-21-021, PR-21-024, PR-23-019 | ✅ |
 | RS-05 | PR-22-003, PR-22-013 | ✅ |
 | RS-06 | PR-00-003, PR-00-004, PR-14-012, PR-14-018, PR-21-008, PR-21-016, PR-22-001, PR-22-012, PR-23-004 | ✅ |
-| RS-07 | PR-21-009, PR-22-008, PR-22-009, PR-22-010, PR-22-014, PR-23-011 | ✅ |
+| RS-07 | PR-21-009, PR-22-008, PR-22-009, PR-22-010, PR-22-014, PR-23-011, PR-31-004, PR-31-008, PR-32-003, PR-32-004, PR-33-003, PR-33-008, PR-34-006, PR-34-007, PR-34-008, PR-34-009, PR-34-010, PR-34-028, PR-35-002, PR-35-003, PR-35-012, PR-35-014, PR-35-016, PR-35-025, PR-35-035, PR-36-003, PR-36-012, PR-36-014 | ✅ |
 | RS-08 | PR-12-005, PR-13-002, PR-13-015, PR-13-021, PR-23-021, PR-24-008, PR-24-010 | ✅ |
-| RS-09 | PR-00-001, PR-13-016 | ✅ |
+| RS-09 | PR-00-001, PR-13-016, PR-31-009 | ✅ |
+| RS-10 | PR-35-013, PR-36-013 | ✅ |
 | RS-11 | PR-12-001, PR-12-002, PR-12-003, PR-12-004, PR-12-015 | ✅ |
 | RS-12 | PR-12-009, PR-24-012 | ✅ |
-| RS-13 | PR-13-001, PR-13-005, PR-13-006, PR-13-007, PR-13-018, PR-13-019, PR-13-020 | ✅ |
+| RS-13 | PR-13-001, PR-13-005, PR-13-006, PR-13-007, PR-13-018, PR-13-019, PR-13-020, PR-33-006 | ✅ |
 | RS-14 | PR-00-001, PR-00-007, PR-13-004, PR-13-016, PR-13-017, PR-13-024 | ✅ |
-| RS-15 | PR-12-014, PR-13-009, PR-13-010, PR-13-011, PR-13-023, PR-24-014 | ✅ |
+| RS-15 | PR-12-014, PR-13-009, PR-13-010, PR-13-011, PR-13-023, PR-24-014, PR-32-005, PR-35-036 | ✅ |
 | RS-16 | PR-14-017, PR-14-024, PR-14-025, PR-24-001, PR-24-002, PR-24-004, PR-24-014 | ✅ |
 | RS-17 | PR-14-009, PR-23-014, PR-23-020 | ✅ |
 | RS-18 | PR-15-005 | ✅ |
 | RS-19 | PR-15-004, PR-15-005 | ✅ |
-| RS-20 | PR-14-006, PR-14-007 | ✅ |
+| RS-20 | PR-14-006, PR-14-007, PR-33-002, PR-33-007, PR-34-012, PR-34-013, PR-34-014, PR-34-015, PR-34-018, PR-34-019, PR-34-020, PR-34-024, PR-34-025, PR-34-026, PR-34-029 | ✅ |
 | RS-21 | PR-00-004, PR-00-006, PR-15-012 | ✅ |
 | RS-22 | PR-12-007, PR-12-008, PR-12-010, PR-12-011, PR-12-017, PR-12-022, PR-13-002, PR-13-004, PR-13-017, PR-13-020, PR-13-022, PR-13-024, PR-14-004, PR-21-002 | ✅ |
 | RS-23 | PR-12-012, PR-12-013, PR-12-021 | ✅ |
 | RS-24 | PR-15-002 | ✅ |
-| RN-02 | PR-13-001 | ✅ |
+| RN-02 | PR-13-001, PR-36-001, PR-36-002, PR-36-003, PR-36-010, PR-36-011, PR-36-012 | ✅ |
 | RN-04 | PR-13-001, PR-15-020, PR-21-005, PR-22-004, PR-22-018 | ✅ |
 | RN-05 | PR-13-001, PR-15-020 | ✅ |
-| RN-09 | PR-14-007 | ✅ |
-| RN-10 | PR-13-003, PR-15-020 | ✅ |
+| RN-07 | PR-33-001, PR-33-005, PR-33-008 | ✅ |
+| RN-08 | PR-32-002, PR-32-005 | ✅ |
+| RN-09 | PR-14-007, PR-33-002, PR-33-007, PR-34-001, PR-34-002, PR-34-003, PR-34-022, PR-34-028 | ✅ |
+| RN-10 | PR-13-003, PR-15-020, PR-33-003, PR-33-006 | ✅ |
 | RN-14 | PR-15-002, PR-15-015, PR-23-006, PR-23-017, PR-24-003, PR-24-009, PR-24-010, PR-24-013 | ✅ |
 | RN-17 | PR-14-008 | ✅ |
+| ?7.2 | PR-35-006 | ✅ |
 | §2 (sin DDL) | PR-00-006 | ✅ |
 | §5.4 | PR-14-011 | ✅ |
 | §6.1 | PR-15-015, PR-15-016, PR-15-017 | ✅ |
@@ -44,6 +56,10 @@ Resumen: 203 pruebas · 203 pasan · 19 defectos encontrados y corregidos · cob
 | §6.3 | PR-23-006, PR-23-007, PR-23-009, PR-23-012, PR-23-016, PR-23-017, PR-23-018, PR-24-003, PR-24-005 | ✅ |
 | §6.4 | PR-22-002, PR-22-019 | ✅ |
 | §6.5 | PR-22-008 | ✅ |
+| §7.1 | PR-35-022, PR-35-025, PR-35-026, PR-35-032, PR-35-034 | ✅ |
+| §7.2 | PR-31-001, PR-33-004 | ✅ |
+| §7.3 | PR-32-006 | ✅ |
+| §7.4 | PR-35-023, PR-35-027, PR-35-030 | ✅ |
 | §8 | PR-15-021 | ✅ |
 | §8.1 | PR-15-008, PR-15-009, PR-15-010, PR-15-011, PR-15-012, PR-15-013, PR-15-014, PR-15-019, PR-15-022 | ✅ |
 | §8.3 | PR-11-018, PR-11-019, PR-11-020 | ✅ |
@@ -60,6 +76,8 @@ Resumen: 203 pruebas · 203 pasan · 19 defectos encontrados y corregidos · cob
 | CP2.2 | PR-22-004, PR-22-005, PR-22-006, PR-22-007, PR-22-015, PR-22-018 | ✅ |
 | CP2.3 | PR-23-016, PR-23-021 | ✅ |
 | CP2.4 | PR-24-005, PR-24-006, PR-24-008, PR-24-013, PR-24-014, PR-24-015 | ✅ |
+| CP3.2 | PR-32-004 | ✅ |
+| CP6.3 | PR-34-021 | ✅ |
 | D-3 | PR-00-001, PR-13-016 | ✅ |
 | D-5 | PR-14-005, PR-14-023 | ✅ |
 | D-8 | PR-24-011 | ✅ |
@@ -73,30 +91,39 @@ Resumen: 203 pruebas · 203 pasan · 19 defectos encontrados y corregidos · cob
 | D-22 | PR-14-014, PR-14-016, PR-14-020, PR-14-022, PR-23-014, PR-23-020 | ✅ |
 | D-23 | PR-15-001 | ✅ |
 | D-24 | PR-23-015, PR-23-018 | ✅ |
-| D-26 | PR-13-013 | ✅ |
+| D-25 | PR-34-004, PR-34-005, PR-34-016, PR-34-017, PR-34-023, PR-34-027 | ✅ |
+| D-26 | PR-13-013, PR-34-011, PR-35-027 | ✅ |
+| D-27 | PR-33-001 | ✅ |
+| D-28 | PR-35-020, PR-35-021, PR-35-023, PR-35-024, PR-35-030, PR-35-031, PR-35-033 | ✅ |
 | D-30 | PR-21-004, PR-21-010, PR-22-005, PR-22-007, PR-22-016, PR-22-017, PR-24-004, PR-24-014 | ✅ |
 | D-33 | PR-21-007, PR-21-020, PR-24-007 | ✅ |
 | D-34 | PR-15-019, PR-21-006, PR-21-016, PR-22-003, PR-22-013, PR-22-019 | ✅ |
-| D-38 | PR-24-009, PR-24-016 | ✅ |
+| D-35 | PR-33-001, PR-33-005, PR-34-019, PR-34-020, PR-34-021 | ✅ |
+| D-36 | PR-31-001 | ✅ |
+| D-37 | PR-31-002, PR-31-009 | ✅ |
+| D-38 | PR-24-009, PR-24-016, PR-35-001, PR-35-010, PR-35-011 | ✅ |
 | D-39 | PR-24-009, PR-24-016 | ✅ |
 | D-40 | PR-00-005 | ✅ |
 | ER v2.1 | PR-00-002 | ✅ |
+| Ley 172-13 | PR-34-029 | ✅ |
 | P3 | PR-12-020 | ✅ |
-| P6 | PR-13-014 | ✅ |
+| P6 | PR-13-014, PR-31-003, PR-31-007, PR-31-010 | ✅ |
 | Q1 | PR-11-021 | ✅ |
-| Q4 | PR-12-018, PR-12-019, PR-23-001 | ✅ |
+| Q4 | PR-12-018, PR-12-019, PR-23-001, PR-32-001 | ✅ |
 | Q6 | PR-12-004, PR-12-005, PR-12-006, PR-12-007, PR-12-008, PR-12-009, PR-12-016, PR-12-019 | ✅ |
 | S1 | PR-14-002, PR-21-001, PR-21-017, PR-21-018, PR-21-023, PR-22-011 | ✅ |
 | S2 | PR-22-001, PR-22-002, PR-22-012, PR-22-015, PR-22-019 | ✅ |
-| S3 | PR-22-009, PR-22-010, PR-22-014 | ✅ |
+| S3 | PR-22-009, PR-22-010, PR-22-014, PR-32-001, PR-32-004, PR-32-005, PR-33-008, PR-35-012, PR-35-035, PR-36-012 | ✅ |
 | S4 | PR-22-003, PR-22-013, PR-22-019 | ✅ |
-| S5 | PR-24-010 | ✅ |
+| S5 | PR-24-010, PR-33-008, PR-35-011, PR-36-013 | ✅ |
+| S6 | PR-31-009 | ✅ |
 | S7 | PR-12-001, PR-12-002, PR-12-003, PR-12-004 | ✅ |
 | S8 | PR-24-012 | ✅ |
-| S10 | PR-13-009, PR-13-023 | ✅ |
+| S9 | PR-33-003, PR-33-006, PR-35-033, PR-35-034, PR-36-011 | ✅ |
+| S10 | PR-13-009, PR-13-023, PR-32-002, PR-32-005 | ✅ |
 | S11 | PR-14-025, PR-24-001, PR-24-002, PR-24-006, PR-24-011, PR-24-015 | ✅ |
 | S12 | PR-24-013 | ✅ |
-| S14 | PR-14-006, PR-14-007, PR-14-008 | ✅ |
+| S14 | PR-14-006, PR-14-007, PR-14-008, PR-35-030 | ✅ |
 | S15 | PR-23-018 | ✅ |
 | S16 | PR-12-008, PR-12-010, PR-12-013, PR-12-021 | ✅ |
 | S18 | PR-14-015, PR-14-021, PR-21-011, PR-21-014, PR-21-021, PR-21-024, PR-22-006, PR-23-012, PR-23-019 | ✅ |
@@ -496,3 +523,175 @@ contenedor: usa el binario del PATH o de `.herramientas/`. La corrección de DEF
 
 **Métricas del checkpoint:** S5 1/1 · S11 6/6 · S12 1/1 · S8 1/1 · Q4 3/3 · S1–S4 en verde · S18 9/9 · S21 5/5 · Q1 197/197 · Q2 90,1 % (dominio 100 %, aplicación 97,9 %, auth 100 %) · A1–A6 sin violaciones · S17 0 · S20 0
 **Datos de prueba que quedaron:** consentimientos con version_politica prueba-<corrida> e id_auth nulo; administradores de prueba anonimizados y su bitácora (por diseño, §8.1)
+
+### CP3.1 — Catálogo público y comparación de empresas · sobre 93ca84d · 2026-11-22 · corrida —
+
+| ID | Tipo | Qué verifica | Requisitos | Archivo | Resultado | Duración |
+|---|---|---|---|---|---|---|
+| PR-31-001 | integracion | compara solo empresas certificadas con servicio en la categoría y cobertura de la dirección (sin distinguir mayúsculas ni acentos); una suspendida desaparece | RF-02, D-36, §7.2 | tests/integration/catalog/comparison-queries.test.ts | ✅ pasa | 3649 ms |
+| PR-31-002 | integracion | el orden recomendado pone primero las que tienen cupo en el rango y desempata por precio, calificación y reseñas; es estable y los otros órdenes también | D-37 | tests/integration/catalog/comparison-queries.test.ts | ✅ pasa | 3457 ms |
+| PR-31-003 | integracion | filtros precio_max, calificacion_min y solo_disponibles, y paginación con total | P6, RF-02 | tests/integration/catalog/comparison-queries.test.ts | ✅ pasa | 3026 ms |
+| PR-31-004 | integracion | una dirección de otro hogar o inexistente devuelve null | RS-07 | tests/integration/catalog/comparison-queries.test.ts | ✅ pasa | 802 ms |
+| PR-31-005 | integracion | ficha de empresa: servicios, adicionales con precio, zonas y distribución de calificaciones; las reseñas ocultas no cuentan; una empresa pendiente es null | RF-03 | tests/integration/catalog/comparison-queries.test.ts | ✅ pasa | 3237 ms |
+| PR-31-006 | integracion | cupos libres: solo futuros con capacidad libre dentro del rango; empresa que no ofrece la categoría o no certificada → null | RF-04 | tests/integration/catalog/comparison-queries.test.ts | ✅ pasa | 1209 ms |
+| PR-31-007 | unitaria | el servicio arma el rango por defecto (14 días desde ahora), rechaza rangos invertidos o de más de 31 días y pagina con P6 | P6, RF-02 | tests/unit/catalog/catalog-service.test.ts | ✅ pasa | 4 ms |
+| PR-31-008 | unitaria | dirección ajena, empresa no certificada o sin la categoría → 404 con su código | RS-07, RF-03 | tests/unit/catalog/catalog-service.test.ts | ✅ pasa | 1 ms |
+| PR-31-009 | api | inyección en orden y en los filtros (texto SQL, valores fuera de rango, parámetros desconocidos) → 400 y el caso de uso no se llama | S6, RS-09, D-37 | tests/api/catalog.test.ts | ✅ pasa | 90 ms |
+| PR-31-010 | api | el catálogo público responde sin token y la comparación pasa los parámetros normalizados al caso de uso | RF-02, P6 | tests/api/catalog.test.ts | ✅ pasa | 14 ms |
+| PR-31-011 | integracion | las categorías y los adicionales del catálogo se listan ordenados por nombre | RF-02 | tests/integration/catalog/comparison-queries.test.ts | ✅ pasa | 284 ms |
+
+**Defectos encontrados y corregidos:** 
+
+| Defecto | Prueba que lo detectó | Causa | Corrección (commit) | Re-prueba |
+|---|---|---|---|---|
+| DEF-31-01 | PR-22-014 (S3, batería) | La batería recorría la ruta nueva `/hogar/empresas/:id` con un doble de servicio que lanzaba un error genérico (500) en vez de "no existe"; y no mandaba los parámetros de consulta obligatorios | Los servicios de la batería responden 404 a cualquier recurso (`notFoundService`) y la batería genera una consulta válida desde el esquema documentado de cada ruta (`sampleQuery`): S3 queda genérico para las rutas futuras (este commit) | ✅ S3 3/3 |
+
+**Forma de trabajo:** el obrero de CP3.1-A no llegó a escribir código (freellmapi agotado, 429). Randy decidió que el cerebro siga con sus tokens; CP3.1 lo escribió el cerebro con las órdenes ya preparadas (`.obreros/ordenes/cp31a-*.md`, `cp31b-*.md`).
+**Decisiones provisionales:** los montos de la API van en centavos (`precioCentavos`); el rango de búsqueda de cupos es de 14 días por defecto y 31 como máximo; un parámetro de consulta no previsto da 400.
+**Datos de prueba que quedaron:** ninguno (las empresas, categorías, adicionales, reservas y reseñas de prueba se borran al final).
+
+**Métricas del checkpoint:** S6 1/1 · P6 4/4 · S3 3/3 · Q4 3/3 · S1–S4 · S21 5/5 · Q1 208/208 · Q2 89,8 % (dominio 98,2 %, aplicación 96,6 %, auth 100 %) · A1–A6 sin violaciones · S17 0 · S20 0
+**Datos de prueba que quedaron:** ninguno
+
+### CP3.2 — Datos del hogar · sobre 90829d2 · 2026-11-22 · corrida —
+
+| ID | Tipo | Qué verifica | Requisitos | Archivo | Resultado | Duración |
+|---|---|---|---|---|---|---|
+| PR-32-001 | unitaria | toda ruta documentada con cuerpo trae un ejemplo que su propio esquema acepta (lo usan OpenAPI y la batería S3) | Q4, S3 | tests/unit/interfaces/routes-documented.test.ts | ✅ pasa | 9 ms |
+| PR-32-002 | unitaria | el alta exige un token que la pasarela conozca y cuyos últimos dígitos coincidan; nada se guarda si no | RN-08, S10 | tests/unit/payments/payment-methods.test.ts | ✅ pasa | 4 ms |
+| PR-32-003 | unitaria | un solo predeterminado: el primero lo es, marcar otro desmarca el anterior y borrar el predeterminado promueve otro; lo ajeno es 404 | RS-07 | tests/unit/payments/payment-methods.test.ts | ✅ pasa | 1 ms |
+| PR-32-004 | integracion | direcciones y teléfonos: una sola principal, marcar otra desmarca la anterior, borrar la principal promueve otra; lo ajeno es 404 | S3, RS-07, CP3.2 | tests/integration/household/household-data.test.ts | ✅ pasa | 6424 ms |
+| PR-32-005 | integracion | métodos de pago: alta con el token de la tokenización simulada; en la base token y dígitos van cifrados; el token nunca sale y los dígitos solo los ve su dueño | S10, RN-08, RS-15, S3 | tests/integration/household/household-data.test.ts | ✅ pasa | 4004 ms |
+| PR-32-006 | integracion | preferencias: los 13 tipos empiezan activos; desactivar uno no cambia los demás | §7.3, RF-09 | tests/integration/household/household-data.test.ts | ✅ pasa | 1132 ms |
+
+**Defectos encontrados y corregidos:** 
+
+| Defecto | Prueba que lo detectó | Causa | Corrección (commit) | Re-prueba |
+|---|---|---|---|---|
+| DEF-32-01 | PR-22-014 (S3, batería) | Las rutas `PATCH …/:id` exigen cuerpo: sin uno, la batería recibía 400 antes de llegar al caso de uso y no podía probar el 404 de un id ajeno | Cada ruta documentada con cuerpo lleva un `ejemplo` válido (sale en OpenAPI) y la batería lo envía; PR-32-001 exige que exista y que su esquema lo acepte (este commit) | ✅ S3 6/6 |
+
+**Fixtures:** `tests/support/doubles/fake-cases.ts` arma un `CasosDeUso` completo (servicios sin uso o "no encontrado"); test-app, la batería y route.test lo reutilizan, así un módulo nuevo se agrega en un solo lugar.
+**Pasarela:** el puerto suma `consultarToken` (el backend contrasta los últimos dígitos con la bóveda) y el simulador, `tokenizar` (solo recibe 4 dígitos). La página `/pasarela-simulada/tokenizar` responde 404 si el simulador no está activo o en producción.
+**Decisiones provisionales:** el primer dato (dirección, teléfono o método) nace principal/predeterminado; borrar el principal promueve el más antiguo; `principal` solo se puede poner en `true` (para cambiarlo se marca otro).
+**Datos de prueba que quedaron:** ninguno.
+
+**Métricas del checkpoint:** S3 6/6 · S10 4/4 · Q4 4/4 · S1–S4 · S21 5/5 · Q1 214/214 · Q2 90,1 % (dominio 96,6 %, aplicación 93,8 %, auth 100 %) · A1–A6 sin violaciones · S17 0 · S20 0
+**Datos de prueba que quedaron:** ninguno
+
+### CP3.3 — Agendar con bloqueo atómico y precio congelado · sobre 04fb244 · 2026-11-22 · corrida —
+
+| ID | Tipo | Qué verifica | Requisitos | Archivo | Resultado | Duración |
+|---|---|---|---|---|---|---|
+| PR-33-001 | unitaria | los precios salen de las tarifas del servidor (categoría + adicionales + ITBIS redondeado a favor del negocio) y se congelan con la dirección; vence en 25 minutos | RN-07, D-27, D-35 | tests/unit/bookings/booking-service.test.ts | ✅ pasa | 4 ms |
+| PR-33-002 | unitaria | la misma Idempotency-Key devuelve la misma reserva sin crear otra; con otro cuerpo es 409; el orden de los adicionales no cambia la huella | RN-09, RS-20 | tests/unit/bookings/booking-service.test.ts | ✅ pasa | 2 ms |
+| PR-33-003 | unitaria | sin cupo → 409 cupo_no_disponible; empresa sin el servicio → 409; adicional no ofrecido → 400; dirección ajena → 404; nada se guarda | RN-10, RS-07, S9 | tests/unit/bookings/booking-service.test.ts | ✅ pasa | 1 ms |
+| PR-33-004 | unitaria | una colisión de codigo_reserva se reintenta con otro código | §7.2 | tests/unit/bookings/booking-service.test.ts | ✅ pasa | 1 ms |
+| PR-33-005 | integracion | agendar deja la reserva agendada con el precio calculado en el servidor, la dirección congelada, la fecha del cupo y 25 minutos para pagar; un cambio de tarifa posterior no la altera | RF-04, RN-07, D-35 | tests/integration/bookings/booking.test.ts | ✅ pasa | 3756 ms |
+| PR-33-006 | integracion | concurrencia: 8 hogares a la vez por el último cupo → exactamente 1 reserva y 7 respuestas 409; cupos_ocupados queda igual a la capacidad | RN-10, RS-13, S9 | tests/integration/bookings/booking.test.ts | ✅ pasa | 4519 ms |
+| PR-33-007 | integracion | la misma Idempotency-Key (en serie o en paralelo) crea una sola reserva y devuelve la misma; con otro cuerpo es 409 | RN-09, RS-20 | tests/integration/bookings/booking.test.ts | ✅ pasa | 3355 ms |
+| PR-33-008 | integracion | un precio mandado por el cliente → 400; sin Idempotency-Key → 400; dirección ajena → 404; empresa suspendida → 409; otro hogar no ve la reserva | S5, RN-07, RS-07, S3 | tests/integration/bookings/booking.test.ts | ✅ pasa | 4288 ms |
+
+**Defectos encontrados y corregidos:** 
+
+**Defectos encontrados y corregidos:** ninguno en CP3.3. Corrección menor de CP3.2: el 404 de una dirección decía "Dirección no encontrado"; ahora "Dirección no encontrada".
+
+**Cómo se garantiza el bloqueo (RN-10):** un solo `UPDATE cupo SET cupos_ocupados = cupos_ocupados + 1 WHERE … cupos_ocupados < capacidad AND fecha_hora_inicio > now()` dentro de la unidad de trabajo; con 8 hogares en paralelo por el último lugar, solo uno ve 1 fila afectada (PR-33-006). El cupo lo cambia solo el módulo catalog, por su contrato (Anexo B).
+**Idempotencia (RN-09):** la respuesta se guarda en `interno.idempotencia` en la misma transacción de la reserva; dos peticiones simultáneas con la misma clave chocan en la llave primaria y la segunda devuelve el resultado de la primera (PR-33-007). Una clave usada con otro cuerpo → 409 `idempotencia_distinta`.
+**Decisiones provisionales:** montos en centavos; ITBIS redondeado hacia arriba; empresa no certificada o sin la categoría → 409 `servicio_no_disponible`; límite de 30 intentos de agendar por IP cada 10 minutos; la respuesta guardada para la clave dura 24 horas.
+**Datos de prueba que quedaron:** ninguno (las filas de idempotencia se borran en cascada con la credencial de Auth).
+
+**Métricas del checkpoint:** S9 2/2 · S5 2/2 · S3 7/7 · Q4 4/4 · S1–S4 · S21 5/5 · Q1 222/222 · Q2 90,6 % (dominio 96,7 %, aplicación 94,6 %, auth 100 %) · A1–A6 sin violaciones · S17 0 · S20 0
+**Datos de prueba que quedaron:** ninguno
+
+### CP3.4 — Pagar · sobre a4ce715 · 2026-11-23 · corrida —
+
+| ID | Tipo | Qué verifica | Requisitos | Archivo | Resultado | Duración |
+|---|---|---|---|---|---|---|
+| PR-34-001 | unitaria | iniciar crea un intento pendiente y un pago pendiente, devuelve reference, payUrl y expiresAt = createdAt + 25 min | RF-05, RN-09 | tests/unit/payments/checkout.test.ts | ✅ pasa | 4 ms |
+| PR-34-002 | unitaria | repetir con la misma clave devuelve la misma referencia sin otro intento | RF-05, RN-09 | tests/unit/payments/checkout.test.ts | ✅ pasa | 1 ms |
+| PR-34-003 | unitaria | la misma clave con otra reserva lanza Conflicto idempotencia_distinta | RF-05, RN-09 | tests/unit/payments/checkout.test.ts | ✅ pasa | 2 ms |
+| PR-34-004 | unitaria | con 3 intentos en la reserva, el 4.º lanza LimiteExcedido intentos_reserva y crearSesion no se llamó | D-25 | tests/unit/payments/checkout.test.ts | ✅ pasa | 1 ms |
+| PR-34-005 | unitaria | con 5 intentos del hogar en la última hora, el 6.º lanza LimiteExcedido intentos_cuenta; si now avanza 61 minutos vuelve a dejar | D-25 | tests/unit/payments/checkout.test.ts | ✅ pasa | 1 ms |
+| PR-34-006 | unitaria | reserva de otro hogar lanza NoEncontrado | RF-05, RS-07 | tests/unit/payments/checkout.test.ts | ✅ pasa | 0 ms |
+| PR-34-007 | unitaria | reserva confirmada lanza Conflicto reserva_no_pagable | RF-05, RS-07 | tests/unit/payments/checkout.test.ts | ✅ pasa | 0 ms |
+| PR-34-008 | unitaria | ahora = createdAt + 26 min lanza Conflicto retencion_vencida | RF-05, RS-07 | tests/unit/payments/checkout.test.ts | ✅ pasa | 1 ms |
+| PR-34-009 | unitaria | metodo m-9 lanza NoEncontrado metodo_no_encontrado | RF-05, RS-07 | tests/unit/payments/checkout.test.ts | ✅ pasa | 1 ms |
+| PR-34-010 | unitaria | con m-1 el pago se crea con methodId: m-1 | RF-05, RS-07 | tests/unit/payments/checkout.test.ts | ✅ pasa | 0 ms |
+| PR-34-011 | unitaria | la notificacion firmada + consulta confirman la reserva, el pago queda aprobado con comision 15% (30_000), neto 170_000; se encolan reserva_confirmada y pago_procesado | RF-05, D-26 | tests/unit/payments/checkout.test.ts | ✅ pasa | 2 ms |
+| PR-34-012 | unitaria | firma alterada -> NoAutenticado y nada cambia | RS-20 | tests/unit/payments/checkout.test.ts | ✅ pasa | 0 ms |
+| PR-34-013 | unitaria | firma de hace 6 minutos -> NoAutenticado | RS-20 | tests/unit/payments/checkout.test.ts | ✅ pasa | 0 ms |
+| PR-34-014 | unitaria | un cuerpo bien firmado que dice aprobado mientras la pasarela sigue pendiente → pendiente: manda la consulta S2S | RS-20 | tests/unit/payments/checkout.test.ts | ✅ pasa | 0 ms |
+| PR-34-015 | unitaria | la misma notificacion dos veces -> la segunda devuelve ya_procesado y no encola nada mas | RS-20 | tests/unit/payments/checkout.test.ts | ✅ pasa | 0 ms |
+| PR-34-016 | unitaria | 1.º y 2.º rechazo -> rechazado y la reserva sigue agendada (se puede iniciar otro intento) | D-25 | tests/unit/payments/checkout.test.ts | ✅ pasa | 0 ms |
+| PR-34-017 | unitaria | el 3.º rechazo -> cancelada, estado cancelada, releaseSlot(cupo-1), evento reserva_cancelada | D-25 | tests/unit/payments/checkout.test.ts | ✅ pasa | 1 ms |
+| PR-34-018 | unitaria | fijarComportamiento(sin_respuesta) -> start lanza un error con estadoHttp 503 y el intento queda sin_respuesta; la reserva sigue agendada | RS-20 | tests/unit/payments/checkout.test.ts | ✅ pasa | 1 ms |
+| PR-34-019 | unitaria | expireHolds: a los 24 min no cambia nada; a los 26 min el intento aprobado sin notificar confirma y las otras se cancelan liberando su cupo | D-35, RS-20 | tests/unit/payments/checkout.test.ts | ✅ pasa | 1 ms |
+| PR-34-020 | unitaria | expireHolds: con la pasarela sin respuesta, la reserva vencida con intento pendiente se cancela igual | D-35, RS-20 | tests/unit/payments/checkout.test.ts | ✅ pasa | 0 ms |
+| PR-34-021 | unitaria | expireHolds: reserva cancelada antes del pago -> aprobado_sin_reserva y reembolso_requerido | D-35, CP6.3 | tests/unit/payments/checkout.test.ts | ✅ pasa | 0 ms |
+| PR-34-022 | integracion | aprobado de punta a punta: sesión con referencia y URL de la página alojada; el reenvío con la misma clave da la misma referencia y un solo intento; la página aprueba → reserva confirmada y pago aprobado por el total | RF-05, RN-09 | tests/integration/payments/checkout.test.ts | ✅ pasa | 6201 ms |
+| PR-34-023 | integracion | rechazos: el 1.º y el 2.º dejan la reserva agendada y se puede reintentar; el 3.º la cancela y libera el cupo | D-25 | tests/integration/payments/checkout.test.ts | ✅ pasa | 6590 ms |
+| PR-34-024 | integracion | firma: una notificación con firma inválida → 401; una bien firmada que dice "aprobado" mientras la pasarela sigue pendiente no confirma (manda la consulta S2S, no el cuerpo) | RS-20 | tests/integration/payments/checkout.test.ts | ✅ pasa | 2771 ms |
+| PR-34-025 | integracion | notificación duplicada: la 1.ª confirma y la 2.ª no cambia nada; un solo pago aprobado y un solo evento reserva_confirmada | RS-20 | tests/integration/payments/checkout.test.ts | ✅ pasa | 3639 ms |
+| PR-34-026 | integracion | pasarela sin respuesta: 503 pasarela_no_disponible, el intento queda sin_respuesta y la reserva sigue agendada | RS-20 | tests/integration/payments/checkout.test.ts | ✅ pasa | 2963 ms |
+| PR-34-027 | integracion | el 4.º intento de la misma reserva → 429 intentos_reserva sin llamar a la pasarela | D-25 | tests/integration/payments/checkout.test.ts | ✅ pasa | 4657 ms |
+| PR-34-028 | integracion | otro hogar no paga ni ve el pago (404); sin Idempotency-Key → 400; método guardado y tipo juntos → 400 | RS-07, RN-09 | tests/integration/payments/checkout.test.ts | ✅ pasa | 3395 ms |
+| PR-34-029 | integracion | nada de tarjetas: ni los pagos ni los intentos de la corrida ni los logs tienen números de 13 a 19 dígitos ni tokens de la pasarela | RS-20, Ley 172-13 | tests/integration/payments/checkout.test.ts | ✅ pasa | 136 ms |
+
+**Defectos encontrados y corregidos:** ninguno
+**Métricas del checkpoint:** —
+**Datos de prueba que quedaron:** ninguno
+
+### CP3.5 — Seguimiento, cancelación del hogar y tickets del hogar · sobre 82a7cd0 · 2026-11-23 · corrida —
+
+| ID | Tipo | Qué verifica | Requisitos | Archivo | Resultado | Duración |
+|---|---|---|---|---|---|---|
+| PR-35-001 | unitaria | abrir sin reserva llama openTicket con householdId del actor y firstMessage = descripcion, encola ticket_abierto con el id del ticket, devuelve el detalle | RF-13, D-38 | tests/unit/support/household-tickets.test.ts | ✅ pasa | 4 ms |
+| PR-35-002 | unitaria | abrir con una reserva ajena ownsBooking false lanza NoEncontrado reserva_no_encontrada y no abre nada | RS-07 | tests/unit/support/household-tickets.test.ts | ✅ pasa | 1 ms |
+| PR-35-003 | unitaria | get de un ticket ajeno o inexistente NoEncontrado ticket_no_encontrado | RS-07 | tests/unit/support/household-tickets.test.ts | ✅ pasa | 0 ms |
+| PR-35-004 | unitaria | addMessage a un ticket resuelto lanza Conflicto ticket_resuelto sin agregar nada; a uno abierto lo agrega | RF-13 | tests/unit/support/household-tickets.test.ts | ✅ pasa | 1 ms |
+| PR-35-005 | unitaria | list usa pagina 1 y limite 20 por defecto y calcula el offset de la pagina 3 con limite 10 = 20 | RF-13 | tests/unit/support/household-tickets.test.ts | ✅ pasa | 0 ms |
+| PR-35-006 | unitaria | ticketCode genera TK- + 6 caracteres Crockford | ?7.2 | tests/unit/support/ticket-code.test.ts | ✅ pasa | 2 ms |
+| PR-35-010 | integracion | POST hogar/tickets con tipo problema_servicio con una reserva propia devuelve 201 con codigo TK-6caracteres Crockford, prioridad alta, estado abierto, un mensaje del autor hogar, y evento ticket_abierto en interno.outbox | RF-13, D-38 | tests/integration/support/household-tickets.test.ts | ✅ pasa | 3707 ms |
+| PR-35-011 | integracion | la prioridad la fija el servidor tipo otro baja; un cuerpo con prioridad alta devuelve 400 | D-38, S5 | tests/integration/support/household-tickets.test.ts | ✅ pasa | 1154 ms |
+| PR-35-012 | integracion | ticket sobre una reserva de otro hogar devuelve 404 y no se crea ticket en la base para ese hogar | RS-07, S3 | tests/integration/support/household-tickets.test.ts | ✅ pasa | 1943 ms |
+| PR-35-013 | integracion | script en la descripcion y en un mensaje se guarda y se devuelve igual como texto con Content-Type JSON | RS-10 | tests/integration/support/household-tickets.test.ts | ✅ pasa | 1563 ms |
+| PR-35-014 | integracion | GET hogar/tickets lista solo los del hogar otro hogar ve total 0; GET hogar/tickets/id de otro hogar devuelve 404; POST mensajes agrega un mensaje y el detalle trae 2 mensajes en orden | RF-13, RS-07 | tests/integration/support/household-tickets.test.ts | ✅ pasa | 2182 ms |
+| PR-35-016 | integracion | POST mensajes agrega un mensaje y el detalle trae 2 mensajes en orden | RF-13, RS-07 | tests/integration/support/household-tickets.test.ts | ✅ pasa | 1782 ms |
+| PR-35-017 | integracion | mensaje a un ticket resuelto devuelve 409 ticket_resuelto | RF-13 | tests/integration/support/household-tickets.test.ts | ✅ pasa | 1478 ms |
+| PR-35-020 | unitaria | confirmada con 100_000 cobrados retiene el 15 % (15_000) y reembolsa 85_000; en_camino retiene 30_000 | D-28 | tests/unit/bookings/cancellation-policy.test.ts | ✅ pasa | 2 ms |
+| PR-35-021 | unitaria | redondeo a favor del hogar: 333 centavos al 15 % retiene 49 (no 50) y reembolsa 284 | D-28 | tests/unit/bookings/cancellation-policy.test.ts | ✅ pasa | 0 ms |
+| PR-35-022 | unitaria | agendada no retiene ni reembolsa; en_ejecucion y completada no se cancelan (ticket); cancelada es terminal | §7.1, RF-13 | tests/unit/bookings/cancellation-policy.test.ts | ✅ pasa | 0 ms |
+| PR-35-023 | unitaria | confirmada con el monto aceptado correcto: cancela, libera el cupo una vez, liquida lo retenido y encola reserva_cancelada | D-28, §7.4 | tests/unit/bookings/cancellation.test.ts | ✅ pasa | 4 ms |
+| PR-35-024 | unitaria | un monto aceptado desactualizado → Conflicto penalidad_cambio con la vista previa nueva y no cancela, ni libera, ni liquida | D-28 | tests/unit/bookings/cancellation.test.ts | ✅ pasa | 1 ms |
+| PR-35-025 | unitaria | en_ejecucion → cancelacion_no_permitida; ya cancelada → reserva_cancelada; ajena → 404; si otra transición ganó → reserva_no_cancelable | §7.1, RS-07, RF-13 | tests/unit/bookings/cancellation.test.ts | ✅ pasa | 1 ms |
+| PR-35-026 | unitaria | agendada se cancela sin liquidar nada: no hubo cobro | §7.1 | tests/unit/bookings/cancellation.test.ts | ✅ pasa | 0 ms |
+| PR-35-027 | unitaria | comisión y neto sobre lo retenido con la tasa de la empresa (10 %: 1_500 y 13_500), reembolso del resto con reembolso_requerido; sin tasa usa la comisión por defecto; sin pago aprobado no hace nada | §7.4, D-26 | tests/unit/bookings/cancellation.test.ts | ✅ pasa | 1 ms |
+| PR-35-030 | integracion | cancelar confirmada retiene el 15 %, reembolsa el resto, recalcula comisión y neto sobre lo retenido, libera el cupo y encola reembolso_requerido | D-28, §7.4, S14 | tests/integration/bookings/follow-up.test.ts | ✅ pasa | 3805 ms |
+| PR-35-031 | integracion | cancelar en_camino retiene el 30 % | D-28 | tests/integration/bookings/follow-up.test.ts | ✅ pasa | 2525 ms |
+| PR-35-032 | integracion | cancelar agendada no genera reembolso: no hubo cobro | §7.1 | tests/integration/bookings/follow-up.test.ts | ✅ pasa | 1978 ms |
+| PR-35-033 | integracion | un monto retenido aceptado desactualizado → 409 penalidad_cambio con la vista previa nueva, y nada cambia | D-28, S9 | tests/integration/bookings/follow-up.test.ts | ✅ pasa | 2040 ms |
+| PR-35-034 | integracion | en_ejecucion no se cancela (409 que apunta al ticket); cancelar dos veces la misma reserva → la 2.ª 409 y el cupo bajó una sola vez | §7.1, RF-13, S9 | tests/integration/bookings/follow-up.test.ts | ✅ pasa | 4424 ms |
+| PR-35-035 | integracion | la reserva de otro hogar no se ve ni se cancela: seguimiento, vista previa y cancelar dan 404 | RS-07, S3 | tests/integration/bookings/follow-up.test.ts | ✅ pasa | 2155 ms |
+| PR-35-036 | integracion | seguimiento de una reserva en_camino: hitos en orden con ETA, nombre del personal y teléfono de la empresa, sin el documento del personal | RF-06, RS-15 | tests/integration/bookings/follow-up.test.ts | ✅ pasa | 1822 ms |
+
+**Defectos encontrados y corregidos:** ninguno
+**Métricas del checkpoint:** —
+**Datos de prueba que quedaron:** ninguno
+
+### CP3.6 — Reseñas · sobre 2b4b40a · 2026-11-23 · corrida —
+
+| ID | Tipo | Qué verifica | Requisitos | Archivo | Resultado | Duración |
+|---|---|---|---|---|---|---|
+| PR-36-001 | unitaria | una reserva propia completada se reseña con calificación, comentario y etiquetas sin repetir, y se encola resena_recibida | RF-07, RN-02 | tests/unit/reviews/review-service.test.ts | ✅ pasa | 3 ms |
+| PR-36-002 | unitaria | una segunda reseña de la misma reserva → Conflicto ya_resenada y no encola otro evento | RN-02 | tests/unit/reviews/review-service.test.ts | ✅ pasa | 1 ms |
+| PR-36-003 | unitaria | una reserva no completada → Conflicto reserva_no_completada; una ajena o inexistente → NoEncontrado | RN-02, RS-07 | tests/unit/reviews/review-service.test.ts | ✅ pasa | 1 ms |
+| PR-36-004 | unitaria | el listado usa página 1 y límite 20 por defecto, tope 50, y calcula el offset | RF-07 | tests/unit/reviews/review-service.test.ts | ✅ pasa | 0 ms |
+| PR-36-010 | integracion | reseñar una reserva completada → 201 con etiquetas; el promedio y el total de la empresa cambian (trigger) y se encola resena_recibida | RF-07, RN-02 | tests/integration/reviews/reviews.test.ts | ✅ pasa | 4394 ms |
+| PR-36-011 | integracion | una segunda reseña de la misma reserva (también en paralelo) → 409 "ya reseñada" y queda una sola | RN-02, S9 | tests/integration/reviews/reviews.test.ts | ✅ pasa | 2623 ms |
+| PR-36-012 | integracion | reseñar una reserva no completada → 409 reserva_no_completada; una de otro hogar → 404 | RN-02, RS-07, S3 | tests/integration/reviews/reviews.test.ts | ✅ pasa | 4191 ms |
+| PR-36-013 | integracion | validación: calificación fuera de 1–5, etiqueta fuera del enum o repetida → 400; un comentario con <script> se guarda y devuelve como texto | S5, RS-10 | tests/integration/reviews/reviews.test.ts | ✅ pasa | 2207 ms |
+| PR-36-014 | integracion | GET /hogar/resenas lista solo las reseñas del hogar; otro hogar ve total 0 | RF-07, RS-07 | tests/integration/reviews/reviews.test.ts | ✅ pasa | 2639 ms |
+
+**Defectos encontrados y corregidos:** ninguno
+**Métricas del checkpoint:** —
+**Datos de prueba que quedaron:** ninguno

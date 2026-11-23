@@ -24,7 +24,8 @@ export function crearApp(dep: DependenciasApp): Express {
   app.use(correlacion());
   app.use(cabecerasSeguridad());
   app.use(corsListaBlanca(dep.http.corsOrigenes));
-  app.use(express.json({ limit: dep.http.limiteCuerpo ?? '100kb', strict: true }));
+  // La firma de la notificación de la pasarela se calcula sobre los bytes exactos: se guarda el cuerpo crudo (CP3.4).
+  app.use(express.json({ limit: dep.http.limiteCuerpo ?? '100kb', strict: true, verify: (req, _res, buf) => { (req as { rawBody?: string }).rawBody = buf.toString('utf8'); } }));
   app.use(registroPeticiones(dep.logger));
   app.use(limiteGlobalPorIp(dep.http.limiteGlobalPorMinuto));
 

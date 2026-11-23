@@ -3,6 +3,7 @@ import type { AccessRequirement } from '../../domain/identity/authorization.js';
 import type { NivelAutenticacion } from '../../domain/identity/ports.js';
 import type { NivelAdmin, Rol } from '../../domain/identity/roles.js';
 import type { OwnProfileChanges, OwnProfileView } from '../../domain/identity/repositories/own-profiles.js';
+import type { Address, AddressInput, Phone, PhoneInput } from '../../domain/identity/repositories/household-data.js';
 import type { CompanyDocumentType } from '../administration/contract.js';
 export type { CompanyDocumentType, OwnProfileChanges, OwnProfileView };
 /** Límite por archivo subido (D-8), para la capa HTTP. */
@@ -122,4 +123,20 @@ export interface ProfileService {
   acceptPolicy(actor: ActorContext, policyVersion: string, meta: RequestMeta): Promise<void>;
   /** `POST /yo/solicitud-supresion` (D-39): abre un ticket tipo `otro` para que operaciones ejecute la eliminación. */
   requestErasure(actor: ActorContext, reason: string | undefined): Promise<{ ticketCode: string }>;
+}
+
+export type { Address, AddressInput, Phone, PhoneInput, PhoneType } from '../../domain/identity/repositories/household-data.js';
+
+/** Direcciones y teléfonos del hogar (CP3.2). Lo ajeno o inexistente es 404 (RS-07). */
+export interface HouseholdDataService {
+  listAddresses(actor: ActorContext): Promise<Address[]>;
+  getAddress(actor: ActorContext, addressId: string): Promise<Address>;
+  addAddress(actor: ActorContext, input: AddressInput): Promise<Address>;
+  updateAddress(actor: ActorContext, addressId: string, changes: Partial<AddressInput>): Promise<Address>;
+  deleteAddress(actor: ActorContext, addressId: string): Promise<void>;
+  listPhones(actor: ActorContext): Promise<Phone[]>;
+  getPhone(actor: ActorContext, phoneId: string): Promise<Phone>;
+  addPhone(actor: ActorContext, input: PhoneInput): Promise<Phone>;
+  updatePhone(actor: ActorContext, phoneId: string, changes: Partial<PhoneInput>): Promise<Phone>;
+  deletePhone(actor: ActorContext, phoneId: string): Promise<void>;
 }

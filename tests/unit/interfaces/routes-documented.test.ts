@@ -14,4 +14,11 @@ describe('rutas documentadas', () => {
       expect(r.publica, `${r.metodo} ${r.camino}`).toBe(mountedRoute.roles.includes('anonymous'));
     }
   });
+
+  it('PR-32-001 · toda ruta documentada con cuerpo trae un ejemplo que su propio esquema acepta (lo usan OpenAPI y la batería S3) [Q4, S3]', () => {
+    for (const r of RUTAS_DOCUMENTADAS.filter((d) => d.cuerpo)) {
+      expect(r.ejemplo, `${r.metodo} ${r.camino}`).toBeDefined();
+      expect(r.cuerpo!.safeParse(r.ejemplo).success, `${r.metodo} ${r.camino}`).toBe(true);
+    }
+  });
 });
