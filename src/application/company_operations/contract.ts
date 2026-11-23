@@ -125,4 +125,6 @@ export interface TeamService {
   removeStaff(actor: ActorContext, staffId: string): Promise<{ outcome: 'deleted' | 'anonymized' }>;
   /** D-31: reenvío mientras no esté verificado; cada envío es una verificación nueva. */
   resubmitStaffDocuments(actor: ActorContext, staffId: string, documents: readonly StaffDocumentUpload[]): Promise<StaffDetail>;
+  /** D-31: el propio personal reemplaza sus documentos mientras no esté verificado (CP5.1). */
+  resubmitOwnDocuments(actor: ActorContext, documents: readonly StaffDocumentUpload[]): Promise<StaffDetail>;
 }

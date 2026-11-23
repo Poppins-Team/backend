@@ -26,6 +26,13 @@ export interface CompanyTicketService {
   addMessage(actor: ActorContext, ticketId: string, content: string): Promise<TicketMessage>;
 }
 
+/**
+ * Contrato de support para las acciones en campo (CP5.1): registrar y leer las incidencias del personal dentro de la
+ * transacción de bookings, que es quien conoce el estado de la reserva.
+ */
+export type { Incident, IncidentState, IncidentType, Incidents as StaffIncidentRecords } from '../../domain/support/repositories/incidents.js';
+export { INCIDENT_STATES, INCIDENT_TYPES } from '../../domain/support/repositories/incidents.js';
+
 /** Tickets del hogar (CP3.5, RF-13). La prioridad y el SLA los fija el servidor (D-38). */
 export interface HouseholdTicketService {
   open(actor: { profileId: string }, input: { type: TicketType; bookingId?: string; description: string }): Promise<TicketDetail>;

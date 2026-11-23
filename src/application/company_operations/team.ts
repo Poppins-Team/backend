@@ -183,27 +183,35 @@ export function createTeamService(deps: TeamDeps): TeamService {
       return deps.accounts.remove(actor, { role: 'personal', profileId: staffId });
     },
 
-    async resubmitStaffDocuments(actor, staffId, documents) {
-      const companyId = companyOf(actor);
-      // Primero la propiedad (404), después los archivos: un id ajeno no revela nada (RS-07).
-      const member = await ownStaff(actor, staffId);
-      if (member.verificationStatus === 'verificado') {
-        throw new Conflicto('El personal ya está verificado: sus documentos no se reemplazan', 'personal_verificado');
-      }
-      const inspected = await inspectDocuments(documents);
-      const uploaded: string[] = [];
-      try {
-        const docs = await uploadDocuments(companyId, inspected, uploaded);
-        await deps.unitOfWork.ejecutar(async (tx) => {
-          await deps.openVerification(staffId, docs, tx);
-          await deps.people.markVerificationPending(companyId, staffId, tx);
-          await deps.enqueue({ eventType: 'verificacion_pendiente', aggregate: 'personal', aggregateId: staffId }, tx);
-        });
-      } catch (e) {
-        await compensateFiles(uploaded);
-        throw e;
-      }
-      return detail(companyId, staffId);
+    resubmitStaffDocuments: (actor, staffId, documents) => resubmit(actor, staffId, documents),
+
+    async resubmitOwnDocuments(actor, documents) {
+      if (actor.role !== 'personal') throw new NoEncontrado('Recurso no encontrado');
+      return resubmit(actor, actor.profileId, documents);
     },
   };
+
+  /** D-31: reenvío de la cédula y los antecedentes mientras el personal no esté verificado (por su empresa o él mismo). */
+  async function resubmit(actor: ActorContext, staffId: string, documents: readonly StaffDocumentUpload[]): Promise<StaffDetail> {
+    const companyId = companyOf(actor);
+    // Primero la propiedad (404), después los archivos: un id ajeno no revela nada (RS-07).
+    const member = await ownStaff(actor, staffId);
+    if (member.verificationStatus === 'verificado') {
+      throw new Conflicto('El personal ya está verificado: sus documentos no se reemplazan', 'personal_verificado');
+    }
+    const inspected = await inspectDocuments(documents);
+    const uploaded: string[] = [];
+    try {
+      const docs = await uploadDocuments(companyId, inspected, uploaded);
+      await deps.unitOfWork.ejecutar(async (tx) => {
+        await deps.openVerification(staffId, docs, tx);
+        await deps.people.markVerificationPending(companyId, staffId, tx);
+        await deps.enqueue({ eventType: 'verificacion_pendiente', aggregate: 'personal', aggregateId: staffId }, tx);
+      });
+    } catch (e) {
+      await compensateFiles(uploaded);
+      throw e;
+    }
+    return detail(companyId, staffId);
+  }
 }

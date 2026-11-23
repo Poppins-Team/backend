@@ -6102,6 +6102,710 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+  /personal/asignaciones:
+    get:
+      summary: Asignaciones propias (más próximas primero)
+      tags:
+        - personal
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+        - name: estado
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - confirmada
+              - en_camino
+              - en_ejecucion
+              - completada
+              - cancelada
+        - name: pagina
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 10000
+        - name: limite
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+      responses:
+        "200":
+          description: Página de asignaciones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaginaAsignaciones"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Solo personal verificado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /personal/asignaciones/{id}:
+    get:
+      summary: "Detalle de una asignación propia: dirección completa e indicaciones (RS-18)"
+      tags:
+        - personal
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "200":
+          description: Asignación
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Asignacion"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Solo personal verificado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Asignación no encontrada o de otro personal
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /personal/asignaciones/{id}/completar:
+    post:
+      summary: Completar con 1 a 5 fotos de evidencia (JPG o PNG, sin EXIF) y notas de cierre
+      tags:
+        - personal
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - fotos
+              properties:
+                fotos:
+                  type: array
+                  minItems: 1
+                  maxItems: 5
+                  items:
+                    type: string
+                    format: binary
+                notasCierre:
+                  type: string
+                  minLength: 1
+                  maxLength: 2000
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "200":
+          description: Completada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Asignacion"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Solo personal verificado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Asignación no encontrada o de otro personal
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: El servicio no está en ejecución
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /personal/asignaciones/{id}/confirmar-recepcion:
+    post:
+      summary: Confirmar la recepción de la asignación (no se acepta ni se rechaza)
+      tags:
+        - personal
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "200":
+          description: Recepción confirmada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Asignacion"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Solo personal verificado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Asignación no encontrada o de otro personal
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: No está confirmada o ya se había confirmado la recepción
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /personal/asignaciones/{id}/incidencias:
+    post:
+      summary: Reportar una incidencia en camino o durante el servicio
+      tags:
+        - personal
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NuevaIncidencia"
+            example:
+              tipo: cliente_ausente
+              descripcion: Nadie abre la puerta
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "201":
+          description: Incidencia registrada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Incidencia"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Solo personal verificado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Asignación no encontrada o de otro personal
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: La reserva no está en camino ni en ejecución
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /personal/asignaciones/{id}/iniciar-trayecto:
+    post:
+      summary: "Iniciar el trayecto con la ETA: pasa a en_camino (exige la recepción confirmada)"
+      tags:
+        - personal
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/IniciarTrayecto"
+            example:
+              etaMinutos: 20
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "200":
+          description: En camino
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Asignacion"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Solo personal verificado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Asignación no encontrada o de otro personal
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Sin la recepción confirmada o fuera de confirmada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /personal/asignaciones/{id}/registrar-llegada:
+    post:
+      summary: "Registrar la llegada: pasa a en_ejecucion (hitos llegada e inicio_limpieza)"
+      tags:
+        - personal
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "200":
+          description: En ejecución
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Asignacion"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Solo personal verificado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Asignación no encontrada o de otro personal
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: El trayecto no está iniciado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /personal/documentos:
+    post:
+      summary: Reemplazar la cédula y los antecedentes mientras no esté verificado (D-31; también sin verificar)
+      tags:
+        - personal
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - cedula
+                - antecedentes_penales
+              properties:
+                cedula:
+                  type: string
+                  format: binary
+                antecedentes_penales:
+                  type: string
+                  format: binary
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "201":
+          description: Envío registrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DetallePersonal"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Solo personal verificado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: El personal ya está verificado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /personal/incidencias:
+    get:
+      summary: Incidencias reportadas por el personal
+      tags:
+        - personal
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+        - name: estado
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - abierta
+              - en_revision
+              - resuelta
+        - name: pagina
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 10000
+        - name: limite
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+      responses:
+        "200":
+          description: Página de incidencias
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaginaIncidencias"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Solo personal verificado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /registro/empresa:
     post:
       summary: "Registro de una empresa: queda pendiente de certificación con su responsable invitado (D-30)"
@@ -7065,6 +7769,124 @@ components:
         - cupos
         - sinAsignar
       additionalProperties: false
+    Asignacion:
+      type: object
+      properties:
+        idReserva:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        codigo:
+          type: string
+        estado:
+          type: string
+          enum:
+            - agendada
+            - confirmada
+            - en_camino
+            - en_ejecucion
+            - completada
+            - cancelada
+        inicio:
+          type: string
+          description: Fecha ISO 8601
+        fin:
+          type: string
+          description: Fecha ISO 8601
+        categoria:
+          type: string
+        empresa:
+          type: string
+        sector:
+          type: string
+        direccion:
+          type: object
+          properties:
+            alias:
+              type:
+                - string
+                - "null"
+            calle:
+              type:
+                - string
+                - "null"
+            sector:
+              type: string
+            ciudad:
+              type:
+                - string
+                - "null"
+          required:
+            - alias
+            - calle
+            - sector
+            - ciudad
+          additionalProperties: false
+          description: "RS-18: la calle y la ciudad mientras la reserva siga viva (no en una cancelada)"
+        cantidadHabitaciones:
+          anyOf:
+            - type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+            - type: "null"
+        indicaciones:
+          description: Notas que dejó el hogar al agendar
+          type:
+            - string
+            - "null"
+        adicionales:
+          type: array
+          items:
+            type: string
+        fechaAsignacion:
+          anyOf:
+            - type: string
+              description: Fecha ISO 8601
+            - type: "null"
+        fechaConfirmacionRecepcion:
+          anyOf:
+            - type: string
+              description: Fecha ISO 8601
+            - type: "null"
+        horaInicioReal:
+          anyOf:
+            - type: string
+              description: Fecha ISO 8601
+            - type: "null"
+        horaFinReal:
+          anyOf:
+            - type: string
+              description: Fecha ISO 8601
+            - type: "null"
+        notasCierre:
+          type:
+            - string
+            - "null"
+        evidencias:
+          type: array
+          items:
+            type: string
+          description: URL firmadas de 5 minutos
+      required:
+        - idReserva
+        - codigo
+        - estado
+        - inicio
+        - fin
+        - categoria
+        - empresa
+        - sector
+        - direccion
+        - cantidadHabitaciones
+        - indicaciones
+        - adicionales
+        - fechaAsignacion
+        - fechaConfirmacionRecepcion
+        - horaInicioReal
+        - horaFinReal
+        - notasCierre
+        - evidencias
+      additionalProperties: false
     AsignarPersonal:
       type: object
       properties:
@@ -7948,6 +8770,55 @@ components:
         - distribucionCalificaciones
         - resenas
       additionalProperties: false
+    Incidencia:
+      type: object
+      properties:
+        idIncidencia:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        idReserva:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        codigoReserva:
+          type: string
+        tipo:
+          type: string
+          enum:
+            - acceso_denegado
+            - cliente_ausente
+            - condiciones_inseguras
+            - dano_material
+            - otro
+        descripcion:
+          type:
+            - string
+            - "null"
+        estado:
+          type: string
+          enum:
+            - abierta
+            - en_revision
+            - resuelta
+        fechaCreacion:
+          type: string
+          description: Fecha ISO 8601
+        fechaResolucion:
+          anyOf:
+            - type: string
+              description: Fecha ISO 8601
+            - type: "null"
+      required:
+        - idIncidencia
+        - idReserva
+        - codigoReserva
+        - tipo
+        - descripcion
+        - estado
+        - fechaCreacion
+        - fechaResolucion
+      additionalProperties: false
     IniciarPago:
       type: object
       properties:
@@ -7961,6 +8832,17 @@ components:
             - tarjeta_credito
             - tarjeta_debito
             - transferencia
+      additionalProperties: false
+    IniciarTrayecto:
+      type: object
+      properties:
+        etaMinutos:
+          type: integer
+          minimum: 0
+          maximum: 600
+          description: Minutos estimados de llegada
+      required:
+        - etaMinutos
       additionalProperties: false
     InvitarResponsable:
       type: object
@@ -8273,6 +9155,25 @@ components:
         - sector
         - ciudad
       additionalProperties: false
+    NuevaIncidencia:
+      type: object
+      properties:
+        tipo:
+          type: string
+          enum:
+            - acceso_denegado
+            - cliente_ausente
+            - condiciones_inseguras
+            - dano_material
+            - otro
+        descripcion:
+          type: string
+          minLength: 3
+          maxLength: 1000
+      required:
+        - tipo
+        - descripcion
+      additionalProperties: false
     NuevaResena:
       type: object
       properties:
@@ -8514,6 +9415,69 @@ components:
         - tipo
         - descripcion
       additionalProperties: false
+    PaginaAsignaciones:
+      type: object
+      properties:
+        elementos:
+          type: array
+          items:
+            type: object
+            properties:
+              idReserva:
+                type: string
+                format: uuid
+                pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+              codigo:
+                type: string
+              estado:
+                type: string
+                enum:
+                  - agendada
+                  - confirmada
+                  - en_camino
+                  - en_ejecucion
+                  - completada
+                  - cancelada
+              inicio:
+                type: string
+                description: Fecha ISO 8601
+              fin:
+                type: string
+                description: Fecha ISO 8601
+              categoria:
+                type: string
+              empresa:
+                type: string
+              sector:
+                type: string
+            required:
+              - idReserva
+              - codigo
+              - estado
+              - inicio
+              - fin
+              - categoria
+              - empresa
+              - sector
+            additionalProperties: false
+        pagina:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        limite:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        total:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+      required:
+        - elementos
+        - pagina
+        - limite
+        - total
+      additionalProperties: false
     PaginaCupos:
       type: object
       properties:
@@ -8554,6 +9518,31 @@ components:
           type: array
           items:
             $ref: "#/$defs/TarjetaEmpresa"
+        pagina:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        limite:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        total:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+      required:
+        - elementos
+        - pagina
+        - limite
+        - total
+      additionalProperties: false
+    PaginaIncidencias:
+      type: object
+      properties:
+        elementos:
+          type: array
+          items:
+            $ref: "#/$defs/Incidencia"
         pagina:
           type: integer
           minimum: -9007199254740991

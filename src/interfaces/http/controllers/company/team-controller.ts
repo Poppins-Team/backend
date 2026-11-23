@@ -107,3 +107,8 @@ export const removeStaffController: Handler = (svc) => async (req, res) => {
 export const resubmitStaffDocumentsController: Handler = (svc) => async (req, res) => {
   res.status(201).json(toDetail(await svc.resubmitStaffDocuments(getActor(res), resourceId(req), staffDocuments(req))));
 };
+
+/** D-31: el propio personal (aun sin verificar) reemplaza su cédula y sus antecedentes (CP5.1). */
+export const resubmitOwnDocumentsController: Handler = (svc) => async (req, res) => {
+  res.status(201).json(toDetail(await svc.resubmitOwnDocuments(getActor(res), staffDocuments(req))));
+};

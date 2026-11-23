@@ -82,6 +82,17 @@ describe('política de acceso', () => {
     }
   });
 
+  it('PR-51-011 · la puerta unverified-staff deja pasar al personal pendiente o rechazado (D-31); no abre nada a otro rol ni a una cuenta suspendida [D-31, CP5.1]', () => {
+    const gate = req(['personal'], { gate: 'unverified-staff' });
+    for (const status of ['verified', 'pending', 'rejected'] as const) {
+      expect(decision(actor('personal', { verificationStatus: status }), gate)).toBe('allow');
+    }
+    expect(decision(actor('personal', { verificationStatus: 'pending', accountStatus: 'suspended' }), gate)).toBe('cuenta_inactiva');
+    expect(decision(actor('hogar'), gate)).toBe('prohibido');
+    // Aun en una ruta que también declarara al responsable, esta puerta no abre la empresa pendiente (eso es D-30).
+    expect(decision(actor('responsable', { companyStatus: 'pending' }), req(['personal', 'responsable'], { gate: 'unverified-staff' }))).toBe('empresa_no_certificada');
+  });
+
   it('PR-22-005 · puertas del responsable (D-30): empresa × cuenta × puerta × método [CP2.2, D-30]', () => {
     const table: [CompanyStatus, 'active' | 'invited', 'standard' | 'pending-company-read', AccessMethod, string][] = [
       ['certified', 'active', 'standard', 'post', 'allow'],
