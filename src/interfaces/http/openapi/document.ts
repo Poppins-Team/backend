@@ -6,6 +6,7 @@ import {
 } from '../schemas/catalog/catalog.schema.js';
 import { esquemaConsultaReservas, esquemaNuevaReserva, esquemaPaginaReservas, esquemaReserva } from '../schemas/bookings/bookings.schema.js';
 import { esquemaCancelar, esquemaSeguimiento, esquemaVistaCancelacion } from '../schemas/bookings/follow-up.schema.js';
+import { esquemaConsultaResenas, esquemaNuevaResena, esquemaPaginaResenas, esquemaResena } from '../schemas/reviews/reviews.schema.js';
 import { esquemaEstadoSalud } from '../schemas/health/health.schema.js';
 import {
   esquemaCambioDireccion, esquemaCambioMetodoPago, esquemaCambioPreferencias, esquemaCambioTelefono, esquemaConsultaTokenizar,
@@ -188,12 +189,21 @@ const RUTAS_SEGUIMIENTO: readonly RutaDocumentada[] = [
     409: 'Ya empezó o terminó (abra un ticket), ya está cancelada, o la penalidad cambió (trae la vista previa nueva)',
   }),
 ];
+/** Reseñas del hogar (CP3.6, RF-07). */
+const RUTAS_RESENAS: readonly RutaDocumentada[] = [
+  conRespuestas(rutaHogar('post', '/hogar/reservas/{id}/resena', 'Reseñar una reserva propia completada (una por reserva, RN-02)', [201, 'Reseña publicada', esquemaResena], {
+    cuerpo: esquemaNuevaResena,
+    ejemplo: { calificacion: 5, comentario: 'Muy puntuales y amables', etiquetas: ['puntual', 'amable'] },
+  }), { 404: 'Reserva no encontrada o de otro hogar', 409: 'La reserva no está completada o ya fue reseñada' }),
+  rutaHogar('get', '/hogar/resenas', 'Reseñas escritas por el hogar', [200, 'Página de reseñas', esquemaPaginaResenas], { consulta: esquemaConsultaResenas }),
+];
 export const RUTAS_DOCUMENTADAS: readonly RutaDocumentada[] = [
   ...RUTAS_DATOS_HOGAR,
   ...RUTAS_RESERVAS,
   ...RUTAS_PAGOS,
   ...RUTAS_TICKETS,
   ...RUTAS_SEGUIMIENTO,
+  ...RUTAS_RESENAS,
   {
     metodo: 'get',
     camino: '/catalogo/categorias',

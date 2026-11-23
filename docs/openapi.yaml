@@ -1254,6 +1254,87 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+  /hogar/resenas:
+    get:
+      summary: Reseñas escritas por el hogar
+      tags:
+        - hogar
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+        - name: pagina
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 10000
+        - name: limite
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+      responses:
+        "200":
+          description: Página de reseñas
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaginaResenas"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Solo hogares
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /hogar/reservas:
     get:
       summary: Reservas del hogar, de la más próxima a la más antigua
@@ -1778,6 +1859,85 @@ paths:
                 $ref: "#/components/schemas/Error"
         "429":
           description: Máximo de intentos de pago (3 por reserva, 5 por hora)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /hogar/reservas/{id}/resena:
+    post:
+      summary: Reseñar una reserva propia completada (una por reserva, RN-02)
+      tags:
+        - hogar
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NuevaResena"
+            example:
+              calificacion: 5
+              comentario: Muy puntuales y amables
+              etiquetas:
+                - puntual
+                - amable
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "201":
+          description: Reseña publicada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Resena"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Solo hogares
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Reserva no encontrada o de otro hogar
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: La reserva no está completada o ya fue reseñada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
           content:
             application/json:
               schema:
@@ -4188,6 +4348,32 @@ components:
         - sector
         - ciudad
       additionalProperties: false
+    NuevaResena:
+      type: object
+      properties:
+        calificacion:
+          type: integer
+          minimum: 1
+          maximum: 5
+        comentario:
+          type: string
+          minLength: 1
+          maxLength: 1000
+        etiquetas:
+          default: []
+          maxItems: 4
+          type: array
+          items:
+            type: string
+            enum:
+              - puntual
+              - detallista
+              - amable
+              - eficiente
+      required:
+        - calificacion
+        - etiquetas
+      additionalProperties: false
     NuevaReserva:
       type: object
       properties:
@@ -4312,6 +4498,31 @@ components:
           type: array
           items:
             $ref: "#/$defs/TarjetaEmpresa"
+        pagina:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        limite:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        total:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+      required:
+        - elementos
+        - pagina
+        - limite
+        - total
+      additionalProperties: false
+    PaginaResenas:
+      type: object
+      properties:
+        elementos:
+          type: array
+          items:
+            $ref: "#/$defs/Resena"
         pagina:
           type: integer
           minimum: -9007199254740991
@@ -4688,6 +4899,66 @@ components:
         - correo
         - contrasena
         - versionPolitica
+      additionalProperties: false
+    Resena:
+      type: object
+      properties:
+        idResena:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        idReserva:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        empresa:
+          type: object
+          properties:
+            idEmpresa:
+              type: string
+              format: uuid
+              pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+            nombreComercial:
+              type: string
+          required:
+            - idEmpresa
+            - nombreComercial
+          additionalProperties: false
+        calificacion:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        comentario:
+          type:
+            - string
+            - "null"
+        etiquetas:
+          type: array
+          items:
+            type: string
+            enum:
+              - puntual
+              - detallista
+              - amable
+              - eficiente
+        estadoModeracion:
+          type: string
+          enum:
+            - visible
+            - reportada
+            - oculta
+        fecha:
+          type: string
+          description: Fecha ISO 8601
+      required:
+        - idResena
+        - idReserva
+        - empresa
+        - calificacion
+        - comentario
+        - etiquetas
+        - estadoModeracion
+        - fecha
       additionalProperties: false
     Reserva:
       type: object

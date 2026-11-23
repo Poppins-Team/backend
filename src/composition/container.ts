@@ -29,6 +29,8 @@ import { createBookingCancellationService } from '../application/bookings/cancel
 import { createCancellationSettlement } from '../application/payments/cancellation-settlement.js';
 import { createTrackingService } from '../application/tracking/tracking-service.js';
 import { TrackingQueriesPg } from '../infrastructure/repositories/tracking/tracking-queries.pg.js';
+import { createReviewService } from '../application/reviews/review-service.js';
+import { ReviewsPg } from '../infrastructure/repositories/reviews/reviews.pg.js';
 import { CompaniesPg } from '../infrastructure/repositories/catalog/companies.pg.js';
 import { CompanyVerificationsPg } from '../infrastructure/repositories/administration/company-verifications.pg.js';
 import { OutboxPg } from '../infrastructure/repositories/audit/outbox.pg.js';
@@ -182,6 +184,7 @@ export function crearContenedor(config: Configuracion): Contenedor {
       },
       notifications: { preferences: createPreferencesService({ preferences: new NotificationPreferencesPg(pool), unitOfWork }) },
       tracking: createTrackingService({ queries: new TrackingQueriesPg(pool) }),
+      reviews: createReviewService({ reviews: new ReviewsPg(pool), bookings: bookingsRepo, enqueue: enqueueEvent, unitOfWork }),
       bookingCancellation: createBookingCancellationService({
         bookings: bookingsRepo,
         settlement: createCancellationSettlement({ payments: paymentsRepo, enqueue: enqueueEvent, defaultCommission: config.negocio.comisionPorDefecto }),

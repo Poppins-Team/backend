@@ -1,7 +1,7 @@
 # Pruebas realizadas — Backend Poppins (ORDEN-CC-BACKEND-1)
 
-Resumen: 285 pruebas · 285 pasan · 21 defectos encontrados y corregidos · cobertura 91.69 % líneas
-Última actualización: CP3.5 · sobre 82a7cd0 · 2026-11-23
+Resumen: 294 pruebas · 294 pasan · 21 defectos encontrados y corregidos · cobertura 91.84 % líneas
+Última actualización: CP3.6 · sobre 2b4b40a · 2026-11-23
 
 ## Matriz requisito → pruebas
 
@@ -12,6 +12,7 @@ Resumen: 285 pruebas · 285 pasan · 21 defectos encontrados y corregidos · cob
 | RF-04 | PR-31-006, PR-33-005 | ✅ |
 | RF-05 | PR-34-001, PR-34-002, PR-34-003, PR-34-006, PR-34-007, PR-34-008, PR-34-009, PR-34-010, PR-34-011, PR-34-022 | ✅ |
 | RF-06 | PR-35-036 | ✅ |
+| RF-07 | PR-36-001, PR-36-004, PR-36-010, PR-36-014 | ✅ |
 | RF-09 | PR-32-006 | ✅ |
 | RF-13 | PR-35-001, PR-35-004, PR-35-005, PR-35-010, PR-35-014, PR-35-016, PR-35-017, PR-35-022, PR-35-025, PR-35-034 | ✅ |
 | RS-01 | PR-12-015, PR-14-001, PR-14-002, PR-14-003, PR-14-004, PR-14-005, PR-14-013, PR-14-019, PR-14-023, PR-15-021, PR-21-001, PR-21-012, PR-21-018, PR-21-019, PR-21-023, PR-22-011, PR-23-007, PR-23-017 | ✅ |
@@ -20,10 +21,10 @@ Resumen: 285 pruebas · 285 pasan · 21 defectos encontrados y corregidos · cob
 | RS-04 | PR-14-014, PR-14-015, PR-14-020, PR-14-021, PR-21-011, PR-21-014, PR-21-021, PR-21-024, PR-23-019 | ✅ |
 | RS-05 | PR-22-003, PR-22-013 | ✅ |
 | RS-06 | PR-00-003, PR-00-004, PR-14-012, PR-14-018, PR-21-008, PR-21-016, PR-22-001, PR-22-012, PR-23-004 | ✅ |
-| RS-07 | PR-21-009, PR-22-008, PR-22-009, PR-22-010, PR-22-014, PR-23-011, PR-31-004, PR-31-008, PR-32-003, PR-32-004, PR-33-003, PR-33-008, PR-34-006, PR-34-007, PR-34-008, PR-34-009, PR-34-010, PR-34-028, PR-35-002, PR-35-003, PR-35-012, PR-35-014, PR-35-016, PR-35-025, PR-35-035 | ✅ |
+| RS-07 | PR-21-009, PR-22-008, PR-22-009, PR-22-010, PR-22-014, PR-23-011, PR-31-004, PR-31-008, PR-32-003, PR-32-004, PR-33-003, PR-33-008, PR-34-006, PR-34-007, PR-34-008, PR-34-009, PR-34-010, PR-34-028, PR-35-002, PR-35-003, PR-35-012, PR-35-014, PR-35-016, PR-35-025, PR-35-035, PR-36-003, PR-36-012, PR-36-014 | ✅ |
 | RS-08 | PR-12-005, PR-13-002, PR-13-015, PR-13-021, PR-23-021, PR-24-008, PR-24-010 | ✅ |
 | RS-09 | PR-00-001, PR-13-016, PR-31-009 | ✅ |
-| RS-10 | PR-35-013 | ✅ |
+| RS-10 | PR-35-013, PR-36-013 | ✅ |
 | RS-11 | PR-12-001, PR-12-002, PR-12-003, PR-12-004, PR-12-015 | ✅ |
 | RS-12 | PR-12-009, PR-24-012 | ✅ |
 | RS-13 | PR-13-001, PR-13-005, PR-13-006, PR-13-007, PR-13-018, PR-13-019, PR-13-020, PR-33-006 | ✅ |
@@ -38,7 +39,7 @@ Resumen: 285 pruebas · 285 pasan · 21 defectos encontrados y corregidos · cob
 | RS-22 | PR-12-007, PR-12-008, PR-12-010, PR-12-011, PR-12-017, PR-12-022, PR-13-002, PR-13-004, PR-13-017, PR-13-020, PR-13-022, PR-13-024, PR-14-004, PR-21-002 | ✅ |
 | RS-23 | PR-12-012, PR-12-013, PR-12-021 | ✅ |
 | RS-24 | PR-15-002 | ✅ |
-| RN-02 | PR-13-001 | ✅ |
+| RN-02 | PR-13-001, PR-36-001, PR-36-002, PR-36-003, PR-36-010, PR-36-011, PR-36-012 | ✅ |
 | RN-04 | PR-13-001, PR-15-020, PR-21-005, PR-22-004, PR-22-018 | ✅ |
 | RN-05 | PR-13-001, PR-15-020 | ✅ |
 | RN-07 | PR-33-001, PR-33-005, PR-33-008 | ✅ |
@@ -112,13 +113,13 @@ Resumen: 285 pruebas · 285 pasan · 21 defectos encontrados y corregidos · cob
 | Q6 | PR-12-004, PR-12-005, PR-12-006, PR-12-007, PR-12-008, PR-12-009, PR-12-016, PR-12-019 | ✅ |
 | S1 | PR-14-002, PR-21-001, PR-21-017, PR-21-018, PR-21-023, PR-22-011 | ✅ |
 | S2 | PR-22-001, PR-22-002, PR-22-012, PR-22-015, PR-22-019 | ✅ |
-| S3 | PR-22-009, PR-22-010, PR-22-014, PR-32-001, PR-32-004, PR-32-005, PR-33-008, PR-35-012, PR-35-035 | ✅ |
+| S3 | PR-22-009, PR-22-010, PR-22-014, PR-32-001, PR-32-004, PR-32-005, PR-33-008, PR-35-012, PR-35-035, PR-36-012 | ✅ |
 | S4 | PR-22-003, PR-22-013, PR-22-019 | ✅ |
-| S5 | PR-24-010, PR-33-008, PR-35-011 | ✅ |
+| S5 | PR-24-010, PR-33-008, PR-35-011, PR-36-013 | ✅ |
 | S6 | PR-31-009 | ✅ |
 | S7 | PR-12-001, PR-12-002, PR-12-003, PR-12-004 | ✅ |
 | S8 | PR-24-012 | ✅ |
-| S9 | PR-33-003, PR-33-006, PR-35-033, PR-35-034 | ✅ |
+| S9 | PR-33-003, PR-33-006, PR-35-033, PR-35-034, PR-36-011 | ✅ |
 | S10 | PR-13-009, PR-13-023, PR-32-002, PR-32-005 | ✅ |
 | S11 | PR-14-025, PR-24-001, PR-24-002, PR-24-006, PR-24-011, PR-24-015 | ✅ |
 | S12 | PR-24-013 | ✅ |
@@ -672,6 +673,24 @@ contenedor: usa el binario del PATH o de `.herramientas/`. La corrección de DEF
 | PR-35-034 | integracion | en_ejecucion no se cancela (409 que apunta al ticket); cancelar dos veces la misma reserva → la 2.ª 409 y el cupo bajó una sola vez | §7.1, RF-13, S9 | tests/integration/bookings/follow-up.test.ts | ✅ pasa | 4424 ms |
 | PR-35-035 | integracion | la reserva de otro hogar no se ve ni se cancela: seguimiento, vista previa y cancelar dan 404 | RS-07, S3 | tests/integration/bookings/follow-up.test.ts | ✅ pasa | 2155 ms |
 | PR-35-036 | integracion | seguimiento de una reserva en_camino: hitos en orden con ETA, nombre del personal y teléfono de la empresa, sin el documento del personal | RF-06, RS-15 | tests/integration/bookings/follow-up.test.ts | ✅ pasa | 1822 ms |
+
+**Defectos encontrados y corregidos:** ninguno
+**Métricas del checkpoint:** —
+**Datos de prueba que quedaron:** ninguno
+
+### CP3.6 — Reseñas · sobre 2b4b40a · 2026-11-23 · corrida —
+
+| ID | Tipo | Qué verifica | Requisitos | Archivo | Resultado | Duración |
+|---|---|---|---|---|---|---|
+| PR-36-001 | unitaria | una reserva propia completada se reseña con calificación, comentario y etiquetas sin repetir, y se encola resena_recibida | RF-07, RN-02 | tests/unit/reviews/review-service.test.ts | ✅ pasa | 3 ms |
+| PR-36-002 | unitaria | una segunda reseña de la misma reserva → Conflicto ya_resenada y no encola otro evento | RN-02 | tests/unit/reviews/review-service.test.ts | ✅ pasa | 1 ms |
+| PR-36-003 | unitaria | una reserva no completada → Conflicto reserva_no_completada; una ajena o inexistente → NoEncontrado | RN-02, RS-07 | tests/unit/reviews/review-service.test.ts | ✅ pasa | 1 ms |
+| PR-36-004 | unitaria | el listado usa página 1 y límite 20 por defecto, tope 50, y calcula el offset | RF-07 | tests/unit/reviews/review-service.test.ts | ✅ pasa | 0 ms |
+| PR-36-010 | integracion | reseñar una reserva completada → 201 con etiquetas; el promedio y el total de la empresa cambian (trigger) y se encola resena_recibida | RF-07, RN-02 | tests/integration/reviews/reviews.test.ts | ✅ pasa | 4394 ms |
+| PR-36-011 | integracion | una segunda reseña de la misma reserva (también en paralelo) → 409 "ya reseñada" y queda una sola | RN-02, S9 | tests/integration/reviews/reviews.test.ts | ✅ pasa | 2623 ms |
+| PR-36-012 | integracion | reseñar una reserva no completada → 409 reserva_no_completada; una de otro hogar → 404 | RN-02, RS-07, S3 | tests/integration/reviews/reviews.test.ts | ✅ pasa | 4191 ms |
+| PR-36-013 | integracion | validación: calificación fuera de 1–5, etiqueta fuera del enum o repetida → 400; un comentario con <script> se guarda y devuelve como texto | S5, RS-10 | tests/integration/reviews/reviews.test.ts | ✅ pasa | 2207 ms |
+| PR-36-014 | integracion | GET /hogar/resenas lista solo las reseñas del hogar; otro hogar ve total 0 | RF-07, RS-07 | tests/integration/reviews/reviews.test.ts | ✅ pasa | 2639 ms |
 
 **Defectos encontrados y corregidos:** ninguno
 **Métricas del checkpoint:** —
