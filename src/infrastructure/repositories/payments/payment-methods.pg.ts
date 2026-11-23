@@ -73,6 +73,13 @@ export class PaymentMethodsPg extends RepositorioPg implements PaymentMethods {
     return (r.rowCount ?? 0) > 0;
   }
 
+  async gatewayToken(userId: string, paymentMethodId: string): Promise<{ type: PaymentMethodType; token: string } | null> {
+    const row = (await this.consultar<{ metodo_pago_tipo: PaymentMethodType; token_pasarela: string | null }>(undefined,
+      'select metodo_pago_tipo, token_pasarela from public.metodo_pago where id_usuario = $1 and id_metodo_pago = $2', [userId, paymentMethodId])).rows[0];
+    if (!row?.token_pasarela) return null;
+    return { type: row.metodo_pago_tipo, token: this.cipher.descifrar(row.token_pasarela, TOKEN_CONTEXT) };
+  }
+
   async delete(userId: string, paymentMethodId: string, tx: Transaccion): Promise<boolean> {
     const r = await this.consultar(tx, 'delete from public.metodo_pago where id_usuario = $1 and id_metodo_pago = $2', [userId, paymentMethodId]);
     return (r.rowCount ?? 0) > 0;

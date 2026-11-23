@@ -30,3 +30,6 @@ export interface BookingService {
 
 /** Ventana de retención para pagar una reserva agendada (D-35). */
 export const HOLD_MINUTES = 25;
+
+/** Contrato de bookings para el pago (CP3.4): leer la reserva pagable y sus transiciones por pago (§7.1). */
+export type { BookingTransitions as BookingPaymentTransitions, PayableBooking } from '../../domain/bookings/repositories/bookings.js';

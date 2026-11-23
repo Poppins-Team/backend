@@ -14,6 +14,8 @@ import { IdempotencyStorePg } from '../infrastructure/repositories/bookings/idem
 import { BookingSupplyPg } from '../infrastructure/repositories/catalog/booking-supply.pg.js';
 import { createHouseholdDataService } from '../application/identity/household-data.js';
 import { createPaymentMethodService } from '../application/payments/payment-methods.js';
+import { createCheckoutService } from '../application/payments/checkout.js';
+import { PaymentsPg } from '../infrastructure/repositories/payments/payments.pg.js';
 import { createPreferencesService } from '../application/notifications/preferences.js';
 import { HouseholdDataPg } from '../infrastructure/repositories/identity/household-data.pg.js';
 import { PaymentMethodsPg } from '../infrastructure/repositories/payments/payment-methods.pg.js';
@@ -82,6 +84,10 @@ export function crearContenedor(config: Configuracion): Contenedor {
   const accounts = new AccountsPg(pool);
   const cipher = new CifradorCampos(config.cifradoLlave);
   const householdData = createHouseholdDataService({ data: new HouseholdDataPg(pool), unitOfWork });
+  const bookingsRepo = new BookingsPg(pool);
+  const bookingSupply = new BookingSupplyPg(pool);
+  const paymentMethodsRepo = new PaymentMethodsPg(pool, cipher);
+  const enqueueEvent = createEnqueueEvent({ outbox: new OutboxPg(pool) });
 
   return {
     logger,
@@ -119,7 +125,7 @@ export function crearContenedor(config: Configuracion): Contenedor {
           fileInspector: new FileInspectorSharp(),
           registerPendingCompany: createRegisterPendingCompany({ companies: new CompaniesPg(pool) }),
           openCompanyVerification: createOpenCompanyVerification({ verifications: new CompanyVerificationsPg(pool, cipher) }),
-          enqueueEvent: createEnqueueEvent({ outbox: new OutboxPg(pool) }),
+          enqueueEvent,
           confirmEmailOnCreate: config.auth.correoConfirmadoAlCrear,
         }),
         profile: createProfileService({
@@ -133,20 +139,35 @@ export function crearContenedor(config: Configuracion): Contenedor {
       },
       catalog: createCatalogService({ queries: new ComparisonQueriesPg(pool), clock: reloj }),
       bookings: createBookingService({
-        bookings: new BookingsPg(pool),
+        bookings: bookingsRepo,
         idempotency: new IdempotencyStorePg(pool),
-        supply: new BookingSupplyPg(pool),
+        supply: bookingSupply,
         addresses: householdData,
         unitOfWork,
         clock: reloj,
         itbisRate: config.negocio.itbisTasa,
       }),
       payments: {
-        methods: createPaymentMethodService({ methods: new PaymentMethodsPg(pool, cipher), gateway: adaptadores.pasarela, unitOfWork }),
+        methods: createPaymentMethodService({ methods: paymentMethodsRepo, gateway: adaptadores.pasarela, unitOfWork }),
+        checkout: createCheckoutService({
+          payments: new PaymentsPg(pool),
+          methods: paymentMethodsRepo,
+          bookings: bookingsRepo,
+          supply: bookingSupply,
+          enqueue: enqueueEvent,
+          gateway: adaptadores.pasarela,
+          unitOfWork,
+          clock: reloj,
+          defaultCommission: config.negocio.comisionPorDefecto,
+        }),
         // Las páginas del simulador existen solo con el simulador activo y fuera de producción (D-13).
         simulator: {
           enabled: config.pagos.proveedor === 'simulador' && config.entorno !== 'production',
           tokenize: (lastDigits) => adaptadores.pasarela.tokenizar(lastDigits),
+          pay: (reference, result) => {
+            const r = adaptadores.pasarela.resolver(reference, result);
+            return { body: r.cuerpo, signature: r.firma };
+          },
         },
       },
       notifications: { preferences: createPreferencesService({ preferences: new NotificationPreferencesPg(pool), unitOfWork }) },

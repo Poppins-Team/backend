@@ -1,7 +1,7 @@
 # Pruebas realizadas — Backend Poppins (ORDEN-CC-BACKEND-1)
 
-Resumen: 228 pruebas · 228 pasan · 21 defectos encontrados y corregidos · cobertura 90.6 % líneas
-Última actualización: CP3.3 · sobre 04fb244 · 2026-11-22
+Resumen: 257 pruebas · 257 pasan · 21 defectos encontrados y corregidos · cobertura 91.12 % líneas
+Última actualización: CP3.4 · sobre a4ce715 · 2026-11-23
 
 ## Matriz requisito → pruebas
 
@@ -10,6 +10,7 @@ Resumen: 228 pruebas · 228 pasan · 21 defectos encontrados y corregidos · cob
 | RF-02 | PR-31-001, PR-31-003, PR-31-007, PR-31-010, PR-31-011 | ✅ |
 | RF-03 | PR-31-005, PR-31-008 | ✅ |
 | RF-04 | PR-31-006, PR-33-005 | ✅ |
+| RF-05 | PR-34-001, PR-34-002, PR-34-003, PR-34-006, PR-34-007, PR-34-008, PR-34-009, PR-34-010, PR-34-011, PR-34-022 | ✅ |
 | RF-09 | PR-32-006 | ✅ |
 | RS-01 | PR-12-015, PR-14-001, PR-14-002, PR-14-003, PR-14-004, PR-14-005, PR-14-013, PR-14-019, PR-14-023, PR-15-021, PR-21-001, PR-21-012, PR-21-018, PR-21-019, PR-21-023, PR-22-011, PR-23-007, PR-23-017 | ✅ |
 | RS-02 | PR-15-018, PR-23-005, PR-23-008 | ✅ |
@@ -17,7 +18,7 @@ Resumen: 228 pruebas · 228 pasan · 21 defectos encontrados y corregidos · cob
 | RS-04 | PR-14-014, PR-14-015, PR-14-020, PR-14-021, PR-21-011, PR-21-014, PR-21-021, PR-21-024, PR-23-019 | ✅ |
 | RS-05 | PR-22-003, PR-22-013 | ✅ |
 | RS-06 | PR-00-003, PR-00-004, PR-14-012, PR-14-018, PR-21-008, PR-21-016, PR-22-001, PR-22-012, PR-23-004 | ✅ |
-| RS-07 | PR-21-009, PR-22-008, PR-22-009, PR-22-010, PR-22-014, PR-23-011, PR-31-004, PR-31-008, PR-32-003, PR-32-004, PR-33-003, PR-33-008 | ✅ |
+| RS-07 | PR-21-009, PR-22-008, PR-22-009, PR-22-010, PR-22-014, PR-23-011, PR-31-004, PR-31-008, PR-32-003, PR-32-004, PR-33-003, PR-33-008, PR-34-006, PR-34-007, PR-34-008, PR-34-009, PR-34-010, PR-34-028 | ✅ |
 | RS-08 | PR-12-005, PR-13-002, PR-13-015, PR-13-021, PR-23-021, PR-24-008, PR-24-010 | ✅ |
 | RS-09 | PR-00-001, PR-13-016, PR-31-009 | ✅ |
 | RS-11 | PR-12-001, PR-12-002, PR-12-003, PR-12-004, PR-12-015 | ✅ |
@@ -29,7 +30,7 @@ Resumen: 228 pruebas · 228 pasan · 21 defectos encontrados y corregidos · cob
 | RS-17 | PR-14-009, PR-23-014, PR-23-020 | ✅ |
 | RS-18 | PR-15-005 | ✅ |
 | RS-19 | PR-15-004, PR-15-005 | ✅ |
-| RS-20 | PR-14-006, PR-14-007, PR-33-002, PR-33-007 | ✅ |
+| RS-20 | PR-14-006, PR-14-007, PR-33-002, PR-33-007, PR-34-012, PR-34-013, PR-34-014, PR-34-015, PR-34-018, PR-34-019, PR-34-020, PR-34-024, PR-34-025, PR-34-026, PR-34-029 | ✅ |
 | RS-21 | PR-00-004, PR-00-006, PR-15-012 | ✅ |
 | RS-22 | PR-12-007, PR-12-008, PR-12-010, PR-12-011, PR-12-017, PR-12-022, PR-13-002, PR-13-004, PR-13-017, PR-13-020, PR-13-022, PR-13-024, PR-14-004, PR-21-002 | ✅ |
 | RS-23 | PR-12-012, PR-12-013, PR-12-021 | ✅ |
@@ -39,7 +40,7 @@ Resumen: 228 pruebas · 228 pasan · 21 defectos encontrados y corregidos · cob
 | RN-05 | PR-13-001, PR-15-020 | ✅ |
 | RN-07 | PR-33-001, PR-33-005, PR-33-008 | ✅ |
 | RN-08 | PR-32-002, PR-32-005 | ✅ |
-| RN-09 | PR-14-007, PR-33-002, PR-33-007 | ✅ |
+| RN-09 | PR-14-007, PR-33-002, PR-33-007, PR-34-001, PR-34-002, PR-34-003, PR-34-022, PR-34-028 | ✅ |
 | RN-10 | PR-13-003, PR-15-020, PR-33-003, PR-33-006 | ✅ |
 | RN-14 | PR-15-002, PR-15-015, PR-23-006, PR-23-017, PR-24-003, PR-24-009, PR-24-010, PR-24-013 | ✅ |
 | RN-17 | PR-14-008 | ✅ |
@@ -69,6 +70,7 @@ Resumen: 228 pruebas · 228 pasan · 21 defectos encontrados y corregidos · cob
 | CP2.3 | PR-23-016, PR-23-021 | ✅ |
 | CP2.4 | PR-24-005, PR-24-006, PR-24-008, PR-24-013, PR-24-014, PR-24-015 | ✅ |
 | CP3.2 | PR-32-004 | ✅ |
+| CP6.3 | PR-34-021 | ✅ |
 | D-3 | PR-00-001, PR-13-016 | ✅ |
 | D-5 | PR-14-005, PR-14-023 | ✅ |
 | D-8 | PR-24-011 | ✅ |
@@ -82,18 +84,20 @@ Resumen: 228 pruebas · 228 pasan · 21 defectos encontrados y corregidos · cob
 | D-22 | PR-14-014, PR-14-016, PR-14-020, PR-14-022, PR-23-014, PR-23-020 | ✅ |
 | D-23 | PR-15-001 | ✅ |
 | D-24 | PR-23-015, PR-23-018 | ✅ |
-| D-26 | PR-13-013 | ✅ |
+| D-25 | PR-34-004, PR-34-005, PR-34-016, PR-34-017, PR-34-023, PR-34-027 | ✅ |
+| D-26 | PR-13-013, PR-34-011 | ✅ |
 | D-27 | PR-33-001 | ✅ |
 | D-30 | PR-21-004, PR-21-010, PR-22-005, PR-22-007, PR-22-016, PR-22-017, PR-24-004, PR-24-014 | ✅ |
 | D-33 | PR-21-007, PR-21-020, PR-24-007 | ✅ |
 | D-34 | PR-15-019, PR-21-006, PR-21-016, PR-22-003, PR-22-013, PR-22-019 | ✅ |
-| D-35 | PR-33-001, PR-33-005 | ✅ |
+| D-35 | PR-33-001, PR-33-005, PR-34-019, PR-34-020, PR-34-021 | ✅ |
 | D-36 | PR-31-001 | ✅ |
 | D-37 | PR-31-002, PR-31-009 | ✅ |
 | D-38 | PR-24-009, PR-24-016 | ✅ |
 | D-39 | PR-24-009, PR-24-016 | ✅ |
 | D-40 | PR-00-005 | ✅ |
 | ER v2.1 | PR-00-002 | ✅ |
+| Ley 172-13 | PR-34-029 | ✅ |
 | P3 | PR-12-020 | ✅ |
 | P6 | PR-13-014, PR-31-003, PR-31-007, PR-31-010 | ✅ |
 | Q1 | PR-11-021 | ✅ |
@@ -589,4 +593,42 @@ contenedor: usa el binario del PATH o de `.herramientas/`. La corrección de DEF
 **Datos de prueba que quedaron:** ninguno (las filas de idempotencia se borran en cascada con la credencial de Auth).
 
 **Métricas del checkpoint:** S9 2/2 · S5 2/2 · S3 7/7 · Q4 4/4 · S1–S4 · S21 5/5 · Q1 222/222 · Q2 90,6 % (dominio 96,7 %, aplicación 94,6 %, auth 100 %) · A1–A6 sin violaciones · S17 0 · S20 0
+**Datos de prueba que quedaron:** ninguno
+
+### CP3.4 — Pagar · sobre a4ce715 · 2026-11-23 · corrida —
+
+| ID | Tipo | Qué verifica | Requisitos | Archivo | Resultado | Duración |
+|---|---|---|---|---|---|---|
+| PR-34-001 | unitaria | iniciar crea un intento pendiente y un pago pendiente, devuelve reference, payUrl y expiresAt = createdAt + 25 min | RF-05, RN-09 | tests/unit/payments/checkout.test.ts | ✅ pasa | 4 ms |
+| PR-34-002 | unitaria | repetir con la misma clave devuelve la misma referencia sin otro intento | RF-05, RN-09 | tests/unit/payments/checkout.test.ts | ✅ pasa | 1 ms |
+| PR-34-003 | unitaria | la misma clave con otra reserva lanza Conflicto idempotencia_distinta | RF-05, RN-09 | tests/unit/payments/checkout.test.ts | ✅ pasa | 2 ms |
+| PR-34-004 | unitaria | con 3 intentos en la reserva, el 4.º lanza LimiteExcedido intentos_reserva y crearSesion no se llamó | D-25 | tests/unit/payments/checkout.test.ts | ✅ pasa | 1 ms |
+| PR-34-005 | unitaria | con 5 intentos del hogar en la última hora, el 6.º lanza LimiteExcedido intentos_cuenta; si now avanza 61 minutos vuelve a dejar | D-25 | tests/unit/payments/checkout.test.ts | ✅ pasa | 1 ms |
+| PR-34-006 | unitaria | reserva de otro hogar lanza NoEncontrado | RF-05, RS-07 | tests/unit/payments/checkout.test.ts | ✅ pasa | 0 ms |
+| PR-34-007 | unitaria | reserva confirmada lanza Conflicto reserva_no_pagable | RF-05, RS-07 | tests/unit/payments/checkout.test.ts | ✅ pasa | 0 ms |
+| PR-34-008 | unitaria | ahora = createdAt + 26 min lanza Conflicto retencion_vencida | RF-05, RS-07 | tests/unit/payments/checkout.test.ts | ✅ pasa | 1 ms |
+| PR-34-009 | unitaria | metodo m-9 lanza NoEncontrado metodo_no_encontrado | RF-05, RS-07 | tests/unit/payments/checkout.test.ts | ✅ pasa | 1 ms |
+| PR-34-010 | unitaria | con m-1 el pago se crea con methodId: m-1 | RF-05, RS-07 | tests/unit/payments/checkout.test.ts | ✅ pasa | 0 ms |
+| PR-34-011 | unitaria | la notificacion firmada + consulta confirman la reserva, el pago queda aprobado con comision 15% (30_000), neto 170_000; se encolan reserva_confirmada y pago_procesado | RF-05, D-26 | tests/unit/payments/checkout.test.ts | ✅ pasa | 2 ms |
+| PR-34-012 | unitaria | firma alterada -> NoAutenticado y nada cambia | RS-20 | tests/unit/payments/checkout.test.ts | ✅ pasa | 0 ms |
+| PR-34-013 | unitaria | firma de hace 6 minutos -> NoAutenticado | RS-20 | tests/unit/payments/checkout.test.ts | ✅ pasa | 0 ms |
+| PR-34-014 | unitaria | un cuerpo bien firmado que dice aprobado mientras la pasarela sigue pendiente → pendiente: manda la consulta S2S | RS-20 | tests/unit/payments/checkout.test.ts | ✅ pasa | 0 ms |
+| PR-34-015 | unitaria | la misma notificacion dos veces -> la segunda devuelve ya_procesado y no encola nada mas | RS-20 | tests/unit/payments/checkout.test.ts | ✅ pasa | 0 ms |
+| PR-34-016 | unitaria | 1.º y 2.º rechazo -> rechazado y la reserva sigue agendada (se puede iniciar otro intento) | D-25 | tests/unit/payments/checkout.test.ts | ✅ pasa | 0 ms |
+| PR-34-017 | unitaria | el 3.º rechazo -> cancelada, estado cancelada, releaseSlot(cupo-1), evento reserva_cancelada | D-25 | tests/unit/payments/checkout.test.ts | ✅ pasa | 1 ms |
+| PR-34-018 | unitaria | fijarComportamiento(sin_respuesta) -> start lanza un error con estadoHttp 503 y el intento queda sin_respuesta; la reserva sigue agendada | RS-20 | tests/unit/payments/checkout.test.ts | ✅ pasa | 1 ms |
+| PR-34-019 | unitaria | expireHolds: a los 24 min no cambia nada; a los 26 min el intento aprobado sin notificar confirma y las otras se cancelan liberando su cupo | D-35, RS-20 | tests/unit/payments/checkout.test.ts | ✅ pasa | 1 ms |
+| PR-34-020 | unitaria | expireHolds: con la pasarela sin respuesta, la reserva vencida con intento pendiente se cancela igual | D-35, RS-20 | tests/unit/payments/checkout.test.ts | ✅ pasa | 0 ms |
+| PR-34-021 | unitaria | expireHolds: reserva cancelada antes del pago -> aprobado_sin_reserva y reembolso_requerido | D-35, CP6.3 | tests/unit/payments/checkout.test.ts | ✅ pasa | 0 ms |
+| PR-34-022 | integracion | aprobado de punta a punta: sesión con referencia y URL de la página alojada; el reenvío con la misma clave da la misma referencia y un solo intento; la página aprueba → reserva confirmada y pago aprobado por el total | RF-05, RN-09 | tests/integration/payments/checkout.test.ts | ✅ pasa | 6201 ms |
+| PR-34-023 | integracion | rechazos: el 1.º y el 2.º dejan la reserva agendada y se puede reintentar; el 3.º la cancela y libera el cupo | D-25 | tests/integration/payments/checkout.test.ts | ✅ pasa | 6590 ms |
+| PR-34-024 | integracion | firma: una notificación con firma inválida → 401; una bien firmada que dice "aprobado" mientras la pasarela sigue pendiente no confirma (manda la consulta S2S, no el cuerpo) | RS-20 | tests/integration/payments/checkout.test.ts | ✅ pasa | 2771 ms |
+| PR-34-025 | integracion | notificación duplicada: la 1.ª confirma y la 2.ª no cambia nada; un solo pago aprobado y un solo evento reserva_confirmada | RS-20 | tests/integration/payments/checkout.test.ts | ✅ pasa | 3639 ms |
+| PR-34-026 | integracion | pasarela sin respuesta: 503 pasarela_no_disponible, el intento queda sin_respuesta y la reserva sigue agendada | RS-20 | tests/integration/payments/checkout.test.ts | ✅ pasa | 2963 ms |
+| PR-34-027 | integracion | el 4.º intento de la misma reserva → 429 intentos_reserva sin llamar a la pasarela | D-25 | tests/integration/payments/checkout.test.ts | ✅ pasa | 4657 ms |
+| PR-34-028 | integracion | otro hogar no paga ni ve el pago (404); sin Idempotency-Key → 400; método guardado y tipo juntos → 400 | RS-07, RN-09 | tests/integration/payments/checkout.test.ts | ✅ pasa | 3395 ms |
+| PR-34-029 | integracion | nada de tarjetas: ni los pagos ni los intentos de la corrida ni los logs tienen números de 13 a 19 dígitos ni tokens de la pasarela | RS-20, Ley 172-13 | tests/integration/payments/checkout.test.ts | ✅ pasa | 136 ms |
+
+**Defectos encontrados y corregidos:** ninguno
+**Métricas del checkpoint:** —
 **Datos de prueba que quedaron:** ninguno

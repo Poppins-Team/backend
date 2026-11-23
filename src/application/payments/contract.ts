@@ -1,5 +1,6 @@
-﻿import type { ActorContext } from '../../domain/identity/actor.js';
+import type { ActorContext } from '../../domain/identity/actor.js';
 import type { PaymentMethod, PaymentMethodType } from '../../domain/payments/repositories/payment-methods.js';
+import type { AttemptResult, PaymentView } from '../../domain/payments/repositories/payments.js';
 export type { PaymentMethod, PaymentMethodType };
 export { PAYMENT_METHOD_TYPES } from '../../domain/payments/repositories/payment-methods.js';
 
@@ -26,4 +27,33 @@ export interface GatewaySimulator {
   enabled: boolean;
   /** Página de tokenización: recibe solo los últimos 4 dígitos, nunca el número completo. */
   tokenize(lastDigits: string): string;
+  /** Página de pago: resuelve el intento como lo haría el hogar y devuelve la notificación firmada que la pasarela enviaría. */
+  pay(reference: string, result: 'aprobado' | 'rechazado'): { body: string; signature: string };
+}
+
+export type { AttemptResult, PaymentView } from '../../domain/payments/repositories/payments.js';
+
+export interface StartPaymentInput {
+  /** Un método guardado propio, o… */
+  paymentMethodId?: string;
+  /** …el tipo para pagar con una tarjeta nueva en la página alojada. */
+  methodType?: PaymentMethodType;
+}
+
+export interface CheckoutSession {
+  reference: string;
+  payUrl: string;
+  expiresAt: Date;
+}
+
+export type NotificationOutcome = 'confirmada' | 'rechazado' | 'cancelada' | 'pendiente' | 'ya_procesado' | 'ignorado' | 'aprobado_sin_reserva';
+
+/** Pagar (CP3.4, RF-05, RS-20). La app nunca confirma un pago: solo la notificación firmada + la consulta S2S. */
+export interface CheckoutService {
+  start(actor: ActorContext, bookingId: string, input: StartPaymentInput, idempotencyKey: string): Promise<CheckoutSession>;
+  status(actor: ActorContext, bookingId: string): Promise<{ payment: PaymentView | null; attempts: { reference: string; result: AttemptResult; createdAt: Date }[] }>;
+  /** `POST /pagos/notificacion`. Lanza NoAutenticado si la firma no vale. */
+  handleNotification(rawBody: string, signature: string | undefined): Promise<{ reference: string; outcome: NotificationOutcome }>;
+  /** Para el worker (CP7.2): concilia con la pasarela y cancela las retenciones vencidas (D-35). */
+  expireHolds(): Promise<{ confirmed: number; cancelled: number }>;
 }

@@ -142,3 +142,9 @@ export function sampleBody(r: RouteDefinition): object | null {
   const doc = RUTAS_DOCUMENTADAS.find((d) => d.metodo === r.method && d.camino === r.path.replace(/:([A-Za-z_]+)/g, '{$1}'));
   return (doc?.ejemplo as object | undefined) ?? null;
 }
+
+/** Cabeceras obligatorias documentadas de la ruta (por ejemplo Idempotency-Key), con un valor de prueba válido. */
+export function sampleHeaders(r: RouteDefinition): Record<string, string> {
+  const doc = RUTAS_DOCUMENTADAS.find((d) => d.metodo === r.method && d.camino === r.path.replace(/:([A-Za-z_]+)/g, '{$1}'));
+  return Object.fromEntries((doc?.cabeceras ?? []).filter((c) => c.requerida).map((c) => [c.nombre, `prueba-${randomUUID()}`]));
+}

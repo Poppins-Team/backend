@@ -23,7 +23,11 @@ export function fakeCases(mode: 'unused' | 'notFound' = 'unused'): CasosDeUso {
     },
     catalog: service('CatalogService'),
     bookings: service('BookingService'),
-    payments: { methods: service('PaymentMethodService'), simulator: { enabled: false, tokenize: () => { throw new Error('simulador apagado'); } } },
+    payments: {
+      methods: service('PaymentMethodService'),
+      checkout: service('CheckoutService'),
+      simulator: { enabled: false, tokenize: () => { throw new Error('simulador apagado'); }, pay: () => { throw new Error('simulador apagado'); } },
+    },
     notifications: { preferences: service('PreferencesService') },
   };
 }

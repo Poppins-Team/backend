@@ -1,5 +1,7 @@
 import type { Pool } from 'pg';
-import type { BookingDetail, BookingState, BookingSummary, Bookings, NewBooking } from '../../../domain/bookings/repositories/bookings.js';
+import type {
+  BookingDetail, BookingState, BookingSummary, Bookings, BookingTransitions, NewBooking, PayableBooking,
+} from '../../../domain/bookings/repositories/bookings.js';
 import type { Transaccion } from '../../../domain/common/unit-of-work.js';
 import { Conflicto } from '../../../shared/errors.js';
 import type { Mandato } from '../../../shared/mandate.js';
@@ -48,9 +50,40 @@ const toSummary = (r: Row): BookingSummary => ({
   categoryId: r.id_categoria, categoryName: r.categoria, startsAt: r.fecha_hora, totalCents: numericACentavos(r.precio_total), createdAt: r.fecha_creacion,
 });
 
-export class BookingsPg extends RepositorioPg implements Bookings {
+export class BookingsPg extends RepositorioPg implements Bookings, BookingTransitions {
   constructor(pool: Pool) {
     super(pool);
+  }
+
+  async payable(bookingId: string, tx?: Transaccion): Promise<PayableBooking | null> {
+    const row = (await this.consultar<{ id_usuario: string; codigo_reserva: string; estado_reserva: BookingState; precio_total: string; fecha_creacion: Date; id_cupo: string }>(tx,
+      // Dentro de una transacción bloquea la fila: dos pagos o notificaciones de la misma reserva van de a uno.
+      `select id_usuario, codigo_reserva, estado_reserva, precio_total, fecha_creacion, id_cupo from public.reserva where id_reserva = $1${tx ? ' for update' : ''}`, [bookingId])).rows[0];
+    return row ? {
+      bookingId, householdId: row.id_usuario, code: row.codigo_reserva, state: row.estado_reserva,
+      totalCents: numericACentavos(row.precio_total), createdAt: row.fecha_creacion, slotId: row.id_cupo,
+    } : null;
+  }
+
+  async confirmPaid(bookingId: string, tx: Transaccion): Promise<boolean> {
+    // RN-05: el trigger exige un pago aprobado; aquí además solo se confirma desde agendada.
+    const r = await this.consultar(tx,
+      "update public.reserva set estado_reserva = 'confirmada' where id_reserva = $1 and estado_reserva = 'agendada'", [bookingId]);
+    return (r.rowCount ?? 0) > 0;
+  }
+
+  async cancelUnpaid(bookingId: string, reason: string, tx: Transaccion): Promise<{ slotId: string } | null> {
+    const r = await this.consultar<{ id_cupo: string }>(tx,
+      `update public.reserva set estado_reserva = 'cancelada', motivo_cancelacion = $2
+        where id_reserva = $1 and estado_reserva = 'agendada' returning id_cupo`, [bookingId, reason]);
+    return r.rows[0] ? { slotId: r.rows[0].id_cupo } : null;
+  }
+
+  async expiredHolds(createdBefore: Date, limit: number): Promise<{ bookingId: string }[]> {
+    const r = await this.consultar<{ id_reserva: string }>(undefined,
+      `select id_reserva from public.reserva where estado_reserva = 'agendada' and fecha_creacion < $1
+        order by fecha_creacion, id_reserva limit $2`, [createdBefore, limit]);
+    return r.rows.map((x) => ({ bookingId: x.id_reserva }));
   }
 
   async insert(b: NewBooking, tx: Transaccion): Promise<void> {

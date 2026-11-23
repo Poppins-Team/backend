@@ -1378,6 +1378,147 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+  /hogar/reservas/{id}/pago:
+    get:
+      summary: Estado del pago de una reserva
+      tags:
+        - hogar
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "200":
+          description: Estado del pago
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EstadoPago"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Solo hogares
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    post:
+      summary: Iniciar el pago de una reserva (RF-05, D-25). Exige la cabecera Idempotency-Key
+      tags:
+        - hogar
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/IniciarPago"
+            example:
+              metodoPagoTipo: tarjeta_credito
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: "8 a 100 caracteres: letras, números, - o _. Un reenvío con la misma clave devuelve la misma sesión (RN-09)"
+          schema:
+            type: string
+      responses:
+        "201":
+          description: Sesión de pago creada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SesionPago"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Solo hogares
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Reserva o método de pago no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: La reserva no está pendiente de pago o venció la retención
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Máximo de intentos de pago (3 por reserva, 5 por hora)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /hogar/telefonos:
     get:
       summary: Teléfonos del hogar
@@ -1671,6 +1812,120 @@ paths:
                 $ref: "#/components/schemas/Error"
         "404":
           description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /pagos/notificacion:
+    post:
+      summary: Recibir notificación de pago de la pasarela (RF-05)
+      tags:
+        - pago
+      security: []
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "200":
+          description: Notificación recibida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotificacionRecibida"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Firma inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /pasarela-simulada/pagar/{ref}:
+    get:
+      summary: "Página del simulador: confirmar o rechazar un pago"
+      tags:
+        - pasarela
+      security: []
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+        - name: resultado
+          in: query
+          required: true
+          schema:
+            type: string
+            enum:
+              - aprobado
+              - rechazado
+      responses:
+        "200":
+          description: Notificación recibida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotificacionRecibida"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Simulador apagado o referencia inválida
           content:
             application/json:
               schema:
@@ -2785,6 +3040,71 @@ components:
       required:
         - error
       additionalProperties: false
+    EstadoPago:
+      type: object
+      properties:
+        pago:
+          anyOf:
+            - type: object
+              properties:
+                estado:
+                  type: string
+                  enum:
+                    - pendiente
+                    - aprobado
+                    - rechazado
+                    - reembolsado
+                montoCobradoCentavos:
+                  type: integer
+                  minimum: -9007199254740991
+                  maximum: 9007199254740991
+                metodoPago:
+                  type: string
+                  enum:
+                    - tarjeta_credito
+                    - tarjeta_debito
+                    - transferencia
+                fechaTransaccion:
+                  type:
+                    - string
+                    - "null"
+                montoReembolsadoCentavos:
+                  type: integer
+                  minimum: -9007199254740991
+                  maximum: 9007199254740991
+              required:
+                - estado
+                - montoCobradoCentavos
+                - metodoPago
+                - fechaTransaccion
+                - montoReembolsadoCentavos
+              additionalProperties: false
+            - type: "null"
+        intentos:
+          type: array
+          items:
+            type: object
+            properties:
+              referencia:
+                type: string
+              resultado:
+                type: string
+                enum:
+                  - pendiente
+                  - aprobado
+                  - rechazado
+                  - sin_respuesta
+              fecha:
+                type: string
+            required:
+              - referencia
+              - resultado
+              - fecha
+            additionalProperties: false
+      required:
+        - pago
+        - intentos
+      additionalProperties: false
     EstadoSalud:
       type: object
       properties:
@@ -2986,6 +3306,20 @@ components:
         - distribucionCalificaciones
         - resenas
       additionalProperties: false
+    IniciarPago:
+      type: object
+      properties:
+        idMetodoPago:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        metodoPagoTipo:
+          type: string
+          enum:
+            - tarjeta_credito
+            - tarjeta_debito
+            - transferencia
+      additionalProperties: false
     ListaDirecciones:
       type: object
       properties:
@@ -3048,6 +3382,21 @@ components:
         - vencimiento
         - predeterminado
         - fechaCreacion
+      additionalProperties: false
+    NotificacionRecibida:
+      type: object
+      properties:
+        recibido:
+          type: boolean
+          const: true
+        referencia:
+          type: string
+        resultado:
+          type: string
+      required:
+        - recibido
+        - referencia
+        - resultado
       additionalProperties: false
     NuevaDireccion:
       type: object
@@ -3704,6 +4053,20 @@ components:
             additionalProperties: false
       required:
         - elementos
+      additionalProperties: false
+    SesionPago:
+      type: object
+      properties:
+        referencia:
+          type: string
+        urlPago:
+          type: string
+        expira:
+          type: string
+      required:
+        - referencia
+        - urlPago
+        - expira
       additionalProperties: false
     SolicitudSupresion:
       type: object

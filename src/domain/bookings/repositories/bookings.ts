@@ -59,6 +59,30 @@ export interface Bookings {
   getForHousehold(householdId: string, bookingId: string, tx?: Transaccion): Promise<BookingDetail | null>;
 }
 
+/** Lo que el pago necesita de una reserva (CP3.4). */
+export interface PayableBooking {
+  bookingId: string;
+  householdId: string;
+  code: string;
+  state: BookingState;
+  totalCents: number;
+  createdAt: Date;
+  slotId: string;
+}
+
+/**
+ * Transiciones de la reserva que dispara el pago (§7.1). Cada una es un `UPDATE` condicionado al estado de origen:
+ * devuelve false si la reserva ya no estaba `agendada` (otra transición ganó).
+ */
+export interface BookingTransitions {
+  payable(bookingId: string, tx?: Transaccion): Promise<PayableBooking | null>;
+  confirmPaid(bookingId: string, tx: Transaccion): Promise<boolean>;
+  /** Cancela una reserva agendada (`pago_no_aprobado` o `retencion_vencida`) y devuelve su cupo para liberarlo. */
+  cancelUnpaid(bookingId: string, reason: string, tx: Transaccion): Promise<{ slotId: string } | null>;
+  /** Reservas agendadas creadas antes de `createdBefore` (su retención venció). */
+  expiredHolds(createdBefore: Date, limit: number): Promise<{ bookingId: string }[]>;
+}
+
 /** Respuesta guardada para una `Idempotency-Key` (RN-09, RS-20). Vive en `interno.idempotencia` (módulo bookings). */
 export interface IdempotentRecord {
   key: string;

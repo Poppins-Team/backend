@@ -20,6 +20,7 @@ function fakes() {
     count: async (userId) => rows.filter((r) => r.userId === userId).length,
     clearDefault: async (userId) => { for (const r of rows) if (r.userId === userId) r.isDefault = false; },
     setDefault: async (userId, id) => { const r = rows.find((x) => x.userId === userId && x.paymentMethodId === id); if (r) r.isDefault = true; return Boolean(r); },
+    gatewayToken: async (userId, id) => { const r = rows.find((x) => x.userId === userId && x.paymentMethodId === id); return r ? { type: r.type, token: r.token } : null; },
     delete: async (userId, id) => { const i = rows.findIndex((x) => x.userId === userId && x.paymentMethodId === id); if (i >= 0) rows.splice(i, 1); return i >= 0; },
   };
   const vault = new Map([['tok_a', '4242'], ['tok_b', '1111']]);

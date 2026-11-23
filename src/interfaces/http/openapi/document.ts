@@ -18,6 +18,9 @@ import {
 import {
   DOCUMENT_FIELDS, esquemaCompletarHogar, esquemaEmpresaRegistrada, esquemaPerfilCreado, esquemaRegistroEmpresa, esquemaRegistroHogar,
 } from '../schemas/identity/registration.schema.js';
+import {
+  esquemaConsultaPaginaPago, esquemaEstadoPago, esquemaIniciarPago, esquemaNotificacionRecibida, esquemaSesionPago,
+} from '../schemas/payments/payments.schema.js';
 
 /**
  * Documento OpenAPI 3.1 generado desde los esquemas zod (D-12). `scripts/generate-openapi.ts` lo escribe en
@@ -101,9 +104,51 @@ const RUTAS_RESERVAS: readonly RutaDocumentada[] = [
   rutaHogar('get', '/hogar/reservas', 'Reservas del hogar, de la más próxima a la más antigua', [200, 'Página de reservas', esquemaPaginaReservas], { consulta: esquemaConsultaReservas }),
   rutaHogar('get', '/hogar/reservas/{id}', 'Detalle de una reserva propia con su desglose', [200, 'Reserva', esquemaReserva]),
 ];
+/** Pagos (CP3.4). */
+const iniciarPago = rutaHogar('post', '/hogar/reservas/{id}/pago', 'Iniciar el pago de una reserva (RF-05, D-25). Exige la cabecera Idempotency-Key', [201, 'Sesión de pago creada', esquemaSesionPago], {
+  cuerpo: esquemaIniciarPago,
+  ejemplo: { metodoPagoTipo: 'tarjeta_credito' },
+  cabeceras: [{ nombre: 'Idempotency-Key', requerida: true, descripcion: '8 a 100 caracteres: letras, números, - o _. Un reenvío con la misma clave devuelve la misma sesión (RN-09)' }],
+});
+const RUTAS_PAGOS: readonly RutaDocumentada[] = [
+  {
+    ...iniciarPago,
+    respuestas: {
+      ...iniciarPago.respuestas,
+      404: { descripcion: 'Reserva o método de pago no encontrado', esquema: esquemaError },
+      409: { descripcion: 'La reserva no está pendiente de pago o venció la retención', esquema: esquemaError },
+      429: { descripcion: 'Máximo de intentos de pago (3 por reserva, 5 por hora)', esquema: esquemaError },
+    },
+  },
+  rutaHogar('get', '/hogar/reservas/{id}/pago', 'Estado del pago de una reserva', [200, 'Estado del pago', esquemaEstadoPago]),
+  {
+    metodo: 'post',
+    camino: '/pagos/notificacion',
+    resumen: 'Recibir notificación de pago de la pasarela (RF-05)',
+    etiqueta: 'pago',
+    publica: true,
+    respuestas: {
+      200: { descripcion: 'Notificación recibida', esquema: esquemaNotificacionRecibida },
+      401: { descripcion: 'Firma inválida', esquema: esquemaError },
+    },
+  },
+  {
+    metodo: 'get',
+    camino: '/pasarela-simulada/pagar/{ref}',
+    resumen: 'Página del simulador: confirmar o rechazar un pago',
+    etiqueta: 'pasarela',
+    publica: true,
+    consulta: esquemaConsultaPaginaPago,
+    respuestas: {
+      200: { descripcion: 'Notificación recibida', esquema: esquemaNotificacionRecibida },
+      404: { descripcion: 'Simulador apagado o referencia inválida', esquema: esquemaError },
+    },
+  },
+];
 export const RUTAS_DOCUMENTADAS: readonly RutaDocumentada[] = [
   ...RUTAS_DATOS_HOGAR,
   ...RUTAS_RESERVAS,
+  ...RUTAS_PAGOS,
   {
     metodo: 'get',
     camino: '/catalogo/categorias',

@@ -32,6 +32,8 @@ export interface PaymentMethods {
   count(userId: string, tx: Transaccion): Promise<number>;
   clearDefault(userId: string, tx: Transaccion): Promise<void>;
   setDefault(userId: string, paymentMethodId: string, tx: Transaccion): Promise<boolean>;
+  /** Token descifrado de un método propio, solo para cobrar con la pasarela; nunca sale por la API (RS-15). */
+  gatewayToken(userId: string, paymentMethodId: string): Promise<{ type: PaymentMethodType; token: string } | null>;
   /** `pago.id_metodo_pago` queda nulo por la FK; el tipo congelado del pago se conserva. */
   delete(userId: string, paymentMethodId: string, tx: Transaccion): Promise<boolean>;
 }

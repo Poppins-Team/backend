@@ -5,7 +5,7 @@ import type {
   AccountService, Authenticate, Authorize, CheckActiveSession, HouseholdDataService, ProfileService, RegistrationService,
 } from './identity/contract.js';
 import type { PreferencesService } from './notifications/contract.js';
-import type { GatewaySimulator, PaymentMethodService } from './payments/contract.js';
+import type { CheckoutService, GatewaySimulator, PaymentMethodService } from './payments/contract.js';
 
 /** Agregado de contratos que recibe la capa de interfaces (lo arma `composition/container.ts`). */
 export interface CasosDeUso {
@@ -16,6 +16,6 @@ export interface CasosDeUso {
   };
   catalog: CatalogService;
   bookings: BookingService;
-  payments: { methods: PaymentMethodService; simulator: GatewaySimulator };
+  payments: { methods: PaymentMethodService; checkout: CheckoutService; simulator: GatewaySimulator };
   notifications: { preferences: PreferencesService };
 }
