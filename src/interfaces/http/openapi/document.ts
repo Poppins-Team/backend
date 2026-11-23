@@ -27,6 +27,10 @@ import {
 } from '../schemas/company/insights.schema.js';
 import { esquemaEstadoSalud } from '../schemas/health/health.schema.js';
 import {
+  esquemaConsultaEmpresasAdmin, esquemaConsultaVerificaciones, esquemaEmpresaAdmin, esquemaMotivoSuspension, esquemaObservaciones,
+  esquemaPaginaEmpresasAdmin, esquemaPaginaVerificaciones, esquemaUrlDocumento, esquemaVerificacionPersonalAdmin,
+} from '../schemas/admin/certification.schema.js';
+import {
   EVIDENCE_FIELD, EVIDENCE_MAX, esquemaAsignacion, esquemaCompletar, esquemaConsultaAsignaciones, esquemaConsultaIncidencias, esquemaIncidencia,
   esquemaIniciarTrayecto, esquemaNuevaIncidencia, esquemaPaginaAsignaciones, esquemaPaginaIncidencias,
 } from '../schemas/staff/field-operations.schema.js';
@@ -419,6 +423,62 @@ const RUTAS_PERSONAL: readonly RutaDocumentada[] = [
   }),
 ];
 
+/** Ruta de administración con sus errores habituales (401; 403 por nivel o sin aal2, D-34). */
+function rutaAdmin(metodo: Metodo, camino: string, resumen: string, niveles: string, ok: [number, string, z.ZodType?], extra: Partial<RutaDocumentada> = {}): RutaDocumentada {
+  const [codigo, descripcion, esquema] = ok;
+  return {
+    metodo, camino, resumen: `${resumen} (${niveles}; aal2)`, etiqueta: 'admin', publica: false, ...extra,
+    respuestas: {
+      [codigo]: { descripcion, ...(esquema ? { esquema } : {}) },
+      401: { descripcion: 'Sin sesión válida', esquema: esquemaError },
+      403: { descripcion: 'Nivel no permitido o sesión sin aal2', esquema: esquemaError },
+      ...extra.respuestas,
+    },
+  };
+}
+
+const CERTIFICAN = 'superadmin y operaciones';
+const empresaNoEncontrada = { 404: { descripcion: 'Empresa no encontrada', esquema: esquemaError } };
+const verificacionNoEncontrada = { 404: { descripcion: 'Verificación no encontrada', esquema: esquemaError } };
+
+/** Administración: certificación de empresas y verificación de personal (CP6.1, RF-12). */
+const RUTAS_ADMIN_CERTIFICACION: readonly RutaDocumentada[] = [
+  rutaAdmin('get', '/admin/empresas', 'Empresas por estado', CERTIFICAN, [200, 'Página de empresas', esquemaPaginaEmpresasAdmin], { consulta: esquemaConsultaEmpresasAdmin }),
+  rutaAdmin('get', '/admin/empresas/{id}', 'Empresa con zonas, responsables y envíos de verificación (documentos solo por id y tipo)', CERTIFICAN, [200, 'Empresa', esquemaEmpresaAdmin], {
+    respuestas: empresaNoEncontrada,
+  }),
+  rutaAdmin('post', '/admin/empresas/{id}/certificar', 'Certificar: aprueba el envío vigente y activa a los responsables invitados (D-30)', CERTIFICAN, [200, 'Empresa certificada', esquemaEmpresaAdmin], {
+    respuestas: { ...empresaNoEncontrada, ...conflicto('No está pendiente o no tiene un envío pendiente') },
+  }),
+  rutaAdmin('post', '/admin/empresas/{id}/rechazar', 'Rechazar el envío vigente con observaciones (la empresa sigue pendiente)', CERTIFICAN, [200, 'Envío rechazado', esquemaEmpresaAdmin], {
+    cuerpo: esquemaObservaciones, ejemplo: { observaciones: 'La póliza está vencida' },
+    respuestas: { ...empresaNoEncontrada, ...conflicto('No está pendiente o no tiene un envío pendiente') },
+  }),
+  rutaAdmin('post', '/admin/empresas/{id}/suspender', 'Suspender una empresa certificada (queda de solo lectura, D-30)', CERTIFICAN, [200, 'Empresa suspendida', esquemaEmpresaAdmin], {
+    cuerpo: esquemaMotivoSuspension, ejemplo: { motivo: 'Quejas repetidas sin resolver' },
+    respuestas: { ...empresaNoEncontrada, ...conflicto('La empresa no está certificada') },
+  }),
+  rutaAdmin('post', '/admin/empresas/{id}/reactivar', 'Reactivar una empresa suspendida', CERTIFICAN, [200, 'Empresa reactivada', esquemaEmpresaAdmin], {
+    respuestas: { ...empresaNoEncontrada, ...conflicto('La empresa no está suspendida') },
+  }),
+  rutaAdmin('get', '/admin/verificaciones', 'Envíos de verificación de empresas y personal (los más antiguos primero)', CERTIFICAN, [200, 'Página de verificaciones', esquemaPaginaVerificaciones], {
+    consulta: esquemaConsultaVerificaciones,
+  }),
+  rutaAdmin('get', '/admin/verificaciones/personal/{id}', 'Envío de verificación de un personal con sus documentos e historial', CERTIFICAN, [200, 'Verificación', esquemaVerificacionPersonalAdmin], {
+    respuestas: verificacionNoEncontrada,
+  }),
+  rutaAdmin('post', '/admin/verificaciones/personal/{id}/aprobar', 'Aprobar: el personal pasa a verificado (RN-04)', CERTIFICAN, [200, 'Verificación aprobada', esquemaVerificacionPersonalAdmin], {
+    respuestas: { ...verificacionNoEncontrada, ...conflicto('Ya decidido o hay un envío más reciente') },
+  }),
+  rutaAdmin('post', '/admin/verificaciones/personal/{id}/rechazar', 'Rechazar con observaciones: el personal pasa a rechazado y puede reenviar (D-31)', CERTIFICAN, [200, 'Verificación rechazada', esquemaVerificacionPersonalAdmin], {
+    cuerpo: esquemaObservaciones, ejemplo: { observaciones: 'La cédula no es legible' },
+    respuestas: { ...verificacionNoEncontrada, ...conflicto('Ya decidido o hay un envío más reciente') },
+  }),
+  rutaAdmin('get', '/admin/documentos/{tipo}/{id}/url', 'URL firmada de 5 minutos de un documento (tipo empresa o personal); cada lectura queda en la bitácora (RS-15/16)', CERTIFICAN, [200, 'URL firmada', esquemaUrlDocumento], {
+    respuestas: { 404: { descripcion: 'Documento no encontrado', esquema: esquemaError } },
+  }),
+];
+
 export const RUTAS_DOCUMENTADAS: readonly RutaDocumentada[] = [
   ...RUTAS_DATOS_HOGAR,
   ...RUTAS_RESERVAS,
@@ -432,6 +492,7 @@ export const RUTAS_DOCUMENTADAS: readonly RutaDocumentada[] = [
   ...RUTAS_RESERVAS_EMPRESA,
   ...RUTAS_EMPRESA_INFORMES,
   ...RUTAS_PERSONAL,
+  ...RUTAS_ADMIN_CERTIFICACION,
   {
     metodo: 'get',
     camino: '/catalogo/categorias',

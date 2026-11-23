@@ -95,6 +95,9 @@ export type { BookingQuote, BookingSupply as CatalogBookingSupply } from '../../
 /** Contrato del catálogo para la agenda (CP4.3): los cupos de la empresa. */
 export type { CompanySlot, CompanySlots as CatalogCompanySlots, SlotUpdateResult } from '../../domain/catalog/repositories/company-slots.js';
 
+/** Contrato del catálogo para la administración (CP6.1, CP6.3): estado operativo y comisión de la empresa. */
+export type { CompanyOperationalState, CompanyStatusChanges as CatalogCompanyStatus } from '../../domain/catalog/repositories/company-status.js';
+
 /** Contrato del catálogo para el equipo (CP4.2): categorías y horario semanal del personal. */
 export type { StaffSkills, StaffSkillsRepository as CatalogStaffSkills, WeeklySlot } from '../../domain/catalog/repositories/staff-skills.js';
 export { scheduleProblem } from '../../domain/catalog/repositories/staff-skills.js';

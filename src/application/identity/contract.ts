@@ -133,6 +133,9 @@ export interface ProfileService {
 
 export type { Address, AddressInput, Phone, PhoneInput, PhoneType } from '../../domain/identity/repositories/household-data.js';
 
+/** Contrato de identity para la administración (CP6.1): activar responsables invitados y verificar personal. */
+export type { AdminIdentityChanges } from '../../domain/identity/repositories/admin-identity.js';
+
 /** Contrato de identity para el equipo de la empresa (CP4.2): leer y editar su personal y sus responsables. */
 export type { CompanyPeople, Manager, StaffAvailability, StaffChanges, StaffMember } from '../../domain/identity/repositories/company-people.js';
 export { STAFF_AVAILABILITY } from '../../domain/identity/repositories/company-people.js';

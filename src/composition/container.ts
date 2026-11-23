@@ -46,6 +46,10 @@ import { TrackingEventsPg } from '../infrastructure/repositories/tracking/tracki
 import { createFieldOperationsService } from '../application/bookings/field-operations.js';
 import { StaffBookingsPg } from '../infrastructure/repositories/bookings/staff-bookings.pg.js';
 import { IncidentsPg } from '../infrastructure/repositories/support/incidents.pg.js';
+import { createCertificationService } from '../application/administration/certification.js';
+import { AdminReviewQueriesPg } from '../infrastructure/repositories/administration/review-queries.pg.js';
+import { CompanyStatusPg } from '../infrastructure/repositories/catalog/company-status.pg.js';
+import { AdminIdentityPg } from '../infrastructure/repositories/identity/admin-identity.pg.js';
 import { BUSINESS_TIME_ZONE } from '../shared/time-zone.js';
 import { createCompanyInsightsService } from '../application/company_operations/insights.js';
 import { CompanyInsightsPg } from '../infrastructure/repositories/company_operations/company-insights.pg.js';
@@ -270,6 +274,18 @@ export function crearContenedor(config: Configuracion): Contenedor {
           storage: adaptadores.almacen,
           fileInspector,
           enqueue: enqueueEvent,
+          unitOfWork,
+        }),
+      },
+      admin: {
+        certification: createCertificationService({
+          queries: new AdminReviewQueriesPg(pool),
+          companyVerifications,
+          staffVerifications,
+          companyStatus: new CompanyStatusPg(pool),
+          identity: new AdminIdentityPg(pool),
+          storage: adaptadores.almacen,
+          audit: recordAudit,
           unitOfWork,
         }),
       },
