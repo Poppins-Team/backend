@@ -121,6 +121,1069 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+  /empresa/perfil:
+    get:
+      summary: Perfil de la empresa (también con la empresa pendiente, D-30)
+      tags:
+        - empresa
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "200":
+          description: Perfil
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PerfilEmpresa"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Solo responsables; empresa no certificada o suspendida (D-30)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    patch:
+      summary: Editar el perfil (la razón social y el RNC los cambia un administrador)
+      tags:
+        - empresa
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CambioPerfilEmpresa"
+            example:
+              nombreComercial: Limpieza Total
+              telefonoContacto: 809-555-0101
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "200":
+          description: Perfil
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PerfilEmpresa"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Solo responsables; empresa no certificada o suspendida (D-30)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /empresa/perfil/logo:
+    put:
+      summary: Subir el logo (JPG o PNG, sin metadatos)
+      tags:
+        - empresa
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - logo
+              properties:
+                logo:
+                  type: string
+                  format: binary
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "200":
+          description: Perfil con el logo nuevo
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PerfilEmpresa"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Solo responsables; empresa no certificada o suspendida (D-30)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /empresa/servicios:
+    get:
+      summary: Categorías que ofrece la empresa con su precio y duración
+      tags:
+        - empresa
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "200":
+          description: Servicios
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListaServiciosEmpresa"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Solo responsables; empresa no certificada o suspendida (D-30)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /empresa/servicios-adicionales:
+    get:
+      summary: Servicios adicionales que ofrece la empresa
+      tags:
+        - empresa
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "200":
+          description: Adicionales
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListaAdicionalesEmpresa"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Solo responsables; empresa no certificada o suspendida (D-30)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /empresa/servicios-adicionales/{id}:
+    delete:
+      summary: Dejar de ofrecer un adicional
+      tags:
+        - empresa
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "204":
+          description: Adicional retirado
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Solo responsables; empresa no certificada o suspendida (D-30)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Servicio adicional no encontrado o de otra empresa
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    put:
+      summary: Ofrecer un adicional o cambiar su precio
+      tags:
+        - empresa
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PrecioAdicional"
+            example:
+              precioCentavos: 50000
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "200":
+          description: Adicional
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdicionalEmpresa"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Solo responsables; empresa no certificada o suspendida (D-30)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Servicio adicional no encontrado o de otra empresa
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /empresa/servicios/{id}:
+    delete:
+      summary: Dejar de ofrecer una categoría
+      tags:
+        - empresa
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "204":
+          description: Servicio retirado
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Solo responsables; empresa no certificada o suspendida (D-30)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Servicio no encontrado o de otra empresa
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    put:
+      summary: Ofrecer una categoría o cambiar su precio y duración (no afecta reservas existentes)
+      tags:
+        - empresa
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PrecioServicio"
+            example:
+              precioCentavos: 250000
+              duracionMinutos: 180
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "200":
+          description: Servicio
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ServicioEmpresa"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Solo responsables; empresa no certificada o suspendida (D-30)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Categoría no encontrado o de otra empresa
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /empresa/verificacion:
+    get:
+      summary: Estado e historial de la verificación (también con la empresa pendiente)
+      tags:
+        - empresa
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "200":
+          description: Verificación
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VerificacionEmpresa"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Solo responsables; empresa no certificada o suspendida (D-30)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /empresa/verificacion/documentos:
+    post:
+      summary: Reenviar los documentos de verificación (pendiente o tras un rechazo)
+      tags:
+        - empresa
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - rnc
+                - poliza
+                - representante_legal
+              properties:
+                rnc:
+                  type: string
+                  format: binary
+                poliza:
+                  type: string
+                  format: binary
+                representante_legal:
+                  type: string
+                  format: binary
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "201":
+          description: Envío registrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VerificacionEmpresa"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Solo responsables; empresa no certificada o suspendida (D-30)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: La empresa ya está certificada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /empresa/zonas:
+    get:
+      summary: Zonas de cobertura
+      tags:
+        - empresa
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "200":
+          description: Zonas
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListaZonas"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Solo responsables; empresa no certificada o suspendida (D-30)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    post:
+      summary: Agregar una zona de cobertura
+      tags:
+        - empresa
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NuevaZona"
+            example:
+              zona: Naco
+              provincia: Distrito Nacional
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "201":
+          description: Zona creada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ZonaEmpresa"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Solo responsables; empresa no certificada o suspendida (D-30)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /empresa/zonas/{id}:
+    delete:
+      summary: Borrar una zona sin personal
+      tags:
+        - empresa
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "204":
+          description: Zona borrada
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Solo responsables; empresa no certificada o suspendida (D-30)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Zona no encontrado o de otra empresa
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: La zona tiene personal
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    patch:
+      summary: Editar una zona
+      tags:
+        - empresa
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CambioZona"
+            example:
+              zona: Piantini
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "200":
+          description: Zona
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ZonaEmpresa"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Solo responsables; empresa no certificada o suspendida (D-30)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Zona no encontrado o de otra empresa
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /hogar/direcciones:
     get:
       summary: Direcciones del hogar
@@ -3628,6 +4691,24 @@ components:
       scheme: bearer
       bearerFormat: JWT
   schemas:
+    AdicionalEmpresa:
+      type: object
+      properties:
+        idServicioAdicional:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        nombre:
+          type: string
+        precioCentavos:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+      required:
+        - idServicioAdicional
+        - nombre
+        - precioCentavos
+      additionalProperties: false
     CambioDireccion:
       type: object
       properties:
@@ -3676,6 +4757,33 @@ components:
           anyOf:
             - type: string
               pattern: ^\+?[0-9 ()-]{7,20}$
+            - type: "null"
+      additionalProperties: false
+    CambioPerfilEmpresa:
+      type: object
+      properties:
+        nombreComercial:
+          type: string
+          minLength: 2
+          maxLength: 200
+        descripcion:
+          anyOf:
+            - type: string
+              maxLength: 2000
+            - type: "null"
+        telefonoContacto:
+          type: string
+          pattern: ^\+?[0-9 ()-]{7,20}$
+        banco:
+          anyOf:
+            - type: string
+              minLength: 2
+              maxLength: 100
+            - type: "null"
+        numeroCuenta:
+          anyOf:
+            - type: string
+              pattern: ^[0-9-]{4,34}$
             - type: "null"
       additionalProperties: false
     CambioPreferencias:
@@ -3728,6 +4836,18 @@ components:
         principal:
           type: boolean
           const: true
+      additionalProperties: false
+    CambioZona:
+      type: object
+      properties:
+        zona:
+          type: string
+          minLength: 2
+          maxLength: 100
+        provincia:
+          type: string
+          minLength: 2
+          maxLength: 100
       additionalProperties: false
     CancelarReserva:
       type: object
@@ -4219,6 +5339,10 @@ components:
             - tarjeta_debito
             - transferencia
       additionalProperties: false
+    ListaAdicionalesEmpresa:
+      type: array
+      items:
+        $ref: "#/$defs/AdicionalEmpresa"
     ListaDirecciones:
       type: object
       properties:
@@ -4239,6 +5363,10 @@ components:
       required:
         - elementos
       additionalProperties: false
+    ListaServiciosEmpresa:
+      type: array
+      items:
+        $ref: "#/$defs/ServicioEmpresa"
     ListaTelefonos:
       type: object
       properties:
@@ -4249,6 +5377,10 @@ components:
       required:
         - elementos
       additionalProperties: false
+    ListaZonas:
+      type: array
+      items:
+        $ref: "#/$defs/ZonaEmpresa"
     MensajeTicket:
       type: object
       properties:
@@ -4414,6 +5546,21 @@ components:
         - idCupo
         - idDireccion
         - adicionales
+      additionalProperties: false
+    NuevaZona:
+      type: object
+      properties:
+        zona:
+          type: string
+          minLength: 2
+          maxLength: 100
+        provincia:
+          type: string
+          minLength: 2
+          maxLength: 100
+      required:
+        - zona
+        - provincia
       additionalProperties: false
     NuevoMensajeTicket:
       type: object
@@ -4663,6 +5810,81 @@ components:
       required:
         - idPerfil
       additionalProperties: false
+    PerfilEmpresa:
+      type: object
+      properties:
+        idEmpresa:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        razonSocial:
+          type: string
+        rnc:
+          type: string
+        correoEmpresarial:
+          type: string
+        direccionFiscal:
+          type: string
+        nombreComercial:
+          type: string
+        descripcion:
+          type:
+            - string
+            - "null"
+        telefonoContacto:
+          type: string
+        logoUrl:
+          description: URL firmada de 5 minutos (RS-16)
+          type:
+            - string
+            - "null"
+        banco:
+          type:
+            - string
+            - "null"
+        numeroCuenta:
+          type:
+            - string
+            - "null"
+        estado:
+          type: string
+          enum:
+            - pendiente
+            - certificada
+            - suspendida
+        fechaCertificacion:
+          anyOf:
+            - type: string
+              description: Fecha ISO 8601
+            - type: "null"
+        tasaComision:
+          type:
+            - number
+            - "null"
+        calificacionPromedio:
+          type: number
+        totalResenas:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+      required:
+        - idEmpresa
+        - razonSocial
+        - rnc
+        - correoEmpresarial
+        - direccionFiscal
+        - nombreComercial
+        - descripcion
+        - telefonoContacto
+        - logoUrl
+        - banco
+        - numeroCuenta
+        - estado
+        - fechaCertificacion
+        - tasaComision
+        - calificacionPromedio
+        - totalResenas
+      additionalProperties: false
     PerfilPropio:
       type: object
       properties:
@@ -4734,6 +5956,31 @@ components:
         - correo
         - telefono
         - estadoCuenta
+      additionalProperties: false
+    PrecioAdicional:
+      type: object
+      properties:
+        precioCentavos:
+          type: integer
+          minimum: 0
+          maximum: 100000000
+      required:
+        - precioCentavos
+      additionalProperties: false
+    PrecioServicio:
+      type: object
+      properties:
+        precioCentavos:
+          type: integer
+          minimum: 0
+          maximum: 100000000
+        duracionMinutos:
+          type: integer
+          minimum: 15
+          maximum: 1440
+      required:
+        - precioCentavos
+        - duracionMinutos
       additionalProperties: false
     Preferencias:
       type: object
@@ -5197,6 +6444,29 @@ components:
         - personal
         - empresa
       additionalProperties: false
+    ServicioEmpresa:
+      type: object
+      properties:
+        idCategoria:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        nombre:
+          type: string
+        precioCentavos:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        duracionMinutos:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+      required:
+        - idCategoria
+        - nombre
+        - precioCentavos
+        - duracionMinutos
+      additionalProperties: false
     ServiciosAdicionales:
       type: object
       properties:
@@ -5354,6 +6624,59 @@ components:
         - token
         - ultimosDigitos
       additionalProperties: false
+    VerificacionEmpresa:
+      type: object
+      properties:
+        estado:
+          type: string
+          enum:
+            - pendiente
+            - certificada
+            - suspendida
+        historial:
+          type: array
+          items:
+            type: object
+            properties:
+              idVerificacion:
+                type: string
+                format: uuid
+                pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+              estado:
+                type: string
+                enum:
+                  - pendiente
+                  - aprobada
+                  - rechazada
+              observaciones:
+                type:
+                  - string
+                  - "null"
+              fechaEnvio:
+                type: string
+                description: Fecha ISO 8601
+              fechaDecision:
+                anyOf:
+                  - type: string
+                    description: Fecha ISO 8601
+                  - type: "null"
+              documentos:
+                type: array
+                items:
+                  type: string
+                description: "Solo los tipos: las rutas no se exponen"
+            required:
+              - idVerificacion
+              - estado
+              - observaciones
+              - fechaEnvio
+              - fechaDecision
+              - documentos
+            additionalProperties: false
+      required:
+        - estado
+        - historial
+      additionalProperties: false
     VistaCancelacion:
       type: object
       properties:
@@ -5390,4 +6713,26 @@ components:
         - montoCobradoCentavos
         - montoRetenidoCentavos
         - montoReembolsoCentavos
+      additionalProperties: false
+    ZonaEmpresa:
+      type: object
+      properties:
+        idZona:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        zona:
+          type: string
+        provincia:
+          type: string
+        personal:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+          description: "Personal en la zona: si hay, no se borra"
+      required:
+        - idZona
+        - zona
+        - provincia
+        - personal
       additionalProperties: false

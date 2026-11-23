@@ -1,5 +1,7 @@
 import type { Pool } from 'pg';
-import type { CompanyVerifications, VerificationDocument } from '../../../domain/administration/repositories/company-verifications.js';
+import type {
+  CompanyVerifications, VerificationDocument, VerificationRecord, VerificationState,
+} from '../../../domain/administration/repositories/company-verifications.js';
 import type { Transaccion } from '../../../domain/common/unit-of-work.js';
 import type { Mandato } from '../../../shared/mandate.js';
 import type { CifradorCampos } from '../../db/field-cipher.js';
@@ -27,5 +29,23 @@ export class CompanyVerificationsPg extends RepositorioPg implements CompanyVeri
         [verificationId, d.type, this.cipher.cifrar(d.storagePath, DOCUMENT_PATH_CONTEXT)]);
     }
     return verificationId;
+  }
+
+  async history(companyId: string, tx?: Transaccion): Promise<VerificationRecord[]> {
+    // Solo el tipo de cada documento: la ruta (cifrada) nunca sale de aquí (RS-15).
+    const r = await this.consultar<{
+      id_verificacion_empresa: string; estado_verificacion: VerificationState; observaciones: string | null;
+      fecha_envio: Date; fecha_decision: Date | null; tipos: string[];
+    }>(tx,
+      `select v.id_verificacion_empresa, v.estado_verificacion, v.observaciones, v.fecha_envio, v.fecha_decision,
+              array(select d.tipo::text from public.documento_verificacion_empresa d
+                     where d.id_verificacion_empresa = v.id_verificacion_empresa order by d.tipo::text) as tipos
+         from public.verificacion_empresa v
+        where v.id_empresa = $1
+        order by v.fecha_envio desc, v.id_verificacion_empresa`, [companyId]);
+    return r.rows.map((x) => ({
+      verificationId: x.id_verificacion_empresa, state: x.estado_verificacion, observations: x.observaciones,
+      submittedAt: x.fecha_envio, decidedAt: x.fecha_decision, documentTypes: x.tipos,
+    }));
   }
 }

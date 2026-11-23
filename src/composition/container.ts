@@ -31,6 +31,8 @@ import { createTrackingService } from '../application/tracking/tracking-service.
 import { TrackingQueriesPg } from '../infrastructure/repositories/tracking/tracking-queries.pg.js';
 import { createReviewService } from '../application/reviews/review-service.js';
 import { ReviewsPg } from '../infrastructure/repositories/reviews/reviews.pg.js';
+import { createCompanyManagementService } from '../application/catalog/company-management.js';
+import { CompanyAdminPg } from '../infrastructure/repositories/catalog/company-admin.pg.js';
 import { CompaniesPg } from '../infrastructure/repositories/catalog/companies.pg.js';
 import { CompanyVerificationsPg } from '../infrastructure/repositories/administration/company-verifications.pg.js';
 import { OutboxPg } from '../infrastructure/repositories/audit/outbox.pg.js';
@@ -96,6 +98,9 @@ export function crearContenedor(config: Configuracion): Contenedor {
   const paymentMethodsRepo = new PaymentMethodsPg(pool, cipher);
   const enqueueEvent = createEnqueueEvent({ outbox: new OutboxPg(pool) });
   const paymentsRepo = new PaymentsPg(pool);
+  const fileInspector = new FileInspectorSharp();
+  const companyVerifications = new CompanyVerificationsPg(pool, cipher);
+  const openCompanyVerification = createOpenCompanyVerification({ verifications: companyVerifications });
 
   // Instancia única de TicketsPg para compartir entre openTicket y householdTickets
   const tickets = new TicketsPg(pool);
@@ -134,9 +139,9 @@ export function crearContenedor(config: Configuracion): Contenedor {
           accounts,
           unitOfWork,
           storage: adaptadores.almacen,
-          fileInspector: new FileInspectorSharp(),
+          fileInspector,
           registerPendingCompany: createRegisterPendingCompany({ companies: new CompaniesPg(pool) }),
-          openCompanyVerification: createOpenCompanyVerification({ verifications: new CompanyVerificationsPg(pool, cipher) }),
+          openCompanyVerification,
           enqueueEvent,
           confirmEmailOnCreate: config.auth.correoConfirmadoAlCrear,
         }),
@@ -184,6 +189,17 @@ export function crearContenedor(config: Configuracion): Contenedor {
       },
       notifications: { preferences: createPreferencesService({ preferences: new NotificationPreferencesPg(pool), unitOfWork }) },
       tracking: createTrackingService({ queries: new TrackingQueriesPg(pool) }),
+      company: {
+        management: createCompanyManagementService({
+          companies: new CompanyAdminPg(pool),
+          verificationHistory: (companyId, tx) => companyVerifications.history(companyId, tx),
+          openVerification: openCompanyVerification,
+          storage: adaptadores.almacen,
+          fileInspector,
+          enqueue: enqueueEvent,
+          unitOfWork,
+        }),
+      },
       reviews: createReviewService({ reviews: new ReviewsPg(pool), bookings: bookingsRepo, enqueue: enqueueEvent, unitOfWork }),
       bookingCancellation: createBookingCancellationService({
         bookings: bookingsRepo,

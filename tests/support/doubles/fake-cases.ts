@@ -26,6 +26,7 @@ export function fakeCases(mode: 'unused' | 'notFound' = 'unused'): CasosDeUso {
     bookingCancellation: service('BookingCancellationService'),
     tracking: service('TrackingService'),
     reviews: service('ReviewService'),
+    company: { management: service('CompanyManagementService') },
     payments: {
       methods: service('PaymentMethodService'),
       checkout: service('CheckoutService'),
