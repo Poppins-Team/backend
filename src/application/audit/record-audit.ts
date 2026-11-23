@@ -14,6 +14,7 @@ export function createRecordAudit(deps: { auditLog: AuditLog; logger: Logger }):
     deps.logger.info({
       tipo: 'auditoria', accion: event.action, entidad: event.entity, idEntidad: event.entityId ?? null,
       actor: { rol: event.actor.role, idPerfil: event.actor.profileId },
+      ...(event.detail ? { detalle: event.detail } : {}),
     }, 'evento de auditoría');
   };
 }

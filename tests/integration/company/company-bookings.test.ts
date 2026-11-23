@@ -1,0 +1,180 @@
+import request from 'supertest';
+import type { Express } from 'express';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { crearApp } from '../../../src/app.js';
+import { crearContenedor, type Contenedor } from '../../../src/composition/container.js';
+import { loggerNulo } from '../../../src/shared/log.js';
+import type { TestBooking, TestCompany, TestSlot, TestStaff } from '../../support/factories.js';
+import { startTestRun, type TestRunContext } from '../../support/test-run-context.js';
+
+/** Reservas de la empresa: asignar, reasignar y cancelar de punta a punta (CP4.4, "Completo cuando"). */
+let run: TestRunContext;
+let container: Contenedor;
+let app: Express;
+
+beforeAll(async () => {
+  run = await startTestRun();
+  container = crearContenedor(run.config);
+  app = crearApp({ casos: container.casos, http: container.http, logger: loggerNulo });
+}, 60_000);
+
+afterAll(async () => {
+  // Hitos y eventos que crearon las operaciones (las categorías y horarios del personal se borran en cascada).
+  const bookings = run.registry.rows('public.reserva');
+  for (const r of (await run.pool.query<{ id: string }>('select id_seguimiento as id from public.seguimiento where id_reserva = any($1::uuid[])', [bookings])).rows) run.registry.addRow('public.seguimiento', r.id);
+  for (const r of (await run.pool.query<{ id: string }>('select id from interno.outbox where id_agregado = any($1::uuid[])', [bookings])).rows) run.registry.addRow('interno.outbox', r.id);
+  await container?.cerrar();
+  await run.finish();
+}, 180_000);
+
+const auth = async (c: TestCompany) => ({ Authorization: `Bearer ${(await run.factory.session(c.manager)).accessToken}` });
+const api = (path: string) => `/api/v1${path}`;
+
+/** Un cupo a las 14:00 UTC (10:00 en Santo Domingo) dentro de `days` días: cae dentro del horario de prueba. */
+async function slotAt(company: TestCompany, days: number): Promise<TestSlot> {
+  const startsAt = new Date(Date.now() + days * 86_400_000);
+  startsAt.setUTCHours(14, 0, 0, 0);
+  return run.factory.slot(company, { startsAt });
+}
+
+/** Personal verificado con la categoría de la reserva y horario de 06:00 a 20:00 todos los días. */
+async function qualifiedStaff(company: TestCompany, booking: TestBooking): Promise<TestStaff> {
+  const staff = await run.factory.verifiedStaff(company);
+  const category = (await run.pool.query<{ id_categoria: string }>('select id_categoria from public.reserva where id_reserva = $1', [booking.bookingId])).rows[0]!.id_categoria;
+  await run.pool.query('insert into public.personal_categoria (id_personal, id_categoria) values ($1, $2)', [staff.profileId, category]);
+  await run.pool.query(
+    "insert into public.horario_personal (id_personal, dia, hora_inicio, hora_fin) select $1, d, '06:00', '20:00' from generate_series(1, 7) d", [staff.profileId]);
+  return staff;
+}
+
+const row = async (b: TestBooking) => (await run.pool.query<{
+  estado_reserva: string; id_personal: string | null; id_responsable: string | null; fecha_asignacion: Date | null; fecha_confirmacion_recepcion: Date | null;
+}>('select estado_reserva, id_personal, id_responsable, fecha_asignacion, fecha_confirmacion_recepcion from public.reserva where id_reserva = $1', [b.bookingId])).rows[0]!;
+const milestones = async (b: TestBooking) => (await run.pool.query<{ id_personal: string; evento_seguimiento: string }>(
+  'select id_personal, evento_seguimiento from public.seguimiento where id_reserva = $1 order by fecha_evento, id_seguimiento', [b.bookingId])).rows;
+const outbox = async (b: TestBooking, type: string) => (await run.pool.query<{ n: number }>(
+  'select count(*)::int as n from interno.outbox where id_agregado = $1 and tipo_evento = $2', [b.bookingId, type])).rows[0]!.n;
+
+describe('reservas de la empresa contra Supabase real', () => {
+  it('PR-44-010 · la empresa no ve las agendadas (ni en el listado ni en el detalle, 404) y otra empresa recibe 404; las confirmadas traen dirección completa, desglose, comisión y neto [RS-18, RS-07, S3, S13]', async () => {
+    const company = await run.factory.certifiedCompany();
+    const other = await run.factory.certifiedCompany();
+    const h = await auth(company);
+    const scheduled = await run.factory.booking('agendada', { company });
+    const confirmed = await run.factory.booking('confirmada', { company, priceCents: 200_000 });
+    await run.pool.query('update public.pago set comision_poppins = 300.00, monto_neto = 1700.00 where id_reserva = $1', [confirmed.bookingId]);
+
+    const list = await request(app).get(api('/empresa/reservas')).set(h);
+    expect(list.status).toBe(200);
+    expect(list.body.elementos.map((b: { idReserva: string }) => b.idReserva)).toEqual([confirmed.bookingId]);
+    expect((await request(app).get(api(`/empresa/reservas/${scheduled.bookingId}`)).set(h)).status).toBe(404);
+    expect((await request(app).get(api(`/empresa/reservas/${confirmed.bookingId}`)).set(await auth(other))).status).toBe(404);
+
+    const detail = await request(app).get(api(`/empresa/reservas/${confirmed.bookingId}`)).set(h);
+    expect(detail.status).toBe(200);
+    expect(detail.body).toMatchObject({
+      estado: 'confirmada', direccion: { calle: expect.any(String), ciudad: expect.any(String) },
+      desglose: { totalCentavos: 200_000 }, pago: { estado: 'aprobado', montoCobradoCentavos: 200_000, comisionCentavos: 30_000, netoCentavos: 170_000 },
+    });
+  }, 120_000);
+
+  it('PR-44-011 · el personal sugerido es el verificado, disponible, con la categoría, horario compatible y sin otra reserva que se solape [CP4.4]', async () => {
+    const company = await run.factory.certifiedCompany();
+    const h = await auth(company);
+    const slot = await slotAt(company, 5);
+    const booking = await run.factory.booking('confirmada', { company, slot });
+    const good = await qualifiedStaff(company, booking);
+    const busy = await qualifiedStaff(company, booking);
+    await run.factory.booking('confirmada', { company, slot, staff: busy }); // misma franja: ocupado
+    const onVacation = await qualifiedStaff(company, booking);
+    await run.pool.query("update public.personal set estado_disponibilidad = 'vacaciones' where id_personal = $1", [onVacation.profileId]);
+    const pending = await qualifiedStaff(company, booking);
+    await run.pool.query("update public.personal set estado_verificacion = 'pendiente' where id_personal = $1", [pending.profileId]);
+    await run.factory.verifiedStaff(company); // sin categoría ni horario
+
+    const detail = await request(app).get(api(`/empresa/reservas/${booking.bookingId}`)).set(h);
+    expect(detail.body.personalSugerido.map((s: { idPersonal: string }) => s.idPersonal)).toEqual([good.profileId]);
+  }, 120_000);
+
+  it('PR-44-012 · asignar: queda con id_responsable y fecha_asignacion, hito asignado y outbox; otra vez → 409 (eso es reasignar); personal no verificado, de otra empresa u ocupado → 409 [RN-04, S9, CP4.4]', async () => {
+    const company = await run.factory.certifiedCompany();
+    const other = await run.factory.certifiedCompany();
+    const h = await auth(company);
+    const slot = await slotAt(company, 6);
+    const booking = await run.factory.booking('confirmada', { company, slot });
+    const staff = await qualifiedStaff(company, booking);
+
+    const pending = await qualifiedStaff(company, booking);
+    await run.pool.query("update public.personal set estado_verificacion = 'pendiente' where id_personal = $1", [pending.profileId]);
+    const unverified = await request(app).post(api(`/empresa/reservas/${booking.bookingId}/asignar`)).set(h).send({ idPersonal: pending.profileId });
+    expect(unverified.status).toBe(409);
+    expect(unverified.body.error.codigo).toBe('personal_no_verificado');
+    const foreign = await run.factory.verifiedStaff(other);
+    expect((await request(app).post(api(`/empresa/reservas/${booking.bookingId}/asignar`)).set(h).send({ idPersonal: foreign.profileId })).body.error.codigo).toBe('personal_de_otra_empresa');
+    const busy = await qualifiedStaff(company, booking);
+    await run.factory.booking('confirmada', { company, slot, staff: busy });
+    expect((await request(app).post(api(`/empresa/reservas/${booking.bookingId}/asignar`)).set(h).send({ idPersonal: busy.profileId })).body.error.codigo).toBe('personal_ocupado');
+
+    const assigned = await request(app).post(api(`/empresa/reservas/${booking.bookingId}/asignar`)).set(h).send({ idPersonal: staff.profileId });
+    expect(assigned.status).toBe(200);
+    expect(assigned.body.personal.idPersonal).toBe(staff.profileId);
+    const saved = await row(booking);
+    expect(saved).toMatchObject({ id_personal: staff.profileId, id_responsable: company.manager.profileId });
+    expect(saved.fecha_asignacion).not.toBeNull();
+    expect(await milestones(booking)).toEqual([{ id_personal: staff.profileId, evento_seguimiento: 'asignado' }]);
+    expect(await outbox(booking, 'personal_asignado')).toBe(1);
+
+    const again = await request(app).post(api(`/empresa/reservas/${booking.bookingId}/asignar`)).set(h).send({ idPersonal: staff.profileId });
+    expect(again.status).toBe(409);
+    expect(again.body.error.codigo).toBe('reserva_ya_asignada');
+  }, 120_000);
+
+  it('PR-44-013 · reasignar (D-29): antes de que el personal confirme la recepción → 409; después cambia el personal, reinicia la recepción y registra el hito del nuevo; desde en_camino → 409 [D-29, S9]', async () => {
+    const company = await run.factory.certifiedCompany();
+    const h = await auth(company);
+    const slot = await slotAt(company, 7);
+    const booking = await run.factory.booking('confirmada', { company, slot });
+    const first = await qualifiedStaff(company, booking);
+    const second = await qualifiedStaff(company, booking);
+    await request(app).post(api(`/empresa/reservas/${booking.bookingId}/asignar`)).set(h).send({ idPersonal: first.profileId });
+
+    const early = await request(app).post(api(`/empresa/reservas/${booking.bookingId}/reasignar`)).set(h).send({ idPersonal: second.profileId, motivo: 'Se enfermó' });
+    expect(early.status).toBe(409);
+    expect(early.body.error.codigo).toBe('reasignacion_no_permitida');
+
+    await run.pool.query('update public.reserva set fecha_confirmacion_recepcion = now() where id_reserva = $1', [booking.bookingId]);
+    const moved = await request(app).post(api(`/empresa/reservas/${booking.bookingId}/reasignar`)).set(h).send({ idPersonal: second.profileId, motivo: 'Se enfermó' });
+    expect(moved.status).toBe(200);
+    expect(await row(booking)).toMatchObject({ id_personal: second.profileId, fecha_confirmacion_recepcion: null, id_responsable: company.manager.profileId });
+    expect((await milestones(booking)).map((m) => m.id_personal)).toEqual([first.profileId, second.profileId]);
+
+    await run.pool.query("update public.reserva set estado_reserva = 'en_camino', fecha_confirmacion_recepcion = now() where id_reserva = $1", [booking.bookingId]);
+    const late = await request(app).post(api(`/empresa/reservas/${booking.bookingId}/reasignar`)).set(h).send({ idPersonal: first.profileId, motivo: 'Otro cambio' });
+    expect(late.status).toBe(409);
+  }, 120_000);
+
+  it('PR-44-014 · cancelar: desde en_camino → 409; desde confirmada libera el cupo, reembolsa el 100 % (pago reembolsado) y encola reserva_cancelada y reembolso_requerido [§7.4, D-28, S14]', async () => {
+    const company = await run.factory.certifiedCompany();
+    const h = await auth(company);
+    const onTheWay = await run.factory.booking('en_camino', { company });
+    const refused = await request(app).post(api(`/empresa/reservas/${onTheWay.bookingId}/cancelar`)).set(h).send({ motivo: 'Sin personal' });
+    expect(refused.status).toBe(409);
+    expect(refused.body.error.codigo).toBe('cancelacion_no_permitida');
+
+    const booking = await run.factory.booking('confirmada', { company, priceCents: 180_000 });
+    const occupied = async () => (await run.pool.query<{ cupos_ocupados: number }>('select cupos_ocupados from public.cupo where id_cupo = $1', [booking.slotId])).rows[0]!.cupos_ocupados;
+    expect(await occupied()).toBe(1);
+    const res = await request(app).post(api(`/empresa/reservas/${booking.bookingId}/cancelar`)).set(h).send({ motivo: 'No hay personal disponible' });
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ estado: 'cancelada', motivoCancelacion: 'No hay personal disponible', direccion: { calle: null } });
+    expect(await row(booking)).toMatchObject({ estado_reserva: 'cancelada', id_responsable: company.manager.profileId });
+    expect(await occupied()).toBe(0);
+    const payment = (await run.pool.query<{ estado: string; monto_reembolsado: string; monto_cobrado: string }>(
+      'select estado, monto_reembolsado, monto_cobrado from public.pago where id_reserva = $1', [booking.bookingId])).rows[0]!;
+    expect(payment).toMatchObject({ estado: 'reembolsado', monto_reembolsado: payment.monto_cobrado });
+    expect(await outbox(booking, 'reserva_cancelada')).toBe(1);
+    expect(await outbox(booking, 'reembolso_requerido')).toBe(1);
+    // La cancelada sigue visible para la empresa (tuvo pago), sin dirección completa.
+    expect((await request(app).get(api('/empresa/reservas')).set(h).query({ estado: 'cancelada' })).body.total).toBe(1);
+  }, 120_000);
+});

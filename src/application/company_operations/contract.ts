@@ -1,6 +1,9 @@
 import type { ActorContext } from '../../domain/identity/actor.js';
 import type { VerificationRecord } from '../administration/contract.js';
 import type { AgendaBooking, AgendaSlot } from '../../domain/company_operations/repositories/agenda-queries.js';
+import type {
+  CompanyBookingDetail, CompanyBookingSummary, CompanyVisibleState,
+} from '../../domain/company_operations/repositories/company-booking-queries.js';
 import type { CompanySlot, WeeklySlot } from '../catalog/contract.js';
 import type { CredentialChanges, Manager, StaffAvailability, StaffMember } from '../identity/contract.js';
 export type { Manager, StaffAvailability, VerificationRecord, WeeklySlot };
@@ -51,6 +54,30 @@ export type { AgendaBooking, AgendaSlot } from '../../domain/company_operations/
 export type { CompanySlot };
 
 export type AgendaView = 'dia' | 'semana' | 'mes';
+
+export type {
+  CompanyBookingDetail, CompanyBookingSummary, CompanyVisibleState, StaffCandidate,
+} from '../../domain/company_operations/repositories/company-booking-queries.js';
+export { COMPANY_VISIBLE_STATES } from '../../domain/company_operations/repositories/company-booking-queries.js';
+
+/** Detalle para la empresa: la dirección completa solo desde `confirmada` (RS-18) y el personal sugerido. */
+export interface CompanyBookingView extends Omit<CompanyBookingDetail, 'address'> {
+  address: { alias: string | null; street: string | null; sector: string; city: string | null };
+  /** Verificado, activo, disponible, con la categoría, horario compatible y sin otra reserva que se solape. */
+  suggestedStaff: { staffId: string; firstNames: string; lastNames: string }[];
+}
+
+/**
+ * Reservas de la empresa (CP4.4, RF-08, D-29): solo las confirmadas y posteriores; sin aceptar ni rechazar. La
+ * empresa asigna, reasigna (tras la confirmación de recepción) y cancela por falta de personal (reembolso del 100 %).
+ */
+export interface CompanyBookingService {
+  list(actor: ActorContext, q: { state?: CompanyVisibleState; page?: number; limit?: number }): Promise<{ items: CompanyBookingSummary[]; total: number; page: number; limit: number }>;
+  get(actor: ActorContext, bookingId: string): Promise<CompanyBookingView>;
+  assign(actor: ActorContext, bookingId: string, staffId: string): Promise<CompanyBookingView>;
+  reassign(actor: ActorContext, bookingId: string, staffId: string, reason: string): Promise<CompanyBookingView>;
+  cancel(actor: ActorContext, bookingId: string, reason: string): Promise<CompanyBookingView>;
+}
 
 /**
  * Agenda y cupos de la empresa (CP4.3, RF-04, RF-08). La disponibilidad que ve el hogar (CP3.1) sale de los mismos

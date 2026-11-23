@@ -2,6 +2,7 @@ import type { Pool } from 'pg';
 import type {
   BookingDetail, BookingState, BookingSummary, Bookings, BookingTransitions, NewBooking, PayableBooking,
 } from '../../../domain/bookings/repositories/bookings.js';
+import type { CompanyBookingLock, CompanyBookingTransitions } from '../../../domain/bookings/repositories/company-bookings.js';
 import type { Transaccion } from '../../../domain/common/unit-of-work.js';
 import { Conflicto } from '../../../shared/errors.js';
 import type { Mandato } from '../../../shared/mandate.js';
@@ -50,7 +51,38 @@ const toSummary = (r: Row): BookingSummary => ({
   categoryId: r.id_categoria, categoryName: r.categoria, startsAt: r.fecha_hora, totalCents: numericACentavos(r.precio_total), createdAt: r.fecha_creacion,
 });
 
-export class BookingsPg extends RepositorioPg implements Bookings, BookingTransitions {
+export class BookingsPg extends RepositorioPg implements Bookings, BookingTransitions, CompanyBookingTransitions {
+  async lockForCompany(companyId: string, bookingId: string, tx: Transaccion): Promise<CompanyBookingLock | null> {
+    const r = (await this.consultar<{ estado_reserva: BookingState; id_personal: string | null; fecha_confirmacion_recepcion: Date | null; id_cupo: string }>(tx,
+      `select estado_reserva, id_personal, fecha_confirmacion_recepcion, id_cupo from public.reserva
+        where id_reserva = $2 and id_empresa = $1 for update`, [companyId, bookingId])).rows[0];
+    return r ? { bookingId, state: r.estado_reserva, staffId: r.id_personal, receptionConfirmedAt: r.fecha_confirmacion_recepcion, slotId: r.id_cupo } : null;
+  }
+
+  async assignStaff(bookingId: string, staffId: string, managerId: string, tx: Transaccion): Promise<boolean> {
+    // RN-04: el trigger de la base valida además que el personal esté verificado y sea de la empresa.
+    const r = await this.consultar(tx,
+      `update public.reserva set id_personal = $2, id_responsable = $3, fecha_asignacion = now()
+        where id_reserva = $1 and estado_reserva = 'confirmada' and id_personal is null`, [bookingId, staffId, managerId]);
+    return (r.rowCount ?? 0) > 0;
+  }
+
+  async reassignStaff(bookingId: string, staffId: string, managerId: string, tx: Transaccion): Promise<boolean> {
+    const r = await this.consultar(tx,
+      `update public.reserva
+          set id_personal = $2, id_responsable = $3, fecha_asignacion = now(), fecha_confirmacion_recepcion = null
+        where id_reserva = $1 and estado_reserva = 'confirmada' and fecha_confirmacion_recepcion is not null
+          and id_personal is distinct from $2`, [bookingId, staffId, managerId]);
+    return (r.rowCount ?? 0) > 0;
+  }
+
+  async cancelByCompany(bookingId: string, managerId: string, reason: string, tx: Transaccion): Promise<{ slotId: string } | null> {
+    const r = await this.consultar<{ id_cupo: string }>(tx,
+      `update public.reserva set estado_reserva = 'cancelada', motivo_cancelacion = $3, id_responsable = $2
+        where id_reserva = $1 and estado_reserva = 'confirmada' returning id_cupo`, [bookingId, managerId, reason]);
+    return r.rows[0] ? { slotId: r.rows[0].id_cupo } : null;
+  }
+
   constructor(pool: Pool) {
     super(pool);
   }

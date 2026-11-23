@@ -9,6 +9,11 @@ export interface AuditEvent {
   action: string;
   entity: string;
   entityId?: string | null;
+  /**
+   * Detalle para el log de auditoría (por ejemplo, el motivo de una reasignación, CP4.4). La bitácora no tiene columna
+   * para él: solo llega al log estructurado. Nunca datos sensibles.
+   */
+  detail?: Record<string, string>;
 }
 
 /**

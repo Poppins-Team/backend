@@ -18,6 +18,9 @@ import {
 import {
   esquemaAgenda, esquemaCambioCupo, esquemaConsultaAgenda, esquemaConsultaCuposEmpresa, esquemaCupoEmpresa, esquemaNuevoCupo, esquemaPaginaCupos,
 } from '../schemas/company/schedule.schema.js';
+import {
+  esquemaAsignar, esquemaCancelarEmpresa, esquemaConsultaReservasEmpresa, esquemaPaginaReservasEmpresa, esquemaReasignar, esquemaReservaEmpresa,
+} from '../schemas/company/company-bookings.schema.js';
 import { esquemaEstadoSalud } from '../schemas/health/health.schema.js';
 import {
   esquemaCambioDireccion, esquemaCambioMetodoPago, esquemaCambioPreferencias, esquemaCambioTelefono, esquemaConsultaTokenizar,
@@ -309,6 +312,27 @@ const RUTAS_AGENDA: readonly RutaDocumentada[] = [
     consulta: esquemaConsultaAgenda, respuestas: { 400: { descripcion: 'Rango inválido (máximo 31 días)', esquema: esquemaError } },
   }),
 ];
+/** Empresa: reservas confirmadas, asignación y cancelación (CP4.4, RF-08, D-29, RS-18). */
+const RUTAS_RESERVAS_EMPRESA: readonly RutaDocumentada[] = [
+  rutaEmpresa('get', '/empresa/reservas', 'Reservas de la empresa: confirmadas y posteriores (nunca agendadas; sin aceptar ni rechazar)', [200, 'Página de reservas', esquemaPaginaReservasEmpresa], {
+    consulta: esquemaConsultaReservasEmpresa,
+  }),
+  rutaEmpresa('get', '/empresa/reservas/{id}', 'Detalle con desglose, comisión y neto, y personal sugerido; dirección completa desde confirmada (RS-18)', [200, 'Reserva', esquemaReservaEmpresa], {
+    respuestas: nf('Reserva'),
+  }),
+  rutaEmpresa('post', '/empresa/reservas/{id}/asignar', 'Primera asignación de personal (RN-04 y disponibilidad); seguimiento asignado y outbox personal_asignado', [200, 'Reserva asignada', esquemaReservaEmpresa], {
+    cuerpo: esquemaAsignar, ejemplo: { idPersonal: '00000000-0000-4000-8000-000000000001' },
+    respuestas: { ...nf('Reserva'), 409: { descripcion: 'Ya asignada, no confirmada, o personal no verificado, de otra empresa, no disponible u ocupado', esquema: esquemaError } },
+  }),
+  rutaEmpresa('post', '/empresa/reservas/{id}/reasignar', 'Reasignar (D-29): solo tras la confirmación de recepción y mientras siga confirmada', [200, 'Reserva reasignada', esquemaReservaEmpresa], {
+    cuerpo: esquemaReasignar, ejemplo: { idPersonal: '00000000-0000-4000-8000-000000000001', motivo: 'El personal se enfermó' },
+    respuestas: { ...nf('Reserva'), 409: { descripcion: 'Antes de la confirmación de recepción, desde en_camino o personal no asignable', esquema: esquemaError } },
+  }),
+  rutaEmpresa('post', '/empresa/reservas/{id}/cancelar', 'Cancelar por falta de personal (solo confirmada): libera el cupo y reembolsa el 100 %', [200, 'Reserva cancelada', esquemaReservaEmpresa], {
+    cuerpo: esquemaCancelarEmpresa, ejemplo: { motivo: 'No hay personal disponible' },
+    respuestas: { ...nf('Reserva'), 409: { descripcion: 'La reserva no está confirmada (por ejemplo, ya va en camino)', esquema: esquemaError } },
+  }),
+];
 export const RUTAS_DOCUMENTADAS: readonly RutaDocumentada[] = [
   ...RUTAS_DATOS_HOGAR,
   ...RUTAS_RESERVAS,
@@ -319,6 +343,7 @@ export const RUTAS_DOCUMENTADAS: readonly RutaDocumentada[] = [
   ...RUTAS_EMPRESA_PERFIL,
   ...RUTAS_EQUIPO,
   ...RUTAS_AGENDA,
+  ...RUTAS_RESERVAS_EMPRESA,
   {
     metodo: 'get',
     camino: '/catalogo/categorias',
