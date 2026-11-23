@@ -1,7 +1,7 @@
 # Pruebas realizadas — Backend Poppins (ORDEN-CC-BACKEND-1)
 
-Resumen: 304 pruebas · 304 pasan · 21 defectos encontrados y corregidos · cobertura 92.33 % líneas
-Última actualización: CP4.1 · sobre b01bed2 · 2026-11-23
+Resumen: 316 pruebas · 316 pasan · 21 defectos encontrados y corregidos · cobertura 93.13 % líneas
+Última actualización: CP4.2 · sobre ea616b1 · 2026-11-23
 
 ## Matriz requisito → pruebas
 
@@ -13,8 +13,9 @@ Resumen: 304 pruebas · 304 pasan · 21 defectos encontrados y corregidos · cob
 | RF-05 | PR-34-001, PR-34-002, PR-34-003, PR-34-006, PR-34-007, PR-34-008, PR-34-009, PR-34-010, PR-34-011, PR-34-022 | ✅ |
 | RF-06 | PR-35-036 | ✅ |
 | RF-07 | PR-36-001, PR-36-004, PR-36-010, PR-36-014 | ✅ |
-| RF-08 | PR-41-011, PR-41-014 | ✅ |
+| RF-08 | PR-41-011, PR-41-014, PR-42-010 | ✅ |
 | RF-09 | PR-32-006 | ✅ |
+| RF-12 | PR-42-006, PR-42-015 | ✅ |
 | RF-13 | PR-35-001, PR-35-004, PR-35-005, PR-35-010, PR-35-014, PR-35-016, PR-35-017, PR-35-022, PR-35-025, PR-35-034 | ✅ |
 | RS-01 | PR-12-015, PR-14-001, PR-14-002, PR-14-003, PR-14-004, PR-14-005, PR-14-013, PR-14-019, PR-14-023, PR-15-021, PR-21-001, PR-21-012, PR-21-018, PR-21-019, PR-21-023, PR-22-011, PR-23-007, PR-23-017 | ✅ |
 | RS-02 | PR-15-018, PR-23-005, PR-23-008 | ✅ |
@@ -22,7 +23,7 @@ Resumen: 304 pruebas · 304 pasan · 21 defectos encontrados y corregidos · cob
 | RS-04 | PR-14-014, PR-14-015, PR-14-020, PR-14-021, PR-21-011, PR-21-014, PR-21-021, PR-21-024, PR-23-019 | ✅ |
 | RS-05 | PR-22-003, PR-22-013 | ✅ |
 | RS-06 | PR-00-003, PR-00-004, PR-14-012, PR-14-018, PR-21-008, PR-21-016, PR-22-001, PR-22-012, PR-23-004 | ✅ |
-| RS-07 | PR-21-009, PR-22-008, PR-22-009, PR-22-010, PR-22-014, PR-23-011, PR-31-004, PR-31-008, PR-32-003, PR-32-004, PR-33-003, PR-33-008, PR-34-006, PR-34-007, PR-34-008, PR-34-009, PR-34-010, PR-34-028, PR-35-002, PR-35-003, PR-35-012, PR-35-014, PR-35-016, PR-35-025, PR-35-035, PR-36-003, PR-36-012, PR-36-014, PR-41-003, PR-41-013 | ✅ |
+| RS-07 | PR-21-009, PR-22-008, PR-22-009, PR-22-010, PR-22-014, PR-23-011, PR-31-004, PR-31-008, PR-32-003, PR-32-004, PR-33-003, PR-33-008, PR-34-006, PR-34-007, PR-34-008, PR-34-009, PR-34-010, PR-34-028, PR-35-002, PR-35-003, PR-35-012, PR-35-014, PR-35-016, PR-35-025, PR-35-035, PR-36-003, PR-36-012, PR-36-014, PR-41-003, PR-41-013, PR-42-005, PR-42-012 | ✅ |
 | RS-08 | PR-12-005, PR-13-002, PR-13-015, PR-13-021, PR-23-021, PR-24-008, PR-24-010 | ✅ |
 | RS-09 | PR-00-001, PR-13-016, PR-31-009 | ✅ |
 | RS-10 | PR-35-013, PR-36-013 | ✅ |
@@ -53,8 +54,8 @@ Resumen: 304 pruebas · 304 pasan · 21 defectos encontrados y corregidos · cob
 | §2 (sin DDL) | PR-00-006 | ✅ |
 | §5.4 | PR-14-011 | ✅ |
 | §6.1 | PR-15-015, PR-15-016, PR-15-017 | ✅ |
-| §6.2 | PR-23-002, PR-23-003, PR-23-004, PR-23-008, PR-23-011, PR-23-013 | ✅ |
-| §6.3 | PR-23-006, PR-23-007, PR-23-009, PR-23-012, PR-23-016, PR-23-017, PR-23-018, PR-24-003, PR-24-005 | ✅ |
+| §6.2 | PR-23-002, PR-23-003, PR-23-004, PR-23-008, PR-23-011, PR-23-013, PR-42-012, PR-42-014 | ✅ |
+| §6.3 | PR-23-006, PR-23-007, PR-23-009, PR-23-012, PR-23-016, PR-23-017, PR-23-018, PR-24-003, PR-24-005, PR-42-003 | ✅ |
 | §6.4 | PR-22-002, PR-22-019 | ✅ |
 | §6.5 | PR-22-008 | ✅ |
 | §7.1 | PR-35-022, PR-35-025, PR-35-026, PR-35-032, PR-35-034 | ✅ |
@@ -79,18 +80,19 @@ Resumen: 304 pruebas · 304 pasan · 21 defectos encontrados y corregidos · cob
 | CP2.4 | PR-24-005, PR-24-006, PR-24-008, PR-24-013, PR-24-014, PR-24-015 | ✅ |
 | CP3.2 | PR-32-004 | ✅ |
 | CP4.1 | PR-41-003, PR-41-004, PR-41-005, PR-41-013 | ✅ |
+| CP4.2 | PR-42-001, PR-42-002, PR-42-005, PR-42-011, PR-42-013, PR-42-014 | ✅ |
 | CP6.3 | PR-34-021 | ✅ |
 | D-3 | PR-00-001, PR-13-016 | ✅ |
 | D-5 | PR-14-005, PR-14-023 | ✅ |
 | D-8 | PR-24-011 | ✅ |
-| D-10 | PR-14-017, PR-14-024, PR-24-011, PR-41-001, PR-41-002, PR-41-012 | ✅ |
+| D-10 | PR-14-017, PR-14-024, PR-24-011, PR-41-001, PR-41-002, PR-41-012, PR-42-003 | ✅ |
 | D-14 | PR-14-009 | ✅ |
 | D-15 | PR-14-010 | ✅ |
 | D-16 | PR-14-026 | ✅ |
 | D-18 | PR-13-012, PR-13-013 | ✅ |
 | D-20 | PR-14-001, PR-14-012, PR-14-014, PR-14-018, PR-14-020, PR-14-027, PR-15-003, PR-15-015, PR-23-006 | ✅ |
 | D-21 | PR-14-027, PR-15-003, PR-15-016, PR-23-002, PR-23-003, PR-23-009 | ✅ |
-| D-22 | PR-14-014, PR-14-016, PR-14-020, PR-14-022, PR-23-014, PR-23-020 | ✅ |
+| D-22 | PR-14-014, PR-14-016, PR-14-020, PR-14-022, PR-23-014, PR-23-020, PR-42-014 | ✅ |
 | D-23 | PR-15-001 | ✅ |
 | D-24 | PR-23-015, PR-23-018 | ✅ |
 | D-25 | PR-34-004, PR-34-005, PR-34-016, PR-34-017, PR-34-023, PR-34-027 | ✅ |
@@ -98,6 +100,7 @@ Resumen: 304 pruebas · 304 pasan · 21 defectos encontrados y corregidos · cob
 | D-27 | PR-33-001 | ✅ |
 | D-28 | PR-35-020, PR-35-021, PR-35-023, PR-35-024, PR-35-030, PR-35-031, PR-35-033 | ✅ |
 | D-30 | PR-21-004, PR-21-010, PR-22-005, PR-22-007, PR-22-016, PR-22-017, PR-24-004, PR-24-014, PR-41-005, PR-41-010 | ✅ |
+| D-31 | PR-42-002, PR-42-004, PR-42-006, PR-42-010, PR-42-015 | ✅ |
 | D-33 | PR-21-007, PR-21-020, PR-24-007 | ✅ |
 | D-34 | PR-15-019, PR-21-006, PR-21-016, PR-22-003, PR-22-013, PR-22-019 | ✅ |
 | D-35 | PR-33-001, PR-33-005, PR-34-019, PR-34-020, PR-34-021 | ✅ |
@@ -115,15 +118,15 @@ Resumen: 304 pruebas · 304 pasan · 21 defectos encontrados y corregidos · cob
 | Q6 | PR-12-004, PR-12-005, PR-12-006, PR-12-007, PR-12-008, PR-12-009, PR-12-016, PR-12-019 | ✅ |
 | S1 | PR-14-002, PR-21-001, PR-21-017, PR-21-018, PR-21-023, PR-22-011 | ✅ |
 | S2 | PR-22-001, PR-22-002, PR-22-012, PR-22-015, PR-22-019, PR-41-010 | ✅ |
-| S3 | PR-22-009, PR-22-010, PR-22-014, PR-32-001, PR-32-004, PR-32-005, PR-33-008, PR-35-012, PR-35-035, PR-36-012, PR-41-013 | ✅ |
+| S3 | PR-22-009, PR-22-010, PR-22-014, PR-32-001, PR-32-004, PR-32-005, PR-33-008, PR-35-012, PR-35-035, PR-36-012, PR-41-013, PR-42-012 | ✅ |
 | S4 | PR-22-003, PR-22-013, PR-22-019 | ✅ |
-| S5 | PR-24-010, PR-33-008, PR-35-011, PR-36-013, PR-41-011 | ✅ |
+| S5 | PR-24-010, PR-33-008, PR-35-011, PR-36-013, PR-41-011, PR-42-004, PR-42-011 | ✅ |
 | S6 | PR-31-009 | ✅ |
 | S7 | PR-12-001, PR-12-002, PR-12-003, PR-12-004 | ✅ |
 | S8 | PR-24-012 | ✅ |
 | S9 | PR-33-003, PR-33-006, PR-35-033, PR-35-034, PR-36-011 | ✅ |
 | S10 | PR-13-009, PR-13-023, PR-32-002, PR-32-005 | ✅ |
-| S11 | PR-14-025, PR-24-001, PR-24-002, PR-24-006, PR-24-011, PR-24-015 | ✅ |
+| S11 | PR-14-025, PR-24-001, PR-24-002, PR-24-006, PR-24-011, PR-24-015, PR-42-011 | ✅ |
 | S12 | PR-24-013 | ✅ |
 | S14 | PR-14-006, PR-14-007, PR-14-008, PR-35-030 | ✅ |
 | S15 | PR-23-018 | ✅ |
@@ -712,6 +715,27 @@ contenedor: usa el binario del PATH o de `.herramientas/`. La corrección de DEF
 | PR-41-012 | integracion | logo: un PNG queda en el bucket privado y se entrega con URL firmada; un PDF es 400 | RS-16, D-10 | tests/integration/company/company-profile.test.ts | ✅ pasa | 1806 ms |
 | PR-41-013 | integracion | zonas: crear, editar y borrar; una zona con personal no se borra (409); el responsable de otra empresa recibe 404 | CP4.1, RS-07, S3 | tests/integration/company/company-profile.test.ts | ✅ pasa | 3254 ms |
 | PR-41-014 | integracion | servicios y precios: un cambio de precio no afecta a las reservas existentes (precio congelado); retirar un servicio o adicional que no se ofrece es 404 | RF-08, RN-07 | tests/integration/company/company-profile.test.ts | ✅ pasa | 3865 ms |
+
+**Defectos encontrados y corregidos:** ninguno
+**Métricas del checkpoint:** —
+**Datos de prueba que quedaron:** ninguno
+
+### CP4.2 — Empresa: equipo · sobre ea616b1 · 2026-11-23 · corrida —
+
+| ID | Tipo | Qué verifica | Requisitos | Archivo | Resultado | Duración |
+|---|---|---|---|---|---|---|
+| PR-42-001 | unitaria | el horario se valida: días 1 a 7, horas HH:MM, fin después del inicio y sin franjas solapadas el mismo día | CP4.2 | tests/unit/company_operations/team.test.ts | ✅ pasa | 12 ms |
+| PR-42-002 | unitaria | crear personal: documentos subidos, cuenta de personal en la zona, categorías, horario, verificación y outbox en la misma transacción; nace pendiente y no asignable | D-31, CP4.2 | tests/unit/company_operations/team.test.ts | ✅ pasa | 10 ms |
+| PR-42-003 | unitaria | si algo falla (categoría inexistente o zona de otra empresa) no queda personal ni archivos (compensación) | §6.3, D-10 | tests/unit/company_operations/team.test.ts | ✅ pasa | 7 ms |
+| PR-42-004 | unitaria | sin los dos documentos o con un horario inválido es 400 antes de crear la cuenta o subir archivos | D-31, S5 | tests/unit/company_operations/team.test.ts | ✅ pasa | 3 ms |
+| PR-42-005 | unitaria | personal de otra empresa es 404 en todas las operaciones sin llamar al servicio de cuentas ni subir archivos; una zona ajena al editar es 400 zona_invalida | RS-07, CP4.2 | tests/unit/company_operations/team.test.ts | ✅ pasa | 3 ms |
+| PR-42-006 | unitaria | un personal verificado no reemplaza documentos (409); uno rechazado reenvía, abre una verificación nueva y vuelve a pendiente | D-31, RF-12 | tests/unit/company_operations/team.test.ts | ✅ pasa | 4 ms |
+| PR-42-010 | integracion | crear personal: queda pendiente y no asignable, con categorías, horario, verificación con sus 2 documentos cifrados en el bucket privado y outbox verificacion_pendiente | D-31, RF-08 | tests/integration/company/team.test.ts | ✅ pasa | 4857 ms |
+| PR-42-011 | integracion | la zona debe ser de la empresa: una zona de otra empresa es 400 zona_invalida y no queda personal; sin documentos es 400 | CP4.2, S5, S11 | tests/integration/company/team.test.ts | ✅ pasa | 2884 ms |
+| PR-42-012 | integracion | jerarquía y propiedad: el responsable de otra empresa recibe 404 sobre este personal; un responsable no se gestiona por las rutas de personal (404); invitar a otro responsable lo deja invitado | §6.2, RS-07, S3 | tests/integration/company/team.test.ts | ✅ pasa | 3405 ms |
+| PR-42-013 | integracion | editar: disponibilidad, categorías y horario; una zona de otra empresa o un horario solapado es 400; el personal verificado y disponible es asignable | CP4.2 | tests/integration/company/team.test.ts | ✅ pasa | 2637 ms |
+| PR-42-014 | integracion | suspender, reactivar, cambiar credenciales y eliminar al personal vía el servicio de cuentas; con historial (verificación) se anonimiza | §6.2, D-22, CP4.2 | tests/integration/company/team.test.ts | ✅ pasa | 5639 ms |
+| PR-42-015 | integracion | documentos: un personal verificado no los reemplaza (409); uno rechazado reenvía y abre una verificación nueva y vuelve a pendiente | D-31, RF-12 | tests/integration/company/team.test.ts | ✅ pasa | 4342 ms |
 
 **Defectos encontrados y corregidos:** ninguno
 **Métricas del checkpoint:** —

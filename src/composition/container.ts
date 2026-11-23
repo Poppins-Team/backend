@@ -33,6 +33,10 @@ import { createReviewService } from '../application/reviews/review-service.js';
 import { ReviewsPg } from '../infrastructure/repositories/reviews/reviews.pg.js';
 import { createCompanyManagementService } from '../application/catalog/company-management.js';
 import { CompanyAdminPg } from '../infrastructure/repositories/catalog/company-admin.pg.js';
+import { createTeamService } from '../application/company_operations/team.js';
+import { CompanyPeoplePg } from '../infrastructure/repositories/identity/company-people.pg.js';
+import { StaffSkillsPg } from '../infrastructure/repositories/catalog/staff-skills.pg.js';
+import { StaffVerificationsPg } from '../infrastructure/repositories/administration/staff-verifications.pg.js';
 import { CompaniesPg } from '../infrastructure/repositories/catalog/companies.pg.js';
 import { CompanyVerificationsPg } from '../infrastructure/repositories/administration/company-verifications.pg.js';
 import { OutboxPg } from '../infrastructure/repositories/audit/outbox.pg.js';
@@ -102,6 +106,16 @@ export function crearContenedor(config: Configuracion): Contenedor {
   const companyVerifications = new CompanyVerificationsPg(pool, cipher);
   const openCompanyVerification = createOpenCompanyVerification({ verifications: companyVerifications });
 
+  const accountService = createAccountService({
+    auth: adaptadores.administradorAuth,
+    accounts,
+    history: new AccountHistoryPg(pool),
+    unitOfWork,
+    audit: recordAudit,
+    confirmEmailOnCreate: config.auth.correoConfirmadoAlCrear,
+  });
+  const staffVerifications = new StaffVerificationsPg(pool, cipher);
+
   // Instancia única de TicketsPg para compartir entre openTicket y householdTickets
   const tickets = new TicketsPg(pool);
   const openTicket = createOpenTicket({ tickets, clock: reloj, slaHours: config.slaHoras });
@@ -126,14 +140,7 @@ export function crearContenedor(config: Configuracion): Contenedor {
         authenticate: createAuthenticate({ tokenVerifier: adaptadores.verificadorToken, profiles: actorProfiles }),
         authorize: createAuthorize({ managerActivation: new ManagerActivationPg(pool) }),
         checkActiveSession: createCheckActiveSession({ authAdmin: adaptadores.administradorAuth }),
-        accounts: createAccountService({
-          auth: adaptadores.administradorAuth,
-          accounts,
-          history: new AccountHistoryPg(pool),
-          unitOfWork,
-          audit: recordAudit,
-          confirmEmailOnCreate: config.auth.correoConfirmadoAlCrear,
-        }),
+        accounts: accountService,
         registration: createRegistrationService({
           auth: adaptadores.administradorAuth,
           accounts,
@@ -194,6 +201,17 @@ export function crearContenedor(config: Configuracion): Contenedor {
           companies: new CompanyAdminPg(pool),
           verificationHistory: (companyId, tx) => companyVerifications.history(companyId, tx),
           openVerification: openCompanyVerification,
+          storage: adaptadores.almacen,
+          fileInspector,
+          enqueue: enqueueEvent,
+          unitOfWork,
+        }),
+        team: createTeamService({
+          accounts: accountService,
+          people: new CompanyPeoplePg(pool),
+          skills: new StaffSkillsPg(pool),
+          openVerification: (staffId, documents, tx) => staffVerifications.open(staffId, documents, tx),
+          verificationHistory: (staffId, tx) => staffVerifications.history(staffId, tx),
           storage: adaptadores.almacen,
           fileInspector,
           enqueue: enqueueEvent,

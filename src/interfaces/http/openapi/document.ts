@@ -11,6 +11,10 @@ import {
   esquemaAdicionalEmpresa, esquemaCambioPerfilEmpresa, esquemaCambioZona, esquemaNuevaZona, esquemaPerfilEmpresa, esquemaPrecioAdicional,
   esquemaPrecioServicio, esquemaServicioEmpresa, esquemaVerificacionEmpresa, esquemaZona, LOGO_FIELD,
 } from '../schemas/company/company.schema.js';
+import {
+  esquemaCambioPersonal, esquemaCredencialesPersonal, esquemaDetallePersonal, esquemaInvitarResponsable, esquemaNuevoPersonal,
+  esquemaPersonal, esquemaResponsable, esquemaResultadoEliminacion, STAFF_DOCUMENT_FIELDS,
+} from '../schemas/company/team.schema.js';
 import { esquemaEstadoSalud } from '../schemas/health/health.schema.js';
 import {
   esquemaCambioDireccion, esquemaCambioMetodoPago, esquemaCambioPreferencias, esquemaCambioTelefono, esquemaConsultaTokenizar,
@@ -249,6 +253,39 @@ const RUTAS_EMPRESA_PERFIL: readonly RutaDocumentada[] = [
     archivos: DOCUMENT_FIELDS, respuestas: { 409: { descripcion: 'La empresa ya está certificada', esquema: esquemaError } },
   }),
 ];
+/** Empresa: equipo (CP4.2, §6.2, D-31). */
+const RUTAS_EQUIPO: readonly RutaDocumentada[] = [
+  rutaEmpresa('get', '/empresa/responsables', 'Responsables de la empresa', [200, 'Responsables', lista(esquemaResponsable, 'ListaResponsables')]),
+  rutaEmpresa('post', '/empresa/responsables', 'Invitar a un responsable (queda invitado; se activa en su primer acceso, D-30)', [201, 'Responsable invitado', esquemaResponsable], {
+    cuerpo: esquemaInvitarResponsable,
+    ejemplo: { nombres: 'Luis', apellidos: 'Pérez', correo: 'luis@limpia.do', contrasena: 'Ejemplo2026', versionPolitica: '1.0' },
+    respuestas: { 409: { descripcion: 'No se pudo crear la cuenta con esos datos', esquema: esquemaError } },
+  }),
+  rutaEmpresa('get', '/empresa/personal', 'Personal de la empresa (asignable: verificado, activo y disponible)', [200, 'Personal', lista(esquemaPersonal, 'ListaPersonal')]),
+  rutaEmpresa('post', '/empresa/personal', 'Crear un personal en una zona de la empresa con categorías, horario y documentos (D-31); queda pendiente de verificación', [201, 'Personal creado', esquemaDetallePersonal], {
+    cuerpo: esquemaNuevoPersonal,
+    ejemplo: {
+      nombres: 'Ana', apellidos: 'Gómez', correo: 'ana@limpia.do', contrasena: 'Ejemplo2026', versionPolitica: '1.0',
+      idZona: '00000000-0000-4000-8000-000000000001', categorias: ['00000000-0000-4000-8000-000000000002'],
+      horarios: [{ dia: 1, horaInicio: '08:00', horaFin: '17:00' }],
+    },
+    archivos: STAFF_DOCUMENT_FIELDS,
+    respuestas: { 400: { descripcion: 'La zona no es de la empresa, horario o documentos inválidos', esquema: esquemaError } },
+  }),
+  rutaEmpresa('get', '/empresa/personal/{id}', 'Detalle del personal: categorías, horario y verificaciones', [200, 'Personal', esquemaDetallePersonal], { respuestas: nf('Personal') }),
+  rutaEmpresa('patch', '/empresa/personal/{id}', 'Editar datos, zona, disponibilidad, categorías y horario', [200, 'Personal', esquemaDetallePersonal], {
+    cuerpo: esquemaCambioPersonal, ejemplo: { estadoDisponibilidad: 'vacaciones' }, respuestas: nf('Personal'),
+  }),
+  rutaEmpresa('patch', '/empresa/personal/{id}/credenciales', 'Cambiar el correo o la contraseña del personal (jerarquía §6.2)', [204, 'Credenciales cambiadas'], {
+    cuerpo: esquemaCredencialesPersonal, ejemplo: { contrasena: 'Nueva2026x' }, respuestas: nf('Personal'),
+  }),
+  rutaEmpresa('post', '/empresa/personal/{id}/suspender', 'Suspender al personal', [204, 'Suspendido'], { respuestas: nf('Personal') }),
+  rutaEmpresa('post', '/empresa/personal/{id}/reactivar', 'Reactivar al personal', [204, 'Reactivado'], { respuestas: nf('Personal') }),
+  rutaEmpresa('delete', '/empresa/personal/{id}', 'Eliminar al personal (D-22: con historial se anonimiza)', [200, 'Resultado', esquemaResultadoEliminacion], { respuestas: nf('Personal') }),
+  rutaEmpresa('post', '/empresa/personal/{id}/documentos', 'Reenviar los documentos del personal mientras no esté verificado (D-31)', [201, 'Envío registrado', esquemaDetallePersonal], {
+    archivos: STAFF_DOCUMENT_FIELDS, respuestas: { ...nf('Personal'), 409: { descripcion: 'El personal ya está verificado', esquema: esquemaError } },
+  }),
+];
 export const RUTAS_DOCUMENTADAS: readonly RutaDocumentada[] = [
   ...RUTAS_DATOS_HOGAR,
   ...RUTAS_RESERVAS,
@@ -257,6 +294,7 @@ export const RUTAS_DOCUMENTADAS: readonly RutaDocumentada[] = [
   ...RUTAS_SEGUIMIENTO,
   ...RUTAS_RESENAS,
   ...RUTAS_EMPRESA_PERFIL,
+  ...RUTAS_EQUIPO,
   {
     metodo: 'get',
     camino: '/catalogo/categorias',

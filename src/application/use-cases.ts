@@ -2,6 +2,7 @@ import type { BookingCancellationService, BookingService } from './bookings/cont
 import type { TrackingService } from './tracking/contract.js';
 import type { ReviewService } from './reviews/contract.js';
 import type { CatalogService, CompanyManagementService } from './catalog/contract.js';
+import type { TeamService } from './company_operations/contract.js';
 import type { ConsultarPreparacion, ConsultarSalud } from './health/contract.js';
 import type {
   AccountService, Authenticate, Authorize, CheckActiveSession, HouseholdDataService, ProfileService, RegistrationService,
@@ -23,7 +24,7 @@ export interface CasosDeUso {
   tracking: TrackingService;
   reviews: ReviewService;
   /** Rol empresa (Nivel 4). */
-  company: { management: CompanyManagementService };
+  company: { management: CompanyManagementService; team: TeamService };
   payments: { methods: PaymentMethodService; checkout: CheckoutService; simulator: GatewaySimulator };
   notifications: { preferences: PreferencesService };
   support: { householdTickets: HouseholdTicketService };

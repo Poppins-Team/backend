@@ -91,3 +91,7 @@ export interface CompanyManagementService {
  * que otro módulo toca `cupo.cupos_ocupados` (Anexo B).
  */
 export type { BookingQuote, BookingSupply as CatalogBookingSupply } from '../../domain/catalog/repositories/booking-supply.js';
+
+/** Contrato del catálogo para el equipo (CP4.2): categorías y horario semanal del personal. */
+export type { StaffSkills, StaffSkillsRepository as CatalogStaffSkills, WeeklySlot } from '../../domain/catalog/repositories/staff-skills.js';
+export { scheduleProblem } from '../../domain/catalog/repositories/staff-skills.js';
