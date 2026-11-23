@@ -1,6 +1,7 @@
 import type { ActorContext } from '../../domain/identity/actor.js';
 import type { VerificationRecord } from '../administration/contract.js';
-import type { WeeklySlot } from '../catalog/contract.js';
+import type { AgendaBooking, AgendaSlot } from '../../domain/company_operations/repositories/agenda-queries.js';
+import type { CompanySlot, WeeklySlot } from '../catalog/contract.js';
 import type { CredentialChanges, Manager, StaffAvailability, StaffMember } from '../identity/contract.js';
 export type { Manager, StaffAvailability, VerificationRecord, WeeklySlot };
 
@@ -44,6 +45,23 @@ export interface StaffUpdate {
 export interface StaffDocumentUpload {
   type: string;
   content: Buffer;
+}
+
+export type { AgendaBooking, AgendaSlot } from '../../domain/company_operations/repositories/agenda-queries.js';
+export type { CompanySlot };
+
+export type AgendaView = 'dia' | 'semana' | 'mes';
+
+/**
+ * Agenda y cupos de la empresa (CP4.3, RF-04, RF-08). La disponibilidad que ve el hogar (CP3.1) sale de los mismos
+ * cupos: `capacidad - cupos_ocupados` de los cupos futuros.
+ */
+export interface ScheduleService {
+  listSlots(actor: ActorContext, q: { from?: Date; to?: Date; page?: number; limit?: number }): Promise<{ items: CompanySlot[]; total: number; page: number; limit: number; from: Date; to: Date }>;
+  createSlot(actor: ActorContext, slot: { startsAt: Date; endsAt: Date; capacity: number }): Promise<CompanySlot>;
+  updateSlot(actor: ActorContext, slotId: string, changes: { startsAt?: Date; endsAt?: Date; capacity?: number }): Promise<CompanySlot>;
+  deleteSlot(actor: ActorContext, slotId: string): Promise<void>;
+  agenda(actor: ActorContext, q: { from?: Date; to?: Date; view?: AgendaView }): Promise<{ from: Date; to: Date; view: AgendaView; slots: AgendaSlot[]; unassigned: AgendaBooking[] }>;
 }
 
 /**

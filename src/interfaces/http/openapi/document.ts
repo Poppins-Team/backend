@@ -15,6 +15,9 @@ import {
   esquemaCambioPersonal, esquemaCredencialesPersonal, esquemaDetallePersonal, esquemaInvitarResponsable, esquemaNuevoPersonal,
   esquemaPersonal, esquemaResponsable, esquemaResultadoEliminacion, STAFF_DOCUMENT_FIELDS,
 } from '../schemas/company/team.schema.js';
+import {
+  esquemaAgenda, esquemaCambioCupo, esquemaConsultaAgenda, esquemaConsultaCuposEmpresa, esquemaCupoEmpresa, esquemaNuevoCupo, esquemaPaginaCupos,
+} from '../schemas/company/schedule.schema.js';
 import { esquemaEstadoSalud } from '../schemas/health/health.schema.js';
 import {
   esquemaCambioDireccion, esquemaCambioMetodoPago, esquemaCambioPreferencias, esquemaCambioTelefono, esquemaConsultaTokenizar,
@@ -286,6 +289,26 @@ const RUTAS_EQUIPO: readonly RutaDocumentada[] = [
     archivos: STAFF_DOCUMENT_FIELDS, respuestas: { ...nf('Personal'), 409: { descripcion: 'El personal ya está verificado', esquema: esquemaError } },
   }),
 ];
+/** Empresa: agenda y cupos (CP4.3, RF-04, RF-08). */
+const RUTAS_AGENDA: readonly RutaDocumentada[] = [
+  rutaEmpresa('get', '/empresa/cupos', 'Cupos de la empresa en un rango (por defecto, los próximos 31 días)', [200, 'Página de cupos', esquemaPaginaCupos], {
+    consulta: esquemaConsultaCuposEmpresa, respuestas: { 400: { descripcion: 'Rango inválido (máximo 31 días)', esquema: esquemaError } },
+  }),
+  rutaEmpresa('post', '/empresa/cupos', 'Abrir un cupo futuro (sin repetir una franja exacta)', [201, 'Cupo creado', esquemaCupoEmpresa], {
+    cuerpo: esquemaNuevoCupo, ejemplo: { inicio: '2030-01-07T13:00:00.000Z', fin: '2030-01-07T16:00:00.000Z', capacidad: 2 },
+    respuestas: { 409: { descripcion: 'Ya hay un cupo en esa franja', esquema: esquemaError } },
+  }),
+  rutaEmpresa('patch', '/empresa/cupos/{id}', 'Cambiar la capacidad o el horario de un cupo', [200, 'Cupo', esquemaCupoEmpresa], {
+    cuerpo: esquemaCambioCupo, ejemplo: { capacidad: 3 },
+    respuestas: { ...nf('Cupo'), 409: { descripcion: 'Capacidad menor que los ocupados, cupo con reservas, pasado o franja repetida', esquema: esquemaError } },
+  }),
+  rutaEmpresa('delete', '/empresa/cupos/{id}', 'Borrar un cupo sin reservas', [204, 'Cupo borrado'], {
+    respuestas: { ...nf('Cupo'), 409: { descripcion: 'El cupo tiene reservas', esquema: esquemaError } },
+  }),
+  rutaEmpresa('get', '/empresa/agenda', 'Agenda: cupos con capacidad, ocupación, reservas en curso, personal asignado y las que faltan por asignar', [200, 'Agenda', esquemaAgenda], {
+    consulta: esquemaConsultaAgenda, respuestas: { 400: { descripcion: 'Rango inválido (máximo 31 días)', esquema: esquemaError } },
+  }),
+];
 export const RUTAS_DOCUMENTADAS: readonly RutaDocumentada[] = [
   ...RUTAS_DATOS_HOGAR,
   ...RUTAS_RESERVAS,
@@ -295,6 +318,7 @@ export const RUTAS_DOCUMENTADAS: readonly RutaDocumentada[] = [
   ...RUTAS_RESENAS,
   ...RUTAS_EMPRESA_PERFIL,
   ...RUTAS_EQUIPO,
+  ...RUTAS_AGENDA,
   {
     metodo: 'get',
     camino: '/catalogo/categorias',

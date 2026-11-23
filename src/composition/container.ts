@@ -37,6 +37,9 @@ import { createTeamService } from '../application/company_operations/team.js';
 import { CompanyPeoplePg } from '../infrastructure/repositories/identity/company-people.pg.js';
 import { StaffSkillsPg } from '../infrastructure/repositories/catalog/staff-skills.pg.js';
 import { StaffVerificationsPg } from '../infrastructure/repositories/administration/staff-verifications.pg.js';
+import { createScheduleService } from '../application/company_operations/schedule.js';
+import { CompanySlotsPg } from '../infrastructure/repositories/catalog/company-slots.pg.js';
+import { AgendaQueriesPg } from '../infrastructure/repositories/company_operations/agenda-queries.pg.js';
 import { CompaniesPg } from '../infrastructure/repositories/catalog/companies.pg.js';
 import { CompanyVerificationsPg } from '../infrastructure/repositories/administration/company-verifications.pg.js';
 import { OutboxPg } from '../infrastructure/repositories/audit/outbox.pg.js';
@@ -206,6 +209,7 @@ export function crearContenedor(config: Configuracion): Contenedor {
           enqueue: enqueueEvent,
           unitOfWork,
         }),
+        schedule: createScheduleService({ slots: new CompanySlotsPg(pool), agenda: new AgendaQueriesPg(pool), unitOfWork, clock: reloj }),
         team: createTeamService({
           accounts: accountService,
           people: new CompanyPeoplePg(pool),

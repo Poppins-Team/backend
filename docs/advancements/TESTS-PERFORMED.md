@@ -1,7 +1,7 @@
 # Pruebas realizadas — Backend Poppins (ORDEN-CC-BACKEND-1)
 
-Resumen: 316 pruebas · 316 pasan · 21 defectos encontrados y corregidos · cobertura 93.13 % líneas
-Última actualización: CP4.2 · sobre ea616b1 · 2026-11-23
+Resumen: 323 pruebas · 323 pasan · 21 defectos encontrados y corregidos · cobertura 93.49 % líneas
+Última actualización: CP4.3 · sobre 3e85cac · 2026-11-23
 
 ## Matriz requisito → pruebas
 
@@ -9,11 +9,11 @@ Resumen: 316 pruebas · 316 pasan · 21 defectos encontrados y corregidos · cob
 |---|---|---|
 | RF-02 | PR-31-001, PR-31-003, PR-31-007, PR-31-010, PR-31-011 | ✅ |
 | RF-03 | PR-31-005, PR-31-008 | ✅ |
-| RF-04 | PR-31-006, PR-33-005 | ✅ |
+| RF-04 | PR-31-006, PR-33-005, PR-43-001, PR-43-002, PR-43-010 | ✅ |
 | RF-05 | PR-34-001, PR-34-002, PR-34-003, PR-34-006, PR-34-007, PR-34-008, PR-34-009, PR-34-010, PR-34-011, PR-34-022 | ✅ |
 | RF-06 | PR-35-036 | ✅ |
 | RF-07 | PR-36-001, PR-36-004, PR-36-010, PR-36-014 | ✅ |
-| RF-08 | PR-41-011, PR-41-014, PR-42-010 | ✅ |
+| RF-08 | PR-41-011, PR-41-014, PR-42-010, PR-43-004, PR-43-012 | ✅ |
 | RF-09 | PR-32-006 | ✅ |
 | RF-12 | PR-42-006, PR-42-015 | ✅ |
 | RF-13 | PR-35-001, PR-35-004, PR-35-005, PR-35-010, PR-35-014, PR-35-016, PR-35-017, PR-35-022, PR-35-025, PR-35-034 | ✅ |
@@ -47,7 +47,7 @@ Resumen: 316 pruebas · 316 pasan · 21 defectos encontrados y corregidos · cob
 | RN-07 | PR-33-001, PR-33-005, PR-33-008, PR-41-014 | ✅ |
 | RN-08 | PR-32-002, PR-32-005 | ✅ |
 | RN-09 | PR-14-007, PR-33-002, PR-33-007, PR-34-001, PR-34-002, PR-34-003, PR-34-022, PR-34-028 | ✅ |
-| RN-10 | PR-13-003, PR-15-020, PR-33-003, PR-33-006 | ✅ |
+| RN-10 | PR-13-003, PR-15-020, PR-33-003, PR-33-006, PR-43-011 | ✅ |
 | RN-14 | PR-15-002, PR-15-015, PR-23-006, PR-23-017, PR-24-003, PR-24-009, PR-24-010, PR-24-013 | ✅ |
 | RN-17 | PR-14-008 | ✅ |
 | ?7.2 | PR-35-006 | ✅ |
@@ -78,9 +78,11 @@ Resumen: 316 pruebas · 316 pasan · 21 defectos encontrados y corregidos · cob
 | CP2.2 | PR-22-004, PR-22-005, PR-22-006, PR-22-007, PR-22-015, PR-22-018 | ✅ |
 | CP2.3 | PR-23-016, PR-23-021 | ✅ |
 | CP2.4 | PR-24-005, PR-24-006, PR-24-008, PR-24-013, PR-24-014, PR-24-015 | ✅ |
+| CP3.1 | PR-43-012 | ✅ |
 | CP3.2 | PR-32-004 | ✅ |
 | CP4.1 | PR-41-003, PR-41-004, PR-41-005, PR-41-013 | ✅ |
 | CP4.2 | PR-42-001, PR-42-002, PR-42-005, PR-42-011, PR-42-013, PR-42-014 | ✅ |
+| CP4.4 | PR-43-004 | ✅ |
 | CP6.3 | PR-34-021 | ✅ |
 | D-3 | PR-00-001, PR-13-016 | ✅ |
 | D-5 | PR-14-005, PR-14-023 | ✅ |
@@ -112,19 +114,19 @@ Resumen: 316 pruebas · 316 pasan · 21 defectos encontrados y corregidos · cob
 | ER v2.1 | PR-00-002 | ✅ |
 | Ley 172-13 | PR-34-029 | ✅ |
 | P3 | PR-12-020 | ✅ |
-| P6 | PR-13-014, PR-31-003, PR-31-007, PR-31-010 | ✅ |
+| P6 | PR-13-014, PR-31-003, PR-31-007, PR-31-010, PR-43-003 | ✅ |
 | Q1 | PR-11-021 | ✅ |
 | Q4 | PR-12-018, PR-12-019, PR-23-001, PR-32-001 | ✅ |
 | Q6 | PR-12-004, PR-12-005, PR-12-006, PR-12-007, PR-12-008, PR-12-009, PR-12-016, PR-12-019 | ✅ |
 | S1 | PR-14-002, PR-21-001, PR-21-017, PR-21-018, PR-21-023, PR-22-011 | ✅ |
 | S2 | PR-22-001, PR-22-002, PR-22-012, PR-22-015, PR-22-019, PR-41-010 | ✅ |
-| S3 | PR-22-009, PR-22-010, PR-22-014, PR-32-001, PR-32-004, PR-32-005, PR-33-008, PR-35-012, PR-35-035, PR-36-012, PR-41-013, PR-42-012 | ✅ |
+| S3 | PR-22-009, PR-22-010, PR-22-014, PR-32-001, PR-32-004, PR-32-005, PR-33-008, PR-35-012, PR-35-035, PR-36-012, PR-41-013, PR-42-012, PR-43-011 | ✅ |
 | S4 | PR-22-003, PR-22-013, PR-22-019 | ✅ |
 | S5 | PR-24-010, PR-33-008, PR-35-011, PR-36-013, PR-41-011, PR-42-004, PR-42-011 | ✅ |
 | S6 | PR-31-009 | ✅ |
 | S7 | PR-12-001, PR-12-002, PR-12-003, PR-12-004 | ✅ |
 | S8 | PR-24-012 | ✅ |
-| S9 | PR-33-003, PR-33-006, PR-35-033, PR-35-034, PR-36-011 | ✅ |
+| S9 | PR-33-003, PR-33-006, PR-35-033, PR-35-034, PR-36-011, PR-43-001, PR-43-002, PR-43-010, PR-43-011 | ✅ |
 | S10 | PR-13-009, PR-13-023, PR-32-002, PR-32-005 | ✅ |
 | S11 | PR-14-025, PR-24-001, PR-24-002, PR-24-006, PR-24-011, PR-24-015, PR-42-011 | ✅ |
 | S12 | PR-24-013 | ✅ |
@@ -736,6 +738,22 @@ contenedor: usa el binario del PATH o de `.herramientas/`. La corrección de DEF
 | PR-42-013 | integracion | editar: disponibilidad, categorías y horario; una zona de otra empresa o un horario solapado es 400; el personal verificado y disponible es asignable | CP4.2 | tests/integration/company/team.test.ts | ✅ pasa | 2637 ms |
 | PR-42-014 | integracion | suspender, reactivar, cambiar credenciales y eliminar al personal vía el servicio de cuentas; con historial (verificación) se anonimiza | §6.2, D-22, CP4.2 | tests/integration/company/team.test.ts | ✅ pasa | 5639 ms |
 | PR-42-015 | integracion | documentos: un personal verificado no los reemplaza (409); uno rechazado reenvía y abre una verificación nueva y vuelve a pendiente | D-31, RF-12 | tests/integration/company/team.test.ts | ✅ pasa | 4342 ms |
+
+**Defectos encontrados y corregidos:** ninguno
+**Métricas del checkpoint:** —
+**Datos de prueba que quedaron:** ninguno
+
+### CP4.3 — Empresa: agenda y cupos · sobre 3e85cac · 2026-11-23 · corrida —
+
+| ID | Tipo | Qué verifica | Requisitos | Archivo | Resultado | Duración |
+|---|---|---|---|---|---|---|
+| PR-43-001 | unitaria | un cupo debe ser futuro, terminar después de empezar y durar como máximo 24 h; una franja repetida es 409 cupo_duplicado | RF-04, S9 | tests/unit/company_operations/schedule.test.ts | ✅ pasa | 3 ms |
+| PR-43-002 | unitaria | los resultados del repositorio se traducen: capacidad menor que ocupados, cupo con reservas, pasado y franja repetida → 409; inexistente → 404; borrar con reservas → 409 | S9, RF-04 | tests/unit/company_operations/schedule.test.ts | ✅ pasa | 1 ms |
+| PR-43-003 | unitaria | rangos: el listado va por defecto de ahora a 31 días y pagina con P6 (20 por defecto, máximo 50); la agenda usa 1, 7 o 31 días según la vista; más de 31 días es 400 | P6 | tests/unit/company_operations/schedule.test.ts | ✅ pasa | 1 ms |
+| PR-43-004 | unitaria | la agenda separa las confirmadas sin personal asignado (sinAsignar) | RF-08, CP4.4 | tests/unit/company_operations/schedule.test.ts | ✅ pasa | 0 ms |
+| PR-43-010 | integracion | crear, listar, editar y borrar cupos; una franja exacta repetida → 409; un cupo pasado → 400 | RF-04, S9 | tests/integration/company/schedule.test.ts | ✅ pasa | 4684 ms |
+| PR-43-011 | integracion | con reservas: la capacidad no baja de los ocupados (409), no se cambia el horario (409) ni se borra (409); otra empresa recibe 404 | S9, RN-10, S3 | tests/integration/company/schedule.test.ts | ✅ pasa | 4686 ms |
+| PR-43-012 | integracion | la agenda coincide con la disponibilidad que ve el hogar: mismos cupos futuros y mismos lugares libres; trae las reservas en curso y las confirmadas sin personal | RF-08, CP3.1 | tests/integration/company/schedule.test.ts | ✅ pasa | 2742 ms |
 
 **Defectos encontrados y corregidos:** ninguno
 **Métricas del checkpoint:** —

@@ -92,6 +92,9 @@ export interface CompanyManagementService {
  */
 export type { BookingQuote, BookingSupply as CatalogBookingSupply } from '../../domain/catalog/repositories/booking-supply.js';
 
+/** Contrato del catálogo para la agenda (CP4.3): los cupos de la empresa. */
+export type { CompanySlot, CompanySlots as CatalogCompanySlots, SlotUpdateResult } from '../../domain/catalog/repositories/company-slots.js';
+
 /** Contrato del catálogo para el equipo (CP4.2): categorías y horario semanal del personal. */
 export type { StaffSkills, StaffSkillsRepository as CatalogStaffSkills, WeeklySlot } from '../../domain/catalog/repositories/staff-skills.js';
 export { scheduleProblem } from '../../domain/catalog/repositories/staff-skills.js';
