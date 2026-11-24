@@ -65,3 +65,30 @@ export interface Tickets {
   getForCompany(companyId: string, ticketId: string, tx?: Transaccion): Promise<TicketDetail | null>;
   addManagerMessage(ticketId: string, managerId: string, content: string, tx: Transaccion): Promise<TicketMessage>;
 }
+
+/** Tickets vistos y atendidos por soporte (módulo support, mandato **LE**, CP6.4). */
+export interface AdminTickets {
+  /** Soporte (CP6.4): todos los tickets, por estado, prioridad y SLA (`vencido` o que vence antes de `warnUntil`). */
+  listForAdmin(filter: { state?: TicketState; priority?: TicketPriority; sla?: 'vencido' | 'por_vencer' }, now: Date, warnUntil: Date, page: { limit: number; offset: number }): Promise<{ items: AdminTicketSummary[]; total: number }>;
+  getForAdmin(ticketId: string, tx?: Transaccion): Promise<AdminTicketDetail | null>;
+  /** Bloquea el ticket para una acción de soporte. */
+  lockForAdmin(ticketId: string, tx: Transaccion): Promise<{ state: TicketState; householdId: string | null; managerId: string | null } | null>;
+  /** Asigna el administrador y lo pasa a `en_proceso`. */
+  assign(ticketId: string, adminId: string, tx: Transaccion): Promise<void>;
+  /** Mensaje de soporte: el ticket pasa a `respondido`. */
+  addAdminMessage(ticketId: string, adminId: string, content: string, tx: Transaccion): Promise<TicketMessage>;
+  resolve(ticketId: string, resolution: string, tx: Transaccion): Promise<void>;
+}
+
+export interface AdminTicketSummary extends TicketSummary {
+  /** Quién lo abrió. */
+  openedBy: 'hogar' | 'empresa';
+  assignedAdminId: string | null;
+}
+
+export interface AdminTicketDetail extends TicketDetail {
+  openedBy: 'hogar' | 'empresa';
+  householdId: string | null;
+  managerId: string | null;
+  assignedAdminId: string | null;
+}

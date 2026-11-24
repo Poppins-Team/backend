@@ -1,6 +1,6 @@
 import type { Pool } from 'pg';
 import type { Transaccion } from '../../../domain/common/unit-of-work.js';
-import type { NewReview, Reviews, ReviewTag, ReviewView } from '../../../domain/reviews/repositories/reviews.js';
+import type { NewReview, ReviewModeration, Reviews, ReviewTag, ReviewView } from '../../../domain/reviews/repositories/reviews.js';
 import type { Mandato } from '../../../shared/mandate.js';
 import { RepositorioPg } from '../pg-repository.js';
 
@@ -32,7 +32,7 @@ const toView = (row: ReviewRow): ReviewView => ({
   rating: row.calificacion, comment: row.comentario, tags: row.etiquetas ?? [], moderation: row.estado_moderacion, createdAt: row.fecha_creacion,
 });
 
-export class ReviewsPg extends RepositorioPg implements Reviews {
+export class ReviewsPg extends RepositorioPg implements Reviews, ReviewModeration {
   constructor(pool: Pool) {
     super(pool);
   }
@@ -64,6 +64,27 @@ export class ReviewsPg extends RepositorioPg implements Reviews {
     if (current.estado_moderacion !== 'visible') return 'not_visible';
     await this.consultar(tx, "update public.resena set estado_moderacion = 'reportada' where id_resena = $1 and estado_moderacion = 'visible'", [reviewId]);
     return 'reported';
+  }
+
+  async listForAdmin(filter: { moderation?: ReviewView['moderation'] }, page: { limit: number; offset: number }): Promise<{ items: ReviewView[]; total: number }> {
+    const where = 'where ($1::public.estado_moderacion_resena is null or rs.estado_moderacion = $1::public.estado_moderacion_resena)';
+    const [rows, count] = await Promise.all([
+      this.consultar<ReviewRow>(undefined, `${SELECT_REVIEW} ${where} order by rs.fecha_creacion desc, rs.id_resena limit $2 offset $3`,
+        [filter.moderation ?? null, page.limit, page.offset]),
+      this.consultar<{ n: number }>(undefined, `select count(*)::int as n from public.resena rs ${where}`, [filter.moderation ?? null]),
+    ]);
+    return { items: rows.rows.map(toView), total: count.rows[0]?.n ?? 0 };
+  }
+
+  async getForAdmin(reviewId: string, tx?: Transaccion): Promise<ReviewView | null> {
+    const row = (await this.consultar<ReviewRow>(tx, `${SELECT_REVIEW} where rs.id_resena = $1`, [reviewId])).rows[0];
+    return row ? toView(row) : null;
+  }
+
+  async moderate(reviewId: string, state: 'visible' | 'oculta', tx: Transaccion): Promise<boolean> {
+    const r = await this.consultar(tx,
+      'update public.resena set estado_moderacion = $2::public.estado_moderacion_resena where id_resena = $1', [reviewId, state]);
+    return (r.rowCount ?? 0) > 0;
   }
 
   async listForHousehold(householdId: string, page: { limit: number; offset: number }): Promise<{ items: ReviewView[]; total: number }> {

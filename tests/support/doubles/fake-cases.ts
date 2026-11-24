@@ -30,7 +30,9 @@ export function fakeCases(mode: 'unused' | 'notFound' = 'unused'): CasosDeUso {
       insights: service('CompanyInsightsService'), tickets: service('CompanyTicketService'),
     },
     staff: { assignments: service('FieldOperationsService') },
-    admin: { certification: service('CertificationService'), accounts: service('AdminAccountsService'), payments: service('AdminPaymentsService') },
+    admin: { certification: service('CertificationService'), accounts: service('AdminAccountsService'), payments: service('AdminPaymentsService'),
+      support: service('AdminSupportService'), moderation: service('ReviewModerationService'), bookings: service('AdminBookingService'),
+    },
     payments: {
       methods: service('PaymentMethodService'),
       checkout: service('CheckoutService'),

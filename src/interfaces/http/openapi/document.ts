@@ -39,6 +39,11 @@ import {
   esquemaLiquidacion, esquemaPagoAdmin, esquemaPaginaPagosAdmin, esquemaPaginaReembolsosPendientes, esquemaReembolso, esquemaResultadoLiquidacion,
 } from '../schemas/admin/payments.schema.js';
 import {
+  esquemaAsignarTicket, esquemaCancelarReservaAdmin, esquemaConsultaIncidenciasAdmin, esquemaConsultaResenasAdmin, esquemaConsultaTicketsAdmin,
+  esquemaEstadoIncidencia, esquemaIncidenciaAdmin, esquemaModerarResena, esquemaPaginaIncidenciasAdmin, esquemaPaginaResenasAdmin,
+  esquemaPaginaTicketsAdmin, esquemaResenaAdmin, esquemaReservaCanceladaAdmin, esquemaResolverTicket, esquemaTicketAdmin,
+} from '../schemas/admin/support.schema.js';
+import {
   EVIDENCE_FIELD, EVIDENCE_MAX, esquemaAsignacion, esquemaCompletar, esquemaConsultaAsignaciones, esquemaConsultaIncidencias, esquemaIncidencia,
   esquemaIniciarTrayecto, esquemaNuevaIncidencia, esquemaPaginaAsignaciones, esquemaPaginaIncidencias,
 } from '../schemas/staff/field-operations.schema.js';
@@ -552,6 +557,44 @@ const RUTAS_ADMIN_PAGOS: readonly RutaDocumentada[] = [
   }),
 ];
 
+const SOPORTE = 'superadmin, operaciones y soporte';
+const ticketNoEncontrado = { 404: { descripcion: 'Ticket no encontrado', esquema: esquemaError } };
+
+/** Administración: soporte, disputas, moderación e incidencias (CP6.4, RF-13). */
+const RUTAS_ADMIN_SOPORTE: readonly RutaDocumentada[] = [
+  rutaAdmin('get', '/admin/tickets', 'Tickets por estado, prioridad y SLA (vencido o por vencer en 4 horas)', SOPORTE, [200, 'Página de tickets', esquemaPaginaTicketsAdmin], {
+    consulta: esquemaConsultaTicketsAdmin,
+  }),
+  rutaAdmin('get', '/admin/tickets/{id}', 'Un ticket con su hilo', SOPORTE, [200, 'Ticket', esquemaTicketAdmin], { respuestas: ticketNoEncontrado }),
+  rutaAdmin('post', '/admin/tickets/{id}/asignar', 'Asignar el ticket (a quien llama si no se indica otro administrador): pasa a en_proceso', SOPORTE, [200, 'Ticket', esquemaTicketAdmin], {
+    cuerpo: esquemaAsignarTicket, ejemplo: {}, respuestas: { ...ticketNoEncontrado, ...conflicto('El ticket está resuelto') },
+  }),
+  rutaAdmin('post', '/admin/tickets/{id}/mensajes', 'Responder: pasa a respondido y avisa a quien lo abrió (ticket_respondido)', SOPORTE, [201, 'Mensaje creado', esquemaMensajeTicket], {
+    cuerpo: esquemaNuevoMensaje, ejemplo: { contenido: 'Ya revisamos el cobro y procesamos el ajuste' },
+    respuestas: { ...ticketNoEncontrado, ...conflicto('El ticket está resuelto') },
+  }),
+  rutaAdmin('post', '/admin/tickets/{id}/resolver', 'Resolver con la resolución: pasa a resuelto con fecha', SOPORTE, [200, 'Ticket resuelto', esquemaTicketAdmin], {
+    cuerpo: esquemaResolverTicket, ejemplo: { resolucion: 'Se reembolsó la diferencia' },
+    respuestas: { ...ticketNoEncontrado, ...conflicto('El ticket ya está resuelto') },
+  }),
+  rutaAdmin('post', '/admin/reservas/{id}/cancelar', 'Cancelar por intervención desde confirmada o en camino: libera el cupo y reembolsa el 100 % (§7.4)', SOPORTE, [200, 'Reserva cancelada', esquemaReservaCanceladaAdmin], {
+    cuerpo: esquemaCancelarReservaAdmin, ejemplo: { motivo: 'La empresa no se presentó' },
+    respuestas: { 404: { descripcion: 'Reserva no encontrada', esquema: esquemaError }, ...conflicto('En ejecución, completada o cancelada: la vía es el ticket') },
+  }),
+  rutaAdmin('get', '/admin/resenas', 'Reseñas por estado de moderación (por ejemplo, las reportadas)', SOPORTE, [200, 'Página de reseñas', esquemaPaginaResenasAdmin], {
+    consulta: esquemaConsultaResenasAdmin,
+  }),
+  rutaAdmin('post', '/admin/resenas/{id}/moderar', 'Moderar: oculta sale de la reputación y del perfil público; visible vuelve (M-004)', SOPORTE, [200, 'Reseña', esquemaResenaAdmin], {
+    cuerpo: esquemaModerarResena, ejemplo: { estado: 'oculta' }, respuestas: { 404: { descripcion: 'Reseña no encontrada', esquema: esquemaError } },
+  }),
+  rutaAdmin('get', '/admin/incidencias', 'Incidencias del personal por estado', SOPORTE, [200, 'Página de incidencias', esquemaPaginaIncidenciasAdmin], {
+    consulta: esquemaConsultaIncidenciasAdmin,
+  }),
+  rutaAdmin('patch', '/admin/incidencias/{id}', 'Cambiar el estado de una incidencia (resuelta fija la fecha de resolución)', SOPORTE, [200, 'Incidencia', esquemaIncidenciaAdmin], {
+    cuerpo: esquemaEstadoIncidencia, ejemplo: { estado: 'en_revision' }, respuestas: { 404: { descripcion: 'Incidencia no encontrada', esquema: esquemaError } },
+  }),
+];
+
 export const RUTAS_DOCUMENTADAS: readonly RutaDocumentada[] = [
   ...RUTAS_DATOS_HOGAR,
   ...RUTAS_RESERVAS,
@@ -568,6 +611,7 @@ export const RUTAS_DOCUMENTADAS: readonly RutaDocumentada[] = [
   ...RUTAS_ADMIN_CERTIFICACION,
   ...RUTAS_ADMIN_CUENTAS,
   ...RUTAS_ADMIN_PAGOS,
+  ...RUTAS_ADMIN_SOPORTE,
   {
     metodo: 'get',
     camino: '/catalogo/categorias',

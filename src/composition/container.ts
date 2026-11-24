@@ -55,6 +55,9 @@ import { AdminAccountQueriesPg } from '../infrastructure/repositories/identity/a
 import { createAdminPaymentsService } from '../application/payments/admin-payments.js';
 import { AdminPaymentQueriesPg } from '../infrastructure/repositories/payments/admin-payment-queries.pg.js';
 import { AdminPaymentsPg } from '../infrastructure/repositories/payments/admin-payments.pg.js';
+import { createAdminSupportService } from '../application/support/admin-support.js';
+import { createReviewModerationService } from '../application/reviews/moderation.js';
+import { createAdminBookingService } from '../application/bookings/admin-cancellation.js';
 import { BUSINESS_TIME_ZONE } from '../shared/time-zone.js';
 import { createCompanyInsightsService } from '../application/company_operations/insights.js';
 import { CompanyInsightsPg } from '../infrastructure/repositories/company_operations/company-insights.pg.js';
@@ -141,6 +144,7 @@ export function crearContenedor(config: Configuracion): Contenedor {
   const companyBookingQueries = new CompanyBookingQueriesPg(pool);
   const trackingEvents = new TrackingEventsPg(pool);
   const companyStatus = new CompanyStatusPg(pool);
+  const incidents = new IncidentsPg(pool);
   const cancellationSettlement = createCancellationSettlement({ payments: paymentsRepo, enqueue: enqueueEvent, defaultCommission: config.negocio.comisionPorDefecto });
 
   // Instancia única de TicketsPg para compartir entre openTicket y householdTickets
@@ -276,7 +280,7 @@ export function crearContenedor(config: Configuracion): Contenedor {
         assignments: createFieldOperationsService({
           bookings: new StaffBookingsPg(pool, cipher),
           tracking: trackingEvents,
-          incidents: new IncidentsPg(pool),
+          incidents,
           storage: adaptadores.almacen,
           fileInspector,
           enqueue: enqueueEvent,
@@ -304,6 +308,11 @@ export function crearContenedor(config: Configuracion): Contenedor {
           audit: recordAudit,
           unitOfWork,
           timeZone: BUSINESS_TIME_ZONE,
+        }),
+        support: createAdminSupportService({ tickets, incidents, enqueue: enqueueEvent, audit: recordAudit, unitOfWork, clock: reloj }),
+        moderation: createReviewModerationService({ reviews: reviewsRepo, audit: recordAudit, unitOfWork }),
+        bookings: createAdminBookingService({
+          bookings: bookingsRepo, supply: bookingSupply, settlement: cancellationSettlement, enqueue: enqueueEvent, audit: recordAudit, unitOfWork,
         }),
       },
       reviews: createReviewService({ reviews: reviewsRepo, bookings: bookingsRepo, enqueue: enqueueEvent, unitOfWork }),

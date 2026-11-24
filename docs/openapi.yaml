@@ -1193,6 +1193,171 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+  /admin/incidencias:
+    get:
+      summary: Incidencias del personal por estado (superadmin, operaciones y soporte; aal2)
+      tags:
+        - admin
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+        - name: estado
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - abierta
+              - en_revision
+              - resuelta
+        - name: pagina
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 10000
+        - name: limite
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+      responses:
+        "200":
+          description: Página de incidencias
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaginaIncidenciasAdmin"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Nivel no permitido o sesión sin aal2
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /admin/incidencias/{id}:
+    patch:
+      summary: Cambiar el estado de una incidencia (resuelta fija la fecha de resolución) (superadmin, operaciones y soporte; aal2)
+      tags:
+        - admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EstadoIncidencia"
+            example:
+              estado: en_revision
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "200":
+          description: Incidencia
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IncidenciaAdmin"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Nivel no permitido o sesión sin aal2
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Incidencia no encontrada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /admin/liquidaciones:
     post:
       summary: Liquidar pagos aprobados de reservas completadas (todos o ninguno) (superadmin y finanzas; aal2)
@@ -1657,6 +1822,646 @@ paths:
                 $ref: "#/components/schemas/Error"
         "409":
           description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /admin/resenas:
+    get:
+      summary: Reseñas por estado de moderación (por ejemplo, las reportadas) (superadmin, operaciones y soporte; aal2)
+      tags:
+        - admin
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+        - name: estadoModeracion
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - visible
+              - reportada
+              - oculta
+        - name: pagina
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 10000
+        - name: limite
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+      responses:
+        "200":
+          description: Página de reseñas
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaginaResenasAdmin"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Nivel no permitido o sesión sin aal2
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /admin/resenas/{id}/moderar:
+    post:
+      summary: "Moderar: oculta sale de la reputación y del perfil público; visible vuelve (M-004) (superadmin, operaciones y soporte; aal2)"
+      tags:
+        - admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ModerarResena"
+            example:
+              estado: oculta
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "200":
+          description: Reseña
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResenaAdmin"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Nivel no permitido o sesión sin aal2
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Reseña no encontrada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /admin/reservas/{id}/cancelar:
+    post:
+      summary: "Cancelar por intervención desde confirmada o en camino: libera el cupo y reembolsa el 100 % (§7.4) (superadmin, operaciones y soporte; aal2)"
+      tags:
+        - admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CancelarReservaAdmin"
+            example:
+              motivo: La empresa no se presentó
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "200":
+          description: Reserva cancelada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReservaCanceladaAdmin"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Nivel no permitido o sesión sin aal2
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Reserva no encontrada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: "En ejecución, completada o cancelada: la vía es el ticket"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /admin/tickets:
+    get:
+      summary: Tickets por estado, prioridad y SLA (vencido o por vencer en 4 horas) (superadmin, operaciones y soporte; aal2)
+      tags:
+        - admin
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+        - name: estado
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - abierto
+              - en_proceso
+              - respondido
+              - resuelto
+        - name: prioridad
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - alta
+              - media
+              - baja
+        - name: sla
+          in: query
+          required: false
+          schema:
+            description: "por_vencer: vence en las próximas 4 horas"
+            type: string
+            enum:
+              - vencido
+              - por_vencer
+        - name: pagina
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 10000
+        - name: limite
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+      responses:
+        "200":
+          description: Página de tickets
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaginaTicketsAdmin"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Nivel no permitido o sesión sin aal2
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /admin/tickets/{id}:
+    get:
+      summary: Un ticket con su hilo (superadmin, operaciones y soporte; aal2)
+      tags:
+        - admin
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "200":
+          description: Ticket
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TicketAdmin"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Nivel no permitido o sesión sin aal2
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Ticket no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /admin/tickets/{id}/asignar:
+    post:
+      summary: "Asignar el ticket (a quien llama si no se indica otro administrador): pasa a en_proceso (superadmin, operaciones y soporte; aal2)"
+      tags:
+        - admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AsignarTicket"
+            example: {}
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "200":
+          description: Ticket
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TicketAdmin"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Nivel no permitido o sesión sin aal2
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Ticket no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: El ticket está resuelto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /admin/tickets/{id}/mensajes:
+    post:
+      summary: "Responder: pasa a respondido y avisa a quien lo abrió (ticket_respondido) (superadmin, operaciones y soporte; aal2)"
+      tags:
+        - admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NuevoMensajeTicket"
+            example:
+              contenido: Ya revisamos el cobro y procesamos el ajuste
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "201":
+          description: Mensaje creado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MensajeTicket"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Nivel no permitido o sesión sin aal2
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Ticket no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: El ticket está resuelto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /admin/tickets/{id}/resolver:
+    post:
+      summary: "Resolver con la resolución: pasa a resuelto con fecha (superadmin, operaciones y soporte; aal2)"
+      tags:
+        - admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResolverTicket"
+            example:
+              resolucion: Se reembolsó la diferencia
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "200":
+          description: Ticket resuelto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TicketAdmin"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Nivel no permitido o sesión sin aal2
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Ticket no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: El ticket ya está resuelto
           content:
             application/json:
               schema:
@@ -9874,6 +10679,15 @@ components:
       required:
         - idPersonal
       additionalProperties: false
+    AsignarTicket:
+      type: object
+      properties:
+        idAdministrador:
+          description: Sin él, el ticket se asigna a quien llama
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+      additionalProperties: false
     CambioCupo:
       type: object
       properties:
@@ -10090,6 +10904,16 @@ components:
       required:
         - motivo
         - montoRetenidoAceptadoCentavos
+      additionalProperties: false
+    CancelarReservaAdmin:
+      type: object
+      properties:
+        motivo:
+          type: string
+          minLength: 3
+          maxLength: 500
+      required:
+        - motivo
       additionalProperties: false
     CancelarReservaEmpresa:
       type: object
@@ -10909,6 +11733,18 @@ components:
       required:
         - error
       additionalProperties: false
+    EstadoIncidencia:
+      type: object
+      properties:
+        estado:
+          type: string
+          enum:
+            - abierta
+            - en_revision
+            - resuelta
+      required:
+        - estado
+      additionalProperties: false
     EstadoPago:
       type: object
       properties:
@@ -11224,6 +12060,83 @@ components:
         - fechaCreacion
         - fechaResolucion
       additionalProperties: false
+    IncidenciaAdmin:
+      type: object
+      properties:
+        idIncidencia:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        idReserva:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        codigoReserva:
+          type: string
+        tipo:
+          type: string
+          enum:
+            - acceso_denegado
+            - cliente_ausente
+            - condiciones_inseguras
+            - dano_material
+            - otro
+        descripcion:
+          type:
+            - string
+            - "null"
+        estado:
+          type: string
+          enum:
+            - abierta
+            - en_revision
+            - resuelta
+        fechaCreacion:
+          type: string
+          description: Fecha ISO 8601
+        fechaResolucion:
+          anyOf:
+            - type: string
+              description: Fecha ISO 8601
+            - type: "null"
+        personal:
+          type: object
+          properties:
+            idPersonal:
+              type: string
+              format: uuid
+              pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+            nombre:
+              type: string
+          required:
+            - idPersonal
+            - nombre
+          additionalProperties: false
+        empresa:
+          type: object
+          properties:
+            idEmpresa:
+              type: string
+              format: uuid
+              pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+            nombreComercial:
+              type: string
+          required:
+            - idEmpresa
+            - nombreComercial
+          additionalProperties: false
+      required:
+        - idIncidencia
+        - idReserva
+        - codigoReserva
+        - tipo
+        - descripcion
+        - estado
+        - fechaCreacion
+        - fechaResolucion
+        - personal
+        - empresa
+      additionalProperties: false
     IniciarPago:
       type: object
       properties:
@@ -11531,6 +12444,17 @@ components:
         - tendenciaCalificacion
         - puntualidad
         - recompra
+      additionalProperties: false
+    ModerarResena:
+      type: object
+      properties:
+        estado:
+          type: string
+          enum:
+            - visible
+            - oculta
+      required:
+        - estado
       additionalProperties: false
     MotivoSuspension:
       type: object
@@ -12208,6 +13132,106 @@ components:
         - limite
         - total
       additionalProperties: false
+    PaginaIncidenciasAdmin:
+      type: object
+      properties:
+        elementos:
+          type: array
+          items:
+            type: object
+            properties:
+              idIncidencia:
+                type: string
+                format: uuid
+                pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+              idReserva:
+                type: string
+                format: uuid
+                pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+              codigoReserva:
+                type: string
+              tipo:
+                type: string
+                enum:
+                  - acceso_denegado
+                  - cliente_ausente
+                  - condiciones_inseguras
+                  - dano_material
+                  - otro
+              descripcion:
+                type:
+                  - string
+                  - "null"
+              estado:
+                type: string
+                enum:
+                  - abierta
+                  - en_revision
+                  - resuelta
+              fechaCreacion:
+                type: string
+                description: Fecha ISO 8601
+              fechaResolucion:
+                anyOf:
+                  - type: string
+                    description: Fecha ISO 8601
+                  - type: "null"
+              personal:
+                type: object
+                properties:
+                  idPersonal:
+                    type: string
+                    format: uuid
+                    pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                  nombre:
+                    type: string
+                required:
+                  - idPersonal
+                  - nombre
+                additionalProperties: false
+              empresa:
+                type: object
+                properties:
+                  idEmpresa:
+                    type: string
+                    format: uuid
+                    pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                  nombreComercial:
+                    type: string
+                required:
+                  - idEmpresa
+                  - nombreComercial
+                additionalProperties: false
+            required:
+              - idIncidencia
+              - idReserva
+              - codigoReserva
+              - tipo
+              - descripcion
+              - estado
+              - fechaCreacion
+              - fechaResolucion
+              - personal
+              - empresa
+            additionalProperties: false
+        pagina:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        limite:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        total:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+      required:
+        - elementos
+        - pagina
+        - limite
+        - total
+      additionalProperties: false
     PaginaPagosAdmin:
       type: object
       properties:
@@ -12485,6 +13509,79 @@ components:
         - limite
         - total
       additionalProperties: false
+    PaginaResenasAdmin:
+      type: object
+      properties:
+        elementos:
+          type: array
+          items:
+            type: object
+            properties:
+              idResena:
+                type: string
+                format: uuid
+                pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+              idReserva:
+                type: string
+                format: uuid
+                pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+              idEmpresa:
+                type: string
+                format: uuid
+                pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+              empresa:
+                type: string
+              calificacion:
+                type: integer
+                minimum: -9007199254740991
+                maximum: 9007199254740991
+              comentario:
+                description: Tal cual lo escribió el hogar (texto, nunca HTML interpretado)
+                type:
+                  - string
+                  - "null"
+              etiquetas:
+                type: array
+                items:
+                  type: string
+              estadoModeracion:
+                type: string
+                enum:
+                  - visible
+                  - reportada
+                  - oculta
+              fechaCreacion:
+                type: string
+                description: Fecha ISO 8601
+            required:
+              - idResena
+              - idReserva
+              - idEmpresa
+              - empresa
+              - calificacion
+              - comentario
+              - etiquetas
+              - estadoModeracion
+              - fechaCreacion
+            additionalProperties: false
+        pagina:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        limite:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        total:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+      required:
+        - elementos
+        - pagina
+        - limite
+        - total
+      additionalProperties: false
     PaginaResenasEmpresa:
       type: object
       properties:
@@ -12725,6 +13822,100 @@ components:
           type: array
           items:
             $ref: "#/$defs/TicketResumen"
+        pagina:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        limite:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        total:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+      required:
+        - elementos
+        - pagina
+        - limite
+        - total
+      additionalProperties: false
+    PaginaTicketsAdmin:
+      type: object
+      properties:
+        elementos:
+          type: array
+          items:
+            type: object
+            properties:
+              idTicket:
+                type: string
+                format: uuid
+                pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+              codigo:
+                type: string
+              tipo:
+                type: string
+                enum:
+                  - problema_servicio
+                  - cobro_incorrecto
+                  - cancelacion
+                  - calidad
+                  - otro
+              prioridad:
+                type: string
+                enum:
+                  - alta
+                  - media
+                  - baja
+              estado:
+                type: string
+                enum:
+                  - abierto
+                  - en_proceso
+                  - respondido
+                  - resuelto
+              idReserva:
+                anyOf:
+                  - type: string
+                    format: uuid
+                    pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                  - type: "null"
+              slaVencimiento:
+                anyOf:
+                  - type: string
+                    description: Fecha ISO 8601
+                  - type: "null"
+              fechaCreacion:
+                type: string
+                description: Fecha ISO 8601
+              fechaActualizacion:
+                type: string
+                description: Fecha ISO 8601
+              abiertoPor:
+                type: string
+                enum:
+                  - hogar
+                  - empresa
+              idAdministradorAsignado:
+                anyOf:
+                  - type: string
+                    format: uuid
+                    pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                  - type: "null"
+            required:
+              - idTicket
+              - codigo
+              - tipo
+              - prioridad
+              - estado
+              - idReserva
+              - slaVencimiento
+              - fechaCreacion
+              - fechaActualizacion
+              - abiertoPor
+              - idAdministradorAsignado
+            additionalProperties: false
         pagina:
           type: integer
           minimum: -9007199254740991
@@ -13365,6 +14556,56 @@ components:
         - estadoModeracion
         - fecha
       additionalProperties: false
+    ResenaAdmin:
+      type: object
+      properties:
+        idResena:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        idReserva:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        idEmpresa:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        empresa:
+          type: string
+        calificacion:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        comentario:
+          description: Tal cual lo escribió el hogar (texto, nunca HTML interpretado)
+          type:
+            - string
+            - "null"
+        etiquetas:
+          type: array
+          items:
+            type: string
+        estadoModeracion:
+          type: string
+          enum:
+            - visible
+            - reportada
+            - oculta
+        fechaCreacion:
+          type: string
+          description: Fecha ISO 8601
+      required:
+        - idResena
+        - idReserva
+        - idEmpresa
+        - empresa
+        - calificacion
+        - comentario
+        - etiquetas
+        - estadoModeracion
+        - fechaCreacion
+      additionalProperties: false
     Reserva:
       type: object
       properties:
@@ -13529,6 +14770,25 @@ components:
         - desglose
         - venceEn
         - motivoCancelacion
+      additionalProperties: false
+    ReservaCanceladaAdmin:
+      type: object
+      properties:
+        idReserva:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        estado:
+          type: string
+          const: cancelada
+        reembolsoCentavos:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+      required:
+        - idReserva
+        - estado
+        - reembolsoCentavos
       additionalProperties: false
     ReservaEmpresa:
       type: object
@@ -13756,6 +15016,16 @@ components:
         - fechaConfirmacionRecepcion
         - motivoCancelacion
         - personalSugerido
+      additionalProperties: false
+    ResolverTicket:
+      type: object
+      properties:
+        resolucion:
+          type: string
+          minLength: 3
+          maxLength: 4000
+      required:
+        - resolucion
       additionalProperties: false
     Responsable:
       type: object
@@ -14060,6 +15330,107 @@ components:
         - slaVencimiento
         - fechaCreacion
         - fechaActualizacion
+        - resolucion
+        - fechaResolucion
+        - mensajes
+      additionalProperties: false
+    TicketAdmin:
+      type: object
+      properties:
+        idTicket:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        codigo:
+          type: string
+        tipo:
+          type: string
+          enum:
+            - problema_servicio
+            - cobro_incorrecto
+            - cancelacion
+            - calidad
+            - otro
+        prioridad:
+          type: string
+          enum:
+            - alta
+            - media
+            - baja
+        estado:
+          type: string
+          enum:
+            - abierto
+            - en_proceso
+            - respondido
+            - resuelto
+        idReserva:
+          anyOf:
+            - type: string
+              format: uuid
+              pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+            - type: "null"
+        slaVencimiento:
+          anyOf:
+            - type: string
+              description: Fecha ISO 8601
+            - type: "null"
+        fechaCreacion:
+          type: string
+          description: Fecha ISO 8601
+        fechaActualizacion:
+          type: string
+          description: Fecha ISO 8601
+        abiertoPor:
+          type: string
+          enum:
+            - hogar
+            - empresa
+        idAdministradorAsignado:
+          anyOf:
+            - type: string
+              format: uuid
+              pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+            - type: "null"
+        idUsuario:
+          anyOf:
+            - type: string
+              format: uuid
+              pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+            - type: "null"
+        idResponsable:
+          anyOf:
+            - type: string
+              format: uuid
+              pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+            - type: "null"
+        resolucion:
+          type:
+            - string
+            - "null"
+        fechaResolucion:
+          anyOf:
+            - type: string
+              description: Fecha ISO 8601
+            - type: "null"
+        mensajes:
+          type: array
+          items:
+            $ref: "#/$defs/MensajeTicket"
+      required:
+        - idTicket
+        - codigo
+        - tipo
+        - prioridad
+        - estado
+        - idReserva
+        - slaVencimiento
+        - fechaCreacion
+        - fechaActualizacion
+        - abiertoPor
+        - idAdministradorAsignado
+        - idUsuario
+        - idResponsable
         - resolucion
         - fechaResolucion
         - mensajes

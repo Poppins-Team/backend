@@ -1,6 +1,9 @@
 import type { Transaccion } from '../../domain/common/unit-of-work.js';
 import type { ActorContext } from '../../domain/identity/actor.js';
-import type { TicketDetail, TicketMessage, TicketSummary, TicketType } from '../../domain/support/repositories/tickets.js';
+import type {
+  AdminTicketDetail, AdminTicketSummary, TicketDetail, TicketMessage, TicketPriority, TicketState, TicketSummary, TicketType,
+} from '../../domain/support/repositories/tickets.js';
+import type { AdminIncident, IncidentState } from '../../domain/support/repositories/incidents.js';
 export type { TicketDetail, TicketMessage, TicketSummary, TicketType };
 
 export interface OpenTicketInput {
@@ -39,4 +42,24 @@ export interface HouseholdTicketService {
   list(actor: { profileId: string }, page: { page?: number; limit?: number }): Promise<{ items: TicketSummary[]; total: number; page: number; limit: number }>;
   get(actor: { profileId: string }, ticketId: string): Promise<TicketDetail>;
   addMessage(actor: { profileId: string }, ticketId: string, content: string): Promise<TicketMessage>;
+}
+export type { AdminTicketDetail, AdminTicketSummary, TicketPriority, TicketState } from '../../domain/support/repositories/tickets.js';
+export type { AdminIncident } from '../../domain/support/repositories/incidents.js';
+
+/** Horas antes del vencimiento en que un ticket se considera "por vencer" (CP6.4). */
+export const SLA_WARNING_HOURS = 4;
+
+/**
+ * Soporte para la administración (CP6.4, RF-13): tickets e incidencias. Cada acción queda en la bitácora; responder
+ * encola `ticket_respondido` para quien abrió el ticket (§7.3).
+ */
+export interface AdminSupportService {
+  listTickets(actor: ActorContext, q: { state?: TicketState; priority?: TicketPriority; sla?: 'vencido' | 'por_vencer'; page?: number; limit?: number }): Promise<{ items: AdminTicketSummary[]; page: number; limit: number; total: number }>;
+  getTicket(actor: ActorContext, ticketId: string): Promise<AdminTicketDetail>;
+  /** Asigna el ticket (a sí mismo si no se indica otro administrador) y lo pasa a `en_proceso`. */
+  assignTicket(actor: ActorContext, ticketId: string, adminId?: string): Promise<AdminTicketDetail>;
+  replyTicket(actor: ActorContext, ticketId: string, content: string): Promise<TicketMessage>;
+  resolveTicket(actor: ActorContext, ticketId: string, resolution: string): Promise<AdminTicketDetail>;
+  listIncidents(actor: ActorContext, q: { state?: IncidentState; page?: number; limit?: number }): Promise<{ items: AdminIncident[]; page: number; limit: number; total: number }>;
+  setIncidentState(actor: ActorContext, incidentId: string, state: IncidentState): Promise<AdminIncident>;
 }
