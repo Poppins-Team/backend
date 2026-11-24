@@ -51,6 +51,8 @@ export const SQL_FILES = {
   m003Reverse: 'db/migrations/reverse/M-003_realtime_policies.reverse.sql',
   m004: 'db/migrations/M-004_reported_reviews_still_count.sql',
   m004Reverse: 'db/migrations/reverse/M-004_reported_reviews_still_count.reverse.sql',
+  m005: 'db/migrations/M-005_realtime_publish_without_event.sql',
+  m005Reverse: 'db/migrations/reverse/M-005_realtime_publish_without_event.reverse.sql',
   catalogSeed: 'db/seeds/001_catalog.sql',
 } as const;
 

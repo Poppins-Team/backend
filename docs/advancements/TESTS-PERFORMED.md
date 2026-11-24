@@ -1,7 +1,7 @@
 # Pruebas realizadas — Backend Poppins (ORDEN-CC-BACKEND-1)
 
-Resumen: 424 pruebas · 424 pasan · 21 defectos encontrados y corregidos · cobertura 93.75 % líneas
-Última actualización: CP7.2 · sobre b3ad031 · 2026-11-24
+Resumen: 430 pruebas · 430 pasan · 21 defectos encontrados y corregidos · cobertura 93.75 % líneas
+Última actualización: CP7.3 · sobre 0e76b8f · 2026-11-24
 
 ## Matriz requisito → pruebas
 
@@ -34,8 +34,8 @@ Resumen: 424 pruebas · 424 pasan · 21 defectos encontrados y corregidos · cob
 | RS-15 | PR-12-014, PR-13-009, PR-13-010, PR-13-011, PR-13-023, PR-24-014, PR-32-005, PR-35-036, PR-51-016, PR-61-006, PR-61-008 | ✅ |
 | RS-16 | PR-14-017, PR-14-024, PR-14-025, PR-24-001, PR-24-002, PR-24-004, PR-24-014, PR-41-001, PR-41-012, PR-51-016, PR-61-006, PR-61-008 | ✅ |
 | RS-17 | PR-14-009, PR-23-014, PR-23-020, PR-71-003, PR-71-007, PR-72-004 | ✅ |
-| RS-18 | PR-15-005, PR-44-006, PR-44-010, PR-51-010 | ✅ |
-| RS-19 | PR-15-004, PR-15-005 | ✅ |
+| RS-18 | PR-15-005, PR-44-006, PR-44-010, PR-51-010, PR-73-006 | ✅ |
+| RS-19 | PR-15-004, PR-15-005, PR-73-001, PR-73-002, PR-73-003, PR-73-004, PR-73-005 | ✅ |
 | RS-20 | PR-14-006, PR-14-007, PR-33-002, PR-33-007, PR-34-012, PR-34-013, PR-34-014, PR-34-015, PR-34-018, PR-34-019, PR-34-020, PR-34-024, PR-34-025, PR-34-026, PR-34-029 | ✅ |
 | RS-21 | PR-00-004, PR-00-006, PR-15-012, PR-65-007 | ✅ |
 | RS-22 | PR-12-007, PR-12-008, PR-12-010, PR-12-011, PR-12-017, PR-12-022, PR-13-002, PR-13-004, PR-13-017, PR-13-020, PR-13-022, PR-13-024, PR-14-004, PR-21-002 | ✅ |
@@ -48,7 +48,7 @@ Resumen: 424 pruebas · 424 pasan · 21 defectos encontrados y corregidos · cob
 | RN-08 | PR-32-002, PR-32-005 | ✅ |
 | RN-09 | PR-14-007, PR-33-002, PR-33-007, PR-34-001, PR-34-002, PR-34-003, PR-34-022, PR-34-028 | ✅ |
 | RN-10 | PR-13-003, PR-15-020, PR-33-003, PR-33-006, PR-43-011 | ✅ |
-| RN-13 | PR-51-013, PR-51-014, PR-51-021 | ✅ |
+| RN-13 | PR-51-013, PR-51-014, PR-51-021, PR-73-003, PR-73-006 | ✅ |
 | RN-14 | PR-15-002, PR-15-015, PR-23-006, PR-23-017, PR-24-003, PR-24-009, PR-24-010, PR-24-013 | ✅ |
 | RN-17 | PR-14-008, PR-63-001, PR-63-002, PR-63-006 | ✅ |
 | ?7.2 | PR-35-006 | ✅ |
@@ -92,7 +92,7 @@ Resumen: 424 pruebas · 424 pasan · 21 defectos encontrados y corregidos · cob
 | CP6.5 | PR-65-001, PR-65-002, PR-65-003, PR-65-004, PR-65-005, PR-65-006 | ✅ |
 | CP7.1 | PR-71-002, PR-71-003, PR-71-004, PR-71-006 | ✅ |
 | CP7.2 | PR-72-001, PR-72-002, PR-72-003, PR-72-005, PR-72-006, PR-72-007, PR-72-008, PR-72-009, PR-72-010 | ✅ |
-| CP7.3 | PR-72-004 | ✅ |
+| CP7.3 | PR-72-004, PR-73-001, PR-73-005 | ✅ |
 | D-3 | PR-00-001, PR-13-016 | ✅ |
 | D-5 | PR-14-005, PR-14-023 | ✅ |
 | D-8 | PR-24-011 | ✅ |
@@ -144,11 +144,12 @@ Resumen: 424 pruebas · 424 pasan · 21 defectos encontrados y corregidos · cob
 | S10 | PR-13-009, PR-13-023, PR-32-002, PR-32-005, PR-51-016 | ✅ |
 | S11 | PR-14-025, PR-24-001, PR-24-002, PR-24-006, PR-24-011, PR-24-015, PR-42-011, PR-51-005, PR-51-006, PR-51-016, PR-51-017, PR-61-006, PR-61-008 | ✅ |
 | S12 | PR-24-013 | ✅ |
-| S13 | PR-44-010, PR-51-010 | ✅ |
+| S13 | PR-44-010, PR-51-010, PR-73-002, PR-73-006 | ✅ |
 | S14 | PR-14-006, PR-14-007, PR-14-008, PR-35-030, PR-44-014, PR-63-001, PR-63-002, PR-63-004, PR-63-006, PR-63-007 | ✅ |
 | S15 | PR-23-018, PR-61-001, PR-61-003, PR-61-005, PR-61-006, PR-61-007, PR-61-008, PR-61-009, PR-61-010, PR-62-001, PR-62-003, PR-62-004, PR-62-005, PR-63-001, PR-63-003, PR-63-004, PR-63-005, PR-63-006, PR-63-007, PR-63-008, PR-64-001, PR-64-004, PR-64-005, PR-64-006, PR-64-007, PR-64-008, PR-64-009, PR-64-010, PR-65-004, PR-65-006, PR-65-007 | ✅ |
 | S16 | PR-12-008, PR-12-010, PR-12-013, PR-12-021 | ✅ |
 | S18 | PR-14-015, PR-14-021, PR-21-011, PR-21-014, PR-21-021, PR-21-024, PR-22-006, PR-23-012, PR-23-019, PR-62-003 | ✅ |
+| S19 | PR-73-001, PR-73-002, PR-73-003, PR-73-004 | ✅ |
 | S21 | PR-15-008, PR-15-009, PR-15-010, PR-15-013, PR-15-022 | ✅ |
 
 ## Registro por checkpoint
@@ -965,6 +966,21 @@ contenedor: usa el binario del PATH o de `.herramientas/`. La corrección de DEF
 | PR-72-008 | integracion | un fallo simulado del publicador deja el evento pendiente con su intento y error, sin notificar; al reintentar se publica y notifica una sola vez; agotado queda en error | CP7.2 | tests/integration/worker/outbox-worker.test.ts | ✅ pasa | 2359 ms |
 | PR-72-009 | integracion | con el worker en marcha, un evento encolado sale publicado en menos de 5 s | P4, CP7.2 | tests/integration/worker/outbox-worker.test.ts | ✅ pasa | 2061 ms |
 | PR-72-010 | integracion | una reserva agendada con la retención vencida se cancela en la primera vuelta del programador (≤ 2 min): libera el cupo y encola reserva_cancelada | P5, D-35, CP7.2 | tests/integration/worker/outbox-worker.test.ts | ✅ pasa | 3460 ms |
+
+**Defectos encontrados y corregidos:** ninguno
+**Métricas del checkpoint:** —
+**Datos de prueba que quedaron:** ninguno
+
+### CP7.3 — Tiempo real y políticas del canal · sobre 0e76b8f · 2026-11-24 · corrida —
+
+| ID | Tipo | Qué verifica | Requisitos | Archivo | Resultado | Duración |
+|---|---|---|---|---|---|---|
+| PR-73-001 | integracion | el proyecto solo admite canales privados: un canal público del mismo tema no acepta suscripciones | RS-19, S19, CP7.3 | tests/integration/realtime/channel-policies.test.ts | ✅ pasa | 5251 ms |
+| PR-73-002 | integracion | el hogar dueño, el responsable y el personal asignado se unen y reciben el estado que publica el worker; un usuario ajeno no se une | RS-19, S19, S13 | tests/integration/realtime/channel-policies.test.ts | ✅ pasa | 7651 ms |
+| PR-73-003 | integracion | solo el personal asignado publica la posición y solo en camino o en ejecución; otro personal no se une; en confirmada su posición no llega | RN-13, RS-19, S19 | tests/integration/realtime/channel-policies.test.ts | ✅ pasa | 10984 ms |
+| PR-73-004 | integracion | una reserva cerrada (completada) no admite nuevas suscripciones, ni del hogar dueño | RS-19, S19 | tests/integration/realtime/channel-policies.test.ts | ✅ pasa | 6347 ms |
+| PR-73-005 | unitaria | M-005: el personal asignado publica en en_camino y en_ejecucion sin condición de evento; nadie más, ni en confirmada; la reversa vuelve a M-003 | RS-19, CP7.3 | tests/unit/db/migrations.test.ts | ✅ pasa | 20 ms |
+| PR-73-006 | integracion | tras un servicio completo con la posición viajando por el canal, no hay ningún registro de posición en PostgreSQL ni en los logs de la API | RN-13, RS-18, S13 | tests/integration/realtime/channel-policies.test.ts | ✅ pasa | 7894 ms |
 
 **Defectos encontrados y corregidos:** ninguno
 **Métricas del checkpoint:** —
