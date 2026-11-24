@@ -1,7 +1,7 @@
 # Pruebas realizadas — Backend Poppins (ORDEN-CC-BACKEND-1)
 
-Resumen: 400 pruebas · 400 pasan · 21 defectos encontrados y corregidos · cobertura 94.39 % líneas
-Última actualización: CP6.4 · sobre 30d121e · 2026-11-24
+Resumen: 407 pruebas · 407 pasan · 21 defectos encontrados y corregidos · cobertura 94.15 % líneas
+Última actualización: CP6.5 · sobre bcb17ad · 2026-11-24
 
 ## Matriz requisito → pruebas
 
@@ -37,7 +37,7 @@ Resumen: 400 pruebas · 400 pasan · 21 defectos encontrados y corregidos · cob
 | RS-18 | PR-15-005, PR-44-006, PR-44-010, PR-51-010 | ✅ |
 | RS-19 | PR-15-004, PR-15-005 | ✅ |
 | RS-20 | PR-14-006, PR-14-007, PR-33-002, PR-33-007, PR-34-012, PR-34-013, PR-34-014, PR-34-015, PR-34-018, PR-34-019, PR-34-020, PR-34-024, PR-34-025, PR-34-026, PR-34-029 | ✅ |
-| RS-21 | PR-00-004, PR-00-006, PR-15-012 | ✅ |
+| RS-21 | PR-00-004, PR-00-006, PR-15-012, PR-65-007 | ✅ |
 | RS-22 | PR-12-007, PR-12-008, PR-12-010, PR-12-011, PR-12-017, PR-12-022, PR-13-002, PR-13-004, PR-13-017, PR-13-020, PR-13-022, PR-13-024, PR-14-004, PR-21-002 | ✅ |
 | RS-23 | PR-12-012, PR-12-013, PR-12-021 | ✅ |
 | RS-24 | PR-15-002 | ✅ |
@@ -70,7 +70,7 @@ Resumen: 400 pruebas · 400 pasan · 21 defectos encontrados y corregidos · cob
 | A1 | PR-11-001, PR-11-002, PR-11-003, PR-11-013, PR-11-014, PR-11-015, PR-11-016, PR-11-017, PR-13-008 | ✅ |
 | A2 | PR-11-001, PR-11-002, PR-11-003 | ✅ |
 | A3 | PR-11-004, PR-11-005, PR-11-008, PR-11-009 | ✅ |
-| A4 | PR-11-006, PR-11-009, PR-11-010, PR-11-012, PR-21-015, PR-45-010 | ✅ |
+| A4 | PR-11-006, PR-11-009, PR-11-010, PR-11-012, PR-21-015, PR-45-010, PR-65-005 | ✅ |
 | A5 | PR-11-007, PR-11-011 | ✅ |
 | A6 | PR-11-001, PR-11-002, PR-11-003 | ✅ |
 | Anexo C | PR-15-006, PR-15-007, PR-45-002 | ✅ |
@@ -89,6 +89,7 @@ Resumen: 400 pruebas · 400 pasan · 21 defectos encontrados y corregidos · cob
 | CP6.2 | PR-62-002 | ✅ |
 | CP6.3 | PR-34-021, PR-63-003, PR-63-004, PR-63-007, PR-63-008 | ✅ |
 | CP6.4 | PR-64-003, PR-64-004 | ✅ |
+| CP6.5 | PR-65-001, PR-65-002, PR-65-003, PR-65-004, PR-65-005, PR-65-006 | ✅ |
 | D-3 | PR-00-001, PR-13-016 | ✅ |
 | D-5 | PR-14-005, PR-14-023 | ✅ |
 | D-8 | PR-24-011 | ✅ |
@@ -120,13 +121,14 @@ Resumen: 400 pruebas · 400 pasan · 21 defectos encontrados y corregidos · cob
 | ER v2.1 | PR-00-002 | ✅ |
 | Ley 172-13 | PR-34-029 | ✅ |
 | M-004 | PR-64-005, PR-64-007 | ✅ |
+| OWASP | PR-65-001 | ✅ |
 | P3 | PR-12-020 | ✅ |
-| P6 | PR-13-014, PR-31-003, PR-31-007, PR-31-010, PR-43-003, PR-45-011 | ✅ |
+| P6 | PR-13-014, PR-31-003, PR-31-007, PR-31-010, PR-43-003, PR-45-011, PR-65-002, PR-65-005 | ✅ |
 | Q1 | PR-11-021 | ✅ |
 | Q4 | PR-12-018, PR-12-019, PR-23-001, PR-32-001 | ✅ |
 | Q6 | PR-12-004, PR-12-005, PR-12-006, PR-12-007, PR-12-008, PR-12-009, PR-12-016, PR-12-019 | ✅ |
 | S1 | PR-14-002, PR-21-001, PR-21-017, PR-21-018, PR-21-023, PR-22-011 | ✅ |
-| S2 | PR-22-001, PR-22-002, PR-22-012, PR-22-015, PR-22-019, PR-41-010, PR-51-019, PR-61-008, PR-62-001, PR-62-003, PR-62-004, PR-62-005, PR-63-006, PR-64-009 | ✅ |
+| S2 | PR-22-001, PR-22-002, PR-22-012, PR-22-015, PR-22-019, PR-41-010, PR-51-019, PR-61-008, PR-62-001, PR-62-003, PR-62-004, PR-62-005, PR-63-006, PR-64-009, PR-65-006, PR-65-007 | ✅ |
 | S3 | PR-22-009, PR-22-010, PR-22-014, PR-32-001, PR-32-004, PR-32-005, PR-33-008, PR-35-012, PR-35-035, PR-36-012, PR-41-013, PR-42-012, PR-43-011, PR-44-010, PR-45-012, PR-45-013, PR-51-008, PR-51-018 | ✅ |
 | S4 | PR-22-003, PR-22-013, PR-22-019 | ✅ |
 | S5 | PR-24-010, PR-33-008, PR-35-011, PR-36-013, PR-41-011, PR-42-004, PR-42-011, PR-51-013, PR-51-014, PR-51-021 | ✅ |
@@ -139,7 +141,7 @@ Resumen: 400 pruebas · 400 pasan · 21 defectos encontrados y corregidos · cob
 | S12 | PR-24-013 | ✅ |
 | S13 | PR-44-010, PR-51-010 | ✅ |
 | S14 | PR-14-006, PR-14-007, PR-14-008, PR-35-030, PR-44-014, PR-63-001, PR-63-002, PR-63-004, PR-63-006, PR-63-007 | ✅ |
-| S15 | PR-23-018, PR-61-001, PR-61-003, PR-61-005, PR-61-006, PR-61-007, PR-61-008, PR-61-009, PR-61-010, PR-62-001, PR-62-003, PR-62-004, PR-62-005, PR-63-001, PR-63-003, PR-63-004, PR-63-005, PR-63-006, PR-63-007, PR-63-008, PR-64-001, PR-64-004, PR-64-005, PR-64-006, PR-64-007, PR-64-008, PR-64-009, PR-64-010 | ✅ |
+| S15 | PR-23-018, PR-61-001, PR-61-003, PR-61-005, PR-61-006, PR-61-007, PR-61-008, PR-61-009, PR-61-010, PR-62-001, PR-62-003, PR-62-004, PR-62-005, PR-63-001, PR-63-003, PR-63-004, PR-63-005, PR-63-006, PR-63-007, PR-63-008, PR-64-001, PR-64-004, PR-64-005, PR-64-006, PR-64-007, PR-64-008, PR-64-009, PR-64-010, PR-65-004, PR-65-006, PR-65-007 | ✅ |
 | S16 | PR-12-008, PR-12-010, PR-12-013, PR-12-021 | ✅ |
 | S18 | PR-14-015, PR-14-021, PR-21-011, PR-21-014, PR-21-021, PR-21-024, PR-22-006, PR-23-012, PR-23-019, PR-62-003 | ✅ |
 | S21 | PR-15-008, PR-15-009, PR-15-010, PR-15-013, PR-15-022 | ✅ |
@@ -902,6 +904,22 @@ contenedor: usa el binario del PATH o de `.herramientas/`. La corrección de DEF
 | PR-64-008 | integracion | ticket de un hogar: soporte lo asigna (en_proceso), responde (respondido, ticket_respondido, el hogar ve a soporte) y lo resuelve; todo en la bitácora | RF-13, §7.3, S15 | tests/integration/admin/support.test.ts | ✅ pasa | 4318 ms |
 | PR-64-009 | integracion | cancelar por intervención una reserva en camino libera el cupo y reembolsa el 100 %; finanzas no puede (403); en ejecución → 409 | §7.1, §7.4, S2, S9, S15 | tests/integration/admin/support.test.ts | ✅ pasa | 5969 ms |
 | PR-64-010 | integracion | incidencias: soporte las lista por estado y las resuelve (fecha de resolución) con bitácora | RF-13, S15 | tests/integration/admin/support.test.ts | ✅ pasa | 3306 ms |
+
+**Defectos encontrados y corregidos:** ninguno
+**Métricas del checkpoint:** —
+**Datos de prueba que quedaron:** ninguno
+
+### CP6.5 — Admin: reportes, catálogo y bitácora · sobre bcb17ad · 2026-11-24 · corrida —
+
+| ID | Tipo | Qué verifica | Requisitos | Archivo | Resultado | Duración |
+|---|---|---|---|---|---|---|
+| PR-65-001 | unitaria | una celda CSV va entre comillas, duplica las comillas internas y neutraliza fórmulas (= + - @, tabulador) | CP6.5, OWASP | tests/unit/reports/admin-reports.test.ts | ✅ pasa | 2 ms |
+| PR-65-002 | unitaria | el reporte usa por defecto los últimos 30 días; un rango invertido o de más de 366 días es 400 | CP6.5, P6 | tests/unit/reports/admin-reports.test.ts | ✅ pasa | 2 ms |
+| PR-65-003 | unitaria | el CSV de ingresos trae categoría, método y total, con la categoría peligrosa escapada; los demás tipos también salen en CSV | CP6.5 | tests/unit/reports/admin-reports.test.ts | ✅ pasa | 1 ms |
+| PR-65-004 | unitaria | crear, editar y borrar una categoría deja la bitácora; una en uso no se borra (409) y un nombre repetido es 409 | CP6.5, S15 | tests/unit/reports/admin-reports.test.ts | ✅ pasa | 1 ms |
+| PR-65-005 | integracion | el reporte de ingresos cuadra con los pagos de las fábricas en su categoría, y el CSV escapa una categoría con fórmula, comillas, comas y acentos | CP6.5, A4, P6 | tests/integration/admin/reports.test.ts | ✅ pasa | 8107 ms |
+| PR-65-006 | integracion | catálogo: una categoría en uso no se borra (409) y una libre sí; los adicionales igual; soporte no gestiona el catálogo (403); todo en la bitácora | CP6.5, S2, S15 | tests/integration/admin/reports.test.ts | ✅ pasa | 6763 ms |
+| PR-65-007 | integracion | la bitácora la consulta solo el superadmin, filtrada por administrador y acción | RS-21, S2, S15 | tests/integration/admin/reports.test.ts | ✅ pasa | 2374 ms |
 
 **Defectos encontrados y corregidos:** ninguno
 **Métricas del checkpoint:** —

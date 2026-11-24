@@ -44,6 +44,10 @@ import {
   esquemaPaginaTicketsAdmin, esquemaResenaAdmin, esquemaReservaCanceladaAdmin, esquemaResolverTicket, esquemaTicketAdmin,
 } from '../schemas/admin/support.schema.js';
 import {
+  esquemaAdicional, esquemaAdicionalAdmin, esquemaCambioCategoria, esquemaCategoriaAdmin, esquemaConsultaBitacora, esquemaConsultaReporte,
+  esquemaListaAdicionalesAdmin, esquemaListaCategoriasAdmin, esquemaNuevaCategoria, esquemaPaginaBitacora, esquemaReporte,
+} from '../schemas/admin/reports.schema.js';
+import {
   EVIDENCE_FIELD, EVIDENCE_MAX, esquemaAsignacion, esquemaCompletar, esquemaConsultaAsignaciones, esquemaConsultaIncidencias, esquemaIncidencia,
   esquemaIniciarTrayecto, esquemaNuevaIncidencia, esquemaPaginaAsignaciones, esquemaPaginaIncidencias,
 } from '../schemas/staff/field-operations.schema.js';
@@ -595,6 +599,43 @@ const RUTAS_ADMIN_SOPORTE: readonly RutaDocumentada[] = [
   }),
 ];
 
+const CATALOGO = 'superadmin y operaciones';
+const categoriaNoEncontrada = { 404: { descripcion: 'Categoría no encontrada', esquema: esquemaError } };
+const adicionalNoEncontrado = { 404: { descripcion: 'Servicio adicional no encontrado', esquema: esquemaError } };
+
+/** Administración: reportes, catálogo y bitácora (CP6.5). */
+const RUTAS_ADMIN_REPORTES: readonly RutaDocumentada[] = [
+  rutaAdmin('get', '/admin/reportes/{tipo}', 'Reporte de ingresos (por categoría y método), reservas por estado, calificaciones por mes o empresas por estado; JSON o CSV', TODOS, [200, 'Reporte (o text/csv con formato=csv)', esquemaReporte], {
+    consulta: esquemaConsultaReporte,
+    respuestas: { 400: { descripcion: 'Rango inválido (máximo 366 días)', esquema: esquemaError }, 404: { descripcion: 'Tipo de reporte desconocido', esquema: esquemaError } },
+  }),
+  rutaAdmin('get', '/admin/categorias', 'Categorías de servicio', CATALOGO, [200, 'Categorías', esquemaListaCategoriasAdmin]),
+  rutaAdmin('post', '/admin/categorias', 'Crear una categoría', CATALOGO, [201, 'Categoría creada', esquemaCategoriaAdmin], {
+    cuerpo: esquemaNuevaCategoria, ejemplo: { nombre: 'Limpieza profunda', duracionReferencialMinutos: 240 }, respuestas: conflicto('Nombre repetido'),
+  }),
+  rutaAdmin('get', '/admin/categorias/{id}', 'Una categoría', CATALOGO, [200, 'Categoría', esquemaCategoriaAdmin], { respuestas: categoriaNoEncontrada }),
+  rutaAdmin('patch', '/admin/categorias/{id}', 'Editar una categoría', CATALOGO, [200, 'Categoría', esquemaCategoriaAdmin], {
+    cuerpo: esquemaCambioCategoria, ejemplo: { descripcion: 'Incluye cocina y baños' }, respuestas: { ...categoriaNoEncontrada, ...conflicto('Nombre repetido') },
+  }),
+  rutaAdmin('delete', '/admin/categorias/{id}', 'Borrar una categoría que nadie usa (ni empresas, ni reservas, ni personal)', CATALOGO, [204, 'Categoría borrada'], {
+    respuestas: { ...categoriaNoEncontrada, ...conflicto('La categoría está en uso') },
+  }),
+  rutaAdmin('get', '/admin/servicios-adicionales', 'Servicios adicionales', CATALOGO, [200, 'Adicionales', esquemaListaAdicionalesAdmin]),
+  rutaAdmin('post', '/admin/servicios-adicionales', 'Crear un servicio adicional', CATALOGO, [201, 'Adicional creado', esquemaAdicionalAdmin], {
+    cuerpo: esquemaAdicional, ejemplo: { nombre: 'Limpieza de nevera' }, respuestas: conflicto('Nombre repetido'),
+  }),
+  rutaAdmin('get', '/admin/servicios-adicionales/{id}', 'Un servicio adicional', CATALOGO, [200, 'Adicional', esquemaAdicionalAdmin], { respuestas: adicionalNoEncontrado }),
+  rutaAdmin('patch', '/admin/servicios-adicionales/{id}', 'Renombrar un servicio adicional', CATALOGO, [200, 'Adicional', esquemaAdicionalAdmin], {
+    cuerpo: esquemaAdicional, ejemplo: { nombre: 'Limpieza de horno' }, respuestas: { ...adicionalNoEncontrado, ...conflicto('Nombre repetido') },
+  }),
+  rutaAdmin('delete', '/admin/servicios-adicionales/{id}', 'Borrar un servicio adicional que nadie ofrece ni reservó', CATALOGO, [204, 'Adicional borrado'], {
+    respuestas: { ...adicionalNoEncontrado, ...conflicto('El servicio adicional está en uso') },
+  }),
+  rutaAdmin('get', '/admin/bitacora', 'Bitácora de acciones de administradores, paginada', 'solo superadmin', [200, 'Página de la bitácora', esquemaPaginaBitacora], {
+    consulta: esquemaConsultaBitacora,
+  }),
+];
+
 export const RUTAS_DOCUMENTADAS: readonly RutaDocumentada[] = [
   ...RUTAS_DATOS_HOGAR,
   ...RUTAS_RESERVAS,
@@ -612,6 +653,7 @@ export const RUTAS_DOCUMENTADAS: readonly RutaDocumentada[] = [
   ...RUTAS_ADMIN_CUENTAS,
   ...RUTAS_ADMIN_PAGOS,
   ...RUTAS_ADMIN_SOPORTE,
+  ...RUTAS_ADMIN_REPORTES,
   {
     metodo: 'get',
     camino: '/catalogo/categorias',

@@ -58,6 +58,12 @@ import { AdminPaymentsPg } from '../infrastructure/repositories/payments/admin-p
 import { createAdminSupportService } from '../application/support/admin-support.js';
 import { createReviewModerationService } from '../application/reviews/moderation.js';
 import { createAdminBookingService } from '../application/bookings/admin-cancellation.js';
+import { createReportsService } from '../application/reports/admin-reports.js';
+import { ReportQueriesPg } from '../infrastructure/repositories/reports/report-queries.pg.js';
+import { createCatalogAdminService } from '../application/catalog/catalog-admin.js';
+import { CatalogAdminPg } from '../infrastructure/repositories/catalog/catalog-admin.pg.js';
+import { createAuditLogService } from '../application/audit/audit-log-service.js';
+import { AuditLogQueriesPg } from '../infrastructure/repositories/audit/audit-log-queries.pg.js';
 import { BUSINESS_TIME_ZONE } from '../shared/time-zone.js';
 import { createCompanyInsightsService } from '../application/company_operations/insights.js';
 import { CompanyInsightsPg } from '../infrastructure/repositories/company_operations/company-insights.pg.js';
@@ -314,6 +320,9 @@ export function crearContenedor(config: Configuracion): Contenedor {
         bookings: createAdminBookingService({
           bookings: bookingsRepo, supply: bookingSupply, settlement: cancellationSettlement, enqueue: enqueueEvent, audit: recordAudit, unitOfWork,
         }),
+        reports: createReportsService({ queries: new ReportQueriesPg(pool), clock: reloj, timeZone: BUSINESS_TIME_ZONE }),
+        catalog: createCatalogAdminService({ catalog: new CatalogAdminPg(pool), audit: recordAudit, unitOfWork }),
+        auditLog: createAuditLogService({ queries: new AuditLogQueriesPg(pool) }),
       },
       reviews: createReviewService({ reviews: reviewsRepo, bookings: bookingsRepo, enqueue: enqueueEvent, unitOfWork }),
       bookingCancellation: createBookingCancellationService({

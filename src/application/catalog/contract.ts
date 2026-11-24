@@ -5,6 +5,7 @@ import type {
 import type {
   CompanyOperationalStatus, CompanyProfileAdmin, CompanyProfileChanges, CompanyZone, OfferedAddon, OfferedService,
 } from '../../domain/catalog/repositories/company-admin.js';
+import type { AddonRecord, CategoryInput, CategoryRecord } from '../../domain/catalog/repositories/catalog-admin.js';
 import type { Transaccion } from '../../domain/common/unit-of-work.js';
 import type { ActorContext } from '../../domain/identity/actor.js';
 import type { VerificationRecord } from '../administration/contract.js';
@@ -94,6 +95,25 @@ export type { BookingQuote, BookingSupply as CatalogBookingSupply } from '../../
 
 /** Contrato del catálogo para la agenda (CP4.3): los cupos de la empresa. */
 export type { CompanySlot, CompanySlots as CatalogCompanySlots, SlotUpdateResult } from '../../domain/catalog/repositories/company-slots.js';
+
+export type { AddonRecord, CategoryInput, CategoryRecord } from '../../domain/catalog/repositories/catalog-admin.js';
+
+/**
+ * Catálogo general para la administración (CP6.5, superadmin y operaciones): categorías y servicios adicionales.
+ * No se borra lo que está en uso (409 `en_uso`); un nombre repetido es 409. Todo cambio queda en la bitácora.
+ */
+export interface CatalogAdminService {
+  listCategories(actor: ActorContext): Promise<CategoryRecord[]>;
+  getCategory(actor: ActorContext, categoryId: string): Promise<CategoryRecord>;
+  createCategory(actor: ActorContext, input: CategoryInput): Promise<CategoryRecord>;
+  updateCategory(actor: ActorContext, categoryId: string, changes: Partial<CategoryInput>): Promise<CategoryRecord>;
+  deleteCategory(actor: ActorContext, categoryId: string): Promise<void>;
+  listAddons(actor: ActorContext): Promise<AddonRecord[]>;
+  getAddon(actor: ActorContext, addonId: string): Promise<AddonRecord>;
+  createAddon(actor: ActorContext, name: string): Promise<AddonRecord>;
+  updateAddon(actor: ActorContext, addonId: string, name: string): Promise<AddonRecord>;
+  deleteAddon(actor: ActorContext, addonId: string): Promise<void>;
+}
 
 /** Contrato del catálogo para la administración (CP6.1, CP6.3): estado operativo y comisión de la empresa. */
 export type { CompanyOperationalState, CompanyStatusChanges as CatalogCompanyStatus } from '../../domain/catalog/repositories/company-status.js';
