@@ -23,6 +23,12 @@ export interface PaymentView {
   refundedCents: number;
 }
 
+/** El cobro de una reserva ante la pasarela, para devolverlo (CP7.2). */
+export interface RefundTargets {
+  /** Referencia y monto del cobro aprobado (o ya marcado reembolsado) de la reserva; null si nunca se cobró. */
+  chargeOf(bookingId: string): Promise<{ reference: string; chargedCents: number } | null>;
+}
+
 /** Pagos e intentos (módulo payments, mandato **LE**: `pago` e `interno.intento_pago`). */
 export interface Payments {
   countAttempts(bookingId: string, tx?: Transaccion): Promise<number>;

@@ -1,7 +1,7 @@
 # Pruebas realizadas — Backend Poppins (ORDEN-CC-BACKEND-1)
 
-Resumen: 414 pruebas · 414 pasan · 21 defectos encontrados y corregidos · cobertura 94.14 % líneas
-Última actualización: CP7.1 · sobre ddace4b · 2026-11-24
+Resumen: 424 pruebas · 424 pasan · 21 defectos encontrados y corregidos · cobertura 93.75 % líneas
+Última actualización: CP7.2 · sobre b3ad031 · 2026-11-24
 
 ## Matriz requisito → pruebas
 
@@ -33,7 +33,7 @@ Resumen: 414 pruebas · 414 pasan · 21 defectos encontrados y corregidos · cob
 | RS-14 | PR-00-001, PR-00-007, PR-13-004, PR-13-016, PR-13-017, PR-13-024 | ✅ |
 | RS-15 | PR-12-014, PR-13-009, PR-13-010, PR-13-011, PR-13-023, PR-24-014, PR-32-005, PR-35-036, PR-51-016, PR-61-006, PR-61-008 | ✅ |
 | RS-16 | PR-14-017, PR-14-024, PR-14-025, PR-24-001, PR-24-002, PR-24-004, PR-24-014, PR-41-001, PR-41-012, PR-51-016, PR-61-006, PR-61-008 | ✅ |
-| RS-17 | PR-14-009, PR-23-014, PR-23-020, PR-71-003, PR-71-007 | ✅ |
+| RS-17 | PR-14-009, PR-23-014, PR-23-020, PR-71-003, PR-71-007, PR-72-004 | ✅ |
 | RS-18 | PR-15-005, PR-44-006, PR-44-010, PR-51-010 | ✅ |
 | RS-19 | PR-15-004, PR-15-005 | ✅ |
 | RS-20 | PR-14-006, PR-14-007, PR-33-002, PR-33-007, PR-34-012, PR-34-013, PR-34-014, PR-34-015, PR-34-018, PR-34-019, PR-34-020, PR-34-024, PR-34-025, PR-34-026, PR-34-029 | ✅ |
@@ -91,13 +91,15 @@ Resumen: 414 pruebas · 414 pasan · 21 defectos encontrados y corregidos · cob
 | CP6.4 | PR-64-003, PR-64-004 | ✅ |
 | CP6.5 | PR-65-001, PR-65-002, PR-65-003, PR-65-004, PR-65-005, PR-65-006 | ✅ |
 | CP7.1 | PR-71-002, PR-71-003, PR-71-004, PR-71-006 | ✅ |
+| CP7.2 | PR-72-001, PR-72-002, PR-72-003, PR-72-005, PR-72-006, PR-72-007, PR-72-008, PR-72-009, PR-72-010 | ✅ |
+| CP7.3 | PR-72-004 | ✅ |
 | D-3 | PR-00-001, PR-13-016 | ✅ |
 | D-5 | PR-14-005, PR-14-023 | ✅ |
 | D-8 | PR-24-011 | ✅ |
 | D-10 | PR-14-017, PR-14-024, PR-24-011, PR-41-001, PR-41-002, PR-41-012, PR-42-003, PR-51-006, PR-51-007 | ✅ |
 | D-14 | PR-14-009 | ✅ |
 | D-15 | PR-14-010 | ✅ |
-| D-16 | PR-14-026 | ✅ |
+| D-16 | PR-14-026, PR-72-001, PR-72-004, PR-72-007 | ✅ |
 | D-18 | PR-13-012, PR-13-013 | ✅ |
 | D-20 | PR-14-001, PR-14-012, PR-14-014, PR-14-018, PR-14-020, PR-14-027, PR-15-003, PR-15-015, PR-23-006 | ✅ |
 | D-21 | PR-14-027, PR-15-003, PR-15-016, PR-23-002, PR-23-003, PR-23-009 | ✅ |
@@ -107,13 +109,13 @@ Resumen: 414 pruebas · 414 pasan · 21 defectos encontrados y corregidos · cob
 | D-25 | PR-34-004, PR-34-005, PR-34-016, PR-34-017, PR-34-023, PR-34-027 | ✅ |
 | D-26 | PR-13-013, PR-34-011, PR-35-027, PR-63-005, PR-63-008 | ✅ |
 | D-27 | PR-33-001 | ✅ |
-| D-28 | PR-35-020, PR-35-021, PR-35-023, PR-35-024, PR-35-030, PR-35-031, PR-35-033, PR-44-005, PR-44-014 | ✅ |
+| D-28 | PR-35-020, PR-35-021, PR-35-023, PR-35-024, PR-35-030, PR-35-031, PR-35-033, PR-44-005, PR-44-014, PR-72-005 | ✅ |
 | D-29 | PR-44-004, PR-44-013 | ✅ |
 | D-30 | PR-21-004, PR-21-010, PR-22-005, PR-22-007, PR-22-016, PR-22-017, PR-24-004, PR-24-014, PR-41-005, PR-41-010, PR-61-001, PR-61-003, PR-61-007, PR-61-010 | ✅ |
 | D-31 | PR-42-002, PR-42-004, PR-42-006, PR-42-010, PR-42-015, PR-51-011, PR-51-012, PR-51-019, PR-61-004, PR-61-005 | ✅ |
 | D-33 | PR-21-007, PR-21-020, PR-24-007 | ✅ |
 | D-34 | PR-15-019, PR-21-006, PR-21-016, PR-22-003, PR-22-013, PR-22-019 | ✅ |
-| D-35 | PR-33-001, PR-33-005, PR-34-019, PR-34-020, PR-34-021 | ✅ |
+| D-35 | PR-33-001, PR-33-005, PR-34-019, PR-34-020, PR-34-021, PR-72-010 | ✅ |
 | D-36 | PR-31-001 | ✅ |
 | D-37 | PR-31-002, PR-31-009 | ✅ |
 | D-38 | PR-24-009, PR-24-016, PR-35-001, PR-35-010, PR-35-011 | ✅ |
@@ -124,6 +126,8 @@ Resumen: 414 pruebas · 414 pasan · 21 defectos encontrados y corregidos · cob
 | M-004 | PR-64-005, PR-64-007 | ✅ |
 | OWASP | PR-65-001 | ✅ |
 | P3 | PR-12-020 | ✅ |
+| P4 | PR-72-009 | ✅ |
+| P5 | PR-72-010 | ✅ |
 | P6 | PR-13-014, PR-31-003, PR-31-007, PR-31-010, PR-43-003, PR-45-011, PR-65-002, PR-65-005 | ✅ |
 | Q1 | PR-11-021 | ✅ |
 | Q4 | PR-12-018, PR-12-019, PR-23-001, PR-32-001 | ✅ |
@@ -942,6 +946,25 @@ contenedor: usa el binario del PATH o de `.herramientas/`. La corrección de DEF
 | PR-71-005 | unitaria | cada rol lee y marca solo las suyas (la FK de su rol); una ajena es 404 | RS-07, S3 | tests/unit/notifications/notify.test.ts | ✅ pasa | 1 ms |
 | PR-71-006 | integracion | con el tipo silenciado la notificación del hogar existe con estado silenciado; el responsable la recibe; desactivar un tipo no altera los demás | RF-09, CP7.1 | tests/integration/notifications/notifications.test.ts | ✅ pasa | 3660 ms |
 | PR-71-007 | integracion | el hogar lista las suyas (no leídas primero), marca una como leída y las demás de golpe; la de otro es 404; el texto no lleva montos ni la dirección | RS-07, RS-17, S3 | tests/integration/notifications/notifications.test.ts | ✅ pasa | 4343 ms |
+
+**Defectos encontrados y corregidos:** ninguno
+**Métricas del checkpoint:** —
+**Datos de prueba que quedaron:** ninguno
+
+### CP7.2 — Outbox y worker · sobre b3ad031 · 2026-11-24 · corrida —
+
+| ID | Tipo | Qué verifica | Requisitos | Archivo | Resultado | Duración |
+|---|---|---|---|---|---|---|
+| PR-72-001 | unitaria | corre los manejadores en orden y marca publicado; dos workers a la vez procesan cada evento una sola vez | CP7.2, D-16 | tests/unit/audit/outbox-worker.test.ts | ✅ pasa | 22 ms |
+| PR-72-002 | unitaria | si el publicador falla, el evento vuelve a la cola con espera progresiva y notificar (al final) no corre; al reintentar se notifica una sola vez | CP7.2 | tests/unit/audit/outbox-worker.test.ts | ✅ pasa | 2 ms |
+| PR-72-003 | unitaria | la espera se duplica en cada intento y al quinto fallo queda en error con un log de alerta | CP7.2 | tests/unit/audit/outbox-worker.test.ts | ✅ pasa | 1 ms |
+| PR-72-004 | unitaria | el relevo publica estado (sin montos, documentos ni dirección) y cierre al completar o cancelar; ignora eventos que no son de la reserva | CP7.3, D-16, RS-17 | tests/unit/audit/outbox-worker.test.ts | ✅ pasa | 2 ms |
+| PR-72-005 | unitaria | el reembolso usa el id del evento como referencia (un reintento no devuelve dos veces), el monto del evento o el cobro completo; si la pasarela lo rechaza, lanza para reintentar | D-28, CP7.2 | tests/unit/audit/outbox-worker.test.ts | ✅ pasa | 1 ms |
+| PR-72-006 | unitaria | las vueltas no se solapan, un error no detiene el bucle y el apagado espera la vuelta en curso | CP7.2 | tests/unit/audit/outbox-worker.test.ts | ✅ pasa | 181 ms |
+| PR-72-007 | integracion | dos workers a la vez sobre la outbox real: cada evento se procesa una sola vez y queda publicado | CP7.2, D-16 | tests/integration/worker/outbox-worker.test.ts | ✅ pasa | 4229 ms |
+| PR-72-008 | integracion | un fallo simulado del publicador deja el evento pendiente con su intento y error, sin notificar; al reintentar se publica y notifica una sola vez; agotado queda en error | CP7.2 | tests/integration/worker/outbox-worker.test.ts | ✅ pasa | 2359 ms |
+| PR-72-009 | integracion | con el worker en marcha, un evento encolado sale publicado en menos de 5 s | P4, CP7.2 | tests/integration/worker/outbox-worker.test.ts | ✅ pasa | 2061 ms |
+| PR-72-010 | integracion | una reserva agendada con la retención vencida se cancela en la primera vuelta del programador (≤ 2 min): libera el cupo y encola reserva_cancelada | P5, D-35, CP7.2 | tests/integration/worker/outbox-worker.test.ts | ✅ pasa | 3460 ms |
 
 **Defectos encontrados y corregidos:** ninguno
 **Métricas del checkpoint:** —

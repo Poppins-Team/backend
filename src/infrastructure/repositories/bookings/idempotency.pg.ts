@@ -1,5 +1,5 @@
 import type { Pool } from 'pg';
-import type { IdempotencyStore, IdempotentRecord } from '../../../domain/bookings/repositories/bookings.js';
+import type { IdempotencyPurge, IdempotencyStore, IdempotentRecord } from '../../../domain/bookings/repositories/bookings.js';
 import type { Transaccion } from '../../../domain/common/unit-of-work.js';
 import { Conflicto } from '../../../shared/errors.js';
 import type { Mandato } from '../../../shared/mandate.js';
@@ -8,9 +8,14 @@ import { RepositorioPg } from '../pg-repository.js';
 /** `interno.idempotencia` (módulo bookings, Anexo B). */
 export const MANDATO: Mandato = 'LE';
 
-export class IdempotencyStorePg extends RepositorioPg implements IdempotencyStore {
+export class IdempotencyStorePg extends RepositorioPg implements IdempotencyStore, IdempotencyPurge {
   constructor(pool: Pool) {
     super(pool);
+  }
+
+  async purgeExpired(): Promise<number> {
+    const r = await this.consultar(undefined, 'delete from interno.idempotencia where expira <= now()', []);
+    return r.rowCount ?? 0;
   }
 
   async find(key: string, authId: string, route: string): Promise<IdempotentRecord | null> {

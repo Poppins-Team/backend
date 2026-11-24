@@ -119,10 +119,11 @@ export class BookingsPg extends RepositorioPg implements Bookings, BookingTransi
     return r.rows[0] ? { slotId: r.rows[0].id_cupo } : null;
   }
 
-  async expiredHolds(createdBefore: Date, limit: number): Promise<{ bookingId: string }[]> {
+  async expiredHolds(createdBefore: Date, limit: number, onlyBookingIds?: readonly string[]): Promise<{ bookingId: string }[]> {
     const r = await this.consultar<{ id_reserva: string }>(undefined,
-      `select id_reserva from public.reserva where estado_reserva = 'agendada' and fecha_creacion < $1
-        order by fecha_creacion, id_reserva limit $2`, [createdBefore, limit]);
+      `select id_reserva from public.reserva
+        where estado_reserva = 'agendada' and fecha_creacion < $1 and ($3::uuid[] is null or id_reserva = any($3::uuid[]))
+        order by fecha_creacion, id_reserva limit $2`, [createdBefore, limit, onlyBookingIds ? [...onlyBookingIds] : null]);
     return r.rows.map((x) => ({ bookingId: x.id_reserva }));
   }
 

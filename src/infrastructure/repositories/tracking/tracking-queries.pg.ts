@@ -1,14 +1,27 @@
 import type { Pool } from 'pg';
-import type { TrackingQueries, TrackingView } from '../../../domain/tracking/repositories/tracking-queries.js';
+import type {
+  RealtimeSnapshot, RealtimeSnapshots, TrackingQueries, TrackingView,
+} from '../../../domain/tracking/repositories/tracking-queries.js';
 import type { Mandato } from '../../../shared/mandate.js';
 import { RepositorioPg } from '../pg-repository.js';
 
 /** Seguimiento del hogar (módulo tracking, §5.3): solo lectura; la fuente tras una desconexión es PostgreSQL (RF-06). */
 export const MANDATO: Mandato = 'L';
 
-export class TrackingQueriesPg extends RepositorioPg implements TrackingQueries {
+export class TrackingQueriesPg extends RepositorioPg implements TrackingQueries, RealtimeSnapshots {
   constructor(pool: Pool) {
     super(pool);
+  }
+
+  async snapshot(bookingId: string): Promise<RealtimeSnapshot | null> {
+    const r = (await this.consultar<{ estado_reserva: string; evento: string | null; eta_minutos: number | null; fecha: Date }>(undefined,
+      `select r.estado_reserva::text as estado_reserva, s.evento_seguimiento::text as evento, s.eta_minutos,
+              coalesce(s.fecha_evento, r.fecha_actualizacion) as fecha
+         from public.reserva r
+         left join lateral (select evento_seguimiento, eta_minutos, fecha_evento from public.seguimiento
+                             where id_reserva = r.id_reserva order by fecha_evento desc, id_seguimiento desc limit 1) s on true
+        where r.id_reserva = $1`, [bookingId])).rows[0];
+    return r ? { state: r.estado_reserva, lastEvent: r.evento, etaMinutes: r.eta_minutos, at: r.fecha } : null;
   }
 
   async forHousehold(householdId: string, bookingId: string): Promise<TrackingView | null> {

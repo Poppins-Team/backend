@@ -30,5 +30,22 @@ export interface AuditLogService {
   list(actor: ActorContext, q: { from?: Date; to?: Date; adminId?: string; action?: string; page?: number; limit?: number }): Promise<{ items: AuditLogEntry[]; page: number; limit: number; total: number }>;
 }
 
+/** Un evento de la outbox tal como lo reciben los manejadores del worker (CP7.2). */
+export interface WorkerEvent {
+  eventId: string;
+  eventType: string;
+  aggregate: string;
+  aggregateId: string;
+  payload: Record<string, unknown>;
+}
+
+/** Un manejador del worker (publicar en tiempo real, reembolsar, notificar). Lanza si debe reintentarse. */
+export type EventHandler = (event: WorkerEvent) => Promise<void>;
+
+/** Procesador de la outbox (CP7.2). `onlyIds` limita el lote a esos eventos (pruebas sobre la base compartida). */
+export interface OutboxProcessor {
+  processBatch(onlyIds?: readonly string[]): Promise<{ published: number; retried: number; failed: number }>;
+}
+
 /** Encola un evento en la outbox dentro de la transacción del negocio; lo publica el worker (CP7.2). */
 export type EnqueueEvent = (event: OutboxEvent, tx: Transaccion) => Promise<void>;

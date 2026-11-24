@@ -1,7 +1,7 @@
 import type { Pool } from 'pg';
 import type { Transaccion } from '../../../domain/common/unit-of-work.js';
 import type { PaymentMethodType } from '../../../domain/payments/repositories/payment-methods.js';
-import type { AttemptResult, PaymentAttempt, Payments, PaymentView } from '../../../domain/payments/repositories/payments.js';
+import type { AttemptResult, PaymentAttempt, Payments, PaymentView, RefundTargets } from '../../../domain/payments/repositories/payments.js';
 import type { Mandato } from '../../../shared/mandate.js';
 import { centavosANumeric, numericACentavos } from '../../db/money-pg.js';
 import { RepositorioPg } from '../pg-repository.js';
@@ -26,9 +26,16 @@ const toAttempt = (r: AttemptRow): PaymentAttempt => ({
   idempotencyKey: r.clave_idempotencia, result: r.resultado, reason: r.motivo, createdAt: r.fecha_creacion,
 });
 
-export class PaymentsPg extends RepositorioPg implements Payments {
+export class PaymentsPg extends RepositorioPg implements Payments, RefundTargets {
   constructor(pool: Pool) {
     super(pool);
+  }
+
+  async chargeOf(bookingId: string): Promise<{ reference: string; chargedCents: number } | null> {
+    const r = (await this.consultar<{ referencia_transaccion: string; monto_cobrado: string }>(undefined,
+      `select referencia_transaccion, monto_cobrado from public.pago
+        where id_reserva = $1 and estado in ('aprobado', 'reembolsado') and referencia_transaccion is not null`, [bookingId])).rows[0];
+    return r ? { reference: r.referencia_transaccion, chargedCents: numericACentavos(r.monto_cobrado) } : null;
   }
 
   async countAttempts(bookingId: string, tx?: Transaccion): Promise<number> {

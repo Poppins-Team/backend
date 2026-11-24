@@ -154,11 +154,11 @@ export function createCheckoutService(deps: CheckoutDeps): CheckoutService {
       return { reference: notified.referencia, outcome: await applyResult(notified.referencia, truth.resultado, truth.fecha) };
     },
 
-    async expireHolds() {
+    async expireHolds(scope) {
       let confirmed = 0;
       let cancelled = 0;
       const before = new Date(deps.clock.ahora().getTime() - HOLD_MINUTES * 60_000);
-      for (const { bookingId } of await deps.bookings.expiredHolds(before, 100)) {
+      for (const { bookingId } of await deps.bookings.expiredHolds(before, 100, scope?.onlyBookingIds)) {
         // Antes de cancelar se pregunta a la pasarela por los intentos que no tienen resultado.
         let approved = false;
         for (const attempt of await deps.payments.pendingAttempts(bookingId)) {
