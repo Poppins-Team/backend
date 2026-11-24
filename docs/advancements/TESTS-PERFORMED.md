@@ -1,7 +1,7 @@
 # Pruebas realizadas — Backend Poppins (ORDEN-CC-BACKEND-1)
 
-Resumen: 407 pruebas · 407 pasan · 21 defectos encontrados y corregidos · cobertura 94.15 % líneas
-Última actualización: CP6.5 · sobre bcb17ad · 2026-11-24
+Resumen: 414 pruebas · 414 pasan · 21 defectos encontrados y corregidos · cobertura 94.14 % líneas
+Última actualización: CP7.1 · sobre ddace4b · 2026-11-24
 
 ## Matriz requisito → pruebas
 
@@ -14,7 +14,7 @@ Resumen: 407 pruebas · 407 pasan · 21 defectos encontrados y corregidos · cob
 | RF-06 | PR-35-036 | ✅ |
 | RF-07 | PR-36-001, PR-36-004, PR-36-010, PR-36-014 | ✅ |
 | RF-08 | PR-41-011, PR-41-014, PR-42-010, PR-43-004, PR-43-012, PR-44-001 | ✅ |
-| RF-09 | PR-32-006 | ✅ |
+| RF-09 | PR-32-006, PR-71-001, PR-71-002, PR-71-006 | ✅ |
 | RF-12 | PR-42-006, PR-42-015, PR-61-001, PR-61-003, PR-61-007, PR-61-009 | ✅ |
 | RF-13 | PR-35-001, PR-35-004, PR-35-005, PR-35-010, PR-35-014, PR-35-016, PR-35-017, PR-35-022, PR-35-025, PR-35-034, PR-45-007, PR-45-013, PR-64-001, PR-64-008, PR-64-010 | ✅ |
 | RS-01 | PR-12-015, PR-14-001, PR-14-002, PR-14-003, PR-14-004, PR-14-005, PR-14-013, PR-14-019, PR-14-023, PR-15-021, PR-21-001, PR-21-012, PR-21-018, PR-21-019, PR-21-023, PR-22-011, PR-23-007, PR-23-017 | ✅ |
@@ -23,7 +23,7 @@ Resumen: 407 pruebas · 407 pasan · 21 defectos encontrados y corregidos · cob
 | RS-04 | PR-14-014, PR-14-015, PR-14-020, PR-14-021, PR-21-011, PR-21-014, PR-21-021, PR-21-024, PR-23-019 | ✅ |
 | RS-05 | PR-22-003, PR-22-013 | ✅ |
 | RS-06 | PR-00-003, PR-00-004, PR-14-012, PR-14-018, PR-21-008, PR-21-016, PR-22-001, PR-22-012, PR-23-004 | ✅ |
-| RS-07 | PR-21-009, PR-22-008, PR-22-009, PR-22-010, PR-22-014, PR-23-011, PR-31-004, PR-31-008, PR-32-003, PR-32-004, PR-33-003, PR-33-008, PR-34-006, PR-34-007, PR-34-008, PR-34-009, PR-34-010, PR-34-028, PR-35-002, PR-35-003, PR-35-012, PR-35-014, PR-35-016, PR-35-025, PR-35-035, PR-36-003, PR-36-012, PR-36-014, PR-41-003, PR-41-013, PR-42-005, PR-42-012, PR-44-002, PR-44-010, PR-45-005, PR-45-006, PR-45-007, PR-45-012, PR-51-008, PR-51-009, PR-51-018, PR-61-002, PR-64-002 | ✅ |
+| RS-07 | PR-21-009, PR-22-008, PR-22-009, PR-22-010, PR-22-014, PR-23-011, PR-31-004, PR-31-008, PR-32-003, PR-32-004, PR-33-003, PR-33-008, PR-34-006, PR-34-007, PR-34-008, PR-34-009, PR-34-010, PR-34-028, PR-35-002, PR-35-003, PR-35-012, PR-35-014, PR-35-016, PR-35-025, PR-35-035, PR-36-003, PR-36-012, PR-36-014, PR-41-003, PR-41-013, PR-42-005, PR-42-012, PR-44-002, PR-44-010, PR-45-005, PR-45-006, PR-45-007, PR-45-012, PR-51-008, PR-51-009, PR-51-018, PR-61-002, PR-64-002, PR-71-005, PR-71-007 | ✅ |
 | RS-08 | PR-12-005, PR-13-002, PR-13-015, PR-13-021, PR-23-021, PR-24-008, PR-24-010 | ✅ |
 | RS-09 | PR-00-001, PR-13-016, PR-31-009 | ✅ |
 | RS-10 | PR-35-013, PR-36-013, PR-64-005, PR-64-007 | ✅ |
@@ -33,7 +33,7 @@ Resumen: 407 pruebas · 407 pasan · 21 defectos encontrados y corregidos · cob
 | RS-14 | PR-00-001, PR-00-007, PR-13-004, PR-13-016, PR-13-017, PR-13-024 | ✅ |
 | RS-15 | PR-12-014, PR-13-009, PR-13-010, PR-13-011, PR-13-023, PR-24-014, PR-32-005, PR-35-036, PR-51-016, PR-61-006, PR-61-008 | ✅ |
 | RS-16 | PR-14-017, PR-14-024, PR-14-025, PR-24-001, PR-24-002, PR-24-004, PR-24-014, PR-41-001, PR-41-012, PR-51-016, PR-61-006, PR-61-008 | ✅ |
-| RS-17 | PR-14-009, PR-23-014, PR-23-020 | ✅ |
+| RS-17 | PR-14-009, PR-23-014, PR-23-020, PR-71-003, PR-71-007 | ✅ |
 | RS-18 | PR-15-005, PR-44-006, PR-44-010, PR-51-010 | ✅ |
 | RS-19 | PR-15-004, PR-15-005 | ✅ |
 | RS-20 | PR-14-006, PR-14-007, PR-33-002, PR-33-007, PR-34-012, PR-34-013, PR-34-014, PR-34-015, PR-34-018, PR-34-019, PR-34-020, PR-34-024, PR-34-025, PR-34-026, PR-34-029 | ✅ |
@@ -61,7 +61,7 @@ Resumen: 407 pruebas · 407 pasan · 21 defectos encontrados y corregidos · cob
 | §6.5 | PR-22-008, PR-45-013 | ✅ |
 | §7.1 | PR-35-022, PR-35-025, PR-35-026, PR-35-032, PR-35-034, PR-44-001, PR-51-001, PR-51-002, PR-51-003, PR-51-006, PR-51-015, PR-64-006, PR-64-009 | ✅ |
 | §7.2 | PR-31-001, PR-33-004 | ✅ |
-| §7.3 | PR-32-006, PR-63-001, PR-64-001, PR-64-008 | ✅ |
+| §7.3 | PR-32-006, PR-63-001, PR-64-001, PR-64-008, PR-71-001 | ✅ |
 | §7.4 | PR-35-023, PR-35-027, PR-35-030, PR-44-005, PR-44-014, PR-64-006, PR-64-009 | ✅ |
 | §8 | PR-15-021 | ✅ |
 | §8.1 | PR-15-008, PR-15-009, PR-15-010, PR-15-011, PR-15-012, PR-15-013, PR-15-014, PR-15-019, PR-15-022 | ✅ |
@@ -90,6 +90,7 @@ Resumen: 407 pruebas · 407 pasan · 21 defectos encontrados y corregidos · cob
 | CP6.3 | PR-34-021, PR-63-003, PR-63-004, PR-63-007, PR-63-008 | ✅ |
 | CP6.4 | PR-64-003, PR-64-004 | ✅ |
 | CP6.5 | PR-65-001, PR-65-002, PR-65-003, PR-65-004, PR-65-005, PR-65-006 | ✅ |
+| CP7.1 | PR-71-002, PR-71-003, PR-71-004, PR-71-006 | ✅ |
 | D-3 | PR-00-001, PR-13-016 | ✅ |
 | D-5 | PR-14-005, PR-14-023 | ✅ |
 | D-8 | PR-24-011 | ✅ |
@@ -129,7 +130,7 @@ Resumen: 407 pruebas · 407 pasan · 21 defectos encontrados y corregidos · cob
 | Q6 | PR-12-004, PR-12-005, PR-12-006, PR-12-007, PR-12-008, PR-12-009, PR-12-016, PR-12-019 | ✅ |
 | S1 | PR-14-002, PR-21-001, PR-21-017, PR-21-018, PR-21-023, PR-22-011 | ✅ |
 | S2 | PR-22-001, PR-22-002, PR-22-012, PR-22-015, PR-22-019, PR-41-010, PR-51-019, PR-61-008, PR-62-001, PR-62-003, PR-62-004, PR-62-005, PR-63-006, PR-64-009, PR-65-006, PR-65-007 | ✅ |
-| S3 | PR-22-009, PR-22-010, PR-22-014, PR-32-001, PR-32-004, PR-32-005, PR-33-008, PR-35-012, PR-35-035, PR-36-012, PR-41-013, PR-42-012, PR-43-011, PR-44-010, PR-45-012, PR-45-013, PR-51-008, PR-51-018 | ✅ |
+| S3 | PR-22-009, PR-22-010, PR-22-014, PR-32-001, PR-32-004, PR-32-005, PR-33-008, PR-35-012, PR-35-035, PR-36-012, PR-41-013, PR-42-012, PR-43-011, PR-44-010, PR-45-012, PR-45-013, PR-51-008, PR-51-018, PR-71-005, PR-71-007 | ✅ |
 | S4 | PR-22-003, PR-22-013, PR-22-019 | ✅ |
 | S5 | PR-24-010, PR-33-008, PR-35-011, PR-36-013, PR-41-011, PR-42-004, PR-42-011, PR-51-013, PR-51-014, PR-51-021 | ✅ |
 | S6 | PR-31-009 | ✅ |
@@ -925,6 +926,22 @@ contenedor: usa el binario del PATH o de `.herramientas/`. La corrección de DEF
 | PR-65-005 | integracion | el reporte de ingresos cuadra con los pagos de las fábricas en su categoría, y el CSV escapa una categoría con fórmula, comillas, comas y acentos | CP6.5, A4, P6 | tests/integration/admin/reports.test.ts | ✅ pasa | 8107 ms |
 | PR-65-006 | integracion | catálogo: una categoría en uso no se borra (409) y una libre sí; los adicionales igual; soporte no gestiona el catálogo (403); todo en la bitácora | CP6.5, S2, S15 | tests/integration/admin/reports.test.ts | ✅ pasa | 6763 ms |
 | PR-65-007 | integracion | la bitácora la consulta solo el superadmin, filtrada por administrador y acción | RS-21, S2, S15 | tests/integration/admin/reports.test.ts | ✅ pasa | 2374 ms |
+
+**Defectos encontrados y corregidos:** ninguno
+**Métricas del checkpoint:** —
+**Datos de prueba que quedaron:** ninguno
+
+### CP7.1 — Notificaciones · sobre ddace4b · 2026-11-24 · corrida —
+
+| ID | Tipo | Qué verifica | Requisitos | Archivo | Resultado | Duración |
+|---|---|---|---|---|---|---|
+| PR-71-001 | unitaria | cada evento llega a los destinatarios de §7.3, una fila por destinatario | RF-09, §7.3 | tests/unit/notifications/notify.test.ts | ✅ pasa | 4 ms |
+| PR-71-002 | unitaria | con el tipo silenciado por el hogar la notificación existe con estado silenciado y sin push; los responsables reciben igual; los otros tipos siguen activos | RF-09, CP7.1 | tests/unit/notifications/notify.test.ts | ✅ pasa | 1 ms |
+| PR-71-003 | unitaria | el push no lleva montos ni la dirección aunque el evento los traiga; un push que falla queda guardado con estado error | RS-17, CP7.1 | tests/unit/notifications/notify.test.ts | ✅ pasa | 1 ms |
+| PR-71-004 | unitaria | un evento sin destinatarios en §7.3 o de una reserva que ya no existe no notifica a nadie | CP7.1 | tests/unit/notifications/notify.test.ts | ✅ pasa | 0 ms |
+| PR-71-005 | unitaria | cada rol lee y marca solo las suyas (la FK de su rol); una ajena es 404 | RS-07, S3 | tests/unit/notifications/notify.test.ts | ✅ pasa | 1 ms |
+| PR-71-006 | integracion | con el tipo silenciado la notificación del hogar existe con estado silenciado; el responsable la recibe; desactivar un tipo no altera los demás | RF-09, CP7.1 | tests/integration/notifications/notifications.test.ts | ✅ pasa | 3660 ms |
+| PR-71-007 | integracion | el hogar lista las suyas (no leídas primero), marca una como leída y las demás de golpe; la de otro es 404; el texto no lleva montos ni la dirección | RS-07, RS-17, S3 | tests/integration/notifications/notifications.test.ts | ✅ pasa | 4343 ms |
 
 **Defectos encontrados y corregidos:** ninguno
 **Métricas del checkpoint:** —

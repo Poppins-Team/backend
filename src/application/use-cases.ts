@@ -11,7 +11,7 @@ import type {
   AccountService, AdminAccountsService, Authenticate, Authorize, CheckActiveSession, HouseholdDataService, ProfileService, RegistrationService,
 } from './identity/contract.js';
 import type { AdminSupportService, CompanyTicketService, HouseholdTicketService } from './support/contract.js';
-import type { PreferencesService } from './notifications/contract.js';
+import type { NotificationService, PreferencesService } from './notifications/contract.js';
 import type { AdminPaymentsService, CheckoutService, GatewaySimulator, PaymentMethodService } from './payments/contract.js';
 
 /** Agregado de contratos que recibe la capa de interfaces (lo arma `composition/container.ts`). */
@@ -39,6 +39,6 @@ export interface CasosDeUso {
     reports: ReportsService; catalog: CatalogAdminService; auditLog: AuditLogService;
   };
   payments: { methods: PaymentMethodService; checkout: CheckoutService; simulator: GatewaySimulator };
-  notifications: { preferences: PreferencesService };
+  notifications: { preferences: PreferencesService; inbox: NotificationService };
   support: { householdTickets: HouseholdTicketService };
 }

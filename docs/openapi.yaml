@@ -9572,6 +9572,217 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+  /notificaciones:
+    get:
+      summary: "Notificaciones propias: las no leídas primero"
+      tags:
+        - cuenta
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+        - name: pagina
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 10000
+        - name: limite
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+      responses:
+        "200":
+          description: Página de notificaciones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaginaNotificaciones"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Sin acceso con esta cuenta
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /notificaciones/{id}/leida:
+    patch:
+      summary: Marcar una notificación propia como leída
+      tags:
+        - cuenta
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "204":
+          description: Leída
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Sin acceso con esta cuenta
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Notificación no encontrada o ajena
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /notificaciones/leer-todas:
+    post:
+      summary: Marcar todas las notificaciones propias como leídas
+      tags:
+        - cuenta
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "200":
+          description: Cantidad marcada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LeerTodas"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Sin acceso con esta cuenta
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /pagos/notificacion:
     post:
       summary: Recibir notificación de pago de la pasarela (RF-05)
@@ -13153,6 +13364,16 @@ components:
         - contrasena
         - versionPolitica
       additionalProperties: false
+    LeerTodas:
+      type: object
+      properties:
+        actualizadas:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+      required:
+        - actualizadas
+      additionalProperties: false
     Liquidacion:
       type: object
       properties:
@@ -14281,6 +14502,76 @@ components:
           maximum: 9007199254740991
       required:
         - elementos
+        - pagina
+        - limite
+        - total
+      additionalProperties: false
+    PaginaNotificaciones:
+      type: object
+      properties:
+        elementos:
+          type: array
+          items:
+            type: object
+            properties:
+              idNotificacion:
+                type: string
+                format: uuid
+                pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+              tipo:
+                type: string
+                enum:
+                  - reserva_confirmada
+                  - personal_asignado
+                  - personal_en_camino
+                  - servicio_iniciado
+                  - servicio_completado
+                  - pago_procesado
+                  - resena_recibida
+                  - ticket_respondido
+                  - incidencia_reportada
+                  - reserva_cancelada
+                  - reembolso_procesado
+                  - ticket_abierto
+                  - verificacion_pendiente
+              mensaje:
+                type: string
+              leida:
+                type: boolean
+              estadoEnvio:
+                description: enviado, silenciado, sin_canal o error
+                type:
+                  - string
+                  - "null"
+              fecha:
+                type: string
+            required:
+              - idNotificacion
+              - tipo
+              - mensaje
+              - leida
+              - estadoEnvio
+              - fecha
+            additionalProperties: false
+        sinLeer:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        pagina:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        limite:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        total:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+      required:
+        - elementos
+        - sinLeer
         - pagina
         - limite
         - total

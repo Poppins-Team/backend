@@ -64,6 +64,11 @@ import { createCatalogAdminService } from '../application/catalog/catalog-admin.
 import { CatalogAdminPg } from '../infrastructure/repositories/catalog/catalog-admin.pg.js';
 import { createAuditLogService } from '../application/audit/audit-log-service.js';
 import { AuditLogQueriesPg } from '../infrastructure/repositories/audit/audit-log-queries.pg.js';
+import { createNotify } from '../application/notifications/notify.js';
+import { createNotificationService } from '../application/notifications/notification-service.js';
+import type { Notify } from '../application/notifications/contract.js';
+import { NotificationsPg } from '../infrastructure/repositories/notifications/notifications.pg.js';
+import { NotificationRecipientsPg } from '../infrastructure/repositories/notifications/recipients.pg.js';
 import { BUSINESS_TIME_ZONE } from '../shared/time-zone.js';
 import { createCompanyInsightsService } from '../application/company_operations/insights.js';
 import { CompanyInsightsPg } from '../infrastructure/repositories/company_operations/company-insights.pg.js';
@@ -99,6 +104,8 @@ export interface Contenedor {
   http: OpcionesHttp;
   /** Puertos externos (§5.4). Los casos de uso los reciben inyectados desde aquí. */
   adaptadores: Adaptadores;
+  /** Casos de uso del proceso worker (CP7.2): no se exponen por HTTP. */
+  interno: { notify: Notify };
   /** Libera recursos (pool de conexiones). Lo llama el apagado ordenado. */
   cerrar: () => Promise<void>;
 }
@@ -151,6 +158,12 @@ export function crearContenedor(config: Configuracion): Contenedor {
   const trackingEvents = new TrackingEventsPg(pool);
   const companyStatus = new CompanyStatusPg(pool);
   const incidents = new IncidentsPg(pool);
+  const notifications = new NotificationsPg(pool);
+  const notificationPreferences = new NotificationPreferencesPg(pool);
+  // `notificar` (CP7.1): lo usa el worker con cada evento de la outbox (CP7.2); no es una ruta HTTP.
+  const notify = createNotify({
+    notifications, recipients: new NotificationRecipientsPg(pool), preferences: notificationPreferences, push: adaptadores.push, logger,
+  });
   const cancellationSettlement = createCancellationSettlement({ payments: paymentsRepo, enqueue: enqueueEvent, defaultCommission: config.negocio.comisionPorDefecto });
 
   // Instancia única de TicketsPg para compartir entre openTicket y householdTickets
@@ -160,6 +173,7 @@ export function crearContenedor(config: Configuracion): Contenedor {
   return {
     logger,
     adaptadores,
+    interno: { notify },
     cerrar: async () => {
       await pool.end();
     },
@@ -231,7 +245,10 @@ export function crearContenedor(config: Configuracion): Contenedor {
           },
         },
       },
-      notifications: { preferences: createPreferencesService({ preferences: new NotificationPreferencesPg(pool), unitOfWork }) },
+      notifications: {
+        preferences: createPreferencesService({ preferences: notificationPreferences, unitOfWork }),
+        inbox: createNotificationService({ notifications }),
+      },
       tracking: createTrackingService({ queries: new TrackingQueriesPg(pool) }),
       company: {
         management: createCompanyManagementService({
