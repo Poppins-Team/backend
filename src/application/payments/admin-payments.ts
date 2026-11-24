@@ -3,6 +3,7 @@ import type { UnidadDeTrabajo } from '../../domain/common/unit-of-work.js';
 import type { PasarelaPago } from '../../domain/payments/payment-gateway.js';
 import type { AdminPaymentChanges, AdminPaymentDetail, AdminPaymentQueries } from '../../domain/payments/repositories/admin-payments.js';
 import { Conflicto, esErrorAplicacion, NoEncontrado } from '../../shared/errors.js';
+import { porcentajeDe } from '../../shared/money.js';
 import { normalizarPaginacion } from '../../shared/pagination.js';
 import type { EnqueueEvent, RecordAudit } from '../audit/contract.js';
 import type { CatalogCompanyStatus } from '../catalog/contract.js';
@@ -18,6 +19,8 @@ export interface AdminPaymentsDeps {
   unitOfWork: UnidadDeTrabajo;
   /** Zona del negocio: el "día" de la conciliación es el de Santo Domingo (D-17). */
   timeZone: string;
+  /** D-26: comisión por defecto (porcentaje) si la empresa no tiene una propia. */
+  defaultCommission: number;
   newId?: () => string;
 }
 
@@ -26,8 +29,9 @@ const paging = (q: { page?: number; limit?: number }) =>
 
 /**
  * Pagos para la administración (CP6.3). El reembolso se pide a la pasarela con la fila del pago bloqueada: si la
- * pasarela lo rechaza o no responde, nada cambia; si lo aprueba, se acumula `monto_reembolsado` en la misma
- * transacción (RN-17: el pago nunca se borra).
+ * pasarela lo rechaza o no responde, nada cambia; si lo aprueba, se acumula `monto_reembolsado` y la comisión y el
+ * neto se recalculan en proporción sobre lo retenido, en la misma transacción (RN-17: el pago nunca se borra). Un
+ * pago ya liquidado no se reembolsa por aquí (409).
  */
 export function createAdminPaymentsService(deps: AdminPaymentsDeps): AdminPaymentsService {
   const newId = deps.newId ?? randomUUID;
@@ -57,13 +61,22 @@ export function createAdminPaymentsService(deps: AdminPaymentsDeps): AdminPaymen
         if (p.state !== 'aprobado' || !p.reference) {
           throw new Conflicto('Solo se reembolsa un pago aprobado con saldo por devolver', 'pago_no_reembolsable');
         }
+        // Ya liquidado: el neto se le pagó a la empresa y no hay dónde descontarlo (decisión de Randy, 2026-11-23).
+        if (p.settlementState === 'liquidada') {
+          throw new Conflicto('El pago ya se liquidó a la empresa: el reembolso se gestiona por ticket', 'pago_liquidado');
+        }
         const available = p.chargedCents - p.refundedCents;
         if (input.amountCents > available) {
           throw new Conflicto('El reembolso excede lo cobrado', 'reembolso_excede', { disponibleCentavos: available });
         }
         const result = await deps.gateway.reembolsar({ referencia: p.reference, referenciaReembolso: `REM-${newId()}`, monto: input.amountCents });
         if (result.resultado !== 'aprobado') throw new Conflicto('La pasarela rechazó el reembolso', 'reembolso_rechazado');
-        await deps.changes.recordRefund(paymentId, input.amountCents, input.amountCents === available, tx);
+        // Reparto proporcional (misma regla que §7.4): comisión y neto sobre lo que queda retenido.
+        const retainedCents = available - input.amountCents;
+        const commissionCents = porcentajeDe(retainedCents, p.commissionRate ?? deps.defaultCommission, 'abajo');
+        await deps.changes.recordRefund(paymentId, {
+          amountCents: input.amountCents, full: retainedCents === 0, commissionCents, netCents: retainedCents - commissionCents,
+        }, tx);
         await deps.enqueue({ eventType: 'reembolso_procesado', aggregate: 'reserva', aggregateId: p.bookingId, payload: { montoCentavos: input.amountCents } }, tx);
         await deps.audit({
           actor, action: 'reembolsar_pago', entity: 'pago', entityId: paymentId,

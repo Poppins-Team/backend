@@ -8,7 +8,10 @@ import { Conflicto, ServicioExternoNoDisponible } from '../../../src/shared/erro
 /** Pagos para la administración (CP6.3) con dobles: pagos en memoria y una pasarela configurable. */
 const finance: ActorContext = { authId: 'a-1', role: 'administrador', profileId: 'adm-f', aal: 'aal2', accountStatus: 'active', level: 'finanzas' };
 
-interface MemPayment { bookingId: string; state: PaymentState; charged: number; refunded: number; reference: string | null; settlement: SettlementState; bookingState: string }
+interface MemPayment {
+  bookingId: string; state: PaymentState; charged: number; refunded: number; reference: string | null; settlement: SettlementState; bookingState: string;
+  rate?: number | null; commission?: number; net?: number;
+}
 
 let payments: Map<string, MemPayment>;
 let gatewayRefunds: { referencia: string; monto: number }[];
@@ -39,12 +42,17 @@ function service() {
     changes: {
       lockForRefund: async (id) => {
         const p = payments.get(id);
-        return p ? { paymentId: id, bookingId: p.bookingId, state: p.state, chargedCents: p.charged, refundedCents: p.refunded, reference: p.reference } : null;
+        return p ? {
+          paymentId: id, bookingId: p.bookingId, state: p.state, chargedCents: p.charged, refundedCents: p.refunded, reference: p.reference,
+          settlementState: p.settlement, commissionRate: p.rate ?? null,
+        } : null;
       },
-      recordRefund: async (id, amount, full) => {
+      recordRefund: async (id, r) => {
         const p = payments.get(id)!;
-        p.refunded += amount;
-        if (full) p.state = 'reembolsado';
+        p.refunded += r.amountCents;
+        p.commission = r.commissionCents;
+        p.net = r.netCents;
+        if (r.full) p.state = 'reembolsado';
       },
       lockForSettlement: async (ids) => ids.filter((id) => payments.has(id)).map((id) => {
         const p = payments.get(id)!;
@@ -72,6 +80,7 @@ function service() {
     audit: async (e) => { audits.push(e); },
     unitOfWork: { ejecutar: (work) => work({ tipo: 'transaccion' } as never) },
     timeZone: 'America/Santo_Domingo',
+    defaultCommission: 15,
   });
 }
 
@@ -115,6 +124,23 @@ describe('pagos para la administración', () => {
     expect(payments.get('p-1')!.refunded).toBe(0);
     expect(events).toEqual([]);
     expect(audits).toEqual([]);
+  });
+
+  it('PR-63-009 · el reembolso reparte en proporción: comisión y neto sobre lo retenido con la tasa de la empresa (o la general); un pago liquidado → 409 sin tocar la pasarela [§7.4, CP6.3, S14]', async () => {
+    // RD$2.000 con la comisión general (15 %): reembolsar RD$500 deja 1.500 retenidos → comisión 225 y neto 1.275.
+    payments.set('p-4', { bookingId: 'r-4', state: 'aprobado', charged: 200_000, refunded: 0, reference: 'REF-4', settlement: 'por_liquidar', bookingState: 'completada' });
+    await service().refund(finance, 'p-4', { amountCents: 50_000, reason: 'Faltó un cuarto' });
+    expect(payments.get('p-4')).toMatchObject({ refunded: 50_000, commission: 22_500, net: 127_500, state: 'aprobado' });
+    // Con tasa propia del 10 % y el resto reembolsado: nada retenido → comisión 0 y neto 0.
+    payments.get('p-4')!.rate = 10;
+    await service().refund(finance, 'p-4', { amountCents: 150_000, reason: 'Resto' });
+    expect(payments.get('p-4')).toMatchObject({ refunded: 200_000, commission: 0, net: 0, state: 'reembolsado' });
+    payments.set('p-5', { bookingId: 'r-5', state: 'aprobado', charged: 100_000, refunded: 0, reference: 'REF-1', settlement: 'liquidada', bookingState: 'completada', rate: 10 });
+    // p-1 no tiene tasa propia: 15 % de los 90.000 retenidos = 13.500 de comisión y 76.500 de neto.
+    await service().refund(finance, 'p-1', { amountCents: 10_000, reason: 'Comisión general' });
+    expect(payments.get('p-1')).toMatchObject({ refunded: 10_000, commission: 13_500, net: 76_500 });
+    expect(await codeOf(service().refund(finance, 'p-5', { amountCents: 1_000, reason: 'Ya liquidado' }))).toBe('409:pago_liquidado');
+    expect(gatewayRefunds.map((g) => g.referencia)).not.toContain('REF-5');
   });
 
   it('PR-63-003 · liquidar: solo aprobados de reservas completadas y por liquidar; si uno no lo es, 409 con su id y no se liquida ninguno [CP6.3, S9, S15]', async () => {

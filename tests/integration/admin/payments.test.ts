@@ -65,6 +65,28 @@ describe('pagos para la administración contra Supabase real', () => {
     expect(events.map((e) => e.tipo_evento)).toEqual(['reembolso_procesado']);
   }, 180_000);
 
+  it('PR-63-009 · el reembolso deja la comisión y el neto recalculados sobre lo retenido con la tasa de la empresa; un pago ya liquidado → 409 [§7.4, CP6.3, S14]', async () => {
+    const company = await run.factory.certifiedCompany();
+    await run.pool.query('update public.empresa set tasa_comision = 10.00 where id_empresa = $1', [company.companyId]);
+    const booking = await run.factory.booking('completada', { company, priceCents: 200_000 });
+    await knownToGateway(booking);
+    const h = await bearer(await run.factory.admin('finanzas'));
+
+    // RD$2.000 al 10 %: reembolsar RD$500 deja 1.500 retenidos → comisión 150 y neto 1.350.
+    expect((await request(app).post(api(`/admin/pagos/${booking.paymentId}/reembolsar`)).set(h).send({ montoCentavos: 50_000, motivo: 'Faltó un cuarto' })).status).toBe(200);
+    const saved = (await run.pool.query<{ monto_reembolsado: string; comision_poppins: string; monto_neto: string }>(
+      'select monto_reembolsado, comision_poppins, monto_neto from public.pago where id_pago = $1', [booking.paymentId])).rows[0]!;
+    expect(saved).toEqual({ monto_reembolsado: '500.00', comision_poppins: '150.00', monto_neto: '1350.00' });
+
+    const settled = await run.factory.booking('completada', { company });
+    await knownToGateway(settled);
+    await run.pool.query("update public.pago set estado_liquidacion = 'liquidada', fecha_liquidacion = now() where id_pago = $1", [settled.paymentId]);
+    const refused = await request(app).post(api(`/admin/pagos/${settled.paymentId}/reembolsar`)).set(h).send({ montoCentavos: 1_000, motivo: 'Ya liquidado' });
+    expect(refused.status).toBe(409);
+    expect(refused.body.error.codigo).toBe('pago_liquidado');
+    expect((await payment(settled)).monto_reembolsado).toBe('0.00');
+  }, 180_000);
+
   it('PR-63-007 · la conciliación del día detecta las diferencias plantadas (monto distinto y referencia desconocida) y no marca el pago que cuadra [CP6.3, S14, S15]', async () => {
     const ok = await run.factory.booking('confirmada', { priceCents: 90_000 });
     const wrongAmount = await run.factory.booking('confirmada', { priceCents: 90_000 });

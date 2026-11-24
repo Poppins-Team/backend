@@ -13,6 +13,9 @@ export interface RefundablePayment {
   refundedCents: number;
   /** `referencia_transaccion` del cobro aprobado; null si nunca llegó a la pasarela. */
   reference: string | null;
+  settlementState: SettlementState;
+  /** `empresa.tasa_comision` de la empresa de la reserva; null = la comisión general (D-26). */
+  commissionRate: number | null;
 }
 
 export interface SettlementCandidate {
@@ -28,8 +31,11 @@ export interface SettlementCandidate {
  */
 export interface AdminPaymentChanges {
   lockForRefund(paymentId: string, tx: Transaccion): Promise<RefundablePayment | null>;
-  /** Suma `amountCents` a `monto_reembolsado`; con `full` pasa a `reembolsado`. */
-  recordRefund(paymentId: string, amountCents: number, full: boolean, tx: Transaccion): Promise<void>;
+  /**
+   * Suma `amountCents` a `monto_reembolsado` y deja la comisión y el neto recalculados sobre lo retenido (misma regla
+   * que §7.4); con `full` pasa a `reembolsado`.
+   */
+  recordRefund(paymentId: string, r: { amountCents: number; full: boolean; commissionCents: number; netCents: number }, tx: Transaccion): Promise<void>;
   /** Bloquea los pagos pedidos (los que existan) con el estado de su reserva. */
   lockForSettlement(paymentIds: readonly string[], tx: Transaccion): Promise<SettlementCandidate[]>;
   /** `liquidada` + `fecha_liquidacion` para los pagos dados. */

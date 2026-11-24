@@ -314,6 +314,7 @@ export function crearContenedor(config: Configuracion): Contenedor {
           audit: recordAudit,
           unitOfWork,
           timeZone: BUSINESS_TIME_ZONE,
+          defaultCommission: config.negocio.comisionPorDefecto,
         }),
         support: createAdminSupportService({ tickets, incidents, enqueue: enqueueEvent, audit: recordAudit, unitOfWork, clock: reloj }),
         moderation: createReviewModerationService({ reviews: reviewsRepo, audit: recordAudit, unitOfWork }),

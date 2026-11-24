@@ -890,6 +890,11 @@ contenedor: usa el binario del PATH o de `.herramientas/`. La corrección de DEF
 **Métricas del checkpoint:** —
 **Datos de prueba que quedaron:** ninguno
 
+**Notas de re-prueba (2026-11-24, reembolso proporcional y pago liquidado, decisión de Randy):**
+- PR-63-009 (unitaria) ✅ pasa: el reembolso recalcula comisión y neto sobre lo retenido con la tasa de la empresa o la general (RD$2.000 al 15 %, reembolso RD$500 → comisión 225, neto 1.275); un pago liquidado → 409 `pago_liquidado` sin tocar la pasarela.
+- PR-63-009 (integración, tests/integration/admin/payments.test.ts) ✅ pasa contra Supabase: tasa propia del 10 %, reembolso RD$500 de RD$2.000 → `comision_poppins` 150.00 y `monto_neto` 1350.00; pago liquidado → 409 y `monto_reembolsado` sigue en 0.
+- PR-63-001 a PR-63-008 ✅ siguen pasando. Verificación completa: Q1 403/403, Q2 94,2 %, S14 12/12, S15 31/31.
+
 ### CP6.4 — Admin: soporte, disputas, moderación e incidencias · sobre 30d121e · 2026-11-24 · corrida —
 
 | ID | Tipo | Qué verifica | Requisitos | Archivo | Resultado | Duración |

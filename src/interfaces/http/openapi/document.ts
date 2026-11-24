@@ -542,10 +542,10 @@ const RUTAS_ADMIN_PAGOS: readonly RutaDocumentada[] = [
     consulta: esquemaConsultaConciliacion, respuestas: { 503: { descripcion: 'La pasarela no responde', esquema: esquemaError } },
   }),
   rutaAdmin('get', '/admin/pagos/{id}', 'Un pago con sus intentos (sin tokens)', TODOS, [200, 'Pago', esquemaPagoAdmin], { respuestas: pagoNoEncontrado }),
-  rutaAdmin('post', '/admin/pagos/{id}/reembolsar', 'Reembolso parcial o total contra la pasarela; el acumulado nunca supera lo cobrado (el pago no se borra)', FINANZAS, [200, 'Pago reembolsado', esquemaPagoAdmin], {
+  rutaAdmin('post', '/admin/pagos/{id}/reembolsar', 'Reembolso parcial o total contra la pasarela; comisión y neto se recalculan sobre lo retenido (§7.4); el acumulado nunca supera lo cobrado y el pago no se borra', FINANZAS, [200, 'Pago reembolsado', esquemaPagoAdmin], {
     cuerpo: esquemaReembolso, ejemplo: { montoCentavos: 50_000, motivo: 'Servicio incompleto' },
     respuestas: {
-      ...pagoNoEncontrado, ...conflicto('Excede lo cobrado, el pago no está aprobado o la pasarela lo rechazó'),
+      ...pagoNoEncontrado, ...conflicto('Excede lo cobrado, el pago no está aprobado, ya está liquidado o la pasarela lo rechazó'),
       503: { descripcion: 'La pasarela no responde', esquema: esquemaError },
     },
   }),

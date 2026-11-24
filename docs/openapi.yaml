@@ -2050,7 +2050,7 @@ paths:
                 $ref: "#/components/schemas/Error"
   /admin/pagos/{id}/reembolsar:
     post:
-      summary: Reembolso parcial o total contra la pasarela; el acumulado nunca supera lo cobrado (el pago no se borra) (superadmin y finanzas; aal2)
+      summary: Reembolso parcial o total contra la pasarela; comisión y neto se recalculan sobre lo retenido (§7.4); el acumulado nunca supera lo cobrado y el pago no se borra (superadmin y finanzas; aal2)
       tags:
         - admin
       requestBody:
@@ -2101,7 +2101,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/Error"
         "409":
-          description: Excede lo cobrado, el pago no está aprobado o la pasarela lo rechazó
+          description: Excede lo cobrado, el pago no está aprobado, ya está liquidado o la pasarela lo rechazó
           content:
             application/json:
               schema:
