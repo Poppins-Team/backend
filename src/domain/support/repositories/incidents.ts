@@ -26,3 +26,19 @@ export interface Incidents {
   listForStaff(staffId: string, filter: { state?: IncidentState }, page: { limit: number; offset: number }): Promise<{ items: Incident[]; total: number }>;
   getForStaff(staffId: string, incidentId: string, tx?: Transaccion): Promise<Incident | null>;
 }
+
+/** Incidencias atendidas por soporte (módulo support, mandato **LE**, CP6.4). */
+export interface AdminIncidents {
+  /** Soporte (CP6.4): todas, por estado, con el personal y la empresa. */
+  listForAdmin(filter: { state?: IncidentState }, page: { limit: number; offset: number }): Promise<{ items: AdminIncident[]; total: number }>;
+  getForAdmin(incidentId: string, tx?: Transaccion): Promise<AdminIncident | null>;
+  /** Cambia el estado; `resuelta` fija `fecha_resolucion` y otro estado la borra. False si no existe. */
+  setState(incidentId: string, state: IncidentState, tx: Transaccion): Promise<boolean>;
+}
+
+export interface AdminIncident extends Incident {
+  staffId: string;
+  staffName: string;
+  companyId: string;
+  companyName: string;
+}

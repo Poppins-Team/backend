@@ -1,15 +1,18 @@
-import type { BookingCancellationService, BookingService, FieldOperationsService } from './bookings/contract.js';
+import type { AdminBookingService, BookingCancellationService, BookingService, FieldOperationsService } from './bookings/contract.js';
 import type { TrackingService } from './tracking/contract.js';
-import type { ReviewService } from './reviews/contract.js';
-import type { CatalogService, CompanyManagementService } from './catalog/contract.js';
+import type { CertificationService } from './administration/contract.js';
+import type { ReviewModerationService, ReviewService } from './reviews/contract.js';
+import type { CatalogAdminService, CatalogService, CompanyManagementService } from './catalog/contract.js';
+import type { ReportsService } from './reports/contract.js';
+import type { AuditLogService } from './audit/contract.js';
 import type { CompanyBookingService, CompanyInsightsService, ScheduleService, TeamService } from './company_operations/contract.js';
 import type { ConsultarPreparacion, ConsultarSalud } from './health/contract.js';
 import type {
-  AccountService, Authenticate, Authorize, CheckActiveSession, HouseholdDataService, ProfileService, RegistrationService,
+  AccountService, AdminAccountsService, Authenticate, Authorize, CheckActiveSession, HouseholdDataService, ProfileService, RegistrationService,
 } from './identity/contract.js';
-import type { CompanyTicketService, HouseholdTicketService } from './support/contract.js';
+import type { AdminSupportService, CompanyTicketService, HouseholdTicketService } from './support/contract.js';
 import type { PreferencesService } from './notifications/contract.js';
-import type { CheckoutService, GatewaySimulator, PaymentMethodService } from './payments/contract.js';
+import type { AdminPaymentsService, CheckoutService, GatewaySimulator, PaymentMethodService } from './payments/contract.js';
 
 /** Agregado de contratos que recibe la capa de interfaces (lo arma `composition/container.ts`). */
 export interface CasosDeUso {
@@ -29,6 +32,12 @@ export interface CasosDeUso {
   };
   /** Rol personal (Nivel 5): asignaciones, acciones en campo e incidencias. */
   staff: { assignments: FieldOperationsService };
+  /** Rol administrador (Nivel 6). */
+  admin: {
+    certification: CertificationService; accounts: AdminAccountsService; payments: AdminPaymentsService;
+    support: AdminSupportService; moderation: ReviewModerationService; bookings: AdminBookingService;
+    reports: ReportsService; catalog: CatalogAdminService; auditLog: AuditLogService;
+  };
   payments: { methods: PaymentMethodService; checkout: CheckoutService; simulator: GatewaySimulator };
   notifications: { preferences: PreferencesService };
   support: { householdTickets: HouseholdTicketService };

@@ -10,6 +10,15 @@ export { REVIEW_TAGS } from '../../domain/reviews/repositories/reviews.js';
  */
 export type ReportReview = (companyId: string, reviewId: string, tx: Transaccion) => Promise<'reported' | 'not_found' | 'not_visible'>;
 
+/**
+ * Moderación de reseñas por soporte (CP6.4): ocultar una reseña la saca de la reputación y del perfil público; volver a
+ * `visible` la devuelve. El trigger recalcula `calificacion_promedio` y `total_resenas` (M-004). Queda en la bitácora.
+ */
+export interface ReviewModerationService {
+  list(actor: ActorContext, q: { moderation?: ReviewView['moderation']; page?: number; limit?: number }): Promise<{ items: ReviewView[]; total: number; page: number; limit: number }>;
+  moderate(actor: ActorContext, reviewId: string, state: 'visible' | 'oculta'): Promise<ReviewView>;
+}
+
 /** Reseñas del hogar (CP3.6, RF-07, RN-02). */
 export interface ReviewService {
   create(actor: ActorContext, bookingId: string, input: { rating: number; comment?: string; tags: readonly ReviewTag[] }): Promise<ReviewView>;

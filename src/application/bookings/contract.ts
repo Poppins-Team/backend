@@ -77,6 +77,14 @@ export interface FieldOperationsService {
   listIncidents(actor: ActorContext, filter: { state?: IncidentState; page?: number; limit?: number }): Promise<{ items: Incident[]; page: number; limit: number; total: number }>;
 }
 
+/**
+ * Cancelación por intervención de soporte u operaciones (CP6.4, §7.1): desde `confirmada` o `en_camino`, libera el
+ * cupo y reembolsa el 100 % (§7.4). Queda en la bitácora.
+ */
+export interface AdminBookingService {
+  cancel(actor: ActorContext, bookingId: string, reason: string): Promise<{ bookingId: string; state: BookingState; refundCents: number }>;
+}
+
 /** Fotos de evidencia por cierre (CP5.1). */
 export const MIN_EVIDENCE_PHOTOS = 1;
 export const MAX_EVIDENCE_PHOTOS = 5;

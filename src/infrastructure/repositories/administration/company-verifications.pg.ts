@@ -48,4 +48,21 @@ export class CompanyVerificationsPg extends RepositorioPg implements CompanyVeri
       submittedAt: x.fecha_envio, decidedAt: x.fecha_decision, documentTypes: x.tipos,
     }));
   }
+
+  async decideLatest(companyId: string, decision: 'aprobada' | 'rechazada', adminId: string, observations: string | null, tx: Transaccion): Promise<boolean> {
+    const r = await this.consultar(tx,
+      `update public.verificacion_empresa v
+          set estado_verificacion = $2::public.estado_verificacion, id_administrador = $3, fecha_decision = now(), observaciones = $4
+        where v.id_verificacion_empresa = (
+                select id_verificacion_empresa from public.verificacion_empresa
+                 where id_empresa = $1 order by fecha_envio desc, id_verificacion_empresa desc limit 1)
+          and v.estado_verificacion = 'pendiente'`, [companyId, decision, adminId, observations]);
+    return (r.rowCount ?? 0) > 0;
+  }
+
+  async documentPath(documentId: string): Promise<string | null> {
+    const r = (await this.consultar<{ archivo_url: string }>(undefined,
+      'select archivo_url from public.documento_verificacion_empresa where id_documento_empresa = $1', [documentId])).rows[0];
+    return r ? this.cipher.descifrar(r.archivo_url, DOCUMENT_PATH_CONTEXT) : null;
+  }
 }

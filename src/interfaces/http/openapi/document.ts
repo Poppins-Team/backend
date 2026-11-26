@@ -27,6 +27,27 @@ import {
 } from '../schemas/company/insights.schema.js';
 import { esquemaEstadoSalud } from '../schemas/health/health.schema.js';
 import {
+  esquemaConsultaEmpresasAdmin, esquemaConsultaVerificaciones, esquemaEmpresaAdmin, esquemaMotivoSuspension, esquemaObservaciones,
+  esquemaPaginaEmpresasAdmin, esquemaPaginaVerificaciones, esquemaUrlDocumento, esquemaVerificacionPersonalAdmin,
+} from '../schemas/admin/certification.schema.js';
+import {
+  esquemaConsultaCuentas, esquemaCredencialesCuenta, esquemaCuenta, esquemaNivelAdministrador, esquemaNuevoAdministrador, esquemaPaginaCuentas,
+  esquemaResultadoEliminacionCuenta,
+} from '../schemas/admin/accounts.schema.js';
+import {
+  esquemaComision, esquemaComisionEmpresa, esquemaConciliacion, esquemaConsultaConciliacion, esquemaConsultaPagina, esquemaConsultaPagosAdmin,
+  esquemaLiquidacion, esquemaPagoAdmin, esquemaPaginaPagosAdmin, esquemaPaginaReembolsosPendientes, esquemaReembolso, esquemaResultadoLiquidacion,
+} from '../schemas/admin/payments.schema.js';
+import {
+  esquemaAsignarTicket, esquemaCancelarReservaAdmin, esquemaConsultaIncidenciasAdmin, esquemaConsultaResenasAdmin, esquemaConsultaTicketsAdmin,
+  esquemaEstadoIncidencia, esquemaIncidenciaAdmin, esquemaModerarResena, esquemaPaginaIncidenciasAdmin, esquemaPaginaResenasAdmin,
+  esquemaPaginaTicketsAdmin, esquemaResenaAdmin, esquemaReservaCanceladaAdmin, esquemaResolverTicket, esquemaTicketAdmin,
+} from '../schemas/admin/support.schema.js';
+import {
+  esquemaAdicional, esquemaAdicionalAdmin, esquemaCambioCategoria, esquemaCategoriaAdmin, esquemaConsultaBitacora, esquemaConsultaReporte,
+  esquemaListaAdicionalesAdmin, esquemaListaCategoriasAdmin, esquemaNuevaCategoria, esquemaPaginaBitacora, esquemaReporte,
+} from '../schemas/admin/reports.schema.js';
+import {
   EVIDENCE_FIELD, EVIDENCE_MAX, esquemaAsignacion, esquemaCompletar, esquemaConsultaAsignaciones, esquemaConsultaIncidencias, esquemaIncidencia,
   esquemaIniciarTrayecto, esquemaNuevaIncidencia, esquemaPaginaAsignaciones, esquemaPaginaIncidencias,
 } from '../schemas/staff/field-operations.schema.js';
@@ -419,6 +440,202 @@ const RUTAS_PERSONAL: readonly RutaDocumentada[] = [
   }),
 ];
 
+/** Ruta de administración con sus errores habituales (401; 403 por nivel o sin aal2, D-34). */
+function rutaAdmin(metodo: Metodo, camino: string, resumen: string, niveles: string, ok: [number, string, z.ZodType?], extra: Partial<RutaDocumentada> = {}): RutaDocumentada {
+  const [codigo, descripcion, esquema] = ok;
+  return {
+    metodo, camino, resumen: `${resumen} (${niveles}; aal2)`, etiqueta: 'admin', publica: false, ...extra,
+    respuestas: {
+      [codigo]: { descripcion, ...(esquema ? { esquema } : {}) },
+      401: { descripcion: 'Sin sesión válida', esquema: esquemaError },
+      403: { descripcion: 'Nivel no permitido o sesión sin aal2', esquema: esquemaError },
+      ...extra.respuestas,
+    },
+  };
+}
+
+const CERTIFICAN = 'superadmin y operaciones';
+const empresaNoEncontrada = { 404: { descripcion: 'Empresa no encontrada', esquema: esquemaError } };
+const verificacionNoEncontrada = { 404: { descripcion: 'Verificación no encontrada', esquema: esquemaError } };
+
+/** Administración: certificación de empresas y verificación de personal (CP6.1, RF-12). */
+const RUTAS_ADMIN_CERTIFICACION: readonly RutaDocumentada[] = [
+  rutaAdmin('get', '/admin/empresas', 'Empresas por estado', CERTIFICAN, [200, 'Página de empresas', esquemaPaginaEmpresasAdmin], { consulta: esquemaConsultaEmpresasAdmin }),
+  rutaAdmin('get', '/admin/empresas/{id}', 'Empresa con zonas, responsables y envíos de verificación (documentos solo por id y tipo)', CERTIFICAN, [200, 'Empresa', esquemaEmpresaAdmin], {
+    respuestas: empresaNoEncontrada,
+  }),
+  rutaAdmin('post', '/admin/empresas/{id}/certificar', 'Certificar: aprueba el envío vigente y activa a los responsables invitados (D-30)', CERTIFICAN, [200, 'Empresa certificada', esquemaEmpresaAdmin], {
+    respuestas: { ...empresaNoEncontrada, ...conflicto('No está pendiente o no tiene un envío pendiente') },
+  }),
+  rutaAdmin('post', '/admin/empresas/{id}/rechazar', 'Rechazar el envío vigente con observaciones (la empresa sigue pendiente)', CERTIFICAN, [200, 'Envío rechazado', esquemaEmpresaAdmin], {
+    cuerpo: esquemaObservaciones, ejemplo: { observaciones: 'La póliza está vencida' },
+    respuestas: { ...empresaNoEncontrada, ...conflicto('No está pendiente o no tiene un envío pendiente') },
+  }),
+  rutaAdmin('post', '/admin/empresas/{id}/suspender', 'Suspender una empresa certificada (queda de solo lectura, D-30)', CERTIFICAN, [200, 'Empresa suspendida', esquemaEmpresaAdmin], {
+    cuerpo: esquemaMotivoSuspension, ejemplo: { motivo: 'Quejas repetidas sin resolver' },
+    respuestas: { ...empresaNoEncontrada, ...conflicto('La empresa no está certificada') },
+  }),
+  rutaAdmin('post', '/admin/empresas/{id}/reactivar', 'Reactivar una empresa suspendida', CERTIFICAN, [200, 'Empresa reactivada', esquemaEmpresaAdmin], {
+    respuestas: { ...empresaNoEncontrada, ...conflicto('La empresa no está suspendida') },
+  }),
+  rutaAdmin('get', '/admin/verificaciones', 'Envíos de verificación de empresas y personal (los más antiguos primero)', CERTIFICAN, [200, 'Página de verificaciones', esquemaPaginaVerificaciones], {
+    consulta: esquemaConsultaVerificaciones,
+  }),
+  rutaAdmin('get', '/admin/verificaciones/personal/{id}', 'Envío de verificación de un personal con sus documentos e historial', CERTIFICAN, [200, 'Verificación', esquemaVerificacionPersonalAdmin], {
+    respuestas: verificacionNoEncontrada,
+  }),
+  rutaAdmin('post', '/admin/verificaciones/personal/{id}/aprobar', 'Aprobar: el personal pasa a verificado (RN-04)', CERTIFICAN, [200, 'Verificación aprobada', esquemaVerificacionPersonalAdmin], {
+    respuestas: { ...verificacionNoEncontrada, ...conflicto('Ya decidido o hay un envío más reciente') },
+  }),
+  rutaAdmin('post', '/admin/verificaciones/personal/{id}/rechazar', 'Rechazar con observaciones: el personal pasa a rechazado y puede reenviar (D-31)', CERTIFICAN, [200, 'Verificación rechazada', esquemaVerificacionPersonalAdmin], {
+    cuerpo: esquemaObservaciones, ejemplo: { observaciones: 'La cédula no es legible' },
+    respuestas: { ...verificacionNoEncontrada, ...conflicto('Ya decidido o hay un envío más reciente') },
+  }),
+  rutaAdmin('get', '/admin/documentos/{tipo}/{id}/url', 'URL firmada de 5 minutos de un documento (tipo empresa o personal); cada lectura queda en la bitácora (RS-15/16)', CERTIFICAN, [200, 'URL firmada', esquemaUrlDocumento], {
+    respuestas: { 404: { descripcion: 'Documento no encontrado', esquema: esquemaError } },
+  }),
+];
+
+const cuentaNoEncontrada = { 404: { descripcion: 'Cuenta no encontrada (rol o id)', esquema: esquemaError } };
+const jerarquia = (descripcion: string) => ({ 403: { descripcion, esquema: esquemaError } });
+
+/** Administración: cuentas y administradores (CP6.2, §6.2). */
+const RUTAS_ADMIN_CUENTAS: readonly RutaDocumentada[] = [
+  rutaAdmin('get', '/admin/cuentas', 'Cuentas de los cuatro roles, con filtro por rol, estado y texto', 'superadmin, operaciones y soporte', [200, 'Página de cuentas', esquemaPaginaCuentas], {
+    consulta: esquemaConsultaCuentas,
+  }),
+  rutaAdmin('get', '/admin/cuentas/{rol}/{id}', 'Una cuenta con sus tickets (incluidas las disputas de cobro), incidencias y reservas', 'superadmin, operaciones y soporte', [200, 'Cuenta', esquemaCuenta], {
+    respuestas: cuentaNoEncontrada,
+  }),
+  rutaAdmin('post', '/admin/cuentas/{rol}/{id}/suspender', 'Suspender (ban en Auth y estado en la base; jerarquía de §6.2)', 'superadmin y operaciones', [200, 'Cuenta suspendida', esquemaCuenta], {
+    respuestas: { ...cuentaNoEncontrada, ...jerarquia('Nivel no permitido, sin aal2 o fuera de la jerarquía'), ...conflicto('Último responsable activo de la empresa') },
+  }),
+  rutaAdmin('post', '/admin/cuentas/{rol}/{id}/reactivar', 'Reactivar una cuenta suspendida', 'superadmin y operaciones', [200, 'Cuenta reactivada', esquemaCuenta], {
+    respuestas: { ...cuentaNoEncontrada, ...jerarquia('Nivel no permitido, sin aal2 o fuera de la jerarquía') },
+  }),
+  rutaAdmin('patch', '/admin/cuentas/{rol}/{id}/credenciales', 'Cambiar el correo o la contraseña de otra cuenta (jerarquía de §6.2)', 'superadmin y operaciones', [204, 'Credenciales cambiadas'], {
+    cuerpo: esquemaCredencialesCuenta, ejemplo: { contrasena: 'NuevaClave2026' },
+    respuestas: { ...cuentaNoEncontrada, ...jerarquia('Nivel no permitido, sin aal2 o fuera de la jerarquía'), ...conflicto('El correo no se pudo cambiar') },
+  }),
+  rutaAdmin('delete', '/admin/cuentas/{rol}/{id}', 'Eliminar (D-22: con historial se anonimiza; la credencial siempre se borra)', 'superadmin y operaciones', [200, 'Resultado', esquemaResultadoEliminacionCuenta], {
+    respuestas: { ...cuentaNoEncontrada, ...jerarquia('Nivel no permitido, sin aal2 o fuera de la jerarquía'), ...conflicto('Último responsable activo de la empresa') },
+  }),
+  rutaAdmin('post', '/admin/administradores', 'Crear un administrador de operaciones, soporte o finanzas (nunca superadmin)', 'solo superadmin', [201, 'Administrador creado', esquemaCuenta], {
+    cuerpo: esquemaNuevoAdministrador,
+    ejemplo: { nombres: 'Luis', apellidos: 'Mena', correo: 'luis@poppins.do', contrasena: 'Ejemplo2026', nivel: 'soporte', versionPolitica: '1.0' },
+    respuestas: conflicto('No se pudo crear la cuenta con esos datos'),
+  }),
+  rutaAdmin('patch', '/admin/administradores/{id}/nivel', 'Cambiar el nivel de un administrador; un superadmin solo se degrada a sí mismo y nunca si es el último', 'solo superadmin', [200, 'Administrador', esquemaCuenta], {
+    cuerpo: esquemaNivelAdministrador, ejemplo: { nivel: 'finanzas' },
+    respuestas: { ...cuentaNoEncontrada, ...conflicto('Es el último superadmin') },
+  }),
+];
+
+const TODOS = 'todos los niveles';
+const FINANZAS = 'superadmin y finanzas';
+const pagoNoEncontrado = { 404: { descripcion: 'Pago no encontrado', esquema: esquemaError } };
+
+/** Administración: pagos, reembolsos, liquidaciones, conciliación y comisión (CP6.3, RN-17). */
+const RUTAS_ADMIN_PAGOS: readonly RutaDocumentada[] = [
+  rutaAdmin('get', '/admin/pagos', 'Pagos por estado y fecha de creación', TODOS, [200, 'Página de pagos', esquemaPaginaPagosAdmin], { consulta: esquemaConsultaPagosAdmin }),
+  rutaAdmin('get', '/admin/pagos/conciliacion', 'Conciliación de un día: cada pago cobrado contra lo que responde la pasarela', FINANZAS, [200, 'Conciliación', esquemaConciliacion], {
+    consulta: esquemaConsultaConciliacion, respuestas: { 503: { descripcion: 'La pasarela no responde', esquema: esquemaError } },
+  }),
+  rutaAdmin('get', '/admin/pagos/{id}', 'Un pago con sus intentos (sin tokens)', TODOS, [200, 'Pago', esquemaPagoAdmin], { respuestas: pagoNoEncontrado }),
+  rutaAdmin('post', '/admin/pagos/{id}/reembolsar', 'Reembolso parcial o total contra la pasarela; comisión y neto se recalculan sobre lo retenido (§7.4); el acumulado nunca supera lo cobrado y el pago no se borra', FINANZAS, [200, 'Pago reembolsado', esquemaPagoAdmin], {
+    cuerpo: esquemaReembolso, ejemplo: { montoCentavos: 50_000, motivo: 'Servicio incompleto' },
+    respuestas: {
+      ...pagoNoEncontrado, ...conflicto('Excede lo cobrado, el pago no está aprobado, ya está liquidado o la pasarela lo rechazó'),
+      503: { descripcion: 'La pasarela no responde', esquema: esquemaError },
+    },
+  }),
+  rutaAdmin('get', '/admin/reembolsos/pendientes', 'Reembolsos que el worker aún no pudo procesar ante la pasarela', FINANZAS, [200, 'Página de reembolsos pendientes', esquemaPaginaReembolsosPendientes], {
+    consulta: esquemaConsultaPagina,
+  }),
+  rutaAdmin('post', '/admin/liquidaciones', 'Liquidar pagos aprobados de reservas completadas (todos o ninguno)', FINANZAS, [200, 'Pagos liquidados', esquemaResultadoLiquidacion], {
+    cuerpo: esquemaLiquidacion, ejemplo: { idsPago: ['00000000-0000-4000-8000-000000000001'] },
+    respuestas: conflicto('Algún pago no es liquidable (lista en detalles)'),
+  }),
+  rutaAdmin('patch', '/admin/empresas/{id}/comision', 'Comisión propia de la empresa (porcentaje) o null para la general (D-26)', FINANZAS, [200, 'Comisión', esquemaComisionEmpresa], {
+    cuerpo: esquemaComision, ejemplo: { tasaComision: 12.5 }, respuestas: empresaNoEncontrada,
+  }),
+];
+
+const SOPORTE = 'superadmin, operaciones y soporte';
+const ticketNoEncontrado = { 404: { descripcion: 'Ticket no encontrado', esquema: esquemaError } };
+
+/** Administración: soporte, disputas, moderación e incidencias (CP6.4, RF-13). */
+const RUTAS_ADMIN_SOPORTE: readonly RutaDocumentada[] = [
+  rutaAdmin('get', '/admin/tickets', 'Tickets por estado, prioridad y SLA (vencido o por vencer en 4 horas)', SOPORTE, [200, 'Página de tickets', esquemaPaginaTicketsAdmin], {
+    consulta: esquemaConsultaTicketsAdmin,
+  }),
+  rutaAdmin('get', '/admin/tickets/{id}', 'Un ticket con su hilo', SOPORTE, [200, 'Ticket', esquemaTicketAdmin], { respuestas: ticketNoEncontrado }),
+  rutaAdmin('post', '/admin/tickets/{id}/asignar', 'Asignar el ticket (a quien llama si no se indica otro administrador): pasa a en_proceso', SOPORTE, [200, 'Ticket', esquemaTicketAdmin], {
+    cuerpo: esquemaAsignarTicket, ejemplo: {}, respuestas: { ...ticketNoEncontrado, ...conflicto('El ticket está resuelto') },
+  }),
+  rutaAdmin('post', '/admin/tickets/{id}/mensajes', 'Responder: pasa a respondido y avisa a quien lo abrió (ticket_respondido)', SOPORTE, [201, 'Mensaje creado', esquemaMensajeTicket], {
+    cuerpo: esquemaNuevoMensaje, ejemplo: { contenido: 'Ya revisamos el cobro y procesamos el ajuste' },
+    respuestas: { ...ticketNoEncontrado, ...conflicto('El ticket está resuelto') },
+  }),
+  rutaAdmin('post', '/admin/tickets/{id}/resolver', 'Resolver con la resolución: pasa a resuelto con fecha', SOPORTE, [200, 'Ticket resuelto', esquemaTicketAdmin], {
+    cuerpo: esquemaResolverTicket, ejemplo: { resolucion: 'Se reembolsó la diferencia' },
+    respuestas: { ...ticketNoEncontrado, ...conflicto('El ticket ya está resuelto') },
+  }),
+  rutaAdmin('post', '/admin/reservas/{id}/cancelar', 'Cancelar por intervención desde confirmada o en camino: libera el cupo y reembolsa el 100 % (§7.4)', SOPORTE, [200, 'Reserva cancelada', esquemaReservaCanceladaAdmin], {
+    cuerpo: esquemaCancelarReservaAdmin, ejemplo: { motivo: 'La empresa no se presentó' },
+    respuestas: { 404: { descripcion: 'Reserva no encontrada', esquema: esquemaError }, ...conflicto('En ejecución, completada o cancelada: la vía es el ticket') },
+  }),
+  rutaAdmin('get', '/admin/resenas', 'Reseñas por estado de moderación (por ejemplo, las reportadas)', SOPORTE, [200, 'Página de reseñas', esquemaPaginaResenasAdmin], {
+    consulta: esquemaConsultaResenasAdmin,
+  }),
+  rutaAdmin('post', '/admin/resenas/{id}/moderar', 'Moderar: oculta sale de la reputación y del perfil público; visible vuelve (M-004)', SOPORTE, [200, 'Reseña', esquemaResenaAdmin], {
+    cuerpo: esquemaModerarResena, ejemplo: { estado: 'oculta' }, respuestas: { 404: { descripcion: 'Reseña no encontrada', esquema: esquemaError } },
+  }),
+  rutaAdmin('get', '/admin/incidencias', 'Incidencias del personal por estado', SOPORTE, [200, 'Página de incidencias', esquemaPaginaIncidenciasAdmin], {
+    consulta: esquemaConsultaIncidenciasAdmin,
+  }),
+  rutaAdmin('patch', '/admin/incidencias/{id}', 'Cambiar el estado de una incidencia (resuelta fija la fecha de resolución)', SOPORTE, [200, 'Incidencia', esquemaIncidenciaAdmin], {
+    cuerpo: esquemaEstadoIncidencia, ejemplo: { estado: 'en_revision' }, respuestas: { 404: { descripcion: 'Incidencia no encontrada', esquema: esquemaError } },
+  }),
+];
+
+const CATALOGO = 'superadmin y operaciones';
+const categoriaNoEncontrada = { 404: { descripcion: 'Categoría no encontrada', esquema: esquemaError } };
+const adicionalNoEncontrado = { 404: { descripcion: 'Servicio adicional no encontrado', esquema: esquemaError } };
+
+/** Administración: reportes, catálogo y bitácora (CP6.5). */
+const RUTAS_ADMIN_REPORTES: readonly RutaDocumentada[] = [
+  rutaAdmin('get', '/admin/reportes/{tipo}', 'Reporte de ingresos (por categoría y método), reservas por estado, calificaciones por mes o empresas por estado; JSON o CSV', TODOS, [200, 'Reporte (o text/csv con formato=csv)', esquemaReporte], {
+    consulta: esquemaConsultaReporte,
+    respuestas: { 400: { descripcion: 'Rango inválido (máximo 366 días)', esquema: esquemaError }, 404: { descripcion: 'Tipo de reporte desconocido', esquema: esquemaError } },
+  }),
+  rutaAdmin('get', '/admin/categorias', 'Categorías de servicio', CATALOGO, [200, 'Categorías', esquemaListaCategoriasAdmin]),
+  rutaAdmin('post', '/admin/categorias', 'Crear una categoría', CATALOGO, [201, 'Categoría creada', esquemaCategoriaAdmin], {
+    cuerpo: esquemaNuevaCategoria, ejemplo: { nombre: 'Limpieza profunda', duracionReferencialMinutos: 240 }, respuestas: conflicto('Nombre repetido'),
+  }),
+  rutaAdmin('get', '/admin/categorias/{id}', 'Una categoría', CATALOGO, [200, 'Categoría', esquemaCategoriaAdmin], { respuestas: categoriaNoEncontrada }),
+  rutaAdmin('patch', '/admin/categorias/{id}', 'Editar una categoría', CATALOGO, [200, 'Categoría', esquemaCategoriaAdmin], {
+    cuerpo: esquemaCambioCategoria, ejemplo: { descripcion: 'Incluye cocina y baños' }, respuestas: { ...categoriaNoEncontrada, ...conflicto('Nombre repetido') },
+  }),
+  rutaAdmin('delete', '/admin/categorias/{id}', 'Borrar una categoría que nadie usa (ni empresas, ni reservas, ni personal)', CATALOGO, [204, 'Categoría borrada'], {
+    respuestas: { ...categoriaNoEncontrada, ...conflicto('La categoría está en uso') },
+  }),
+  rutaAdmin('get', '/admin/servicios-adicionales', 'Servicios adicionales', CATALOGO, [200, 'Adicionales', esquemaListaAdicionalesAdmin]),
+  rutaAdmin('post', '/admin/servicios-adicionales', 'Crear un servicio adicional', CATALOGO, [201, 'Adicional creado', esquemaAdicionalAdmin], {
+    cuerpo: esquemaAdicional, ejemplo: { nombre: 'Limpieza de nevera' }, respuestas: conflicto('Nombre repetido'),
+  }),
+  rutaAdmin('get', '/admin/servicios-adicionales/{id}', 'Un servicio adicional', CATALOGO, [200, 'Adicional', esquemaAdicionalAdmin], { respuestas: adicionalNoEncontrado }),
+  rutaAdmin('patch', '/admin/servicios-adicionales/{id}', 'Renombrar un servicio adicional', CATALOGO, [200, 'Adicional', esquemaAdicionalAdmin], {
+    cuerpo: esquemaAdicional, ejemplo: { nombre: 'Limpieza de horno' }, respuestas: { ...adicionalNoEncontrado, ...conflicto('Nombre repetido') },
+  }),
+  rutaAdmin('delete', '/admin/servicios-adicionales/{id}', 'Borrar un servicio adicional que nadie ofrece ni reservó', CATALOGO, [204, 'Adicional borrado'], {
+    respuestas: { ...adicionalNoEncontrado, ...conflicto('El servicio adicional está en uso') },
+  }),
+  rutaAdmin('get', '/admin/bitacora', 'Bitácora de acciones de administradores, paginada', 'solo superadmin', [200, 'Página de la bitácora', esquemaPaginaBitacora], {
+    consulta: esquemaConsultaBitacora,
+  }),
+];
+
 export const RUTAS_DOCUMENTADAS: readonly RutaDocumentada[] = [
   ...RUTAS_DATOS_HOGAR,
   ...RUTAS_RESERVAS,
@@ -432,6 +649,11 @@ export const RUTAS_DOCUMENTADAS: readonly RutaDocumentada[] = [
   ...RUTAS_RESERVAS_EMPRESA,
   ...RUTAS_EMPRESA_INFORMES,
   ...RUTAS_PERSONAL,
+  ...RUTAS_ADMIN_CERTIFICACION,
+  ...RUTAS_ADMIN_CUENTAS,
+  ...RUTAS_ADMIN_PAGOS,
+  ...RUTAS_ADMIN_SOPORTE,
+  ...RUTAS_ADMIN_REPORTES,
   {
     metodo: 'get',
     camino: '/catalogo/categorias',

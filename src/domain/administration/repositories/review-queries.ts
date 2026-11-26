@@ -1,0 +1,77 @@
+import type { VerificationRecord, VerificationState } from './company-verifications.js';
+
+/** Enum `estado_operativo_empresa`, tal como lo ve la administración (A6: sin importar el dominio de catalog). */
+export type CompanyOperationalState = 'pendiente' | 'certificada' | 'suspendida';
+
+export interface AdminCompanySummary {
+  companyId: string;
+  legalName: string;
+  tradeName: string;
+  rnc: string;
+  state: CompanyOperationalState;
+  certifiedAt: Date | null;
+  createdAt: Date;
+  /** El envío más reciente sigue pendiente de decisión. */
+  pendingVerification: boolean;
+  rating: number;
+  reviewCount: number;
+}
+
+/** Un documento de un envío: solo su id y su tipo (la ruta se pide aparte con URL firmada y bitácora, RS-15/16). */
+export interface DocumentRef {
+  documentId: string;
+  type: string;
+}
+
+export interface VerificationWithDocuments extends VerificationRecord {
+  documents: DocumentRef[];
+}
+
+export interface AdminCompanyDetail extends AdminCompanySummary {
+  businessEmail: string;
+  phone: string;
+  fiscalAddress: string;
+  description: string | null;
+  commissionRate: number | null;
+  zones: { zoneId: string; zone: string; province: string }[];
+  managers: { managerId: string; firstNames: string; lastNames: string; email: string; accountStatus: string }[];
+  staffCount: number;
+  verifications: VerificationWithDocuments[];
+}
+
+export type VerificationSubject = 'empresa' | 'personal';
+
+export interface AdminVerificationSummary {
+  subject: VerificationSubject;
+  verificationId: string;
+  /** id_empresa o id_personal. */
+  subjectId: string;
+  subjectName: string;
+  companyId: string;
+  companyName: string;
+  state: VerificationState;
+  submittedAt: Date;
+  decidedAt: Date | null;
+}
+
+export interface AdminStaffVerificationDetail {
+  verificationId: string;
+  state: VerificationState;
+  observations: string | null;
+  submittedAt: Date;
+  decidedAt: Date | null;
+  /** Si es el envío vigente (el más reciente) del personal. */
+  latest: boolean;
+  staff: { staffId: string; firstNames: string; lastNames: string; email: string; verificationStatus: string; accountStatus: string };
+  company: { companyId: string; tradeName: string; state: CompanyOperationalState };
+  documents: DocumentRef[];
+  history: VerificationRecord[];
+}
+
+/** Consultas de certificación y verificación para el administrador (módulo administration, mandato **L**, CP6.1). */
+export interface AdminReviewQueries {
+  listCompanies(filter: { state?: CompanyOperationalState }, page: { limit: number; offset: number }): Promise<{ items: AdminCompanySummary[]; total: number }>;
+  companyDetail(companyId: string): Promise<AdminCompanyDetail | null>;
+  listVerifications(filter: { subject?: VerificationSubject; state?: VerificationState }, page: { limit: number; offset: number }): Promise<{ items: AdminVerificationSummary[]; total: number }>;
+  staffVerification(verificationId: string): Promise<AdminStaffVerificationDetail | null>;
+}

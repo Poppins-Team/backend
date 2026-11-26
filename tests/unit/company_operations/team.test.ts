@@ -53,6 +53,7 @@ function accounts(): AccountService {
     reactivate: async (_a, ref) => { accountCalls.push(`reactivate:${ref.profileId}`); },
     remove: async (_a, ref) => { accountCalls.push(`remove:${ref.profileId}`); return { outcome: 'anonymized' }; },
     closeSessions: async () => undefined,
+    changeAdminLevel: async () => { throw new Error('unused: changeAdminLevel'); },
   };
 }
 

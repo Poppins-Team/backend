@@ -2,7 +2,7 @@ import { randomInt } from 'node:crypto';
 import type { Pool } from 'pg';
 import type { Transaccion } from '../../../domain/common/unit-of-work.js';
 import type {
-  NewTicket, TicketDetail, TicketMessage, TicketPriority, TicketSummary, Tickets, TicketState, TicketType,
+  AdminTicketDetail, AdminTickets, AdminTicketSummary, NewTicket, TicketDetail, TicketMessage, TicketPriority, TicketSummary, Tickets, TicketState, TicketType,
 } from '../../../domain/support/repositories/tickets.js';
 import type { Mandato } from '../../../shared/mandate.js';
 import { Conflicto } from '../../../shared/errors.js';
@@ -17,7 +17,7 @@ export function ticketCode(): string {
   return `TK-${Array.from({ length: 6 }, () => ALPHABET[randomInt(ALPHABET.length)]).join('')}`;
 }
 
-export class TicketsPg extends RepositorioPg implements Tickets {
+export class TicketsPg extends RepositorioPg implements Tickets, AdminTickets {
   constructor(pool: Pool, private readonly newCode: () => string = ticketCode) {
     super(pool);
   }
@@ -117,6 +117,77 @@ export class TicketsPg extends RepositorioPg implements Tickets {
       [ticketId, managerId, content]);
     const row = r.rows[0]!;
     return { messageId: row.id_mensaje, author: 'empresa', content, createdAt: row.fecha_creacion };
+  }
+
+  async listForAdmin(
+    filter: { state?: TicketState; priority?: TicketPriority; sla?: 'vencido' | 'por_vencer' }, now: Date, warnUntil: Date,
+    page: { limit: number; offset: number },
+  ): Promise<{ items: AdminTicketSummary[]; total: number }> {
+    // SLA: vencido = ya pasó y no está resuelto; por vencer = vence entre ahora y `warnUntil`.
+    const where = `where ($1::public.estado_ticket is null or t.estado_ticket = $1::public.estado_ticket)
+                     and ($2::public.prioridad_ticket is null or t.prioridad = $2::public.prioridad_ticket)
+                     and ($3::text is null
+                          or ($3::text = 'vencido' and t.estado_ticket <> 'resuelto' and t.sla_vencimiento < $4::timestamptz)
+                          or ($3::text = 'por_vencer' and t.estado_ticket <> 'resuelto' and t.sla_vencimiento >= $4::timestamptz and t.sla_vencimiento < $5::timestamptz))`;
+    const params = [filter.state ?? null, filter.priority ?? null, filter.sla ?? null, now, warnUntil];
+    const [rows, count] = await Promise.all([
+      this.consultar<{
+        id_ticket: string; codigo_ticket: string; tipo: TicketType; prioridad: TicketPriority; estado_ticket: TicketState; id_reserva: string | null;
+        sla_vencimiento: Date | null; fecha_creacion: Date; fecha_actualizacion: Date; id_usuario: string | null; id_administrador: string | null;
+      }>(undefined,
+        `select t.id_ticket, t.codigo_ticket, t.tipo, t.prioridad, t.estado_ticket, t.id_reserva, t.sla_vencimiento, t.fecha_creacion,
+                t.fecha_actualizacion, t.id_usuario, t.id_administrador
+           from public.ticket_soporte t ${where}
+          order by t.sla_vencimiento nulls last, t.fecha_creacion, t.id_ticket
+          limit $6 offset $7`, [...params, page.limit, page.offset]),
+      this.consultar<{ n: number }>(undefined, `select count(*)::int as n from public.ticket_soporte t ${where}`, params),
+    ]);
+    return {
+      total: count.rows[0]?.n ?? 0,
+      items: rows.rows.map((row) => ({
+        ticketId: row.id_ticket, code: row.codigo_ticket, type: row.tipo, priority: row.prioridad, state: row.estado_ticket, bookingId: row.id_reserva,
+        slaDue: row.sla_vencimiento, createdAt: row.fecha_creacion, updatedAt: row.fecha_actualizacion,
+        openedBy: row.id_usuario !== null ? 'hogar' as const : 'empresa' as const, assignedAdminId: row.id_administrador,
+      })),
+    };
+  }
+
+  async getForAdmin(ticketId: string, tx?: Transaccion): Promise<AdminTicketDetail | null> {
+    const detail = await this.loadDetail(ticketId, 't.id_ticket = $2', ticketId, tx);
+    if (!detail) return null;
+    const who = (await this.consultar<{ id_usuario: string | null; id_responsable: string | null; id_administrador: string | null }>(tx,
+      'select id_usuario, id_responsable, id_administrador from public.ticket_soporte where id_ticket = $1', [ticketId])).rows[0]!;
+    return {
+      ...detail, openedBy: who.id_usuario !== null ? 'hogar' : 'empresa', householdId: who.id_usuario, managerId: who.id_responsable,
+      assignedAdminId: who.id_administrador,
+    };
+  }
+
+  async lockForAdmin(ticketId: string, tx: Transaccion): Promise<{ state: TicketState; householdId: string | null; managerId: string | null } | null> {
+    const r = (await this.consultar<{ estado_ticket: TicketState; id_usuario: string | null; id_responsable: string | null }>(tx,
+      'select estado_ticket, id_usuario, id_responsable from public.ticket_soporte where id_ticket = $1 for update', [ticketId])).rows[0];
+    return r ? { state: r.estado_ticket, householdId: r.id_usuario, managerId: r.id_responsable } : null;
+  }
+
+  async assign(ticketId: string, adminId: string, tx: Transaccion): Promise<void> {
+    await this.consultar(tx,
+      `update public.ticket_soporte set id_administrador = $2,
+              estado_ticket = case when estado_ticket = 'abierto' then 'en_proceso'::public.estado_ticket else estado_ticket end
+        where id_ticket = $1`, [ticketId, adminId]);
+  }
+
+  async addAdminMessage(ticketId: string, adminId: string, content: string, tx: Transaccion): Promise<TicketMessage> {
+    await this.consultar(tx, "update public.ticket_soporte set estado_ticket = 'respondido' where id_ticket = $1", [ticketId]);
+    const r = await this.consultar<{ id_mensaje: string; fecha_creacion: Date }>(tx,
+      'insert into public.mensaje_ticket (id_ticket, id_administrador, contenido) values ($1, $2, $3) returning id_mensaje, fecha_creacion',
+      [ticketId, adminId, content]);
+    const row = r.rows[0]!;
+    return { messageId: row.id_mensaje, author: 'soporte', content, createdAt: row.fecha_creacion };
+  }
+
+  async resolve(ticketId: string, resolution: string, tx: Transaccion): Promise<void> {
+    await this.consultar(tx,
+      "update public.ticket_soporte set estado_ticket = 'resuelto', resolucion = $2, fecha_resolucion = now() where id_ticket = $1", [ticketId, resolution]);
   }
 
   /** Detalle con su hilo, si `owner` (condición sobre `t` con el dueño en `$2`) se cumple; si no, null (RS-07). */

@@ -47,4 +47,28 @@ export class StaffVerificationsPg extends RepositorioPg implements StaffVerifica
       submittedAt: x.fecha_envio, decidedAt: x.fecha_decision, documentTypes: x.tipos,
     }));
   }
+
+  async lockForDecision(verificationId: string, tx: Transaccion): Promise<{ staffId: string; state: VerificationState; latest: boolean } | null> {
+    const r = (await this.consultar<{ id_personal: string; estado_verificacion: VerificationState; vigente: boolean }>(tx,
+      `select v.id_personal, v.estado_verificacion,
+              v.id_verificacion_personal = (select x.id_verificacion_personal from public.verificacion_personal x
+                                             where x.id_personal = v.id_personal
+                                             order by x.fecha_envio desc, x.id_verificacion_personal desc limit 1) as vigente
+         from public.verificacion_personal v where v.id_verificacion_personal = $1 for update`, [verificationId])).rows[0];
+    return r ? { staffId: r.id_personal, state: r.estado_verificacion, latest: r.vigente } : null;
+  }
+
+  async decide(verificationId: string, decision: 'aprobada' | 'rechazada', adminId: string, observations: string | null, tx: Transaccion): Promise<boolean> {
+    const r = await this.consultar(tx,
+      `update public.verificacion_personal
+          set estado_verificacion = $2::public.estado_verificacion, id_administrador = $3, fecha_decision = now(), observaciones = $4
+        where id_verificacion_personal = $1 and estado_verificacion = 'pendiente'`, [verificationId, decision, adminId, observations]);
+    return (r.rowCount ?? 0) > 0;
+  }
+
+  async documentPath(documentId: string): Promise<string | null> {
+    const r = (await this.consultar<{ archivo_url: string }>(undefined,
+      'select archivo_url from public.documento_verificacion_personal where id_documento_personal = $1', [documentId])).rows[0];
+    return r ? this.cipher.descifrar(r.archivo_url, STAFF_DOCUMENT_PATH_CONTEXT) : null;
+  }
 }

@@ -15,4 +15,10 @@ export interface StaffVerificationDocument {
 export interface StaffVerifications {
   open(staffId: string, documents: readonly StaffVerificationDocument[], tx: Transaccion): Promise<string>;
   history(staffId: string, tx?: Transaccion): Promise<VerificationRecord[]>;
+  /** Bloquea un envío para decidirlo. `latest`: si es el envío más reciente de ese personal. Null si no existe. */
+  lockForDecision(verificationId: string, tx: Transaccion): Promise<{ staffId: string; state: VerificationRecord['state']; latest: boolean } | null>;
+  /** Decide un envío `pendiente` (administrador, fecha y observaciones). False si ya estaba decidido. */
+  decide(verificationId: string, decision: 'aprobada' | 'rechazada', adminId: string, observations: string | null, tx: Transaccion): Promise<boolean>;
+  /** Ruta descifrada de un documento del personal, o null si no existe. */
+  documentPath(documentId: string): Promise<string | null>;
 }

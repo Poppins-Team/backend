@@ -46,6 +46,24 @@ import { TrackingEventsPg } from '../infrastructure/repositories/tracking/tracki
 import { createFieldOperationsService } from '../application/bookings/field-operations.js';
 import { StaffBookingsPg } from '../infrastructure/repositories/bookings/staff-bookings.pg.js';
 import { IncidentsPg } from '../infrastructure/repositories/support/incidents.pg.js';
+import { createCertificationService } from '../application/administration/certification.js';
+import { AdminReviewQueriesPg } from '../infrastructure/repositories/administration/review-queries.pg.js';
+import { CompanyStatusPg } from '../infrastructure/repositories/catalog/company-status.pg.js';
+import { AdminIdentityPg } from '../infrastructure/repositories/identity/admin-identity.pg.js';
+import { createAdminAccountsService } from '../application/identity/admin-accounts.js';
+import { AdminAccountQueriesPg } from '../infrastructure/repositories/identity/account-queries.pg.js';
+import { createAdminPaymentsService } from '../application/payments/admin-payments.js';
+import { AdminPaymentQueriesPg } from '../infrastructure/repositories/payments/admin-payment-queries.pg.js';
+import { AdminPaymentsPg } from '../infrastructure/repositories/payments/admin-payments.pg.js';
+import { createAdminSupportService } from '../application/support/admin-support.js';
+import { createReviewModerationService } from '../application/reviews/moderation.js';
+import { createAdminBookingService } from '../application/bookings/admin-cancellation.js';
+import { createReportsService } from '../application/reports/admin-reports.js';
+import { ReportQueriesPg } from '../infrastructure/repositories/reports/report-queries.pg.js';
+import { createCatalogAdminService } from '../application/catalog/catalog-admin.js';
+import { CatalogAdminPg } from '../infrastructure/repositories/catalog/catalog-admin.pg.js';
+import { createAuditLogService } from '../application/audit/audit-log-service.js';
+import { AuditLogQueriesPg } from '../infrastructure/repositories/audit/audit-log-queries.pg.js';
 import { BUSINESS_TIME_ZONE } from '../shared/time-zone.js';
 import { createCompanyInsightsService } from '../application/company_operations/insights.js';
 import { CompanyInsightsPg } from '../infrastructure/repositories/company_operations/company-insights.pg.js';
@@ -131,6 +149,8 @@ export function crearContenedor(config: Configuracion): Contenedor {
   const reviewsRepo = new ReviewsPg(pool);
   const companyBookingQueries = new CompanyBookingQueriesPg(pool);
   const trackingEvents = new TrackingEventsPg(pool);
+  const companyStatus = new CompanyStatusPg(pool);
+  const incidents = new IncidentsPg(pool);
   const cancellationSettlement = createCancellationSettlement({ payments: paymentsRepo, enqueue: enqueueEvent, defaultCommission: config.negocio.comisionPorDefecto });
 
   // Instancia única de TicketsPg para compartir entre openTicket y householdTickets
@@ -266,12 +286,44 @@ export function crearContenedor(config: Configuracion): Contenedor {
         assignments: createFieldOperationsService({
           bookings: new StaffBookingsPg(pool, cipher),
           tracking: trackingEvents,
-          incidents: new IncidentsPg(pool),
+          incidents,
           storage: adaptadores.almacen,
           fileInspector,
           enqueue: enqueueEvent,
           unitOfWork,
         }),
+      },
+      admin: {
+        certification: createCertificationService({
+          queries: new AdminReviewQueriesPg(pool),
+          companyVerifications,
+          staffVerifications,
+          companyStatus,
+          identity: new AdminIdentityPg(pool),
+          storage: adaptadores.almacen,
+          audit: recordAudit,
+          unitOfWork,
+        }),
+        accounts: createAdminAccountsService({ queries: new AdminAccountQueriesPg(pool), accounts: accountService }),
+        payments: createAdminPaymentsService({
+          queries: new AdminPaymentQueriesPg(pool),
+          changes: new AdminPaymentsPg(pool),
+          gateway: adaptadores.pasarela,
+          companyStatus,
+          enqueue: enqueueEvent,
+          audit: recordAudit,
+          unitOfWork,
+          timeZone: BUSINESS_TIME_ZONE,
+          defaultCommission: config.negocio.comisionPorDefecto,
+        }),
+        support: createAdminSupportService({ tickets, incidents, enqueue: enqueueEvent, audit: recordAudit, unitOfWork, clock: reloj }),
+        moderation: createReviewModerationService({ reviews: reviewsRepo, audit: recordAudit, unitOfWork }),
+        bookings: createAdminBookingService({
+          bookings: bookingsRepo, supply: bookingSupply, settlement: cancellationSettlement, enqueue: enqueueEvent, audit: recordAudit, unitOfWork,
+        }),
+        reports: createReportsService({ queries: new ReportQueriesPg(pool), clock: reloj, timeZone: BUSINESS_TIME_ZONE }),
+        catalog: createCatalogAdminService({ catalog: new CatalogAdminPg(pool), audit: recordAudit, unitOfWork }),
+        auditLog: createAuditLogService({ queries: new AuditLogQueriesPg(pool) }),
       },
       reviews: createReviewService({ reviews: reviewsRepo, bookings: bookingsRepo, enqueue: enqueueEvent, unitOfWork }),
       bookingCancellation: createBookingCancellationService({

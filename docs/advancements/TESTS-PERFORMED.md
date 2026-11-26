@@ -1,7 +1,7 @@
 # Pruebas realizadas — Backend Poppins (ORDEN-CC-BACKEND-1)
 
-Resumen: 367 pruebas · 367 pasan · 21 defectos encontrados y corregidos · cobertura 94.42 % líneas
-Última actualización: CP5.1 · sobre 8eabb56 · 2026-11-23
+Resumen: 407 pruebas · 407 pasan · 21 defectos encontrados y corregidos · cobertura 94.15 % líneas
+Última actualización: CP6.5 · sobre bcb17ad · 2026-11-24
 
 ## Matriz requisito → pruebas
 
@@ -15,34 +15,34 @@ Resumen: 367 pruebas · 367 pasan · 21 defectos encontrados y corregidos · cob
 | RF-07 | PR-36-001, PR-36-004, PR-36-010, PR-36-014 | ✅ |
 | RF-08 | PR-41-011, PR-41-014, PR-42-010, PR-43-004, PR-43-012, PR-44-001 | ✅ |
 | RF-09 | PR-32-006 | ✅ |
-| RF-12 | PR-42-006, PR-42-015 | ✅ |
-| RF-13 | PR-35-001, PR-35-004, PR-35-005, PR-35-010, PR-35-014, PR-35-016, PR-35-017, PR-35-022, PR-35-025, PR-35-034, PR-45-007, PR-45-013 | ✅ |
+| RF-12 | PR-42-006, PR-42-015, PR-61-001, PR-61-003, PR-61-007, PR-61-009 | ✅ |
+| RF-13 | PR-35-001, PR-35-004, PR-35-005, PR-35-010, PR-35-014, PR-35-016, PR-35-017, PR-35-022, PR-35-025, PR-35-034, PR-45-007, PR-45-013, PR-64-001, PR-64-008, PR-64-010 | ✅ |
 | RS-01 | PR-12-015, PR-14-001, PR-14-002, PR-14-003, PR-14-004, PR-14-005, PR-14-013, PR-14-019, PR-14-023, PR-15-021, PR-21-001, PR-21-012, PR-21-018, PR-21-019, PR-21-023, PR-22-011, PR-23-007, PR-23-017 | ✅ |
 | RS-02 | PR-15-018, PR-23-005, PR-23-008 | ✅ |
 | RS-03 | PR-14-015, PR-14-021, PR-23-010, PR-23-015, PR-23-021 | ✅ |
 | RS-04 | PR-14-014, PR-14-015, PR-14-020, PR-14-021, PR-21-011, PR-21-014, PR-21-021, PR-21-024, PR-23-019 | ✅ |
 | RS-05 | PR-22-003, PR-22-013 | ✅ |
 | RS-06 | PR-00-003, PR-00-004, PR-14-012, PR-14-018, PR-21-008, PR-21-016, PR-22-001, PR-22-012, PR-23-004 | ✅ |
-| RS-07 | PR-21-009, PR-22-008, PR-22-009, PR-22-010, PR-22-014, PR-23-011, PR-31-004, PR-31-008, PR-32-003, PR-32-004, PR-33-003, PR-33-008, PR-34-006, PR-34-007, PR-34-008, PR-34-009, PR-34-010, PR-34-028, PR-35-002, PR-35-003, PR-35-012, PR-35-014, PR-35-016, PR-35-025, PR-35-035, PR-36-003, PR-36-012, PR-36-014, PR-41-003, PR-41-013, PR-42-005, PR-42-012, PR-44-002, PR-44-010, PR-45-005, PR-45-006, PR-45-007, PR-45-012, PR-51-008, PR-51-009, PR-51-018 | ✅ |
+| RS-07 | PR-21-009, PR-22-008, PR-22-009, PR-22-010, PR-22-014, PR-23-011, PR-31-004, PR-31-008, PR-32-003, PR-32-004, PR-33-003, PR-33-008, PR-34-006, PR-34-007, PR-34-008, PR-34-009, PR-34-010, PR-34-028, PR-35-002, PR-35-003, PR-35-012, PR-35-014, PR-35-016, PR-35-025, PR-35-035, PR-36-003, PR-36-012, PR-36-014, PR-41-003, PR-41-013, PR-42-005, PR-42-012, PR-44-002, PR-44-010, PR-45-005, PR-45-006, PR-45-007, PR-45-012, PR-51-008, PR-51-009, PR-51-018, PR-61-002, PR-64-002 | ✅ |
 | RS-08 | PR-12-005, PR-13-002, PR-13-015, PR-13-021, PR-23-021, PR-24-008, PR-24-010 | ✅ |
 | RS-09 | PR-00-001, PR-13-016, PR-31-009 | ✅ |
-| RS-10 | PR-35-013, PR-36-013 | ✅ |
+| RS-10 | PR-35-013, PR-36-013, PR-64-005, PR-64-007 | ✅ |
 | RS-11 | PR-12-001, PR-12-002, PR-12-003, PR-12-004, PR-12-015, PR-45-004 | ✅ |
 | RS-12 | PR-12-009, PR-24-012 | ✅ |
 | RS-13 | PR-13-001, PR-13-005, PR-13-006, PR-13-007, PR-13-018, PR-13-019, PR-13-020, PR-33-006 | ✅ |
 | RS-14 | PR-00-001, PR-00-007, PR-13-004, PR-13-016, PR-13-017, PR-13-024 | ✅ |
-| RS-15 | PR-12-014, PR-13-009, PR-13-010, PR-13-011, PR-13-023, PR-24-014, PR-32-005, PR-35-036, PR-51-016 | ✅ |
-| RS-16 | PR-14-017, PR-14-024, PR-14-025, PR-24-001, PR-24-002, PR-24-004, PR-24-014, PR-41-001, PR-41-012, PR-51-016 | ✅ |
+| RS-15 | PR-12-014, PR-13-009, PR-13-010, PR-13-011, PR-13-023, PR-24-014, PR-32-005, PR-35-036, PR-51-016, PR-61-006, PR-61-008 | ✅ |
+| RS-16 | PR-14-017, PR-14-024, PR-14-025, PR-24-001, PR-24-002, PR-24-004, PR-24-014, PR-41-001, PR-41-012, PR-51-016, PR-61-006, PR-61-008 | ✅ |
 | RS-17 | PR-14-009, PR-23-014, PR-23-020 | ✅ |
 | RS-18 | PR-15-005, PR-44-006, PR-44-010, PR-51-010 | ✅ |
 | RS-19 | PR-15-004, PR-15-005 | ✅ |
 | RS-20 | PR-14-006, PR-14-007, PR-33-002, PR-33-007, PR-34-012, PR-34-013, PR-34-014, PR-34-015, PR-34-018, PR-34-019, PR-34-020, PR-34-024, PR-34-025, PR-34-026, PR-34-029 | ✅ |
-| RS-21 | PR-00-004, PR-00-006, PR-15-012 | ✅ |
+| RS-21 | PR-00-004, PR-00-006, PR-15-012, PR-65-007 | ✅ |
 | RS-22 | PR-12-007, PR-12-008, PR-12-010, PR-12-011, PR-12-017, PR-12-022, PR-13-002, PR-13-004, PR-13-017, PR-13-020, PR-13-022, PR-13-024, PR-14-004, PR-21-002 | ✅ |
 | RS-23 | PR-12-012, PR-12-013, PR-12-021 | ✅ |
 | RS-24 | PR-15-002 | ✅ |
 | RN-02 | PR-13-001, PR-36-001, PR-36-002, PR-36-003, PR-36-010, PR-36-011, PR-36-012 | ✅ |
-| RN-04 | PR-13-001, PR-15-020, PR-21-005, PR-22-004, PR-22-018, PR-44-003, PR-44-012 | ✅ |
+| RN-04 | PR-13-001, PR-15-020, PR-21-005, PR-22-004, PR-22-018, PR-44-003, PR-44-012, PR-61-004, PR-61-009 | ✅ |
 | RN-05 | PR-13-001, PR-15-020 | ✅ |
 | RN-07 | PR-33-001, PR-33-005, PR-33-008, PR-41-014 | ✅ |
 | RN-08 | PR-32-002, PR-32-005 | ✅ |
@@ -50,19 +50,19 @@ Resumen: 367 pruebas · 367 pasan · 21 defectos encontrados y corregidos · cob
 | RN-10 | PR-13-003, PR-15-020, PR-33-003, PR-33-006, PR-43-011 | ✅ |
 | RN-13 | PR-51-013, PR-51-014, PR-51-021 | ✅ |
 | RN-14 | PR-15-002, PR-15-015, PR-23-006, PR-23-017, PR-24-003, PR-24-009, PR-24-010, PR-24-013 | ✅ |
-| RN-17 | PR-14-008 | ✅ |
+| RN-17 | PR-14-008, PR-63-001, PR-63-002, PR-63-006 | ✅ |
 | ?7.2 | PR-35-006 | ✅ |
 | §2 (sin DDL) | PR-00-006 | ✅ |
 | §5.4 | PR-14-011 | ✅ |
 | §6.1 | PR-15-015, PR-15-016, PR-15-017 | ✅ |
-| §6.2 | PR-23-002, PR-23-003, PR-23-004, PR-23-008, PR-23-011, PR-23-013, PR-42-012, PR-42-014 | ✅ |
+| §6.2 | PR-23-002, PR-23-003, PR-23-004, PR-23-008, PR-23-011, PR-23-013, PR-42-012, PR-42-014, PR-62-001, PR-62-002, PR-62-003, PR-62-005 | ✅ |
 | §6.3 | PR-23-006, PR-23-007, PR-23-009, PR-23-012, PR-23-016, PR-23-017, PR-23-018, PR-24-003, PR-24-005, PR-42-003, PR-51-007 | ✅ |
-| §6.4 | PR-22-002, PR-22-019 | ✅ |
+| §6.4 | PR-22-002, PR-22-019, PR-62-001, PR-62-003, PR-62-004 | ✅ |
 | §6.5 | PR-22-008, PR-45-013 | ✅ |
-| §7.1 | PR-35-022, PR-35-025, PR-35-026, PR-35-032, PR-35-034, PR-44-001, PR-51-001, PR-51-002, PR-51-003, PR-51-006, PR-51-015 | ✅ |
+| §7.1 | PR-35-022, PR-35-025, PR-35-026, PR-35-032, PR-35-034, PR-44-001, PR-51-001, PR-51-002, PR-51-003, PR-51-006, PR-51-015, PR-64-006, PR-64-009 | ✅ |
 | §7.2 | PR-31-001, PR-33-004 | ✅ |
-| §7.3 | PR-32-006 | ✅ |
-| §7.4 | PR-35-023, PR-35-027, PR-35-030, PR-44-005, PR-44-014 | ✅ |
+| §7.3 | PR-32-006, PR-63-001, PR-64-001, PR-64-008 | ✅ |
+| §7.4 | PR-35-023, PR-35-027, PR-35-030, PR-44-005, PR-44-014, PR-64-006, PR-64-009 | ✅ |
 | §8 | PR-15-021 | ✅ |
 | §8.1 | PR-15-008, PR-15-009, PR-15-010, PR-15-011, PR-15-012, PR-15-013, PR-15-014, PR-15-019, PR-15-022 | ✅ |
 | §8.3 | PR-11-018, PR-11-019, PR-11-020 | ✅ |
@@ -70,7 +70,7 @@ Resumen: 367 pruebas · 367 pasan · 21 defectos encontrados y corregidos · cob
 | A1 | PR-11-001, PR-11-002, PR-11-003, PR-11-013, PR-11-014, PR-11-015, PR-11-016, PR-11-017, PR-13-008 | ✅ |
 | A2 | PR-11-001, PR-11-002, PR-11-003 | ✅ |
 | A3 | PR-11-004, PR-11-005, PR-11-008, PR-11-009 | ✅ |
-| A4 | PR-11-006, PR-11-009, PR-11-010, PR-11-012, PR-21-015, PR-45-010 | ✅ |
+| A4 | PR-11-006, PR-11-009, PR-11-010, PR-11-012, PR-21-015, PR-45-010, PR-65-005 | ✅ |
 | A5 | PR-11-007, PR-11-011 | ✅ |
 | A6 | PR-11-001, PR-11-002, PR-11-003 | ✅ |
 | Anexo C | PR-15-006, PR-15-007, PR-45-002 | ✅ |
@@ -86,7 +86,10 @@ Resumen: 367 pruebas · 367 pasan · 21 defectos encontrados y corregidos · cob
 | CP4.4 | PR-43-004, PR-44-002, PR-44-003, PR-44-006, PR-44-011, PR-44-012 | ✅ |
 | CP4.5 | PR-45-001, PR-45-003, PR-45-004, PR-45-005, PR-45-006, PR-45-010, PR-45-011, PR-45-012, PR-45-014 | ✅ |
 | CP5.1 | PR-51-004, PR-51-005, PR-51-009, PR-51-011, PR-51-012, PR-51-013, PR-51-014, PR-51-015, PR-51-017, PR-51-019, PR-51-020 | ✅ |
-| CP6.3 | PR-34-021 | ✅ |
+| CP6.2 | PR-62-002 | ✅ |
+| CP6.3 | PR-34-021, PR-63-003, PR-63-004, PR-63-007, PR-63-008 | ✅ |
+| CP6.4 | PR-64-003, PR-64-004 | ✅ |
+| CP6.5 | PR-65-001, PR-65-002, PR-65-003, PR-65-004, PR-65-005, PR-65-006 | ✅ |
 | D-3 | PR-00-001, PR-13-016 | ✅ |
 | D-5 | PR-14-005, PR-14-023 | ✅ |
 | D-8 | PR-24-011 | ✅ |
@@ -97,16 +100,16 @@ Resumen: 367 pruebas · 367 pasan · 21 defectos encontrados y corregidos · cob
 | D-18 | PR-13-012, PR-13-013 | ✅ |
 | D-20 | PR-14-001, PR-14-012, PR-14-014, PR-14-018, PR-14-020, PR-14-027, PR-15-003, PR-15-015, PR-23-006 | ✅ |
 | D-21 | PR-14-027, PR-15-003, PR-15-016, PR-23-002, PR-23-003, PR-23-009 | ✅ |
-| D-22 | PR-14-014, PR-14-016, PR-14-020, PR-14-022, PR-23-014, PR-23-020, PR-42-014 | ✅ |
+| D-22 | PR-14-014, PR-14-016, PR-14-020, PR-14-022, PR-23-014, PR-23-020, PR-42-014, PR-62-004 | ✅ |
 | D-23 | PR-15-001 | ✅ |
 | D-24 | PR-23-015, PR-23-018 | ✅ |
 | D-25 | PR-34-004, PR-34-005, PR-34-016, PR-34-017, PR-34-023, PR-34-027 | ✅ |
-| D-26 | PR-13-013, PR-34-011, PR-35-027 | ✅ |
+| D-26 | PR-13-013, PR-34-011, PR-35-027, PR-63-005, PR-63-008 | ✅ |
 | D-27 | PR-33-001 | ✅ |
 | D-28 | PR-35-020, PR-35-021, PR-35-023, PR-35-024, PR-35-030, PR-35-031, PR-35-033, PR-44-005, PR-44-014 | ✅ |
 | D-29 | PR-44-004, PR-44-013 | ✅ |
-| D-30 | PR-21-004, PR-21-010, PR-22-005, PR-22-007, PR-22-016, PR-22-017, PR-24-004, PR-24-014, PR-41-005, PR-41-010 | ✅ |
-| D-31 | PR-42-002, PR-42-004, PR-42-006, PR-42-010, PR-42-015, PR-51-011, PR-51-012, PR-51-019 | ✅ |
+| D-30 | PR-21-004, PR-21-010, PR-22-005, PR-22-007, PR-22-016, PR-22-017, PR-24-004, PR-24-014, PR-41-005, PR-41-010, PR-61-001, PR-61-003, PR-61-007, PR-61-010 | ✅ |
+| D-31 | PR-42-002, PR-42-004, PR-42-006, PR-42-010, PR-42-015, PR-51-011, PR-51-012, PR-51-019, PR-61-004, PR-61-005 | ✅ |
 | D-33 | PR-21-007, PR-21-020, PR-24-007 | ✅ |
 | D-34 | PR-15-019, PR-21-006, PR-21-016, PR-22-003, PR-22-013, PR-22-019 | ✅ |
 | D-35 | PR-33-001, PR-33-005, PR-34-019, PR-34-020, PR-34-021 | ✅ |
@@ -117,28 +120,30 @@ Resumen: 367 pruebas · 367 pasan · 21 defectos encontrados y corregidos · cob
 | D-40 | PR-00-005 | ✅ |
 | ER v2.1 | PR-00-002 | ✅ |
 | Ley 172-13 | PR-34-029 | ✅ |
+| M-004 | PR-64-005, PR-64-007 | ✅ |
+| OWASP | PR-65-001 | ✅ |
 | P3 | PR-12-020 | ✅ |
-| P6 | PR-13-014, PR-31-003, PR-31-007, PR-31-010, PR-43-003, PR-45-011 | ✅ |
+| P6 | PR-13-014, PR-31-003, PR-31-007, PR-31-010, PR-43-003, PR-45-011, PR-65-002, PR-65-005 | ✅ |
 | Q1 | PR-11-021 | ✅ |
 | Q4 | PR-12-018, PR-12-019, PR-23-001, PR-32-001 | ✅ |
 | Q6 | PR-12-004, PR-12-005, PR-12-006, PR-12-007, PR-12-008, PR-12-009, PR-12-016, PR-12-019 | ✅ |
 | S1 | PR-14-002, PR-21-001, PR-21-017, PR-21-018, PR-21-023, PR-22-011 | ✅ |
-| S2 | PR-22-001, PR-22-002, PR-22-012, PR-22-015, PR-22-019, PR-41-010, PR-51-019 | ✅ |
+| S2 | PR-22-001, PR-22-002, PR-22-012, PR-22-015, PR-22-019, PR-41-010, PR-51-019, PR-61-008, PR-62-001, PR-62-003, PR-62-004, PR-62-005, PR-63-006, PR-64-009, PR-65-006, PR-65-007 | ✅ |
 | S3 | PR-22-009, PR-22-010, PR-22-014, PR-32-001, PR-32-004, PR-32-005, PR-33-008, PR-35-012, PR-35-035, PR-36-012, PR-41-013, PR-42-012, PR-43-011, PR-44-010, PR-45-012, PR-45-013, PR-51-008, PR-51-018 | ✅ |
 | S4 | PR-22-003, PR-22-013, PR-22-019 | ✅ |
 | S5 | PR-24-010, PR-33-008, PR-35-011, PR-36-013, PR-41-011, PR-42-004, PR-42-011, PR-51-013, PR-51-014, PR-51-021 | ✅ |
 | S6 | PR-31-009 | ✅ |
 | S7 | PR-12-001, PR-12-002, PR-12-003, PR-12-004 | ✅ |
 | S8 | PR-24-012 | ✅ |
-| S9 | PR-33-003, PR-33-006, PR-35-033, PR-35-034, PR-36-011, PR-43-001, PR-43-002, PR-43-010, PR-43-011, PR-44-012, PR-44-013, PR-51-001, PR-51-002, PR-51-003, PR-51-004, PR-51-015, PR-51-017, PR-51-020, PR-51-021 | ✅ |
+| S9 | PR-33-003, PR-33-006, PR-35-033, PR-35-034, PR-36-011, PR-43-001, PR-43-002, PR-43-010, PR-43-011, PR-44-012, PR-44-013, PR-51-001, PR-51-002, PR-51-003, PR-51-004, PR-51-015, PR-51-017, PR-51-020, PR-51-021, PR-61-002, PR-61-004, PR-61-010, PR-63-002, PR-63-003, PR-64-002, PR-64-006, PR-64-009 | ✅ |
 | S10 | PR-13-009, PR-13-023, PR-32-002, PR-32-005, PR-51-016 | ✅ |
-| S11 | PR-14-025, PR-24-001, PR-24-002, PR-24-006, PR-24-011, PR-24-015, PR-42-011, PR-51-005, PR-51-006, PR-51-016, PR-51-017 | ✅ |
+| S11 | PR-14-025, PR-24-001, PR-24-002, PR-24-006, PR-24-011, PR-24-015, PR-42-011, PR-51-005, PR-51-006, PR-51-016, PR-51-017, PR-61-006, PR-61-008 | ✅ |
 | S12 | PR-24-013 | ✅ |
 | S13 | PR-44-010, PR-51-010 | ✅ |
-| S14 | PR-14-006, PR-14-007, PR-14-008, PR-35-030, PR-44-014 | ✅ |
-| S15 | PR-23-018 | ✅ |
+| S14 | PR-14-006, PR-14-007, PR-14-008, PR-35-030, PR-44-014, PR-63-001, PR-63-002, PR-63-004, PR-63-006, PR-63-007 | ✅ |
+| S15 | PR-23-018, PR-61-001, PR-61-003, PR-61-005, PR-61-006, PR-61-007, PR-61-008, PR-61-009, PR-61-010, PR-62-001, PR-62-003, PR-62-004, PR-62-005, PR-63-001, PR-63-003, PR-63-004, PR-63-005, PR-63-006, PR-63-007, PR-63-008, PR-64-001, PR-64-004, PR-64-005, PR-64-006, PR-64-007, PR-64-008, PR-64-009, PR-64-010, PR-65-004, PR-65-006, PR-65-007 | ✅ |
 | S16 | PR-12-008, PR-12-010, PR-12-013, PR-12-021 | ✅ |
-| S18 | PR-14-015, PR-14-021, PR-21-011, PR-21-014, PR-21-021, PR-21-024, PR-22-006, PR-23-012, PR-23-019 | ✅ |
+| S18 | PR-14-015, PR-14-021, PR-21-011, PR-21-014, PR-21-021, PR-21-024, PR-22-006, PR-23-012, PR-23-019, PR-62-003 | ✅ |
 | S21 | PR-15-008, PR-15-009, PR-15-010, PR-15-013, PR-15-022 | ✅ |
 
 ## Registro por checkpoint
@@ -830,6 +835,96 @@ contenedor: usa el binario del PATH o de `.herramientas/`. La corrección de DEF
 | PR-51-019 | integracion | un personal no verificado recibe 403 en las asignaciones, pero sí reenvía sus documentos (D-31) y queda pendiente | CP5.1, D-31, S2 | tests/integration/staff/field-operations.test.ts | ✅ pasa | 2933 ms |
 | PR-51-020 | integracion | incidencias: en confirmada → 409; en camino se registra con su personal, encola incidencia_reportada y aparece en su lista | CP5.1, S9 | tests/integration/staff/field-operations.test.ts | ✅ pasa | 4118 ms |
 | PR-51-021 | integracion | iniciar el trayecto sin confirmar la recepción → 409; con coordenadas en el cuerpo → 400 y nada cambia | RN-13, S9, S5 | tests/integration/staff/field-operations.test.ts | ✅ pasa | 2789 ms |
+
+**Defectos encontrados y corregidos:** ninguno
+**Métricas del checkpoint:** —
+**Datos de prueba que quedaron:** ninguno
+
+### CP6.1 — Admin: certificación de empresas y verificación de personal · sobre 10ca07a · 2026-11-23 · corrida —
+
+| ID | Tipo | Qué verifica | Requisitos | Archivo | Resultado | Duración |
+|---|---|---|---|---|---|---|
+| PR-61-001 | unitaria | certificar: pendiente → certificada, aprueba el envío vigente con el administrador, activa a los invitados y deja bitácora | RF-12, D-30, S15 | tests/unit/administration/certification.test.ts | ✅ pasa | 3 ms |
+| PR-61-002 | unitaria | certificar sin envío pendiente o una empresa no pendiente es 409 y no cambia nada; inexistente es 404 | S9, RS-07 | tests/unit/administration/certification.test.ts | ✅ pasa | 1 ms |
+| PR-61-003 | unitaria | rechazar guarda las observaciones y la empresa sigue pendiente; suspender y reactivar solo desde su estado de origen, con bitácora y el motivo en el detalle | RF-12, D-30, S15 | tests/unit/administration/certification.test.ts | ✅ pasa | 1 ms |
+| PR-61-004 | unitaria | aprobar al personal lo deja verificado; un envío reemplazado o ya decidido es 409; inexistente 404 | RN-04, D-31, S9 | tests/unit/administration/certification.test.ts | ✅ pasa | 1 ms |
+| PR-61-005 | unitaria | rechazar al personal lo deja rechazado (puede reenviar) y deja bitácora | D-31, S15 | tests/unit/administration/certification.test.ts | ✅ pasa | 0 ms |
+| PR-61-006 | unitaria | la URL de un documento vence a los 5 minutos y cada lectura deja una fila en la bitácora; un documento o tipo inexistente es 404 sin bitácora | RS-15, RS-16, S11, S15 | tests/unit/administration/certification.test.ts | ✅ pasa | 1 ms |
+| PR-61-007 | integracion | certificar: la empresa queda certificada con fecha, el envío aprobado con el administrador, el responsable invitado activo y una fila en la bitácora | RF-12, D-30, S15 | tests/integration/admin/certification.test.ts | ✅ pasa | 5761 ms |
+| PR-61-008 | integracion | documentos: soporte y finanzas → 403; operaciones recibe una URL firmada que vence a los 5 minutos y la lectura queda en la bitácora | RS-15, RS-16, S2, S11, S15 | tests/integration/admin/certification.test.ts | ✅ pasa | 4921 ms |
+| PR-61-009 | integracion | verificación de personal: aparece en la lista de pendientes; aprobar lo deja verificado y rechazar a otro lo deja rechazado, cada decisión con su fila en la bitácora | RF-12, RN-04, S15 | tests/integration/admin/certification.test.ts | ✅ pasa | 4979 ms |
+| PR-61-010 | integracion | suspender deja a la empresa de solo lectura para su responsable (D-30) y reactivar la devuelve; ambas en la bitácora | D-30, S15, S9 | tests/integration/admin/certification.test.ts | ✅ pasa | 3276 ms |
+
+**Defectos encontrados y corregidos:** ninguno
+**Métricas del checkpoint:** —
+**Datos de prueba que quedaron:** ninguno
+
+### CP6.2 — Admin: cuentas y administradores · sobre a48f39f · 2026-11-23 · corrida —
+
+| ID | Tipo | Qué verifica | Requisitos | Archivo | Resultado | Duración |
+|---|---|---|---|---|---|---|
+| PR-62-001 | unitaria | el superadmin cambia el nivel de un administrador y deja la bitácora; nadie más puede y nadie sube a superadmin | §6.2, §6.4, S2, S15 | tests/unit/identity/account-service.test.ts | ✅ pasa | 2 ms |
+| PR-62-002 | unitaria | un superadmin solo se degrada a sí mismo y nunca si es el último (409); no degrada a otro superadmin (403) | §6.2, CP6.2 | tests/unit/identity/account-service.test.ts | ✅ pasa | 1 ms |
+| PR-62-003 | integracion | tabla de verdad por HTTP: quién suspende a quién (superadmin, operaciones, soporte, finanzas × hogar, responsable, personal, administrador, superadmin), con la bitácora de cada suspensión | §6.2, §6.4, S2, S15, S18 | tests/integration/admin/accounts.test.ts | ✅ pasa | 21508 ms |
+| PR-62-004 | integracion | soporte consulta cuentas (lista con texto y detalle con tickets) pero no las gestiona; operaciones cambia credenciales y elimina un hogar sin historial | §6.4, D-22, S2, S15 | tests/integration/admin/accounts.test.ts | ✅ pasa | 5529 ms |
+| PR-62-005 | integracion | administradores: solo el superadmin crea (nunca superadmin) y cambia niveles; no se degrada al último superadmin; todo en la bitácora | §6.2, S2, S15 | tests/integration/admin/accounts.test.ts | ✅ pasa | 5274 ms |
+
+**Defectos encontrados y corregidos:** ninguno
+**Métricas del checkpoint:** —
+**Datos de prueba que quedaron:** ninguno
+
+### CP6.3 — Admin: pagos, reembolsos y liquidaciones · sobre 41d6bea · 2026-11-23 · corrida —
+
+| ID | Tipo | Qué verifica | Requisitos | Archivo | Resultado | Duración |
+|---|---|---|---|---|---|---|
+| PR-63-001 | unitaria | reembolso parcial y luego el resto: se acumula, pasa a reembolsado al completar, encola reembolso_procesado y deja la bitácora con el motivo | RN-17, §7.3, S14, S15 | tests/unit/payments/admin-payments.test.ts | ✅ pasa | 6 ms |
+| PR-63-002 | unitaria | un reembolso que excede lo cobrado, sobre un pago no aprobado o rechazado por la pasarela es 409 y nada cambia; si la pasarela no responde, 503 | RN-17, S14, S9 | tests/unit/payments/admin-payments.test.ts | ✅ pasa | 1 ms |
+| PR-63-003 | unitaria | liquidar: solo aprobados de reservas completadas y por liquidar; si uno no lo es, 409 con su id y no se liquida ninguno | CP6.3, S9, S15 | tests/unit/payments/admin-payments.test.ts | ✅ pasa | 1 ms |
+| PR-63-004 | unitaria | la conciliación detecta un monto distinto, un estado distinto y una referencia que la pasarela no conoce, y queda en la bitácora | CP6.3, S14, S15 | tests/unit/payments/admin-payments.test.ts | ✅ pasa | 2 ms |
+| PR-63-005 | unitaria | la comisión de una empresa se fija o vuelve a la general (null), con bitácora; una empresa inexistente es 404 | D-26, S15 | tests/unit/payments/admin-payments.test.ts | ✅ pasa | 1 ms |
+| PR-63-006 | integracion | reembolso parcial contra la pasarela: se acumula con bitácora y evento; uno que excede lo cobrado → 409 y nada cambia; operaciones consulta pero no reembolsa | RN-17, S14, S15, S2 | tests/integration/admin/payments.test.ts | ✅ pasa | 6253 ms |
+| PR-63-007 | integracion | la conciliación del día detecta las diferencias plantadas (monto distinto y referencia desconocida) y no marca el pago que cuadra | CP6.3, S14, S15 | tests/integration/admin/payments.test.ts | ✅ pasa | 4760 ms |
+| PR-63-008 | integracion | liquidar: un pago de reserva no completada → 409 y ninguno se liquida; los completados quedan liquidados con fecha; la comisión de la empresa se fija con bitácora | CP6.3, D-26, S15 | tests/integration/admin/payments.test.ts | ✅ pasa | 4433 ms |
+
+**Defectos encontrados y corregidos:** ninguno
+**Métricas del checkpoint:** —
+**Datos de prueba que quedaron:** ninguno
+
+**Notas de re-prueba (2026-11-24, reembolso proporcional y pago liquidado, decisión de Randy):**
+- PR-63-009 (unitaria) ✅ pasa: el reembolso recalcula comisión y neto sobre lo retenido con la tasa de la empresa o la general (RD$2.000 al 15 %, reembolso RD$500 → comisión 225, neto 1.275); un pago liquidado → 409 `pago_liquidado` sin tocar la pasarela.
+- PR-63-009 (integración, tests/integration/admin/payments.test.ts) ✅ pasa contra Supabase: tasa propia del 10 %, reembolso RD$500 de RD$2.000 → `comision_poppins` 150.00 y `monto_neto` 1350.00; pago liquidado → 409 y `monto_reembolsado` sigue en 0.
+- PR-63-001 a PR-63-008 ✅ siguen pasando. Verificación completa: Q1 403/403, Q2 94,2 %, S14 12/12, S15 31/31.
+
+### CP6.4 — Admin: soporte, disputas, moderación e incidencias · sobre 30d121e · 2026-11-24 · corrida —
+
+| ID | Tipo | Qué verifica | Requisitos | Archivo | Resultado | Duración |
+|---|---|---|---|---|---|---|
+| PR-64-001 | unitaria | asignar (a sí mismo por defecto) pasa a en_proceso; responder pasa a respondido y encola ticket_respondido para quien lo abrió; resolver lo cierra; todo con bitácora | RF-13, §7.3, S15 | tests/unit/support/admin-support.test.ts | ✅ pasa | 3 ms |
+| PR-64-002 | unitaria | un ticket resuelto no se asigna, no se responde ni se vuelve a resolver (409); uno inexistente es 404 | S9, RS-07 | tests/unit/support/admin-support.test.ts | ✅ pasa | 1 ms |
+| PR-64-003 | unitaria | el filtro por SLA usa el reloj: por vencer = en las próximas 4 horas | CP6.4 | tests/unit/support/admin-support.test.ts | ✅ pasa | 0 ms |
+| PR-64-004 | unitaria | incidencias: cambiar el estado deja la bitácora con el estado nuevo; una inexistente es 404 sin bitácora | CP6.4, S15 | tests/unit/support/admin-support.test.ts | ✅ pasa | 1 ms |
+| PR-64-005 | unitaria | moderar una reseña la oculta o la vuelve visible con bitácora; el comentario vuelve tal cual | M-004, RS-10, S15 | tests/unit/support/admin-support.test.ts | ✅ pasa | 1 ms |
+| PR-64-006 | unitaria | cancelar por intervención: desde en_camino libera el cupo, reembolsa el 100 % (nada retenido) y deja la bitácora con el motivo; en ejecución → 409 | §7.1, §7.4, S9, S15 | tests/unit/support/admin-support.test.ts | ✅ pasa | 1 ms |
+| PR-64-007 | integracion | ocultar una reseña cambia el promedio de la empresa y volverla visible lo restaura; el comentario vuelve tal cual, como texto JSON | M-004, RS-10, S15 | tests/integration/admin/support.test.ts | ✅ pasa | 5824 ms |
+| PR-64-008 | integracion | ticket de un hogar: soporte lo asigna (en_proceso), responde (respondido, ticket_respondido, el hogar ve a soporte) y lo resuelve; todo en la bitácora | RF-13, §7.3, S15 | tests/integration/admin/support.test.ts | ✅ pasa | 4318 ms |
+| PR-64-009 | integracion | cancelar por intervención una reserva en camino libera el cupo y reembolsa el 100 %; finanzas no puede (403); en ejecución → 409 | §7.1, §7.4, S2, S9, S15 | tests/integration/admin/support.test.ts | ✅ pasa | 5969 ms |
+| PR-64-010 | integracion | incidencias: soporte las lista por estado y las resuelve (fecha de resolución) con bitácora | RF-13, S15 | tests/integration/admin/support.test.ts | ✅ pasa | 3306 ms |
+
+**Defectos encontrados y corregidos:** ninguno
+**Métricas del checkpoint:** —
+**Datos de prueba que quedaron:** ninguno
+
+### CP6.5 — Admin: reportes, catálogo y bitácora · sobre bcb17ad · 2026-11-24 · corrida —
+
+| ID | Tipo | Qué verifica | Requisitos | Archivo | Resultado | Duración |
+|---|---|---|---|---|---|---|
+| PR-65-001 | unitaria | una celda CSV va entre comillas, duplica las comillas internas y neutraliza fórmulas (= + - @, tabulador) | CP6.5, OWASP | tests/unit/reports/admin-reports.test.ts | ✅ pasa | 2 ms |
+| PR-65-002 | unitaria | el reporte usa por defecto los últimos 30 días; un rango invertido o de más de 366 días es 400 | CP6.5, P6 | tests/unit/reports/admin-reports.test.ts | ✅ pasa | 2 ms |
+| PR-65-003 | unitaria | el CSV de ingresos trae categoría, método y total, con la categoría peligrosa escapada; los demás tipos también salen en CSV | CP6.5 | tests/unit/reports/admin-reports.test.ts | ✅ pasa | 1 ms |
+| PR-65-004 | unitaria | crear, editar y borrar una categoría deja la bitácora; una en uso no se borra (409) y un nombre repetido es 409 | CP6.5, S15 | tests/unit/reports/admin-reports.test.ts | ✅ pasa | 1 ms |
+| PR-65-005 | integracion | el reporte de ingresos cuadra con los pagos de las fábricas en su categoría, y el CSV escapa una categoría con fórmula, comillas, comas y acentos | CP6.5, A4, P6 | tests/integration/admin/reports.test.ts | ✅ pasa | 8107 ms |
+| PR-65-006 | integracion | catálogo: una categoría en uso no se borra (409) y una libre sí; los adicionales igual; soporte no gestiona el catálogo (403); todo en la bitácora | CP6.5, S2, S15 | tests/integration/admin/reports.test.ts | ✅ pasa | 6763 ms |
+| PR-65-007 | integracion | la bitácora la consulta solo el superadmin, filtrada por administrador y acción | RS-21, S2, S15 | tests/integration/admin/reports.test.ts | ✅ pasa | 2374 ms |
 
 **Defectos encontrados y corregidos:** ninguno
 **Métricas del checkpoint:** —

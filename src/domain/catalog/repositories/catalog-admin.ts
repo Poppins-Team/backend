@@ -1,0 +1,43 @@
+import type { Transaccion } from '../../common/unit-of-work.js';
+
+export interface CategoryRecord {
+  categoryId: string;
+  name: string;
+  description: string | null;
+  referencePriceCents: number | null;
+  referenceDurationMinutes: number | null;
+  createdAt: Date;
+}
+
+export interface CategoryInput {
+  name: string;
+  description?: string | null;
+  referencePriceCents?: number | null;
+  referenceDurationMinutes?: number | null;
+}
+
+export interface AddonRecord {
+  addonId: string;
+  name: string;
+}
+
+export type CatalogDeleteResult = 'deleted' | 'not_found' | 'in_use';
+
+/**
+ * Catálogo general (módulo catalog, mandato **LE**, CP6.5): categorías y servicios adicionales. No se borra lo que está
+ * en uso: una categoría ofrecida por una empresa, reservada o asignada a un personal; un adicional ofrecido o reservado.
+ * Un nombre repetido lo rechaza el UNIQUE de la base (409).
+ */
+export interface CatalogAdmin {
+  listCategories(): Promise<CategoryRecord[]>;
+  getCategory(categoryId: string, tx?: Transaccion): Promise<CategoryRecord | null>;
+  createCategory(input: CategoryInput, tx: Transaccion): Promise<string>;
+  /** False si no existe. */
+  updateCategory(categoryId: string, changes: Partial<CategoryInput>, tx: Transaccion): Promise<boolean>;
+  deleteCategory(categoryId: string, tx: Transaccion): Promise<CatalogDeleteResult>;
+  listAddons(): Promise<AddonRecord[]>;
+  getAddon(addonId: string, tx?: Transaccion): Promise<AddonRecord | null>;
+  createAddon(name: string, tx: Transaccion): Promise<string>;
+  updateAddon(addonId: string, name: string, tx: Transaccion): Promise<boolean>;
+  deleteAddon(addonId: string, tx: Transaccion): Promise<CatalogDeleteResult>;
+}

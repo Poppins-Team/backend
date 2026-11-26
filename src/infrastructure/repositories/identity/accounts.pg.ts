@@ -1,7 +1,7 @@
 import type { Pool } from 'pg';
 import type { Transaccion } from '../../../domain/common/unit-of-work.js';
 import type { AccountRecord, Accounts, ConsentRecord, NewProfile } from '../../../domain/identity/repositories/accounts.js';
-import { NIVELES_ADMIN, type Rol } from '../../../domain/identity/roles.js';
+import { NIVELES_ADMIN, type NivelAdmin, type Rol } from '../../../domain/identity/roles.js';
 import { ErrorValidacion } from '../../../shared/errors.js';
 import type { Mandato } from '../../../shared/mandate.js';
 import { aEnum } from '../../db/enums.js';
@@ -213,5 +213,16 @@ export class AccountsPg extends RepositorioPg implements Accounts {
     await this.consultar(tx,
       `insert into interno.consentimiento (id_auth, rol, version_politica, canal, ip) values ($1, $2, $3, $4, $5::inet)`,
       [c.authId, c.role, c.policyVersion, c.channel, c.ip ?? null]);
+  }
+
+  async setAdminLevel(adminId: string, level: NivelAdmin, tx: Transaccion): Promise<void> {
+    await this.consultar(tx,
+      'update public.administrador set nivel_permiso = $2::public.nivel_permiso_admin where id_administrador = $1', [adminId, level]);
+  }
+
+  async countOtherSuperadmins(exceptAdminId: string, tx: Transaccion): Promise<number> {
+    const r = await this.consultar<{ id_administrador: string }>(tx,
+      "select id_administrador from public.administrador where nivel_permiso = 'superadmin' for update", []);
+    return r.rows.filter((x) => x.id_administrador !== exceptAdminId).length;
   }
 }

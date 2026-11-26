@@ -2,6 +2,7 @@ import type { CompanyInsightsQueries, CompanyMetrics } from '../../domain/compan
 import type { UnidadDeTrabajo } from '../../domain/common/unit-of-work.js';
 import type { ActorContext } from '../../domain/identity/actor.js';
 import type { Reloj } from '../../shared/clock.js';
+import { toCsv, type CsvValue } from '../../shared/csv.js';
 import { Conflicto, ErrorValidacion, NoEncontrado } from '../../shared/errors.js';
 import { normalizarPaginacion } from '../../shared/pagination.js';
 import type { RecordAudit } from '../audit/contract.js';
@@ -23,16 +24,8 @@ const DEFAULT_DAYS = 30;
 /** Un año: las métricas son agregados, no listados. */
 const MAX_DAYS = 366;
 
-/** Un valor seguro para CSV: entre comillas y sin fórmulas (un texto que empiece con =, +, - o @ se antepone con '). */
-function csvCell(value: string | number | null): string {
-  if (value === null) return '';
-  if (typeof value === 'number') return String(value);
-  const safe = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
-  return `"${safe.replace(/"/g, '""')}"`;
-}
-
-function toCsv(from: Date, to: Date, toleranceMinutes: number, m: CompanyMetrics): string {
-  const rows: (string | number | null)[][] = [
+function metricsToCsv(from: Date, to: Date, toleranceMinutes: number, m: CompanyMetrics): string {
+  const rows: CsvValue[][] = [
     ['metrica', 'detalle', 'valor'],
     ['desde', '', from.toISOString()],
     ['hasta', '', to.toISOString()],
@@ -51,7 +44,7 @@ function toCsv(from: Date, to: Date, toleranceMinutes: number, m: CompanyMetrics
     ...m.servicesByCategory.map((c) => ['servicios_completados', c.categoryName, c.completed]),
     ...m.ratingTrend.map((t) => ['calificacion_semanal', t.weekStart, t.average]),
   ];
-  return `${rows.map((r) => r.map(csvCell).join(',')).join('\r\n')}\r\n`;
+  return toCsv(rows);
 }
 
 /** Métricas, pagos y reseñas de la empresa (CP4.5). */
@@ -83,7 +76,7 @@ export function createCompanyInsightsService(deps: CompanyInsightsDeps): Company
 
     async metricsCsv(actor, q) {
       const m = await metrics(actor, q);
-      return toCsv(m.from, m.to, m.toleranceMinutes, m.metrics);
+      return metricsToCsv(m.from, m.to, m.toleranceMinutes, m.metrics);
     },
 
     async payments(actor, q) {

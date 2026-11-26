@@ -1,0 +1,79 @@
+import { z } from 'zod';
+
+/** Pagos, reembolsos, liquidaciones, conciliación y comisión (CP6.3). Los montos van en centavos. */
+const iso = z.string().describe('Fecha ISO 8601');
+const paymentStates = z.enum(['pendiente', 'aprobado', 'rechazado', 'reembolsado']);
+const settlementStates = z.enum(['por_liquidar', 'liquidada']);
+const page = {
+  pagina: z.coerce.number().int().min(1).max(10_000).optional(),
+  limite: z.coerce.number().int().min(1).max(50).optional(),
+};
+
+export const esquemaConsultaPagosAdmin = z
+  .strictObject({ estado: paymentStates.optional(), desde: z.coerce.date().optional(), hasta: z.coerce.date().optional(), ...page })
+  .meta({ id: 'ConsultaPagosAdmin' });
+
+export const esquemaConsultaPagina = z.strictObject({ ...page }).meta({ id: 'ConsultaPagina' });
+
+export const esquemaConsultaConciliacion = z
+  .strictObject({ fecha: z.iso.date().describe('Día (AAAA-MM-DD) en la zona del negocio') })
+  .meta({ id: 'ConsultaConciliacion' });
+
+export const esquemaReembolso = z
+  .strictObject({ montoCentavos: z.number().int().min(1).max(100_000_000), motivo: z.string().trim().min(3).max(500) })
+  .meta({ id: 'Reembolso' });
+
+export const esquemaLiquidacion = z
+  .strictObject({ idsPago: z.array(z.uuid()).min(1).max(100) })
+  .meta({ id: 'Liquidacion' });
+
+export const esquemaComision = z
+  .strictObject({ tasaComision: z.number().min(0).max(100).multipleOf(0.01).nullable().describe('Porcentaje; null vuelve a la comisión general') })
+  .meta({ id: 'Comision' });
+
+const summary = {
+  idPago: z.uuid(), idReserva: z.uuid(), codigoReserva: z.string(), idEmpresa: z.uuid(), empresa: z.string(), estado: paymentStates,
+  estadoLiquidacion: settlementStates, metodoPago: z.string(), montoCobradoCentavos: z.number().int(), comisionCentavos: z.number().int(),
+  netoCentavos: z.number().int(), reembolsadoCentavos: z.number().int(), fechaTransaccion: iso.nullable(), fechaCreacion: iso,
+};
+
+export const esquemaPaginaPagosAdmin = z
+  .object({ elementos: z.array(z.object(summary)), pagina: z.number().int(), limite: z.number().int(), total: z.number().int() })
+  .meta({ id: 'PaginaPagosAdmin' });
+
+export const esquemaPagoAdmin = z
+  .object({
+    ...summary,
+    referencia: z.string().nullable(), estadoReserva: z.string(), fechaLiquidacion: iso.nullable(),
+    intentos: z.array(z.object({ referencia: z.string().nullable(), resultado: z.string(), motivo: z.string().nullable(), fecha: iso }))
+      .describe('Sin tokens ni datos de tarjeta (RS-15)'),
+  })
+  .meta({ id: 'PagoAdmin' });
+
+export const esquemaPaginaReembolsosPendientes = z
+  .object({
+    elementos: z.array(z.object({
+      idEvento: z.uuid(), idReserva: z.uuid(), codigoReserva: z.string(), idPago: z.uuid().nullable(), montoCentavos: z.number().int(),
+      estadoEvento: z.string(), intentos: z.number().int(), ultimoError: z.string().nullable(), fechaCreacion: iso,
+    })),
+    pagina: z.number().int(), limite: z.number().int(), total: z.number().int(),
+  })
+  .meta({ id: 'PaginaReembolsosPendientes' });
+
+export const esquemaResultadoLiquidacion = z.object({ liquidados: z.number().int() }).meta({ id: 'ResultadoLiquidacion' });
+
+export const esquemaConciliacion = z
+  .object({
+    fecha: z.string(), revisados: z.number().int(), coincidencias: z.number().int(), truncado: z.boolean(),
+    diferencias: z.array(z.object({
+      idPago: z.uuid(), codigoReserva: z.string(), referencia: z.string().nullable(),
+      tipo: z.enum(['desconocido_en_pasarela', 'estado_distinto', 'monto_distinto']),
+      local: z.object({ estado: z.string(), montoCentavos: z.number().int() }),
+      pasarela: z.object({ resultado: z.string(), montoCentavos: z.number().int().nullable() }).nullable(),
+    })),
+  })
+  .meta({ id: 'Conciliacion' });
+
+export const esquemaComisionEmpresa = z
+  .object({ idEmpresa: z.uuid(), tasaComision: z.number().nullable() })
+  .meta({ id: 'ComisionEmpresa' });
