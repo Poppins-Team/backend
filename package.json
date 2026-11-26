@@ -18,6 +18,8 @@
     "lint": "eslint .",
     "dev": "tsx watch src/server.ts",
     "start": "node dist/server.js",
+    "worker": "tsx src/worker.ts",
+    "start:worker": "node dist/worker.js",
     "test": "vitest run",
     "test:unitarias": "vitest run tests/unit",
     "test:arquitectura": "vitest run tests/architecture",

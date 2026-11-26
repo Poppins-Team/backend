@@ -18,3 +18,16 @@ export interface TrackingView {
 export interface TrackingQueries {
   forHousehold(householdId: string, bookingId: string): Promise<TrackingView | null>;
 }
+
+/** Lo que se publica en el canal de la reserva (CP7.3): estado y último hito; nunca montos, documentos ni dirección. */
+export interface RealtimeSnapshot {
+  state: string;
+  lastEvent: string | null;
+  etaMinutes: number | null;
+  at: Date;
+}
+
+/** Lectura para el relevo a tiempo real (módulo tracking, mandato **L**, CP7.2). Null si la reserva no existe. */
+export interface RealtimeSnapshots {
+  snapshot(bookingId: string): Promise<RealtimeSnapshot | null>;
+}

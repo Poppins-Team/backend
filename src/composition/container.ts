@@ -64,6 +64,14 @@ import { createCatalogAdminService } from '../application/catalog/catalog-admin.
 import { CatalogAdminPg } from '../infrastructure/repositories/catalog/catalog-admin.pg.js';
 import { createAuditLogService } from '../application/audit/audit-log-service.js';
 import { AuditLogQueriesPg } from '../infrastructure/repositories/audit/audit-log-queries.pg.js';
+import { createNotify } from '../application/notifications/notify.js';
+import { createNotificationService } from '../application/notifications/notification-service.js';
+import type { Notify } from '../application/notifications/contract.js';
+import { NotificationsPg } from '../infrastructure/repositories/notifications/notifications.pg.js';
+import { NotificationRecipientsPg } from '../infrastructure/repositories/notifications/recipients.pg.js';
+import { createOutboxProcessor } from '../application/audit/outbox-processor.js';
+import { createRealtimeRelay } from '../application/tracking/realtime-relay.js';
+import { createRefundProcessor } from '../application/payments/refund-processor.js';
 import { BUSINESS_TIME_ZONE } from '../shared/time-zone.js';
 import { createCompanyInsightsService } from '../application/company_operations/insights.js';
 import { CompanyInsightsPg } from '../infrastructure/repositories/company_operations/company-insights.pg.js';
@@ -99,6 +107,16 @@ export interface Contenedor {
   http: OpcionesHttp;
   /** Puertos externos (§5.4). Los casos de uso los reciben inyectados desde aquí. */
   adaptadores: Adaptadores;
+  /** Casos de uso del proceso worker (CP7.2): no se exponen por HTTP. */
+  interno: {
+    notify: Notify;
+    worker: {
+      /** `onlyIds`: solo esos eventos (pruebas sobre la base compartida). */
+      processOutbox(onlyIds?: readonly string[]): Promise<{ published: number; retried: number; failed: number }>;
+      expireHolds(scope?: { onlyBookingIds?: readonly string[] }): Promise<{ confirmed: number; cancelled: number }>;
+      purgeIdempotency(): Promise<number>;
+    };
+  };
   /** Libera recursos (pool de conexiones). Lo llama el apagado ordenado. */
   cerrar: () => Promise<void>;
 }
@@ -131,7 +149,8 @@ export function crearContenedor(config: Configuracion): Contenedor {
   const bookingsRepo = new BookingsPg(pool);
   const bookingSupply = new BookingSupplyPg(pool);
   const paymentMethodsRepo = new PaymentMethodsPg(pool, cipher);
-  const enqueueEvent = createEnqueueEvent({ outbox: new OutboxPg(pool) });
+  const outbox = new OutboxPg(pool);
+  const enqueueEvent = createEnqueueEvent({ outbox });
   const paymentsRepo = new PaymentsPg(pool);
   const fileInspector = new FileInspectorSharp();
   const companyVerifications = new CompanyVerificationsPg(pool, cipher);
@@ -151,15 +170,54 @@ export function crearContenedor(config: Configuracion): Contenedor {
   const trackingEvents = new TrackingEventsPg(pool);
   const companyStatus = new CompanyStatusPg(pool);
   const incidents = new IncidentsPg(pool);
+  const notifications = new NotificationsPg(pool);
+  const notificationPreferences = new NotificationPreferencesPg(pool);
+  // `notificar` (CP7.1): lo usa el worker con cada evento de la outbox (CP7.2); no es una ruta HTTP.
+  const notify = createNotify({
+    notifications, recipients: new NotificationRecipientsPg(pool), preferences: notificationPreferences, push: adaptadores.push, logger,
+  });
   const cancellationSettlement = createCancellationSettlement({ payments: paymentsRepo, enqueue: enqueueEvent, defaultCommission: config.negocio.comisionPorDefecto });
 
   // Instancia única de TicketsPg para compartir entre openTicket y householdTickets
   const tickets = new TicketsPg(pool);
   const openTicket = createOpenTicket({ tickets, clock: reloj, slaHours: config.slaHoras });
+  const idempotency = new IdempotencyStorePg(pool);
+  const trackingQueries = new TrackingQueriesPg(pool);
+  const checkout = createCheckoutService({
+    payments: paymentsRepo,
+    methods: paymentMethodsRepo,
+    bookings: bookingsRepo,
+    supply: bookingSupply,
+    enqueue: enqueueEvent,
+    gateway: adaptadores.pasarela,
+    unitOfWork,
+    clock: reloj,
+    defaultCommission: config.negocio.comisionPorDefecto,
+  });
+  // Worker (CP7.2): primero lo idempotente (tiempo real, reembolso con referencia por evento) y `notificar` al final,
+  // así un fallo del publicador se reintenta sin duplicar notificaciones.
+  const outboxProcessor = createOutboxProcessor({
+    queue: outbox,
+    handlers: [
+      createRealtimeRelay({ snapshots: trackingQueries, publisher: adaptadores.publicador }),
+      createRefundProcessor({ payments: paymentsRepo, gateway: adaptadores.pasarela }),
+      async (e) => { await notify(e); },
+    ],
+    clock: reloj,
+    logger,
+  });
 
   return {
     logger,
     adaptadores,
+    interno: {
+      notify,
+      worker: {
+        processOutbox: (onlyIds) => outboxProcessor.processBatch(onlyIds),
+        expireHolds: (scope) => checkout.expireHolds(scope),
+        purgeIdempotency: () => idempotency.purgeExpired(),
+      },
+    },
     cerrar: async () => {
       await pool.end();
     },
@@ -201,7 +259,7 @@ export function crearContenedor(config: Configuracion): Contenedor {
       catalog: createCatalogService({ queries: new ComparisonQueriesPg(pool), clock: reloj }),
       bookings: createBookingService({
         bookings: bookingsRepo,
-        idempotency: new IdempotencyStorePg(pool),
+        idempotency,
         supply: bookingSupply,
         addresses: householdData,
         unitOfWork,
@@ -210,17 +268,7 @@ export function crearContenedor(config: Configuracion): Contenedor {
       }),
       payments: {
         methods: createPaymentMethodService({ methods: paymentMethodsRepo, gateway: adaptadores.pasarela, unitOfWork }),
-        checkout: createCheckoutService({
-          payments: paymentsRepo,
-          methods: paymentMethodsRepo,
-          bookings: bookingsRepo,
-          supply: bookingSupply,
-          enqueue: enqueueEvent,
-          gateway: adaptadores.pasarela,
-          unitOfWork,
-          clock: reloj,
-          defaultCommission: config.negocio.comisionPorDefecto,
-        }),
+        checkout,
         // Las páginas del simulador existen solo con el simulador activo y fuera de producción (D-13).
         simulator: {
           enabled: config.pagos.proveedor === 'simulador' && config.entorno !== 'production',
@@ -231,8 +279,11 @@ export function crearContenedor(config: Configuracion): Contenedor {
           },
         },
       },
-      notifications: { preferences: createPreferencesService({ preferences: new NotificationPreferencesPg(pool), unitOfWork }) },
-      tracking: createTrackingService({ queries: new TrackingQueriesPg(pool) }),
+      notifications: {
+        preferences: createPreferencesService({ preferences: notificationPreferences, unitOfWork }),
+        inbox: createNotificationService({ notifications }),
+      },
+      tracking: createTrackingService({ queries: trackingQueries }),
       company: {
         management: createCompanyManagementService({
           companies: new CompanyAdminPg(pool),

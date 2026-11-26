@@ -47,6 +47,7 @@ import {
   esquemaAdicional, esquemaAdicionalAdmin, esquemaCambioCategoria, esquemaCategoriaAdmin, esquemaConsultaBitacora, esquemaConsultaReporte,
   esquemaListaAdicionalesAdmin, esquemaListaCategoriasAdmin, esquemaNuevaCategoria, esquemaPaginaBitacora, esquemaReporte,
 } from '../schemas/admin/reports.schema.js';
+import { esquemaConsultaNotificaciones, esquemaLeerTodas, esquemaPaginaNotificaciones } from '../schemas/notifications/notifications.schema.js';
 import {
   EVIDENCE_FIELD, EVIDENCE_MAX, esquemaAsignacion, esquemaCompletar, esquemaConsultaAsignaciones, esquemaConsultaIncidencias, esquemaIncidencia,
   esquemaIniciarTrayecto, esquemaNuevaIncidencia, esquemaPaginaAsignaciones, esquemaPaginaIncidencias,
@@ -636,6 +637,31 @@ const RUTAS_ADMIN_REPORTES: readonly RutaDocumentada[] = [
   }),
 ];
 
+/** Ruta de cuenta para todos los roles (401; 403 por cuenta inactiva o personal sin verificar). */
+function rutaCuenta(metodo: Metodo, camino: string, resumen: string, ok: [number, string, z.ZodType?], extra: Partial<RutaDocumentada> = {}): RutaDocumentada {
+  const [codigo, descripcion, esquema] = ok;
+  return {
+    metodo, camino, resumen, etiqueta: 'cuenta', publica: false, ...extra,
+    respuestas: {
+      [codigo]: { descripcion, ...(esquema ? { esquema } : {}) },
+      401: { descripcion: 'Sin sesión válida', esquema: esquemaError },
+      403: { descripcion: 'Sin acceso con esta cuenta', esquema: esquemaError },
+      ...extra.respuestas,
+    },
+  };
+}
+
+/** Notificaciones propias (CP7.1, RF-09). */
+const RUTAS_NOTIFICACIONES: readonly RutaDocumentada[] = [
+  rutaCuenta('get', '/notificaciones', 'Notificaciones propias: las no leídas primero', [200, 'Página de notificaciones', esquemaPaginaNotificaciones], {
+    consulta: esquemaConsultaNotificaciones,
+  }),
+  rutaCuenta('patch', '/notificaciones/{id}/leida', 'Marcar una notificación propia como leída', [204, 'Leída'], {
+    respuestas: { 404: { descripcion: 'Notificación no encontrada o ajena', esquema: esquemaError } },
+  }),
+  rutaCuenta('post', '/notificaciones/leer-todas', 'Marcar todas las notificaciones propias como leídas', [200, 'Cantidad marcada', esquemaLeerTodas]),
+];
+
 export const RUTAS_DOCUMENTADAS: readonly RutaDocumentada[] = [
   ...RUTAS_DATOS_HOGAR,
   ...RUTAS_RESERVAS,
@@ -654,6 +680,7 @@ export const RUTAS_DOCUMENTADAS: readonly RutaDocumentada[] = [
   ...RUTAS_ADMIN_PAGOS,
   ...RUTAS_ADMIN_SOPORTE,
   ...RUTAS_ADMIN_REPORTES,
+  ...RUTAS_NOTIFICACIONES,
   {
     metodo: 'get',
     camino: '/catalogo/categorias',

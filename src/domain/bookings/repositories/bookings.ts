@@ -80,7 +80,8 @@ export interface BookingTransitions {
   /** Cancela una reserva agendada (`pago_no_aprobado` o `retencion_vencida`) y devuelve su cupo para liberarlo. */
   cancelUnpaid(bookingId: string, reason: string, tx: Transaccion): Promise<{ slotId: string } | null>;
   /** Reservas agendadas creadas antes de `createdBefore` (su retención venció). */
-  expiredHolds(createdBefore: Date, limit: number): Promise<{ bookingId: string }[]>;
+  /** `onlyBookingIds`: solo esas reservas (las pruebas no tocan reservas ajenas de la base compartida). */
+  expiredHolds(createdBefore: Date, limit: number, onlyBookingIds?: readonly string[]): Promise<{ bookingId: string }[]>;
   /** Cancela si la reserva está en uno de `from`; devuelve su cupo o null si ya no estaba (otra transición ganó). */
   cancelFrom(bookingId: string, from: readonly BookingState[], reason: string, tx: Transaccion): Promise<{ slotId: string } | null>;
 }
@@ -100,4 +101,9 @@ export interface IdempotencyStore {
   find(key: string, authId: string, route: string): Promise<IdempotentRecord | null>;
   /** Dentro de la transacción del negocio. Lanza Conflicto `idempotencia_en_curso` si otra petición ya la guardó. */
   save(record: IdempotentRecord, tx: Transaccion): Promise<void>;
+}
+
+/** Limpieza del worker (CP7.2): borra las respuestas guardadas ya vencidas (24 h). Devuelve cuántas. */
+export interface IdempotencyPurge {
+  purgeExpired(): Promise<number>;
 }

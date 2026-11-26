@@ -64,7 +64,7 @@ export interface CheckoutService {
   /** `POST /pagos/notificacion`. Lanza NoAutenticado si la firma no vale. */
   handleNotification(rawBody: string, signature: string | undefined): Promise<{ reference: string; outcome: NotificationOutcome }>;
   /** Para el worker (CP7.2): concilia con la pasarela y cancela las retenciones vencidas (D-35). */
-  expireHolds(): Promise<{ confirmed: number; cancelled: number }>;
+  expireHolds(scope?: { onlyBookingIds?: readonly string[] }): Promise<{ confirmed: number; cancelled: number }>;
 }
 
 export type {

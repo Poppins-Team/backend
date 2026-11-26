@@ -110,7 +110,10 @@ describe('migraciones: lo que Supabase no permite', () => {
     // En Supabase, postgres puede crear políticas sobre realtime.messages pero no alterar la tabla
     // ("must be owner of table messages", visto al aplicar M-003 el 2026-11-22). PGlite corre como superusuario y
     // no lo detecta, así que se revisa el texto.
-    const files = [SQL_FILES.m001, SQL_FILES.m002, SQL_FILES.m003, SQL_FILES.m004, SQL_FILES.m001Reverse, SQL_FILES.m002Reverse, SQL_FILES.m003Reverse, SQL_FILES.m004Reverse];
+    const files = [
+      SQL_FILES.m001, SQL_FILES.m002, SQL_FILES.m003, SQL_FILES.m004, SQL_FILES.m005,
+      SQL_FILES.m001Reverse, SQL_FILES.m002Reverse, SQL_FILES.m003Reverse, SQL_FILES.m004Reverse, SQL_FILES.m005Reverse,
+    ];
     for (const file of files) {
       const sql = fs.readFileSync(file, 'utf8').replace(/--.*$/gm, '');
       expect(sql, file).not.toMatch(/\b(alter|drop|truncate)\s+table\s+(if\s+exists\s+)?(auth|realtime|storage)\./i);
@@ -232,6 +235,28 @@ describe('migraciones del Anexo C sobre una base efímera', () => {
     // Sin sesión no hay nada: anon no ejecuta la función ni ve el esquema.
     expect(await scalar<boolean>(db,
       "select has_function_privilege('anon', 'interno.puede_usar_canal_reserva(text, boolean)', 'EXECUTE')")).toBe(false);
+  });
+
+  it('PR-73-005 · M-005: el personal asignado publica en en_camino y en_ejecucion sin condición de evento; nadie más, ni en confirmada; la reversa vuelve a M-003 [RS-19, CP7.3]', async () => {
+    const topic = `reserva:${s.bookingId}`;
+    for (let i = 0; i < 2; i++) await applyFile(db, 'm005');
+    for (const state of ['en_camino', 'en_ejecucion']) {
+      await setBookingState(db, s.bookingId, state);
+      // Realtime decide la escritura sin el nombre del evento: con M-005 cualquier evento del asignado pasa.
+      expect(await canPublish(db, s.staff, topic, 'posicion')).toBe(true);
+      expect(await canPublish(db, s.staff, topic, 'otro')).toBe(true);
+      for (const p of [s.household, s.manager, s.otherStaff, s.outsider]) expect(await canPublish(db, p, topic, 'posicion')).toBe(false);
+    }
+    await setBookingState(db, s.bookingId, 'confirmada');
+    expect(await canPublish(db, s.staff, topic, 'posicion')).toBe(false);
+    await setBookingState(db, s.bookingId, 'completada');
+    expect(await canPublish(db, s.staff, topic, 'posicion')).toBe(false);
+
+    await applyFile(db, 'm005Reverse');
+    await setBookingState(db, s.bookingId, 'en_camino');
+    expect(await canPublish(db, s.staff, topic, 'otro')).toBe(false);
+    expect(await canPublish(db, s.staff, topic, 'posicion')).toBe(true);
+    await setBookingState(db, s.bookingId, 'confirmada');
   });
 
   it('PR-15-006 · la reversa de M-002 se niega mientras exista un administrador superadmin [Anexo C]', async () => {
