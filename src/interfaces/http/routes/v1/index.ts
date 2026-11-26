@@ -18,6 +18,7 @@ import { scheduleRoutes } from './schedule.js';
 import { companyBookingRoutes } from './company-bookings.js';
 import { companyInsightRoutes } from './company-insights.js';
 import { reviewRoutes } from './reviews.js';
+import { staffRoutes } from './staff.js';
 
 /** Todas las rutas de /api/v1 con sus metadatos. Cada checkpoint agrega aquí su grupo. */
 export function v1Routes(casos: CasosDeUso): RouteDefinition[] {
@@ -25,6 +26,7 @@ export function v1Routes(casos: CasosDeUso): RouteDefinition[] {
     ...healthRoutes(casos), ...catalogRoutes(casos), ...householdDataRoutes(casos), ...bookingRoutes(casos), ...paymentRoutes(casos),
     ...bookingFollowUpRoutes(casos), ...reviewRoutes(casos), ...registrationRoutes(casos), ...meRoutes(casos), ...ownAccountRoutes(casos),
     ...householdTicketRoutes(casos), ...companyRoutes(casos), ...teamRoutes(casos), ...scheduleRoutes(casos), ...companyBookingRoutes(casos), ...companyInsightRoutes(casos),
+    ...staffRoutes(casos),
   ];
 }
 

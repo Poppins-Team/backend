@@ -1,4 +1,4 @@
-import type { BookingCancellationService, BookingService } from './bookings/contract.js';
+import type { BookingCancellationService, BookingService, FieldOperationsService } from './bookings/contract.js';
 import type { TrackingService } from './tracking/contract.js';
 import type { ReviewService } from './reviews/contract.js';
 import type { CatalogService, CompanyManagementService } from './catalog/contract.js';
@@ -27,6 +27,8 @@ export interface CasosDeUso {
   company: { management: CompanyManagementService; team: TeamService; schedule: ScheduleService; bookings: CompanyBookingService;
     insights: CompanyInsightsService; tickets: CompanyTicketService;
   };
+  /** Rol personal (Nivel 5): asignaciones, acciones en campo e incidencias. */
+  staff: { assignments: FieldOperationsService };
   payments: { methods: PaymentMethodService; checkout: CheckoutService; simulator: GatewaySimulator };
   notifications: { preferences: PreferencesService };
   support: { householdTickets: HouseholdTicketService };

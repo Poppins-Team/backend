@@ -1,7 +1,7 @@
 # Pruebas realizadas — Backend Poppins (ORDEN-CC-BACKEND-1)
 
-Resumen: 346 pruebas · 346 pasan · 21 defectos encontrados y corregidos · cobertura 93.98 % líneas
-Última actualización: CP4.5 · sobre 06619bd · 2026-11-23
+Resumen: 367 pruebas · 367 pasan · 21 defectos encontrados y corregidos · cobertura 94.42 % líneas
+Última actualización: CP5.1 · sobre 8eabb56 · 2026-11-23
 
 ## Matriz requisito → pruebas
 
@@ -23,7 +23,7 @@ Resumen: 346 pruebas · 346 pasan · 21 defectos encontrados y corregidos · cob
 | RS-04 | PR-14-014, PR-14-015, PR-14-020, PR-14-021, PR-21-011, PR-21-014, PR-21-021, PR-21-024, PR-23-019 | ✅ |
 | RS-05 | PR-22-003, PR-22-013 | ✅ |
 | RS-06 | PR-00-003, PR-00-004, PR-14-012, PR-14-018, PR-21-008, PR-21-016, PR-22-001, PR-22-012, PR-23-004 | ✅ |
-| RS-07 | PR-21-009, PR-22-008, PR-22-009, PR-22-010, PR-22-014, PR-23-011, PR-31-004, PR-31-008, PR-32-003, PR-32-004, PR-33-003, PR-33-008, PR-34-006, PR-34-007, PR-34-008, PR-34-009, PR-34-010, PR-34-028, PR-35-002, PR-35-003, PR-35-012, PR-35-014, PR-35-016, PR-35-025, PR-35-035, PR-36-003, PR-36-012, PR-36-014, PR-41-003, PR-41-013, PR-42-005, PR-42-012, PR-44-002, PR-44-010, PR-45-005, PR-45-006, PR-45-007, PR-45-012 | ✅ |
+| RS-07 | PR-21-009, PR-22-008, PR-22-009, PR-22-010, PR-22-014, PR-23-011, PR-31-004, PR-31-008, PR-32-003, PR-32-004, PR-33-003, PR-33-008, PR-34-006, PR-34-007, PR-34-008, PR-34-009, PR-34-010, PR-34-028, PR-35-002, PR-35-003, PR-35-012, PR-35-014, PR-35-016, PR-35-025, PR-35-035, PR-36-003, PR-36-012, PR-36-014, PR-41-003, PR-41-013, PR-42-005, PR-42-012, PR-44-002, PR-44-010, PR-45-005, PR-45-006, PR-45-007, PR-45-012, PR-51-008, PR-51-009, PR-51-018 | ✅ |
 | RS-08 | PR-12-005, PR-13-002, PR-13-015, PR-13-021, PR-23-021, PR-24-008, PR-24-010 | ✅ |
 | RS-09 | PR-00-001, PR-13-016, PR-31-009 | ✅ |
 | RS-10 | PR-35-013, PR-36-013 | ✅ |
@@ -31,10 +31,10 @@ Resumen: 346 pruebas · 346 pasan · 21 defectos encontrados y corregidos · cob
 | RS-12 | PR-12-009, PR-24-012 | ✅ |
 | RS-13 | PR-13-001, PR-13-005, PR-13-006, PR-13-007, PR-13-018, PR-13-019, PR-13-020, PR-33-006 | ✅ |
 | RS-14 | PR-00-001, PR-00-007, PR-13-004, PR-13-016, PR-13-017, PR-13-024 | ✅ |
-| RS-15 | PR-12-014, PR-13-009, PR-13-010, PR-13-011, PR-13-023, PR-24-014, PR-32-005, PR-35-036 | ✅ |
-| RS-16 | PR-14-017, PR-14-024, PR-14-025, PR-24-001, PR-24-002, PR-24-004, PR-24-014, PR-41-001, PR-41-012 | ✅ |
+| RS-15 | PR-12-014, PR-13-009, PR-13-010, PR-13-011, PR-13-023, PR-24-014, PR-32-005, PR-35-036, PR-51-016 | ✅ |
+| RS-16 | PR-14-017, PR-14-024, PR-14-025, PR-24-001, PR-24-002, PR-24-004, PR-24-014, PR-41-001, PR-41-012, PR-51-016 | ✅ |
 | RS-17 | PR-14-009, PR-23-014, PR-23-020 | ✅ |
-| RS-18 | PR-15-005, PR-44-006, PR-44-010 | ✅ |
+| RS-18 | PR-15-005, PR-44-006, PR-44-010, PR-51-010 | ✅ |
 | RS-19 | PR-15-004, PR-15-005 | ✅ |
 | RS-20 | PR-14-006, PR-14-007, PR-33-002, PR-33-007, PR-34-012, PR-34-013, PR-34-014, PR-34-015, PR-34-018, PR-34-019, PR-34-020, PR-34-024, PR-34-025, PR-34-026, PR-34-029 | ✅ |
 | RS-21 | PR-00-004, PR-00-006, PR-15-012 | ✅ |
@@ -48,6 +48,7 @@ Resumen: 346 pruebas · 346 pasan · 21 defectos encontrados y corregidos · cob
 | RN-08 | PR-32-002, PR-32-005 | ✅ |
 | RN-09 | PR-14-007, PR-33-002, PR-33-007, PR-34-001, PR-34-002, PR-34-003, PR-34-022, PR-34-028 | ✅ |
 | RN-10 | PR-13-003, PR-15-020, PR-33-003, PR-33-006, PR-43-011 | ✅ |
+| RN-13 | PR-51-013, PR-51-014, PR-51-021 | ✅ |
 | RN-14 | PR-15-002, PR-15-015, PR-23-006, PR-23-017, PR-24-003, PR-24-009, PR-24-010, PR-24-013 | ✅ |
 | RN-17 | PR-14-008 | ✅ |
 | ?7.2 | PR-35-006 | ✅ |
@@ -55,10 +56,10 @@ Resumen: 346 pruebas · 346 pasan · 21 defectos encontrados y corregidos · cob
 | §5.4 | PR-14-011 | ✅ |
 | §6.1 | PR-15-015, PR-15-016, PR-15-017 | ✅ |
 | §6.2 | PR-23-002, PR-23-003, PR-23-004, PR-23-008, PR-23-011, PR-23-013, PR-42-012, PR-42-014 | ✅ |
-| §6.3 | PR-23-006, PR-23-007, PR-23-009, PR-23-012, PR-23-016, PR-23-017, PR-23-018, PR-24-003, PR-24-005, PR-42-003 | ✅ |
+| §6.3 | PR-23-006, PR-23-007, PR-23-009, PR-23-012, PR-23-016, PR-23-017, PR-23-018, PR-24-003, PR-24-005, PR-42-003, PR-51-007 | ✅ |
 | §6.4 | PR-22-002, PR-22-019 | ✅ |
 | §6.5 | PR-22-008, PR-45-013 | ✅ |
-| §7.1 | PR-35-022, PR-35-025, PR-35-026, PR-35-032, PR-35-034, PR-44-001 | ✅ |
+| §7.1 | PR-35-022, PR-35-025, PR-35-026, PR-35-032, PR-35-034, PR-44-001, PR-51-001, PR-51-002, PR-51-003, PR-51-006, PR-51-015 | ✅ |
 | §7.2 | PR-31-001, PR-33-004 | ✅ |
 | §7.3 | PR-32-006 | ✅ |
 | §7.4 | PR-35-023, PR-35-027, PR-35-030, PR-44-005, PR-44-014 | ✅ |
@@ -84,11 +85,12 @@ Resumen: 346 pruebas · 346 pasan · 21 defectos encontrados y corregidos · cob
 | CP4.2 | PR-42-001, PR-42-002, PR-42-005, PR-42-011, PR-42-013, PR-42-014 | ✅ |
 | CP4.4 | PR-43-004, PR-44-002, PR-44-003, PR-44-006, PR-44-011, PR-44-012 | ✅ |
 | CP4.5 | PR-45-001, PR-45-003, PR-45-004, PR-45-005, PR-45-006, PR-45-010, PR-45-011, PR-45-012, PR-45-014 | ✅ |
+| CP5.1 | PR-51-004, PR-51-005, PR-51-009, PR-51-011, PR-51-012, PR-51-013, PR-51-014, PR-51-015, PR-51-017, PR-51-019, PR-51-020 | ✅ |
 | CP6.3 | PR-34-021 | ✅ |
 | D-3 | PR-00-001, PR-13-016 | ✅ |
 | D-5 | PR-14-005, PR-14-023 | ✅ |
 | D-8 | PR-24-011 | ✅ |
-| D-10 | PR-14-017, PR-14-024, PR-24-011, PR-41-001, PR-41-002, PR-41-012, PR-42-003 | ✅ |
+| D-10 | PR-14-017, PR-14-024, PR-24-011, PR-41-001, PR-41-002, PR-41-012, PR-42-003, PR-51-006, PR-51-007 | ✅ |
 | D-14 | PR-14-009 | ✅ |
 | D-15 | PR-14-010 | ✅ |
 | D-16 | PR-14-026 | ✅ |
@@ -104,7 +106,7 @@ Resumen: 346 pruebas · 346 pasan · 21 defectos encontrados y corregidos · cob
 | D-28 | PR-35-020, PR-35-021, PR-35-023, PR-35-024, PR-35-030, PR-35-031, PR-35-033, PR-44-005, PR-44-014 | ✅ |
 | D-29 | PR-44-004, PR-44-013 | ✅ |
 | D-30 | PR-21-004, PR-21-010, PR-22-005, PR-22-007, PR-22-016, PR-22-017, PR-24-004, PR-24-014, PR-41-005, PR-41-010 | ✅ |
-| D-31 | PR-42-002, PR-42-004, PR-42-006, PR-42-010, PR-42-015 | ✅ |
+| D-31 | PR-42-002, PR-42-004, PR-42-006, PR-42-010, PR-42-015, PR-51-011, PR-51-012, PR-51-019 | ✅ |
 | D-33 | PR-21-007, PR-21-020, PR-24-007 | ✅ |
 | D-34 | PR-15-019, PR-21-006, PR-21-016, PR-22-003, PR-22-013, PR-22-019 | ✅ |
 | D-35 | PR-33-001, PR-33-005, PR-34-019, PR-34-020, PR-34-021 | ✅ |
@@ -121,18 +123,18 @@ Resumen: 346 pruebas · 346 pasan · 21 defectos encontrados y corregidos · cob
 | Q4 | PR-12-018, PR-12-019, PR-23-001, PR-32-001 | ✅ |
 | Q6 | PR-12-004, PR-12-005, PR-12-006, PR-12-007, PR-12-008, PR-12-009, PR-12-016, PR-12-019 | ✅ |
 | S1 | PR-14-002, PR-21-001, PR-21-017, PR-21-018, PR-21-023, PR-22-011 | ✅ |
-| S2 | PR-22-001, PR-22-002, PR-22-012, PR-22-015, PR-22-019, PR-41-010 | ✅ |
-| S3 | PR-22-009, PR-22-010, PR-22-014, PR-32-001, PR-32-004, PR-32-005, PR-33-008, PR-35-012, PR-35-035, PR-36-012, PR-41-013, PR-42-012, PR-43-011, PR-44-010, PR-45-012, PR-45-013 | ✅ |
+| S2 | PR-22-001, PR-22-002, PR-22-012, PR-22-015, PR-22-019, PR-41-010, PR-51-019 | ✅ |
+| S3 | PR-22-009, PR-22-010, PR-22-014, PR-32-001, PR-32-004, PR-32-005, PR-33-008, PR-35-012, PR-35-035, PR-36-012, PR-41-013, PR-42-012, PR-43-011, PR-44-010, PR-45-012, PR-45-013, PR-51-008, PR-51-018 | ✅ |
 | S4 | PR-22-003, PR-22-013, PR-22-019 | ✅ |
-| S5 | PR-24-010, PR-33-008, PR-35-011, PR-36-013, PR-41-011, PR-42-004, PR-42-011 | ✅ |
+| S5 | PR-24-010, PR-33-008, PR-35-011, PR-36-013, PR-41-011, PR-42-004, PR-42-011, PR-51-013, PR-51-014, PR-51-021 | ✅ |
 | S6 | PR-31-009 | ✅ |
 | S7 | PR-12-001, PR-12-002, PR-12-003, PR-12-004 | ✅ |
 | S8 | PR-24-012 | ✅ |
-| S9 | PR-33-003, PR-33-006, PR-35-033, PR-35-034, PR-36-011, PR-43-001, PR-43-002, PR-43-010, PR-43-011, PR-44-012, PR-44-013 | ✅ |
-| S10 | PR-13-009, PR-13-023, PR-32-002, PR-32-005 | ✅ |
-| S11 | PR-14-025, PR-24-001, PR-24-002, PR-24-006, PR-24-011, PR-24-015, PR-42-011 | ✅ |
+| S9 | PR-33-003, PR-33-006, PR-35-033, PR-35-034, PR-36-011, PR-43-001, PR-43-002, PR-43-010, PR-43-011, PR-44-012, PR-44-013, PR-51-001, PR-51-002, PR-51-003, PR-51-004, PR-51-015, PR-51-017, PR-51-020, PR-51-021 | ✅ |
+| S10 | PR-13-009, PR-13-023, PR-32-002, PR-32-005, PR-51-016 | ✅ |
+| S11 | PR-14-025, PR-24-001, PR-24-002, PR-24-006, PR-24-011, PR-24-015, PR-42-011, PR-51-005, PR-51-006, PR-51-016, PR-51-017 | ✅ |
 | S12 | PR-24-013 | ✅ |
-| S13 | PR-44-010 | ✅ |
+| S13 | PR-44-010, PR-51-010 | ✅ |
 | S14 | PR-14-006, PR-14-007, PR-14-008, PR-35-030, PR-44-014 | ✅ |
 | S15 | PR-23-018 | ✅ |
 | S16 | PR-12-008, PR-12-010, PR-12-013, PR-12-021 | ✅ |
@@ -798,6 +800,36 @@ contenedor: usa el binario del PATH o de `.herramientas/`. La corrección de DEF
 | PR-45-012 | integracion | reseñas: la empresa ve las suyas y reporta una (pasa a reportada); otra vez → 409; una de otra empresa → 404 | CP4.5, RS-07, S3 | tests/integration/company/insights.test.ts | ✅ pasa | 3196 ms |
 | PR-45-013 | integracion | tickets: la empresa ve los suyos y los que abrió un hogar sobre sus reservas, responde como empresa; otra empresa recibe 404; con una reserva ajena no abre | §6.5, RF-13, S3 | tests/integration/company/insights.test.ts | ✅ pasa | 5640 ms |
 | PR-45-014 | integracion | una reseña reportada sigue contando en la reputación y deja de contar solo cuando el administrador la oculta (requiere M-004 aplicada) | CP4.5 | tests/integration/company/insights.test.ts | ✅ pasa | 2965 ms |
+
+**Defectos encontrados y corregidos:** ninguno
+**Métricas del checkpoint:** —
+**Datos de prueba que quedaron:** ninguno
+
+### CP5.1 — Personal: asignaciones y operación en campo · sobre 8eabb56 · 2026-11-23 · corrida —
+
+| ID | Tipo | Qué verifica | Requisitos | Archivo | Resultado | Duración |
+|---|---|---|---|---|---|---|
+| PR-51-001 | unitaria | confirmar la recepción deja el hito recepcion_confirmada con el id del personal y su evento; repetirla es 409 | §7.1, S9 | tests/unit/bookings/field-operations.test.ts | ✅ pasa | 3 ms |
+| PR-51-002 | unitaria | iniciar el trayecto exige la recepción confirmada (409); con ella pasa a en_camino con hito y ETA y encola personal_en_camino | §7.1, S9 | tests/unit/bookings/field-operations.test.ts | ✅ pasa | 1 ms |
+| PR-51-003 | unitaria | registrar la llegada solo desde en_camino: pasa a en_ejecucion con hora de inicio y los hitos llegada e inicio_limpieza en orden | §7.1, S9 | tests/unit/bookings/field-operations.test.ts | ✅ pasa | 1 ms |
+| PR-51-004 | unitaria | completar sin haber iniciado (confirmada o en_camino) es 409 y no sube ninguna foto | CP5.1, S9 | tests/unit/bookings/field-operations.test.ts | ✅ pasa | 6 ms |
+| PR-51-005 | unitaria | sin fotos, con más de 5 o con un PDF es 400 y no sube nada | CP5.1, S11 | tests/unit/bookings/field-operations.test.ts | ✅ pasa | 7 ms |
+| PR-51-006 | unitaria | completar: las fotos se guardan sin EXIF bajo la carpeta de la empresa, con notas, hitos fin_limpieza y completada, outbox y URL firmadas | §7.1, D-10, S11 | tests/unit/bookings/field-operations.test.ts | ✅ pasa | 7 ms |
+| PR-51-007 | unitaria | si la reserva cambió entre la validación y el cierre, es 409 y las fotos subidas se borran (compensación) | §6.3, D-10 | tests/unit/bookings/field-operations.test.ts | ✅ pasa | 3 ms |
+| PR-51-008 | unitaria | la reserva de otro personal o inexistente es 404 en todas las acciones, sin hitos, eventos ni archivos | RS-07, S3 | tests/unit/bookings/field-operations.test.ts | ✅ pasa | 2 ms |
+| PR-51-009 | unitaria | una incidencia se reporta solo en camino o en ejecución (409 fuera), encola incidencia_reportada y se lista solo para su autor | CP5.1, RS-07 | tests/unit/bookings/field-operations.test.ts | ✅ pasa | 1 ms |
+| PR-51-010 | unitaria | el detalle trae la dirección completa y las indicaciones; en una cancelada solo el sector | RS-18, S13 | tests/unit/bookings/field-operations.test.ts | ✅ pasa | 0 ms |
+| PR-51-011 | unitaria | la puerta unverified-staff deja pasar al personal pendiente o rechazado (D-31); no abre nada a otro rol ni a una cuenta suspendida | D-31, CP5.1 | tests/unit/identity/authorization-policy.test.ts | ✅ pasa | 0 ms |
+| PR-51-012 | unitaria | el propio personal reemplaza sus documentos mientras no esté verificado (D-31); verificado → 409; otro rol → 404 sin subir nada | D-31, CP5.1 | tests/unit/company_operations/team.test.ts | ✅ pasa | 4 ms |
+| PR-51-013 | seguridad | cada ruta que escribe responde 400 a lat, lng, ubicacion o posicion en el cuerpo, también anidados, y no llama al caso de uso | RN-13, S5, CP5.1 | tests/security/no-location.test.ts | ✅ pasa | 823 ms |
+| PR-51-014 | seguridad | cada ruta responde 400 a un campo de ubicación en la consulta; el personal tiene sus 9 rutas y ninguna de aceptar o rechazar | RN-13, S5, CP5.1 | tests/security/no-location.test.ts | ✅ pasa | 275 ms |
+| PR-51-015 | integracion | de punta a punta: recepción, trayecto con ETA, llegada y cierre con 2 fotos; cada acción deja su hito con id_personal y su evento | §7.1, CP5.1, S9 | tests/integration/staff/field-operations.test.ts | ✅ pasa | 8022 ms |
+| PR-51-016 | integracion | las evidencias: ruta cifrada en la base, bajo la carpeta de la empresa, sin EXIF y servidas solo con URL firmada | RS-15, RS-16, S10, S11 | tests/integration/staff/field-operations.test.ts | ✅ pasa | 3542 ms |
+| PR-51-017 | integracion | completar sin haber iniciado → 409 y nada cambia; con un PDF → 400; sin fotos → 400 | CP5.1, S9, S11 | tests/integration/staff/field-operations.test.ts | ✅ pasa | 3341 ms |
+| PR-51-018 | integracion | otro personal (aun de la misma empresa) recibe 404 al ver o mover la asignación, y no la ve en su lista | RS-07, S3 | tests/integration/staff/field-operations.test.ts | ✅ pasa | 2937 ms |
+| PR-51-019 | integracion | un personal no verificado recibe 403 en las asignaciones, pero sí reenvía sus documentos (D-31) y queda pendiente | CP5.1, D-31, S2 | tests/integration/staff/field-operations.test.ts | ✅ pasa | 2933 ms |
+| PR-51-020 | integracion | incidencias: en confirmada → 409; en camino se registra con su personal, encola incidencia_reportada y aparece en su lista | CP5.1, S9 | tests/integration/staff/field-operations.test.ts | ✅ pasa | 4118 ms |
+| PR-51-021 | integracion | iniciar el trayecto sin confirmar la recepción → 409; con coordenadas en el cuerpo → 400 y nada cambia | RN-13, S9, S5 | tests/integration/staff/field-operations.test.ts | ✅ pasa | 2789 ms |
 
 **Defectos encontrados y corregidos:** ninguno
 **Métricas del checkpoint:** —

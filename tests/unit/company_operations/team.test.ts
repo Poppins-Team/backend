@@ -165,4 +165,20 @@ describe('equipo de la empresa', () => {
     expect(verifications.map((v) => v.staffId)).toEqual(['s-rechazado']);
     expect(events.map((e) => e.eventType)).toEqual(['verificacion_pendiente']);
   });
+
+  it('PR-51-012 · el propio personal reemplaza sus documentos mientras no esté verificado (D-31); verificado → 409; otro rol → 404 sin subir nada [D-31, CP5.1]', async () => {
+    const svc = service();
+    staff.set('s-pendiente', member('s-pendiente', 'e-1'));
+    const self: ActorContext = { authId: 'a-9', role: 'personal', profileId: 's-pendiente', aal: 'aal1', accountStatus: 'active', companyId: 'e-1', companyStatus: 'certified', verificationStatus: 'pending' };
+    const result = await svc.resubmitOwnDocuments(self, await docs());
+    expect(result).toMatchObject({ staffId: 's-pendiente', verificationStatus: 'pendiente' });
+    expect(verifications.map((v) => v.staffId)).toEqual(['s-pendiente']);
+    expect([...storage.archivos.keys()].every((k) => k.startsWith('documentos-verificacion/empresas/e-1/personal/'))).toBe(true);
+
+    await expect(svc.resubmitOwnDocuments({ ...self, profileId: 's-verificado', verificationStatus: 'verified' }, await docs()))
+      .rejects.toMatchObject({ estadoHttp: 409, codigo: 'personal_verificado' });
+    const before = storage.archivos.size;
+    await expect(svc.resubmitOwnDocuments(actor, await docs())).rejects.toMatchObject({ estadoHttp: 404 });
+    expect(storage.archivos.size).toBe(before);
+  });
 });

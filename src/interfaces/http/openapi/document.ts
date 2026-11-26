@@ -27,6 +27,10 @@ import {
 } from '../schemas/company/insights.schema.js';
 import { esquemaEstadoSalud } from '../schemas/health/health.schema.js';
 import {
+  EVIDENCE_FIELD, EVIDENCE_MAX, esquemaAsignacion, esquemaCompletar, esquemaConsultaAsignaciones, esquemaConsultaIncidencias, esquemaIncidencia,
+  esquemaIniciarTrayecto, esquemaNuevaIncidencia, esquemaPaginaAsignaciones, esquemaPaginaIncidencias,
+} from '../schemas/staff/field-operations.schema.js';
+import {
   esquemaCambioDireccion, esquemaCambioMetodoPago, esquemaCambioPreferencias, esquemaCambioTelefono, esquemaConsultaTokenizar,
   esquemaDireccion, esquemaMetodoPago, esquemaNuevaDireccion, esquemaNuevoMetodoPago, esquemaNuevoTelefono, esquemaPreferencias,
   esquemaTelefono, esquemaTokenSimulado, listOf,
@@ -71,6 +75,10 @@ export interface RutaDocumentada {
   consulta?: z.ZodObject;
   /** Campos de archivo de un cuerpo multipart/form-data (PDF, JPG o PNG de hasta 5 MB). */
   archivos?: readonly string[];
+  /** Campos de archivo que admiten varios archivos (van como arreglo binario), con su mínimo y su máximo. */
+  archivosVarios?: Readonly<Record<string, { minimo: number; maximo: number }>>;
+  /** Campos de texto de un multipart sin `datos`: cada clave del esquema es un campo de texto. */
+  textos?: z.ZodObject;
   respuestas: Record<number, { descripcion: string; esquema?: z.ZodType }>;
 }
 
@@ -360,6 +368,57 @@ const RUTAS_EMPRESA_INFORMES: readonly RutaDocumentada[] = [
     respuestas: { ...nf('Ticket'), 409: { descripcion: 'El ticket está resuelto', esquema: esquemaError } },
   }),
 ];
+/** Ruta del personal con sus errores habituales (401 y 403: otro rol o personal sin verificar). */
+function rutaPersonal(metodo: Metodo, camino: string, resumen: string, ok: [number, string, z.ZodType?], extra: Partial<RutaDocumentada> = {}): RutaDocumentada {
+  const [codigo, descripcion, esquema] = ok;
+  return {
+    metodo, camino, resumen, etiqueta: 'personal', publica: false, ...extra,
+    respuestas: {
+      [codigo]: { descripcion, ...(esquema ? { esquema } : {}) },
+      401: { descripcion: 'Sin sesión válida', esquema: esquemaError },
+      403: { descripcion: 'Solo personal verificado', esquema: esquemaError },
+      ...extra.respuestas,
+    },
+  };
+}
+
+const conflicto = (descripcion: string) => ({ 409: { descripcion, esquema: esquemaError } });
+const asignacionNoEncontrada = { 404: { descripcion: 'Asignación no encontrada o de otro personal', esquema: esquemaError } };
+
+/** Personal: asignaciones, acciones en campo e incidencias (CP5.1, RF-11, §7.1). Sin aceptar ni rechazar; sin coordenadas. */
+const RUTAS_PERSONAL: readonly RutaDocumentada[] = [
+  rutaPersonal('get', '/personal/asignaciones', 'Asignaciones propias (más próximas primero)', [200, 'Página de asignaciones', esquemaPaginaAsignaciones], {
+    consulta: esquemaConsultaAsignaciones,
+  }),
+  rutaPersonal('get', '/personal/asignaciones/{id}', 'Detalle de una asignación propia: dirección completa e indicaciones (RS-18)', [200, 'Asignación', esquemaAsignacion], {
+    respuestas: asignacionNoEncontrada,
+  }),
+  rutaPersonal('post', '/personal/asignaciones/{id}/confirmar-recepcion', 'Confirmar la recepción de la asignación (no se acepta ni se rechaza)', [200, 'Recepción confirmada', esquemaAsignacion], {
+    respuestas: { ...asignacionNoEncontrada, ...conflicto('No está confirmada o ya se había confirmado la recepción') },
+  }),
+  rutaPersonal('post', '/personal/asignaciones/{id}/iniciar-trayecto', 'Iniciar el trayecto con la ETA: pasa a en_camino (exige la recepción confirmada)', [200, 'En camino', esquemaAsignacion], {
+    cuerpo: esquemaIniciarTrayecto, ejemplo: { etaMinutos: 20 },
+    respuestas: { ...asignacionNoEncontrada, ...conflicto('Sin la recepción confirmada o fuera de confirmada') },
+  }),
+  rutaPersonal('post', '/personal/asignaciones/{id}/registrar-llegada', 'Registrar la llegada: pasa a en_ejecucion (hitos llegada e inicio_limpieza)', [200, 'En ejecución', esquemaAsignacion], {
+    respuestas: { ...asignacionNoEncontrada, ...conflicto('El trayecto no está iniciado') },
+  }),
+  rutaPersonal('post', '/personal/asignaciones/{id}/completar', 'Completar con 1 a 5 fotos de evidencia (JPG o PNG, sin EXIF) y notas de cierre', [200, 'Completada', esquemaAsignacion], {
+    archivosVarios: { [EVIDENCE_FIELD]: { minimo: 1, maximo: EVIDENCE_MAX } }, textos: esquemaCompletar,
+    respuestas: { ...asignacionNoEncontrada, ...conflicto('El servicio no está en ejecución') },
+  }),
+  rutaPersonal('post', '/personal/asignaciones/{id}/incidencias', 'Reportar una incidencia en camino o durante el servicio', [201, 'Incidencia registrada', esquemaIncidencia], {
+    cuerpo: esquemaNuevaIncidencia, ejemplo: { tipo: 'cliente_ausente', descripcion: 'Nadie abre la puerta' },
+    respuestas: { ...asignacionNoEncontrada, ...conflicto('La reserva no está en camino ni en ejecución') },
+  }),
+  rutaPersonal('get', '/personal/incidencias', 'Incidencias reportadas por el personal', [200, 'Página de incidencias', esquemaPaginaIncidencias], {
+    consulta: esquemaConsultaIncidencias,
+  }),
+  rutaPersonal('post', '/personal/documentos', 'Reemplazar la cédula y los antecedentes mientras no esté verificado (D-31; también sin verificar)', [201, 'Envío registrado', esquemaDetallePersonal], {
+    archivos: STAFF_DOCUMENT_FIELDS, respuestas: conflicto('El personal ya está verificado'),
+  }),
+];
+
 export const RUTAS_DOCUMENTADAS: readonly RutaDocumentada[] = [
   ...RUTAS_DATOS_HOGAR,
   ...RUTAS_RESERVAS,
@@ -372,6 +431,7 @@ export const RUTAS_DOCUMENTADAS: readonly RutaDocumentada[] = [
   ...RUTAS_AGENDA,
   ...RUTAS_RESERVAS_EMPRESA,
   ...RUTAS_EMPRESA_INFORMES,
+  ...RUTAS_PERSONAL,
   {
     metodo: 'get',
     camino: '/catalogo/categorias',
@@ -611,9 +671,18 @@ function parametrosDeConsulta(ruta: RutaDocumentada): Record<string, unknown>[] 
 /** Cuerpo JSON, o multipart con el JSON en `datos` y un archivo binario por campo. */
 function cuerpoDe(ruta: RutaDocumentada, esquemas: Record<string, unknown>): Record<string, unknown> {
   const archivos = Object.fromEntries((ruta.archivos ?? []).map((a) => [a, { type: 'string', format: 'binary' }]));
-  // Subida solo de archivos (sin JSON en `datos`): logo, reenvío de documentos.
+  // Subida solo de archivos (sin JSON en `datos`): logo, reenvío de documentos, evidencias con sus textos.
   if (!ruta.cuerpo) {
-    return { required: true, content: { 'multipart/form-data': { schema: { type: 'object', required: [...(ruta.archivos ?? [])], properties: archivos } } } };
+    const varios = Object.fromEntries(Object.entries(ruta.archivosVarios ?? {}).map(([campo, { minimo, maximo }]) => [
+      campo, { type: 'array', minItems: minimo, maxItems: maximo, items: { type: 'string', format: 'binary' } },
+    ]));
+    const textos = Object.fromEntries(Object.entries(ruta.textos?.shape ?? {}).map(([campo, esquema]) => {
+      const json = z.toJSONSchema(esquema as z.ZodType, { target: 'draft-2020-12', unrepresentable: 'any', io: 'input' }) as Record<string, unknown>;
+      delete json.$schema;
+      return [campo, json];
+    }));
+    const required = [...(ruta.archivos ?? []), ...Object.entries(ruta.archivosVarios ?? {}).filter(([, v]) => v.minimo > 0).map(([campo]) => campo)];
+    return { required: true, content: { 'multipart/form-data': { schema: { type: 'object', required, properties: { ...archivos, ...varios, ...textos } } } } };
   }
   const schema = referencia(ruta.cuerpo, esquemas);
   const example = ruta.ejemplo === undefined ? {} : { example: ruta.ejemplo };
@@ -656,7 +725,7 @@ export function generarDocumentoOpenApi(rutas: readonly RutaDocumentada[] = RUTA
       summary: ruta.resumen,
       tags: [ruta.etiqueta],
       ...(ruta.publica ? { security: [] } : {}),
-      ...(ruta.cuerpo || ruta.archivos ? { requestBody: cuerpoDe(ruta, esquemas) } : {}),
+      ...(ruta.cuerpo || ruta.archivos || ruta.archivosVarios ? { requestBody: cuerpoDe(ruta, esquemas) } : {}),
       parameters: [
         { name: 'X-Correlation-Id', in: 'header', required: false, schema: { type: 'string', pattern: '^[A-Za-z0-9._-]{8,64}$' } },
         ...(ruta.cabeceras ?? []).map((c) => ({ name: c.nombre, in: 'header', required: c.requerida, description: c.descripcion, schema: { type: 'string' } })),

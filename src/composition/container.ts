@@ -43,6 +43,9 @@ import { AgendaQueriesPg } from '../infrastructure/repositories/company_operatio
 import { createCompanyBookingService } from '../application/company_operations/company-bookings.js';
 import { CompanyBookingQueriesPg } from '../infrastructure/repositories/company_operations/company-booking-queries.pg.js';
 import { TrackingEventsPg } from '../infrastructure/repositories/tracking/tracking-events.pg.js';
+import { createFieldOperationsService } from '../application/bookings/field-operations.js';
+import { StaffBookingsPg } from '../infrastructure/repositories/bookings/staff-bookings.pg.js';
+import { IncidentsPg } from '../infrastructure/repositories/support/incidents.pg.js';
 import { BUSINESS_TIME_ZONE } from '../shared/time-zone.js';
 import { createCompanyInsightsService } from '../application/company_operations/insights.js';
 import { CompanyInsightsPg } from '../infrastructure/repositories/company_operations/company-insights.pg.js';
@@ -127,6 +130,7 @@ export function crearContenedor(config: Configuracion): Contenedor {
   const staffVerifications = new StaffVerificationsPg(pool, cipher);
   const reviewsRepo = new ReviewsPg(pool);
   const companyBookingQueries = new CompanyBookingQueriesPg(pool);
+  const trackingEvents = new TrackingEventsPg(pool);
   const cancellationSettlement = createCancellationSettlement({ payments: paymentsRepo, enqueue: enqueueEvent, defaultCommission: config.negocio.comisionPorDefecto });
 
   // Instancia única de TicketsPg para compartir entre openTicket y householdTickets
@@ -237,7 +241,7 @@ export function crearContenedor(config: Configuracion): Contenedor {
         bookings: createCompanyBookingService({
           queries: companyBookingQueries,
           transitions: bookingsRepo,
-          tracking: new TrackingEventsPg(pool),
+          tracking: trackingEvents,
           supply: bookingSupply,
           settlement: cancellationSettlement,
           enqueue: enqueueEvent,
@@ -252,6 +256,17 @@ export function crearContenedor(config: Configuracion): Contenedor {
           skills: new StaffSkillsPg(pool),
           openVerification: (staffId, documents, tx) => staffVerifications.open(staffId, documents, tx),
           verificationHistory: (staffId, tx) => staffVerifications.history(staffId, tx),
+          storage: adaptadores.almacen,
+          fileInspector,
+          enqueue: enqueueEvent,
+          unitOfWork,
+        }),
+      },
+      staff: {
+        assignments: createFieldOperationsService({
+          bookings: new StaffBookingsPg(pool, cipher),
+          tracking: trackingEvents,
+          incidents: new IncidentsPg(pool),
           storage: adaptadores.almacen,
           fileInspector,
           enqueue: enqueueEvent,

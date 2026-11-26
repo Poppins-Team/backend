@@ -10,8 +10,11 @@ import type { NivelAdmin, Rol } from './roles.js';
 /** `anonymous`: ruta pública sin token. `unregistered`: credencial válida todavía sin rol (D-33). */
 export type RouteRole = Rol | 'anonymous' | 'unregistered';
 export type AccessMethod = 'get' | 'post' | 'put' | 'patch' | 'delete';
-/** `pending-company-read`: el responsable de una empresa pendiente puede usar esta ruta (D-30). */
-export type RouteGate = 'standard' | 'pending-company-read';
+/**
+ * `pending-company-read`: el responsable de una empresa pendiente puede usar esta ruta (D-30).
+ * `unverified-staff`: el personal todavía no verificado (pendiente o rechazado) puede usar esta ruta (D-31).
+ */
+export type RouteGate = 'standard' | 'pending-company-read' | 'unverified-staff';
 
 export interface AccessRequirement {
   method: AccessMethod;
@@ -64,7 +67,9 @@ export function evaluateAccess(actor: ActorContext, requirement: AccessRequireme
     case 'hogar':
       return ALLOW;
     case 'personal':
-      return actor.verificationStatus === 'verified' ? ALLOW : deny('personal_no_verificado');
+      // D-31: sin verificar solo entra a las rutas marcadas (reenviar sus documentos).
+      if (actor.verificationStatus === 'verified' || requirement.gate === 'unverified-staff') return ALLOW;
+      return deny('personal_no_verificado');
     case 'responsable':
       // D-30: una empresa suspendida solo conserva la lectura.
       if (actor.companyStatus === 'suspended') return requirement.method === 'get' ? ALLOW : deny('empresa_suspendida');

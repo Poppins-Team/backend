@@ -13,8 +13,9 @@ export class TrackingEventsPg extends RepositorioPg implements TrackingEvents {
   }
 
   async record(event: { bookingId: string; staffId: string; type: TrackingEventType; etaMinutes?: number }, tx: Transaccion): Promise<void> {
+    // clock_timestamp() y no now(): dos hitos de la misma transacción (llegada + inicio_limpieza) quedan en orden.
     await this.consultar(tx,
-      `insert into public.seguimiento (id_reserva, id_personal, evento_seguimiento, eta_minutos)
-       values ($1, $2, $3::public.evento_seguimiento, $4)`, [event.bookingId, event.staffId, event.type, event.etaMinutes ?? null]);
+      `insert into public.seguimiento (id_reserva, id_personal, evento_seguimiento, eta_minutos, fecha_evento)
+       values ($1, $2, $3::public.evento_seguimiento, $4, clock_timestamp())`, [event.bookingId, event.staffId, event.type, event.etaMinutes ?? null]);
   }
 }

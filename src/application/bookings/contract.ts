@@ -1,6 +1,8 @@
 ﻿import type { BookingDetail, BookingState, BookingSummary } from '../../domain/bookings/repositories/bookings.js';
+import type { StaffAssignmentDetail, StaffAssignmentSummary } from '../../domain/bookings/repositories/staff-bookings.js';
 import type { ActorContext } from '../../domain/identity/actor.js';
-export type { BookingDetail, BookingState, BookingSummary };
+import type { Incident, IncidentState, IncidentType } from '../support/contract.js';
+export type { BookingDetail, BookingState, BookingSummary, StaffAssignmentSummary };
 export { BOOKING_STATES } from '../../domain/bookings/repositories/bookings.js';
 
 export interface BookingInput {
@@ -46,6 +48,38 @@ export interface BookingCancellationService {
   preview(actor: ActorContext, bookingId: string): Promise<CancellationView>;
   cancel(actor: ActorContext, bookingId: string, input: { reason: string; acceptedRetainedCents: number }): Promise<CancellationView>;
 }
+
+/** Asignación del personal con las URL firmadas de sus evidencias; la calle solo mientras la reserva siga viva (RS-18). */
+export interface StaffAssignmentView extends Omit<StaffAssignmentDetail, 'evidencePaths' | 'address'> {
+  address: { alias: string | null; street: string | null; sector: string; city: string | null };
+  evidenceUrls: string[];
+}
+
+/** Lo que reporta el personal en campo. */
+export interface IncidentInput {
+  type: IncidentType;
+  description: string | null;
+}
+
+/**
+ * Asignaciones y operación en campo del personal (CP5.1, RF-11, §7.1). No existe aceptar ni rechazar: el personal
+ * solo confirma la recepción. Ninguna acción recibe coordenadas (RN-13).
+ */
+export interface FieldOperationsService {
+  list(actor: ActorContext, filter: { state?: BookingState; page?: number; limit?: number }): Promise<{ items: StaffAssignmentSummary[]; page: number; limit: number; total: number }>;
+  get(actor: ActorContext, bookingId: string): Promise<StaffAssignmentView>;
+  confirmReception(actor: ActorContext, bookingId: string): Promise<StaffAssignmentView>;
+  startTrip(actor: ActorContext, bookingId: string, etaMinutes: number): Promise<StaffAssignmentView>;
+  registerArrival(actor: ActorContext, bookingId: string): Promise<StaffAssignmentView>;
+  /** 1 a 5 fotos (JPG o PNG, sin EXIF) y notas de cierre opcionales. */
+  complete(actor: ActorContext, bookingId: string, input: { closingNotes: string | null; photos: readonly Buffer[] }): Promise<StaffAssignmentView>;
+  reportIncident(actor: ActorContext, bookingId: string, input: IncidentInput): Promise<Incident>;
+  listIncidents(actor: ActorContext, filter: { state?: IncidentState; page?: number; limit?: number }): Promise<{ items: Incident[]; page: number; limit: number; total: number }>;
+}
+
+/** Fotos de evidencia por cierre (CP5.1). */
+export const MIN_EVIDENCE_PHOTOS = 1;
+export const MAX_EVIDENCE_PHOTOS = 5;
 
 /** Contrato de bookings para la empresa (CP4.4): asignar, reasignar y cancelar por falta de personal (§7.1, D-29). */
 export type { CompanyBookingLock, CompanyBookingTransitions } from '../../domain/bookings/repositories/company-bookings.js';
