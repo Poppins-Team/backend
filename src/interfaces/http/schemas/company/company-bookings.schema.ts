@@ -1,0 +1,54 @@
+import { z } from 'zod';
+
+/** Reservas de la empresa (CP4.4). */
+const iso = z.string().describe('Fecha ISO 8601');
+const states = z.enum(['confirmada', 'en_camino', 'en_ejecucion', 'completada', 'cancelada']);
+const staff = z.object({ idPersonal: z.uuid(), nombres: z.string(), apellidos: z.string() });
+const reason = z.string().trim().min(3).max(500);
+
+export const esquemaConsultaReservasEmpresa = z
+  .strictObject({
+    estado: states.optional().describe('Nunca agendada: esas aún no tienen pago'),
+    pagina: z.coerce.number().int().min(1).max(10_000).optional(),
+    limite: z.coerce.number().int().min(1).max(50).optional(),
+  })
+  .meta({ id: 'ConsultaReservasEmpresa' });
+
+export const esquemaAsignar = z.strictObject({ idPersonal: z.uuid() }).meta({ id: 'AsignarPersonal' });
+export const esquemaReasignar = z.strictObject({ idPersonal: z.uuid(), motivo: reason }).meta({ id: 'ReasignarPersonal' });
+export const esquemaCancelarEmpresa = z.strictObject({ motivo: reason }).meta({ id: 'CancelarReservaEmpresa' });
+
+const summary = {
+  idReserva: z.uuid(), codigo: z.string(), estado: states, fechaHora: iso, categoria: z.string(), sector: z.string(),
+  totalCentavos: z.number().int(), personal: staff.nullable(),
+};
+
+export const esquemaPaginaReservasEmpresa = z
+  .object({ elementos: z.array(z.object(summary)), pagina: z.number().int(), limite: z.number().int(), total: z.number().int() })
+  .meta({ id: 'PaginaReservasEmpresa' });
+
+export const esquemaReservaEmpresa = z
+  .object({
+    ...summary,
+    idCategoria: z.uuid(),
+    cupo: z.object({ idCupo: z.uuid(), inicio: iso, fin: iso }),
+    direccion: z.object({
+      alias: z.string().nullable(), calle: z.string().nullable(), sector: z.string(), ciudad: z.string().nullable(),
+    }).describe('RS-18: la calle y la ciudad solo desde confirmada'),
+    cantidadHabitaciones: z.number().int().nullable(),
+    notas: z.string().nullable(),
+    desglose: z.object({
+      precioCategoriaCentavos: z.number().int(),
+      adicionales: z.array(z.object({ nombre: z.string(), precioCentavos: z.number().int() })),
+      subtotalCentavos: z.number().int(), itbisCentavos: z.number().int(), totalCentavos: z.number().int(),
+    }),
+    pago: z.object({
+      estado: z.string(), montoCobradoCentavos: z.number().int(), comisionCentavos: z.number().int(), netoCentavos: z.number().int(),
+      reembolsadoCentavos: z.number().int(),
+    }).nullable(),
+    fechaAsignacion: iso.nullable(),
+    fechaConfirmacionRecepcion: iso.nullable(),
+    motivoCancelacion: z.string().nullable(),
+    personalSugerido: z.array(staff).describe('Verificado, activo, disponible, con la categoría, horario compatible y libre'),
+  })
+  .meta({ id: 'ReservaEmpresa' });

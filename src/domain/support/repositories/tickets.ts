@@ -59,4 +59,9 @@ export interface Tickets {
   /** Null si no existe o no es del hogar (RS-07: un ticket ajeno es 404). */
   getForHousehold(householdId: string, ticketId: string, tx?: Transaccion): Promise<TicketDetail | null>;
   addHouseholdMessage(ticketId: string, householdId: string, content: string, tx: Transaccion): Promise<TicketMessage>;
+  /** Tickets de la empresa: los que abrieron sus responsables y los de sus reservas (§6.5, CP4.5). */
+  listForCompany(companyId: string, page: { limit: number; offset: number }): Promise<{ items: TicketSummary[]; total: number }>;
+  /** Null si no existe o no es de la empresa (RS-07). */
+  getForCompany(companyId: string, ticketId: string, tx?: Transaccion): Promise<TicketDetail | null>;
+  addManagerMessage(ticketId: string, managerId: string, content: string, tx: Transaccion): Promise<TicketMessage>;
 }

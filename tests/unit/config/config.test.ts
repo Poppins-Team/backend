@@ -20,7 +20,9 @@ describe('configuración', () => {
     expect(c.cifradoLlave).toHaveLength(32);
     expect(c.http.corsOrigenes).toEqual(['https://app.poppins.test']);
     expect(c.http.limiteGlobalPorMinuto).toBe(300);
-    expect(c.negocio).toEqual({ comisionPorDefecto: 15, itbisTasa: 0, penalidadCancelacionConfirmada: 15, penalidadCancelacionEnCamino: 30 });
+    expect(c.negocio).toEqual({
+      comisionPorDefecto: 15, itbisTasa: 0, penalidadCancelacionConfirmada: 15, penalidadCancelacionEnCamino: 30, punctualityToleranceMinutes: 15,
+    });
     expect(c.slaHoras).toEqual({});
     expect(c.auth.correoConfirmadoAlCrear).toBe(false);
     expect(c.jwt.secreto).toBeUndefined();

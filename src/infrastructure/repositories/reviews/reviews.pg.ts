@@ -56,6 +56,16 @@ export class ReviewsPg extends RepositorioPg implements Reviews {
     return row ? toView(row) : null;
   }
 
+  async report(companyId: string, reviewId: string, tx: Transaccion): Promise<'reported' | 'not_found' | 'not_visible'> {
+    const current = (await this.consultar<{ estado_moderacion: string }>(tx,
+      `select rs.estado_moderacion from public.resena rs join public.reserva r on r.id_reserva = rs.id_reserva
+        where rs.id_resena = $2 and r.id_empresa = $1 for update of rs`, [companyId, reviewId])).rows[0];
+    if (!current) return 'not_found';
+    if (current.estado_moderacion !== 'visible') return 'not_visible';
+    await this.consultar(tx, "update public.resena set estado_moderacion = 'reportada' where id_resena = $1 and estado_moderacion = 'visible'", [reviewId]);
+    return 'reported';
+  }
+
   async listForHousehold(householdId: string, page: { limit: number; offset: number }): Promise<{ items: ReviewView[]; total: number }> {
     const [rows, count] = await Promise.all([
       this.consultar<ReviewRow>(undefined,

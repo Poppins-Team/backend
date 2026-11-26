@@ -1,4 +1,5 @@
 import type { Transaccion } from '../../domain/common/unit-of-work.js';
+import type { ActorContext } from '../../domain/identity/actor.js';
 import type { TicketDetail, TicketMessage, TicketSummary, TicketType } from '../../domain/support/repositories/tickets.js';
 export type { TicketDetail, TicketMessage, TicketSummary, TicketType };
 
@@ -13,6 +14,17 @@ export interface OpenTicketInput {
 
 /** Contrato del módulo support: abre un ticket; la prioridad y el SLA lo fija el servidor (D-38). */
 export type OpenTicket = (input: OpenTicketInput, tx: Transaccion) => Promise<{ ticketId: string; code: string }>;
+
+/**
+ * Tickets de la empresa (CP4.5): los que abrieron sus responsables y los de sus reservas (§6.5). Lo de otra empresa
+ * es 404 (RS-07).
+ */
+export interface CompanyTicketService {
+  open(actor: ActorContext, input: { type: TicketType; bookingId?: string; description: string }): Promise<TicketDetail>;
+  list(actor: ActorContext, page: { page?: number; limit?: number }): Promise<{ items: TicketSummary[]; total: number; page: number; limit: number }>;
+  get(actor: ActorContext, ticketId: string): Promise<TicketDetail>;
+  addMessage(actor: ActorContext, ticketId: string, content: string): Promise<TicketMessage>;
+}
 
 /** Tickets del hogar (CP3.5, RF-13). La prioridad y el SLA los fija el servidor (D-38). */
 export interface HouseholdTicketService {

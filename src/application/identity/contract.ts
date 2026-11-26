@@ -1,3 +1,4 @@
+import type { Transaccion } from '../../domain/common/unit-of-work.js';
 import type { ActorContext } from '../../domain/identity/actor.js';
 import type { AccessRequirement } from '../../domain/identity/authorization.js';
 import type { NivelAutenticacion } from '../../domain/identity/ports.js';
@@ -46,6 +47,11 @@ export interface CreateAccountInput {
   level?: NivelAdmin;
   /** Personal nuevo: su zona de cobertura en la empresa del responsable. */
   zoneId?: string;
+  /**
+   * Trabajo de otros módulos que debe quedar en la MISMA transacción que el perfil (por ejemplo, las categorías, los
+   * horarios y la verificación del personal, CP4.2). Si falla, no queda ni perfil ni credencial (compensación).
+   */
+  withinTransaction?: (tx: Transaccion, profileId: string) => Promise<void>;
 }
 
 export interface CredentialChanges {
@@ -126,6 +132,10 @@ export interface ProfileService {
 }
 
 export type { Address, AddressInput, Phone, PhoneInput, PhoneType } from '../../domain/identity/repositories/household-data.js';
+
+/** Contrato de identity para el equipo de la empresa (CP4.2): leer y editar su personal y sus responsables. */
+export type { CompanyPeople, Manager, StaffAvailability, StaffChanges, StaffMember } from '../../domain/identity/repositories/company-people.js';
+export { STAFF_AVAILABILITY } from '../../domain/identity/repositories/company-people.js';
 
 /** Direcciones y teléfonos del hogar (CP3.2). Lo ajeno o inexistente es 404 (RS-07). */
 export interface HouseholdDataService {

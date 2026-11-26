@@ -23,6 +23,7 @@ export interface Configuracion {
     itbisTasa: number;
     penalidadCancelacionConfirmada: number;
     penalidadCancelacionEnCamino: number;
+    punctualityToleranceMinutes: number;
   };
   slaHoras: { alta?: number; media?: number; baja?: number };
   auth: { correoConfirmadoAlCrear: boolean };
@@ -100,6 +101,8 @@ const esquema = z
     ITBIS_TASA: porcentaje(0),
     PENALIDAD_CANCELACION_CONFIRMADA: porcentaje(15),
     PENALIDAD_CANCELACION_EN_CAMINO: porcentaje(30),
+    /** CP4.5: minutos de gracia tras la hora agendada para contar una llegada como puntual. */
+    PUNCTUALITY_TOLERANCE_MINUTES: z.coerce.number({ error: 'debe ser un número' }).int().min(0).max(240).default(15),
 
     SLA_HORAS_ALTA: horasOpcionales,
     SLA_HORAS_MEDIA: horasOpcionales,
@@ -161,6 +164,7 @@ export function cargarConfiguracion(env: Record<string, string | undefined>): Co
       itbisTasa: v.ITBIS_TASA,
       penalidadCancelacionConfirmada: v.PENALIDAD_CANCELACION_CONFIRMADA,
       penalidadCancelacionEnCamino: v.PENALIDAD_CANCELACION_EN_CAMINO,
+      punctualityToleranceMinutes: v.PUNCTUALITY_TOLERANCE_MINUTES,
     },
     slaHoras: {
       ...(v.SLA_HORAS_ALTA !== undefined ? { alta: v.SLA_HORAS_ALTA } : {}),

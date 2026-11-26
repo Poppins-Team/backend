@@ -131,6 +131,7 @@ export function createAccountService(deps: AccountServiceDeps): AccountService {
             channel: actor.role === 'administrador' ? 'alta_por_administrador' : 'alta_por_empresa',
           }, tx);
           await deps.audit({ actor, action: 'crear_cuenta', entity: entityOf(input.role), entityId: profileId }, tx);
+          if (input.withinTransaction) await input.withinTransaction(tx, profileId);
         });
       } catch (e) {
         // Compensación (§6.3): la credencial no puede quedar huérfana.

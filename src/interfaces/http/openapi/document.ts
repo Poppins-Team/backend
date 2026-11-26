@@ -7,6 +7,24 @@ import {
 import { esquemaConsultaReservas, esquemaNuevaReserva, esquemaPaginaReservas, esquemaReserva } from '../schemas/bookings/bookings.schema.js';
 import { esquemaCancelar, esquemaSeguimiento, esquemaVistaCancelacion } from '../schemas/bookings/follow-up.schema.js';
 import { esquemaConsultaResenas, esquemaNuevaResena, esquemaPaginaResenas, esquemaResena } from '../schemas/reviews/reviews.schema.js';
+import {
+  esquemaAdicionalEmpresa, esquemaCambioPerfilEmpresa, esquemaCambioZona, esquemaNuevaZona, esquemaPerfilEmpresa, esquemaPrecioAdicional,
+  esquemaPrecioServicio, esquemaServicioEmpresa, esquemaVerificacionEmpresa, esquemaZona, LOGO_FIELD,
+} from '../schemas/company/company.schema.js';
+import {
+  esquemaCambioPersonal, esquemaCredencialesPersonal, esquemaDetallePersonal, esquemaInvitarResponsable, esquemaNuevoPersonal,
+  esquemaPersonal, esquemaResponsable, esquemaResultadoEliminacion, STAFF_DOCUMENT_FIELDS,
+} from '../schemas/company/team.schema.js';
+import {
+  esquemaAgenda, esquemaCambioCupo, esquemaConsultaAgenda, esquemaConsultaCuposEmpresa, esquemaCupoEmpresa, esquemaNuevoCupo, esquemaPaginaCupos,
+} from '../schemas/company/schedule.schema.js';
+import {
+  esquemaAsignar, esquemaCancelarEmpresa, esquemaConsultaReservasEmpresa, esquemaPaginaReservasEmpresa, esquemaReasignar, esquemaReservaEmpresa,
+} from '../schemas/company/company-bookings.schema.js';
+import {
+  esquemaConsultaMetricas, esquemaConsultaPagosEmpresa, esquemaConsultaResenasEmpresa, esquemaMetricas, esquemaPaginaPagosEmpresa,
+  esquemaPaginaResenasEmpresa,
+} from '../schemas/company/insights.schema.js';
 import { esquemaEstadoSalud } from '../schemas/health/health.schema.js';
 import {
   esquemaCambioDireccion, esquemaCambioMetodoPago, esquemaCambioPreferencias, esquemaCambioTelefono, esquemaConsultaTokenizar,
@@ -65,6 +83,20 @@ function rutaHogar(metodo: Metodo, camino: string, resumen: string, ok: [number,
       [codigo]: { descripcion, ...(esquema ? { esquema } : {}) },
       401: { descripcion: 'Sin sesión válida', esquema: esquemaError },
       403: { descripcion: 'Solo hogares', esquema: esquemaError },
+    },
+  };
+}
+
+/** Ruta del responsable de empresa con sus errores habituales (401 y 403: otro rol o D-30). */
+function rutaEmpresa(metodo: Metodo, camino: string, resumen: string, ok: [number, string, z.ZodType?], extra: Partial<RutaDocumentada> = {}): RutaDocumentada {
+  const [codigo, descripcion, esquema] = ok;
+  return {
+    metodo, camino, resumen, etiqueta: 'empresa', publica: false, ...extra,
+    respuestas: {
+      [codigo]: { descripcion, ...(esquema ? { esquema } : {}) },
+      401: { descripcion: 'Sin sesión válida', esquema: esquemaError },
+      403: { descripcion: 'Solo responsables; empresa no certificada o suspendida (D-30)', esquema: esquemaError },
+      ...extra.respuestas,
     },
   };
 }
@@ -197,6 +229,137 @@ const RUTAS_RESENAS: readonly RutaDocumentada[] = [
   }), { 404: 'Reserva no encontrada o de otro hogar', 409: 'La reserva no está completada o ya fue reseñada' }),
   rutaHogar('get', '/hogar/resenas', 'Reseñas escritas por el hogar', [200, 'Página de reseñas', esquemaPaginaResenas], { consulta: esquemaConsultaResenas }),
 ];
+const lista = (esquema: z.ZodType, id: string) => z.array(esquema).meta({ id });
+const nf = (que: string) => ({ 404: { descripcion: `${que} no encontrado o de otra empresa`, esquema: esquemaError } });
+/** Empresa: perfil, cobertura, servicios y verificación (CP4.1, RF-08, D-30). */
+const RUTAS_EMPRESA_PERFIL: readonly RutaDocumentada[] = [
+  rutaEmpresa('get', '/empresa/perfil', 'Perfil de la empresa (también con la empresa pendiente, D-30)', [200, 'Perfil', esquemaPerfilEmpresa]),
+  rutaEmpresa('patch', '/empresa/perfil', 'Editar el perfil (la razón social y el RNC los cambia un administrador)', [200, 'Perfil', esquemaPerfilEmpresa], {
+    cuerpo: esquemaCambioPerfilEmpresa, ejemplo: { nombreComercial: 'Limpieza Total', telefonoContacto: '809-555-0101' },
+  }),
+  rutaEmpresa('put', '/empresa/perfil/logo', 'Subir el logo (JPG o PNG, sin metadatos)', [200, 'Perfil con el logo nuevo', esquemaPerfilEmpresa], { archivos: [LOGO_FIELD] }),
+  rutaEmpresa('get', '/empresa/zonas', 'Zonas de cobertura', [200, 'Zonas', lista(esquemaZona, 'ListaZonas')]),
+  rutaEmpresa('post', '/empresa/zonas', 'Agregar una zona de cobertura', [201, 'Zona creada', esquemaZona], {
+    cuerpo: esquemaNuevaZona, ejemplo: { zona: 'Naco', provincia: 'Distrito Nacional' },
+  }),
+  rutaEmpresa('patch', '/empresa/zonas/{id}', 'Editar una zona', [200, 'Zona', esquemaZona], {
+    cuerpo: esquemaCambioZona, ejemplo: { zona: 'Piantini' }, respuestas: nf('Zona'),
+  }),
+  rutaEmpresa('delete', '/empresa/zonas/{id}', 'Borrar una zona sin personal', [204, 'Zona borrada'], {
+    respuestas: { ...nf('Zona'), 409: { descripcion: 'La zona tiene personal', esquema: esquemaError } },
+  }),
+  rutaEmpresa('get', '/empresa/servicios', 'Categorías que ofrece la empresa con su precio y duración', [200, 'Servicios', lista(esquemaServicioEmpresa, 'ListaServiciosEmpresa')]),
+  rutaEmpresa('put', '/empresa/servicios/{id}', 'Ofrecer una categoría o cambiar su precio y duración (no afecta reservas existentes)', [200, 'Servicio', esquemaServicioEmpresa], {
+    cuerpo: esquemaPrecioServicio, ejemplo: { precioCentavos: 250_000, duracionMinutos: 180 }, respuestas: nf('Categoría'),
+  }),
+  rutaEmpresa('delete', '/empresa/servicios/{id}', 'Dejar de ofrecer una categoría', [204, 'Servicio retirado'], { respuestas: nf('Servicio') }),
+  rutaEmpresa('get', '/empresa/servicios-adicionales', 'Servicios adicionales que ofrece la empresa', [200, 'Adicionales', lista(esquemaAdicionalEmpresa, 'ListaAdicionalesEmpresa')]),
+  rutaEmpresa('put', '/empresa/servicios-adicionales/{id}', 'Ofrecer un adicional o cambiar su precio', [200, 'Adicional', esquemaAdicionalEmpresa], {
+    cuerpo: esquemaPrecioAdicional, ejemplo: { precioCentavos: 50_000 }, respuestas: nf('Servicio adicional'),
+  }),
+  rutaEmpresa('delete', '/empresa/servicios-adicionales/{id}', 'Dejar de ofrecer un adicional', [204, 'Adicional retirado'], { respuestas: nf('Servicio adicional') }),
+  rutaEmpresa('get', '/empresa/verificacion', 'Estado e historial de la verificación (también con la empresa pendiente)', [200, 'Verificación', esquemaVerificacionEmpresa]),
+  rutaEmpresa('post', '/empresa/verificacion/documentos', 'Reenviar los documentos de verificación (pendiente o tras un rechazo)', [201, 'Envío registrado', esquemaVerificacionEmpresa], {
+    archivos: DOCUMENT_FIELDS, respuestas: { 409: { descripcion: 'La empresa ya está certificada', esquema: esquemaError } },
+  }),
+];
+/** Empresa: equipo (CP4.2, §6.2, D-31). */
+const RUTAS_EQUIPO: readonly RutaDocumentada[] = [
+  rutaEmpresa('get', '/empresa/responsables', 'Responsables de la empresa', [200, 'Responsables', lista(esquemaResponsable, 'ListaResponsables')]),
+  rutaEmpresa('post', '/empresa/responsables', 'Invitar a un responsable (queda invitado; se activa en su primer acceso, D-30)', [201, 'Responsable invitado', esquemaResponsable], {
+    cuerpo: esquemaInvitarResponsable,
+    ejemplo: { nombres: 'Luis', apellidos: 'Pérez', correo: 'luis@limpia.do', contrasena: 'Ejemplo2026', versionPolitica: '1.0' },
+    respuestas: { 409: { descripcion: 'No se pudo crear la cuenta con esos datos', esquema: esquemaError } },
+  }),
+  rutaEmpresa('get', '/empresa/personal', 'Personal de la empresa (asignable: verificado, activo y disponible)', [200, 'Personal', lista(esquemaPersonal, 'ListaPersonal')]),
+  rutaEmpresa('post', '/empresa/personal', 'Crear un personal en una zona de la empresa con categorías, horario y documentos (D-31); queda pendiente de verificación', [201, 'Personal creado', esquemaDetallePersonal], {
+    cuerpo: esquemaNuevoPersonal,
+    ejemplo: {
+      nombres: 'Ana', apellidos: 'Gómez', correo: 'ana@limpia.do', contrasena: 'Ejemplo2026', versionPolitica: '1.0',
+      idZona: '00000000-0000-4000-8000-000000000001', categorias: ['00000000-0000-4000-8000-000000000002'],
+      horarios: [{ dia: 1, horaInicio: '08:00', horaFin: '17:00' }],
+    },
+    archivos: STAFF_DOCUMENT_FIELDS,
+    respuestas: { 400: { descripcion: 'La zona no es de la empresa, horario o documentos inválidos', esquema: esquemaError } },
+  }),
+  rutaEmpresa('get', '/empresa/personal/{id}', 'Detalle del personal: categorías, horario y verificaciones', [200, 'Personal', esquemaDetallePersonal], { respuestas: nf('Personal') }),
+  rutaEmpresa('patch', '/empresa/personal/{id}', 'Editar datos, zona, disponibilidad, categorías y horario', [200, 'Personal', esquemaDetallePersonal], {
+    cuerpo: esquemaCambioPersonal, ejemplo: { estadoDisponibilidad: 'vacaciones' }, respuestas: nf('Personal'),
+  }),
+  rutaEmpresa('patch', '/empresa/personal/{id}/credenciales', 'Cambiar el correo o la contraseña del personal (jerarquía §6.2)', [204, 'Credenciales cambiadas'], {
+    cuerpo: esquemaCredencialesPersonal, ejemplo: { contrasena: 'Nueva2026x' }, respuestas: nf('Personal'),
+  }),
+  rutaEmpresa('post', '/empresa/personal/{id}/suspender', 'Suspender al personal', [204, 'Suspendido'], { respuestas: nf('Personal') }),
+  rutaEmpresa('post', '/empresa/personal/{id}/reactivar', 'Reactivar al personal', [204, 'Reactivado'], { respuestas: nf('Personal') }),
+  rutaEmpresa('delete', '/empresa/personal/{id}', 'Eliminar al personal (D-22: con historial se anonimiza)', [200, 'Resultado', esquemaResultadoEliminacion], { respuestas: nf('Personal') }),
+  rutaEmpresa('post', '/empresa/personal/{id}/documentos', 'Reenviar los documentos del personal mientras no esté verificado (D-31)', [201, 'Envío registrado', esquemaDetallePersonal], {
+    archivos: STAFF_DOCUMENT_FIELDS, respuestas: { ...nf('Personal'), 409: { descripcion: 'El personal ya está verificado', esquema: esquemaError } },
+  }),
+];
+/** Empresa: agenda y cupos (CP4.3, RF-04, RF-08). */
+const RUTAS_AGENDA: readonly RutaDocumentada[] = [
+  rutaEmpresa('get', '/empresa/cupos', 'Cupos de la empresa en un rango (por defecto, los próximos 31 días)', [200, 'Página de cupos', esquemaPaginaCupos], {
+    consulta: esquemaConsultaCuposEmpresa, respuestas: { 400: { descripcion: 'Rango inválido (máximo 31 días)', esquema: esquemaError } },
+  }),
+  rutaEmpresa('post', '/empresa/cupos', 'Abrir un cupo futuro (sin repetir una franja exacta)', [201, 'Cupo creado', esquemaCupoEmpresa], {
+    cuerpo: esquemaNuevoCupo, ejemplo: { inicio: '2030-01-07T13:00:00.000Z', fin: '2030-01-07T16:00:00.000Z', capacidad: 2 },
+    respuestas: { 409: { descripcion: 'Ya hay un cupo en esa franja', esquema: esquemaError } },
+  }),
+  rutaEmpresa('patch', '/empresa/cupos/{id}', 'Cambiar la capacidad o el horario de un cupo', [200, 'Cupo', esquemaCupoEmpresa], {
+    cuerpo: esquemaCambioCupo, ejemplo: { capacidad: 3 },
+    respuestas: { ...nf('Cupo'), 409: { descripcion: 'Capacidad menor que los ocupados, cupo con reservas, pasado o franja repetida', esquema: esquemaError } },
+  }),
+  rutaEmpresa('delete', '/empresa/cupos/{id}', 'Borrar un cupo sin reservas', [204, 'Cupo borrado'], {
+    respuestas: { ...nf('Cupo'), 409: { descripcion: 'El cupo tiene reservas', esquema: esquemaError } },
+  }),
+  rutaEmpresa('get', '/empresa/agenda', 'Agenda: cupos con capacidad, ocupación, reservas en curso, personal asignado y las que faltan por asignar', [200, 'Agenda', esquemaAgenda], {
+    consulta: esquemaConsultaAgenda, respuestas: { 400: { descripcion: 'Rango inválido (máximo 31 días)', esquema: esquemaError } },
+  }),
+];
+/** Empresa: reservas confirmadas, asignación y cancelación (CP4.4, RF-08, D-29, RS-18). */
+const RUTAS_RESERVAS_EMPRESA: readonly RutaDocumentada[] = [
+  rutaEmpresa('get', '/empresa/reservas', 'Reservas de la empresa: confirmadas y posteriores (nunca agendadas; sin aceptar ni rechazar)', [200, 'Página de reservas', esquemaPaginaReservasEmpresa], {
+    consulta: esquemaConsultaReservasEmpresa,
+  }),
+  rutaEmpresa('get', '/empresa/reservas/{id}', 'Detalle con desglose, comisión y neto, y personal sugerido; dirección completa desde confirmada (RS-18)', [200, 'Reserva', esquemaReservaEmpresa], {
+    respuestas: nf('Reserva'),
+  }),
+  rutaEmpresa('post', '/empresa/reservas/{id}/asignar', 'Primera asignación de personal (RN-04 y disponibilidad); seguimiento asignado y outbox personal_asignado', [200, 'Reserva asignada', esquemaReservaEmpresa], {
+    cuerpo: esquemaAsignar, ejemplo: { idPersonal: '00000000-0000-4000-8000-000000000001' },
+    respuestas: { ...nf('Reserva'), 409: { descripcion: 'Ya asignada, no confirmada, o personal no verificado, de otra empresa, no disponible u ocupado', esquema: esquemaError } },
+  }),
+  rutaEmpresa('post', '/empresa/reservas/{id}/reasignar', 'Reasignar (D-29): solo tras la confirmación de recepción y mientras siga confirmada', [200, 'Reserva reasignada', esquemaReservaEmpresa], {
+    cuerpo: esquemaReasignar, ejemplo: { idPersonal: '00000000-0000-4000-8000-000000000001', motivo: 'El personal se enfermó' },
+    respuestas: { ...nf('Reserva'), 409: { descripcion: 'Antes de la confirmación de recepción, desde en_camino o personal no asignable', esquema: esquemaError } },
+  }),
+  rutaEmpresa('post', '/empresa/reservas/{id}/cancelar', 'Cancelar por falta de personal (solo confirmada): libera el cupo y reembolsa el 100 %', [200, 'Reserva cancelada', esquemaReservaEmpresa], {
+    cuerpo: esquemaCancelarEmpresa, ejemplo: { motivo: 'No hay personal disponible' },
+    respuestas: { ...nf('Reserva'), 409: { descripcion: 'La reserva no está confirmada (por ejemplo, ya va en camino)', esquema: esquemaError } },
+  }),
+];
+/** Empresa: métricas, pagos, reseñas y tickets (CP4.5). */
+const RUTAS_EMPRESA_INFORMES: readonly RutaDocumentada[] = [
+  rutaEmpresa('get', '/empresa/metricas', 'Métricas: servicios por categoría, ingresos brutos y netos, ticket promedio, tendencia de calificación, puntualidad y recompra (JSON o CSV)', [200, 'Métricas (o text/csv con formato=csv)', esquemaMetricas], {
+    consulta: esquemaConsultaMetricas, respuestas: { 400: { descripcion: 'Rango inválido (máximo 366 días)', esquema: esquemaError } },
+  }),
+  rutaEmpresa('get', '/empresa/pagos', 'Pagos de las reservas de la empresa, con comisión, neto y estado de liquidación', [200, 'Página de pagos', esquemaPaginaPagosEmpresa], {
+    consulta: esquemaConsultaPagosEmpresa,
+  }),
+  rutaEmpresa('get', '/empresa/resenas', 'Reseñas de las reservas de la empresa', [200, 'Página de reseñas', esquemaPaginaResenasEmpresa], { consulta: esquemaConsultaResenasEmpresa }),
+  rutaEmpresa('post', '/empresa/resenas/{id}/reportar', 'Reportar una reseña: pasa a reportada y sigue contando hasta que un administrador la oculte', [204, 'Reportada'], {
+    respuestas: { ...nf('Reseña'), 409: { descripcion: 'Ya reportada u oculta', esquema: esquemaError } },
+  }),
+  rutaEmpresa('get', '/empresa/tickets', 'Tickets de la empresa: los propios y los de sus reservas', [200, 'Página de tickets', esquemaPaginaTickets], { consulta: esquemaConsultaTickets }),
+  rutaEmpresa('post', '/empresa/tickets', 'Abrir un ticket propio (reserva opcional de la empresa)', [201, 'Ticket creado', esquemaTicket], {
+    cuerpo: esquemaNuevoTicket, ejemplo: { tipo: 'cobro_incorrecto', descripcion: 'La liquidación de la semana no cuadra' },
+    respuestas: nf('Reserva'),
+  }),
+  rutaEmpresa('get', '/empresa/tickets/{id}', 'Detalle de un ticket con su hilo', [200, 'Ticket', esquemaTicket], { respuestas: nf('Ticket') }),
+  rutaEmpresa('post', '/empresa/tickets/{id}/mensajes', 'Responder en un ticket', [201, 'Mensaje creado', esquemaMensajeTicket], {
+    cuerpo: esquemaNuevoMensaje, ejemplo: { contenido: 'Adjuntamos el detalle en este mensaje' },
+    respuestas: { ...nf('Ticket'), 409: { descripcion: 'El ticket está resuelto', esquema: esquemaError } },
+  }),
+];
 export const RUTAS_DOCUMENTADAS: readonly RutaDocumentada[] = [
   ...RUTAS_DATOS_HOGAR,
   ...RUTAS_RESERVAS,
@@ -204,6 +367,11 @@ export const RUTAS_DOCUMENTADAS: readonly RutaDocumentada[] = [
   ...RUTAS_TICKETS,
   ...RUTAS_SEGUIMIENTO,
   ...RUTAS_RESENAS,
+  ...RUTAS_EMPRESA_PERFIL,
+  ...RUTAS_EQUIPO,
+  ...RUTAS_AGENDA,
+  ...RUTAS_RESERVAS_EMPRESA,
+  ...RUTAS_EMPRESA_INFORMES,
   {
     metodo: 'get',
     camino: '/catalogo/categorias',
@@ -442,10 +610,14 @@ function parametrosDeConsulta(ruta: RutaDocumentada): Record<string, unknown>[] 
 
 /** Cuerpo JSON, o multipart con el JSON en `datos` y un archivo binario por campo. */
 function cuerpoDe(ruta: RutaDocumentada, esquemas: Record<string, unknown>): Record<string, unknown> {
-  const schema = referencia(ruta.cuerpo!, esquemas);
+  const archivos = Object.fromEntries((ruta.archivos ?? []).map((a) => [a, { type: 'string', format: 'binary' }]));
+  // Subida solo de archivos (sin JSON en `datos`): logo, reenvío de documentos.
+  if (!ruta.cuerpo) {
+    return { required: true, content: { 'multipart/form-data': { schema: { type: 'object', required: [...(ruta.archivos ?? [])], properties: archivos } } } };
+  }
+  const schema = referencia(ruta.cuerpo, esquemas);
   const example = ruta.ejemplo === undefined ? {} : { example: ruta.ejemplo };
   if (!ruta.archivos) return { required: true, content: { 'application/json': { schema, ...example } } };
-  const archivos = Object.fromEntries(ruta.archivos.map((a) => [a, { type: 'string', format: 'binary' }]));
   return {
     required: true,
     content: {
@@ -484,7 +656,7 @@ export function generarDocumentoOpenApi(rutas: readonly RutaDocumentada[] = RUTA
       summary: ruta.resumen,
       tags: [ruta.etiqueta],
       ...(ruta.publica ? { security: [] } : {}),
-      ...(ruta.cuerpo ? { requestBody: cuerpoDe(ruta, esquemas) } : {}),
+      ...(ruta.cuerpo || ruta.archivos ? { requestBody: cuerpoDe(ruta, esquemas) } : {}),
       parameters: [
         { name: 'X-Correlation-Id', in: 'header', required: false, schema: { type: 'string', pattern: '^[A-Za-z0-9._-]{8,64}$' } },
         ...(ruta.cabeceras ?? []).map((c) => ({ name: c.nombre, in: 'header', required: c.requerida, description: c.descripcion, schema: { type: 'string' } })),

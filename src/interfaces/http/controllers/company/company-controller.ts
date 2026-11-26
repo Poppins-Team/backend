@@ -1,0 +1,118 @@
+import type { RequestHandler } from 'express';
+import type { VerificationRecord } from '../../../../application/administration/contract.js';
+import type {
+  CompanyManagementService, CompanyOperationalStatus, CompanyProfileView, CompanyZone, OfferedAddon, OfferedService,
+} from '../../../../application/catalog/contract.js';
+import { ErrorValidacion } from '../../../../shared/errors.js';
+import { uploadedFile } from '../../middlewares/uploads.js';
+import { resourceId } from '../../params.js';
+import { getActor } from '../../request-context.js';
+import {
+  esquemaCambioPerfilEmpresa, esquemaCambioZona, esquemaNuevaZona, esquemaPrecioAdicional, esquemaPrecioServicio, LOGO_FIELD,
+} from '../../schemas/company/company.schema.js';
+import { DOCUMENT_FIELDS } from '../../schemas/identity/registration.schema.js';
+import { parseBody } from '../../validation.js';
+
+const toProfile = (p: CompanyProfileView) => ({
+  idEmpresa: p.companyId, razonSocial: p.legalName, rnc: p.rnc, correoEmpresarial: p.businessEmail, direccionFiscal: p.fiscalAddress,
+  nombreComercial: p.tradeName, descripcion: p.description, telefonoContacto: p.phone, logoUrl: p.logoUrl,
+  banco: p.bank, numeroCuenta: p.accountNumber, estado: p.status, fechaCertificacion: p.certifiedAt?.toISOString() ?? null,
+  tasaComision: p.commissionRate, calificacionPromedio: p.rating, totalResenas: p.totalReviews,
+});
+const toZone = (z: CompanyZone) => ({ idZona: z.zoneId, zona: z.zone, provincia: z.province, personal: z.staffCount });
+const toService = (s: OfferedService) => ({ idCategoria: s.categoryId, nombre: s.categoryName, precioCentavos: s.priceCents, duracionMinutos: s.durationMinutes });
+const toAddon = (a: OfferedAddon) => ({ idServicioAdicional: a.addonId, nombre: a.name, precioCentavos: a.priceCents });
+const toVerification = (v: { status: CompanyOperationalStatus; history: VerificationRecord[] }) => ({
+  estado: v.status,
+  historial: v.history.map((h) => ({
+    idVerificacion: h.verificationId, estado: h.state, observaciones: h.observations, fechaEnvio: h.submittedAt.toISOString(),
+    fechaDecision: h.decidedAt?.toISOString() ?? null, documentos: h.documentTypes,
+  })),
+});
+
+type Handler = (svc: CompanyManagementService) => RequestHandler;
+
+export const getCompanyProfileController: Handler = (svc) => async (_req, res) => {
+  res.json(toProfile(await svc.getProfile(getActor(res))));
+};
+
+export const updateCompanyProfileController: Handler = (svc) => async (req, res) => {
+  const b = parseBody(esquemaCambioPerfilEmpresa, req);
+  res.json(toProfile(await svc.updateProfile(getActor(res), {
+    ...(b.nombreComercial !== undefined ? { tradeName: b.nombreComercial } : {}),
+    ...(b.descripcion !== undefined ? { description: b.descripcion } : {}),
+    ...(b.telefonoContacto !== undefined ? { phone: b.telefonoContacto } : {}),
+    ...(b.banco !== undefined ? { bank: b.banco } : {}),
+    ...(b.numeroCuenta !== undefined ? { accountNumber: b.numeroCuenta } : {}),
+  })));
+};
+
+export const setCompanyLogoController: Handler = (svc) => async (req, res) => {
+  const content = uploadedFile(req, LOGO_FIELD);
+  if (!content) throw new ErrorValidacion('Adjunte la imagen en el campo logo', undefined, 'logo_requerido');
+  res.json(toProfile(await svc.setLogo(getActor(res), content)));
+};
+
+export const listZonesController: Handler = (svc) => async (_req, res) => {
+  res.json((await svc.listZones(getActor(res))).map(toZone));
+};
+
+export const addZoneController: Handler = (svc) => async (req, res) => {
+  const b = parseBody(esquemaNuevaZona, req);
+  res.status(201).json(toZone(await svc.addZone(getActor(res), { zone: b.zona, province: b.provincia })));
+};
+
+export const updateZoneController: Handler = (svc) => async (req, res) => {
+  const id = resourceId(req);
+  const b = parseBody(esquemaCambioZona, req);
+  res.json(toZone(await svc.updateZone(getActor(res), id, {
+    ...(b.zona !== undefined ? { zone: b.zona } : {}), ...(b.provincia !== undefined ? { province: b.provincia } : {}),
+  })));
+};
+
+export const deleteZoneController: Handler = (svc) => async (req, res) => {
+  await svc.deleteZone(getActor(res), resourceId(req));
+  res.status(204).end();
+};
+
+export const listServicesController: Handler = (svc) => async (_req, res) => {
+  res.json((await svc.listServices(getActor(res))).map(toService));
+};
+
+export const putServiceController: Handler = (svc) => async (req, res) => {
+  const id = resourceId(req);
+  const b = parseBody(esquemaPrecioServicio, req);
+  res.json(toService(await svc.putService(getActor(res), id, { priceCents: b.precioCentavos, durationMinutes: b.duracionMinutos })));
+};
+
+export const deleteServiceController: Handler = (svc) => async (req, res) => {
+  await svc.deleteService(getActor(res), resourceId(req));
+  res.status(204).end();
+};
+
+export const listAddonsController: Handler = (svc) => async (_req, res) => {
+  res.json((await svc.listAddons(getActor(res))).map(toAddon));
+};
+
+export const putAddonController: Handler = (svc) => async (req, res) => {
+  const id = resourceId(req);
+  const b = parseBody(esquemaPrecioAdicional, req);
+  res.json(toAddon(await svc.putAddon(getActor(res), id, b.precioCentavos)));
+};
+
+export const deleteAddonController: Handler = (svc) => async (req, res) => {
+  await svc.deleteAddon(getActor(res), resourceId(req));
+  res.status(204).end();
+};
+
+export const getVerificationController: Handler = (svc) => async (_req, res) => {
+  res.json(toVerification(await svc.verification(getActor(res))));
+};
+
+export const resubmitDocumentsController: Handler = (svc) => async (req, res) => {
+  const documents = DOCUMENT_FIELDS.flatMap((type) => {
+    const content = uploadedFile(req, type);
+    return content ? [{ type, content }] : [];
+  });
+  res.status(201).json(toVerification(await svc.resubmitDocuments(getActor(res), documents)));
+};

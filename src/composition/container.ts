@@ -31,6 +31,22 @@ import { createTrackingService } from '../application/tracking/tracking-service.
 import { TrackingQueriesPg } from '../infrastructure/repositories/tracking/tracking-queries.pg.js';
 import { createReviewService } from '../application/reviews/review-service.js';
 import { ReviewsPg } from '../infrastructure/repositories/reviews/reviews.pg.js';
+import { createCompanyManagementService } from '../application/catalog/company-management.js';
+import { CompanyAdminPg } from '../infrastructure/repositories/catalog/company-admin.pg.js';
+import { createTeamService } from '../application/company_operations/team.js';
+import { CompanyPeoplePg } from '../infrastructure/repositories/identity/company-people.pg.js';
+import { StaffSkillsPg } from '../infrastructure/repositories/catalog/staff-skills.pg.js';
+import { StaffVerificationsPg } from '../infrastructure/repositories/administration/staff-verifications.pg.js';
+import { createScheduleService } from '../application/company_operations/schedule.js';
+import { CompanySlotsPg } from '../infrastructure/repositories/catalog/company-slots.pg.js';
+import { AgendaQueriesPg } from '../infrastructure/repositories/company_operations/agenda-queries.pg.js';
+import { createCompanyBookingService } from '../application/company_operations/company-bookings.js';
+import { CompanyBookingQueriesPg } from '../infrastructure/repositories/company_operations/company-booking-queries.pg.js';
+import { TrackingEventsPg } from '../infrastructure/repositories/tracking/tracking-events.pg.js';
+import { BUSINESS_TIME_ZONE } from '../shared/time-zone.js';
+import { createCompanyInsightsService } from '../application/company_operations/insights.js';
+import { CompanyInsightsPg } from '../infrastructure/repositories/company_operations/company-insights.pg.js';
+import { createCompanyTicketService } from '../application/support/company-tickets.js';
 import { CompaniesPg } from '../infrastructure/repositories/catalog/companies.pg.js';
 import { CompanyVerificationsPg } from '../infrastructure/repositories/administration/company-verifications.pg.js';
 import { OutboxPg } from '../infrastructure/repositories/audit/outbox.pg.js';
@@ -96,6 +112,22 @@ export function crearContenedor(config: Configuracion): Contenedor {
   const paymentMethodsRepo = new PaymentMethodsPg(pool, cipher);
   const enqueueEvent = createEnqueueEvent({ outbox: new OutboxPg(pool) });
   const paymentsRepo = new PaymentsPg(pool);
+  const fileInspector = new FileInspectorSharp();
+  const companyVerifications = new CompanyVerificationsPg(pool, cipher);
+  const openCompanyVerification = createOpenCompanyVerification({ verifications: companyVerifications });
+
+  const accountService = createAccountService({
+    auth: adaptadores.administradorAuth,
+    accounts,
+    history: new AccountHistoryPg(pool),
+    unitOfWork,
+    audit: recordAudit,
+    confirmEmailOnCreate: config.auth.correoConfirmadoAlCrear,
+  });
+  const staffVerifications = new StaffVerificationsPg(pool, cipher);
+  const reviewsRepo = new ReviewsPg(pool);
+  const companyBookingQueries = new CompanyBookingQueriesPg(pool);
+  const cancellationSettlement = createCancellationSettlement({ payments: paymentsRepo, enqueue: enqueueEvent, defaultCommission: config.negocio.comisionPorDefecto });
 
   // Instancia única de TicketsPg para compartir entre openTicket y householdTickets
   const tickets = new TicketsPg(pool);
@@ -121,22 +153,15 @@ export function crearContenedor(config: Configuracion): Contenedor {
         authenticate: createAuthenticate({ tokenVerifier: adaptadores.verificadorToken, profiles: actorProfiles }),
         authorize: createAuthorize({ managerActivation: new ManagerActivationPg(pool) }),
         checkActiveSession: createCheckActiveSession({ authAdmin: adaptadores.administradorAuth }),
-        accounts: createAccountService({
-          auth: adaptadores.administradorAuth,
-          accounts,
-          history: new AccountHistoryPg(pool),
-          unitOfWork,
-          audit: recordAudit,
-          confirmEmailOnCreate: config.auth.correoConfirmadoAlCrear,
-        }),
+        accounts: accountService,
         registration: createRegistrationService({
           auth: adaptadores.administradorAuth,
           accounts,
           unitOfWork,
           storage: adaptadores.almacen,
-          fileInspector: new FileInspectorSharp(),
+          fileInspector,
           registerPendingCompany: createRegisterPendingCompany({ companies: new CompaniesPg(pool) }),
-          openCompanyVerification: createOpenCompanyVerification({ verifications: new CompanyVerificationsPg(pool, cipher) }),
+          openCompanyVerification,
           enqueueEvent,
           confirmEmailOnCreate: config.auth.correoConfirmadoAlCrear,
         }),
@@ -184,10 +209,59 @@ export function crearContenedor(config: Configuracion): Contenedor {
       },
       notifications: { preferences: createPreferencesService({ preferences: new NotificationPreferencesPg(pool), unitOfWork }) },
       tracking: createTrackingService({ queries: new TrackingQueriesPg(pool) }),
-      reviews: createReviewService({ reviews: new ReviewsPg(pool), bookings: bookingsRepo, enqueue: enqueueEvent, unitOfWork }),
+      company: {
+        management: createCompanyManagementService({
+          companies: new CompanyAdminPg(pool),
+          verificationHistory: (companyId, tx) => companyVerifications.history(companyId, tx),
+          openVerification: openCompanyVerification,
+          storage: adaptadores.almacen,
+          fileInspector,
+          enqueue: enqueueEvent,
+          unitOfWork,
+        }),
+        insights: createCompanyInsightsService({
+          queries: new CompanyInsightsPg(pool),
+          reportReview: (companyId, reviewId, tx) => reviewsRepo.report(companyId, reviewId, tx),
+          audit: recordAudit,
+          unitOfWork,
+          clock: reloj,
+          toleranceMinutes: config.negocio.punctualityToleranceMinutes,
+        }),
+        tickets: createCompanyTicketService({
+          tickets,
+          openTicket,
+          enqueue: enqueueEvent,
+          unitOfWork,
+          companyOwnsBooking: (companyId, bookingId) => companyBookingQueries.belongs(companyId, bookingId),
+        }),
+        bookings: createCompanyBookingService({
+          queries: companyBookingQueries,
+          transitions: bookingsRepo,
+          tracking: new TrackingEventsPg(pool),
+          supply: bookingSupply,
+          settlement: cancellationSettlement,
+          enqueue: enqueueEvent,
+          audit: recordAudit,
+          unitOfWork,
+          timeZone: BUSINESS_TIME_ZONE,
+        }),
+        schedule: createScheduleService({ slots: new CompanySlotsPg(pool), agenda: new AgendaQueriesPg(pool), unitOfWork, clock: reloj }),
+        team: createTeamService({
+          accounts: accountService,
+          people: new CompanyPeoplePg(pool),
+          skills: new StaffSkillsPg(pool),
+          openVerification: (staffId, documents, tx) => staffVerifications.open(staffId, documents, tx),
+          verificationHistory: (staffId, tx) => staffVerifications.history(staffId, tx),
+          storage: adaptadores.almacen,
+          fileInspector,
+          enqueue: enqueueEvent,
+          unitOfWork,
+        }),
+      },
+      reviews: createReviewService({ reviews: reviewsRepo, bookings: bookingsRepo, enqueue: enqueueEvent, unitOfWork }),
       bookingCancellation: createBookingCancellationService({
         bookings: bookingsRepo,
-        settlement: createCancellationSettlement({ payments: paymentsRepo, enqueue: enqueueEvent, defaultCommission: config.negocio.comisionPorDefecto }),
+        settlement: cancellationSettlement,
         supply: bookingSupply,
         enqueue: enqueueEvent,
         unitOfWork,
