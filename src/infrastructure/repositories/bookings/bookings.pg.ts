@@ -161,17 +161,19 @@ export class BookingsPg extends RepositorioPg implements Bookings, BookingTransi
     return { items: r.rows.map(toSummary), total };
   }
 
+  /** Detalle con sus adicionales en UNA consulta (CP8.2: una ida y vuelta menos hasta la base). */
   async getForHousehold(householdId: string, bookingId: string, tx?: Transaccion): Promise<BookingDetail | null> {
-    const row = (await this.consultar<DetailRow>(tx,
+    const row = (await this.consultar<DetailRow & { adicionales: { id_servicio_adicional: string; nombre: string; precio_congelado: string }[] }>(tx,
       `select ${SUMMARY}, r.id_cupo, r.direccion_alias, r.direccion_calle, r.direccion_sector, r.direccion_ciudad,
-              r.cantidad_habitaciones, r.notas, r.precio_categoria, r.subtotal_adicionales, r.subtotal, r.itbis, r.motivo_cancelacion
+              r.cantidad_habitaciones, r.notas, r.precio_categoria, r.subtotal_adicionales, r.subtotal, r.itbis, r.motivo_cancelacion,
+              coalesce((select json_agg(json_build_object('id_servicio_adicional', rsa.id_servicio_adicional, 'nombre', a.nombre,
+                                                          'precio_congelado', rsa.precio_congelado::text) order by a.nombre, rsa.id_servicio_adicional)
+                          from public.reserva_servicio_adicional rsa join public.servicio_adicional a using (id_servicio_adicional)
+                         where rsa.id_reserva = r.id_reserva), '[]'::json) as adicionales
          ${FROM}
         where r.id_usuario = $1 and r.id_reserva = $2`, [householdId, bookingId])).rows[0];
     if (!row) return null;
-    const addons = await this.consultar<{ id_servicio_adicional: string; nombre: string; precio_congelado: string }>(tx,
-      `select rsa.id_servicio_adicional, a.nombre, rsa.precio_congelado
-         from public.reserva_servicio_adicional rsa join public.servicio_adicional a using (id_servicio_adicional)
-        where rsa.id_reserva = $1 order by a.nombre, rsa.id_servicio_adicional`, [bookingId]);
+    const addons = { rows: row.adicionales };
     return {
       ...toSummary(row),
       slotId: row.id_cupo,

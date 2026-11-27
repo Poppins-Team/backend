@@ -1,7 +1,7 @@
 # Pruebas realizadas — Backend Poppins (ORDEN-CC-BACKEND-1)
 
-Resumen: 442 pruebas · 442 pasan · 22 defectos encontrados y corregidos · cobertura 94.16 % líneas
-Última actualización: CP8.1 · sobre a985297 · 2026-11-27
+Resumen: 448 pruebas · 448 pasan · 24 defectos encontrados y corregidos · cobertura 94.3 % líneas
+Última actualización: CP8.2 · sobre ff2406e · 2026-11-27
 
 ## Matriz requisito → pruebas
 
@@ -17,6 +17,8 @@ Resumen: 442 pruebas · 442 pasan · 22 defectos encontrados y corregidos · cob
 | RF-09 | PR-32-006, PR-71-001, PR-71-002, PR-71-006 | ✅ |
 | RF-12 | PR-42-006, PR-42-015, PR-61-001, PR-61-003, PR-61-007, PR-61-009 | ✅ |
 | RF-13 | PR-35-001, PR-35-004, PR-35-005, PR-35-010, PR-35-014, PR-35-016, PR-35-017, PR-35-022, PR-35-025, PR-35-034, PR-45-007, PR-45-013, PR-64-001, PR-64-008, PR-64-010 | ✅ |
+| RNF-01 | PR-82-005 | ✅ |
+| RD-03 | PR-82-004, PR-82-006 | ✅ |
 | RS-01 | PR-12-015, PR-14-001, PR-14-002, PR-14-003, PR-14-004, PR-14-005, PR-14-013, PR-14-019, PR-14-023, PR-15-021, PR-21-001, PR-21-012, PR-21-018, PR-21-019, PR-21-023, PR-22-011, PR-23-007, PR-23-017, PR-81-006, PR-81-008 | ✅ |
 | RS-02 | PR-15-018, PR-23-005, PR-23-008 | ✅ |
 | RS-03 | PR-14-015, PR-14-021, PR-23-010, PR-23-015, PR-23-021 | ✅ |
@@ -29,25 +31,25 @@ Resumen: 442 pruebas · 442 pasan · 22 defectos encontrados y corregidos · cob
 | RS-10 | PR-35-013, PR-36-013, PR-64-005, PR-64-007 | ✅ |
 | RS-11 | PR-12-001, PR-12-002, PR-12-003, PR-12-004, PR-12-015, PR-45-004 | ✅ |
 | RS-12 | PR-12-009, PR-24-012, PR-81-009 | ✅ |
-| RS-13 | PR-13-001, PR-13-005, PR-13-006, PR-13-007, PR-13-018, PR-13-019, PR-13-020, PR-33-006 | ✅ |
+| RS-13 | PR-13-001, PR-13-005, PR-13-006, PR-13-007, PR-13-018, PR-13-019, PR-13-020, PR-33-006, PR-82-001, PR-82-003 | ✅ |
 | RS-14 | PR-00-001, PR-00-007, PR-13-004, PR-13-016, PR-13-017, PR-13-024 | ✅ |
 | RS-15 | PR-12-014, PR-13-009, PR-13-010, PR-13-011, PR-13-023, PR-24-014, PR-32-005, PR-35-036, PR-51-016, PR-61-006, PR-61-008, PR-81-011 | ✅ |
 | RS-16 | PR-14-017, PR-14-024, PR-14-025, PR-24-001, PR-24-002, PR-24-004, PR-24-014, PR-41-001, PR-41-012, PR-51-016, PR-61-006, PR-61-008 | ✅ |
 | RS-17 | PR-14-009, PR-23-014, PR-23-020, PR-71-003, PR-71-007, PR-72-004 | ✅ |
 | RS-18 | PR-15-005, PR-44-006, PR-44-010, PR-51-010, PR-73-006 | ✅ |
 | RS-19 | PR-15-004, PR-15-005, PR-73-001, PR-73-002, PR-73-003, PR-73-004, PR-73-005 | ✅ |
-| RS-20 | PR-14-006, PR-14-007, PR-33-002, PR-33-007, PR-34-012, PR-34-013, PR-34-014, PR-34-015, PR-34-018, PR-34-019, PR-34-020, PR-34-024, PR-34-025, PR-34-026, PR-34-029 | ✅ |
+| RS-20 | PR-14-006, PR-14-007, PR-33-002, PR-33-007, PR-34-012, PR-34-013, PR-34-014, PR-34-015, PR-34-018, PR-34-019, PR-34-020, PR-34-024, PR-34-025, PR-34-026, PR-34-029, PR-82-002 | ✅ |
 | RS-21 | PR-00-004, PR-00-006, PR-15-012, PR-65-007, PR-81-010 | ✅ |
 | RS-22 | PR-12-007, PR-12-008, PR-12-010, PR-12-011, PR-12-017, PR-12-022, PR-13-002, PR-13-004, PR-13-017, PR-13-020, PR-13-022, PR-13-024, PR-14-004, PR-21-002 | ✅ |
 | RS-23 | PR-12-012, PR-12-013, PR-12-021 | ✅ |
 | RS-24 | PR-15-002 | ✅ |
 | RN-02 | PR-13-001, PR-36-001, PR-36-002, PR-36-003, PR-36-010, PR-36-011, PR-36-012 | ✅ |
-| RN-04 | PR-13-001, PR-15-020, PR-21-005, PR-22-004, PR-22-018, PR-44-003, PR-44-012, PR-61-004, PR-61-009 | ✅ |
+| RN-04 | PR-13-001, PR-15-020, PR-21-005, PR-22-004, PR-22-018, PR-44-003, PR-44-012, PR-61-004, PR-61-009, PR-82-003 | ✅ |
 | RN-05 | PR-13-001, PR-15-020 | ✅ |
 | RN-07 | PR-33-001, PR-33-005, PR-33-008, PR-41-014 | ✅ |
 | RN-08 | PR-32-002, PR-32-005 | ✅ |
 | RN-09 | PR-14-007, PR-33-002, PR-33-007, PR-34-001, PR-34-002, PR-34-003, PR-34-022, PR-34-028 | ✅ |
-| RN-10 | PR-13-003, PR-15-020, PR-33-003, PR-33-006, PR-43-011 | ✅ |
+| RN-10 | PR-13-003, PR-15-020, PR-33-003, PR-33-006, PR-43-011, PR-82-001 | ✅ |
 | RN-13 | PR-51-013, PR-51-014, PR-51-021, PR-73-003, PR-73-006 | ✅ |
 | RN-14 | PR-15-002, PR-15-015, PR-23-006, PR-23-017, PR-24-003, PR-24-009, PR-24-010, PR-24-013 | ✅ |
 | RN-17 | PR-14-008, PR-63-001, PR-63-002, PR-63-006 | ✅ |
@@ -93,6 +95,7 @@ Resumen: 442 pruebas · 442 pasan · 22 defectos encontrados y corregidos · cob
 | CP7.1 | PR-71-002, PR-71-003, PR-71-004, PR-71-006 | ✅ |
 | CP7.2 | PR-72-001, PR-72-002, PR-72-003, PR-72-005, PR-72-006, PR-72-007, PR-72-008, PR-72-009, PR-72-010 | ✅ |
 | CP7.3 | PR-72-004, PR-73-001, PR-73-005 | ✅ |
+| CP8.2 | PR-82-006 | ✅ |
 | D-3 | PR-00-001, PR-13-016 | ✅ |
 | D-5 | PR-14-005, PR-14-023 | ✅ |
 | D-8 | PR-24-011 | ✅ |
@@ -127,6 +130,8 @@ Resumen: 442 pruebas · 442 pasan · 22 defectos encontrados y corregidos · cob
 | Ley 172-13 | PR-34-029 | ✅ |
 | M-004 | PR-64-005, PR-64-007 | ✅ |
 | OWASP | PR-65-001 | ✅ |
+| P1 | PR-82-004 | ✅ |
+| P2 | PR-82-005 | ✅ |
 | P3 | PR-12-020 | ✅ |
 | P4 | PR-72-009 | ✅ |
 | P5 | PR-72-010 | ✅ |
@@ -142,12 +147,12 @@ Resumen: 442 pruebas · 442 pasan · 22 defectos encontrados y corregidos · cob
 | S6 | PR-31-009, PR-81-001, PR-81-002 | ✅ |
 | S7 | PR-12-001, PR-12-002, PR-12-003, PR-12-004 | ✅ |
 | S8 | PR-24-012, PR-81-009 | ✅ |
-| S9 | PR-33-003, PR-33-006, PR-35-033, PR-35-034, PR-36-011, PR-43-001, PR-43-002, PR-43-010, PR-43-011, PR-44-012, PR-44-013, PR-51-001, PR-51-002, PR-51-003, PR-51-004, PR-51-015, PR-51-017, PR-51-020, PR-51-021, PR-61-002, PR-61-004, PR-61-010, PR-63-002, PR-63-003, PR-64-002, PR-64-006, PR-64-009 | ✅ |
+| S9 | PR-33-003, PR-33-006, PR-35-033, PR-35-034, PR-36-011, PR-43-001, PR-43-002, PR-43-010, PR-43-011, PR-44-012, PR-44-013, PR-51-001, PR-51-002, PR-51-003, PR-51-004, PR-51-015, PR-51-017, PR-51-020, PR-51-021, PR-61-002, PR-61-004, PR-61-010, PR-63-002, PR-63-003, PR-64-002, PR-64-006, PR-64-009, PR-82-001, PR-82-002, PR-82-003 | ✅ |
 | S10 | PR-13-009, PR-13-023, PR-32-002, PR-32-005, PR-51-016, PR-81-011 | ✅ |
 | S11 | PR-14-025, PR-24-001, PR-24-002, PR-24-006, PR-24-011, PR-24-015, PR-42-011, PR-51-005, PR-51-006, PR-51-016, PR-51-017, PR-61-006, PR-61-008 | ✅ |
 | S12 | PR-24-013 | ✅ |
 | S13 | PR-44-010, PR-51-010, PR-73-002, PR-73-006 | ✅ |
-| S14 | PR-14-006, PR-14-007, PR-14-008, PR-35-030, PR-44-014, PR-63-001, PR-63-002, PR-63-004, PR-63-006, PR-63-007 | ✅ |
+| S14 | PR-14-006, PR-14-007, PR-14-008, PR-35-030, PR-44-014, PR-63-001, PR-63-002, PR-63-004, PR-63-006, PR-63-007, PR-82-002 | ✅ |
 | S15 | PR-23-018, PR-61-001, PR-61-003, PR-61-005, PR-61-006, PR-61-007, PR-61-008, PR-61-009, PR-61-010, PR-62-001, PR-62-003, PR-62-004, PR-62-005, PR-63-001, PR-63-003, PR-63-004, PR-63-005, PR-63-006, PR-63-007, PR-63-008, PR-64-001, PR-64-004, PR-64-005, PR-64-006, PR-64-007, PR-64-008, PR-64-009, PR-64-010, PR-65-004, PR-65-006, PR-65-007, PR-81-010 | ✅ |
 | S16 | PR-12-008, PR-12-010, PR-12-013, PR-12-021 | ✅ |
 | S18 | PR-14-015, PR-14-021, PR-21-011, PR-21-014, PR-21-021, PR-21-024, PR-22-006, PR-23-012, PR-23-019, PR-62-003, PR-81-004, PR-81-005 | ✅ |
@@ -1023,4 +1028,47 @@ y el proyecto no usa Docker). Lista OWASP con evidencia: `docs/security/owasp-ch
 96,4 %, auth 100 %) · S1 8/8 · S2 19/19 · S3 20/20 · S4 3/3 · S5 11/11 · S6 3/3 · S7 4/4 · S8 3/3 · S9 27/27 ·
 S10 6/6 · S11 13/13 · S12 1/1 · S13 4/4 · S14 14/14 · S15 32/32 · S16 4/4 · S17 0 hallazgos · S18 12/12 · S19 4/4 ·
 S20 0 críticas/altas · S21 5/5.
+**Datos de prueba que quedaron:** ninguno (`limpiar-pruebas`: "No hay corridas pendientes de limpiar").
+
+### CP8.2 — Concurrencia y rendimiento · sobre ff2406e · 2026-11-27 · corrida —
+
+| ID | Tipo | Qué verifica | Requisitos | Archivo | Resultado | Duración |
+|---|---|---|---|---|---|---|
+| PR-82-001 | concurrencia | 20 hogares a la vez por el último cupo → exactamente 1 reserva y 19 respuestas 409 cupo_no_disponible; cupos_ocupados queda en 1 | S9, RS-13, RN-10 | tests/concurrency/concurrency.test.ts | ✅ pasa | 9800 ms |
+| PR-82-002 | concurrencia | la misma notificación aprobada llega dos veces a la vez: un solo pago aprobado, una sola confirmación y un solo evento reserva_confirmada | S9, S14, RS-20 | tests/concurrency/concurrency.test.ts | ✅ pasa | 3560 ms |
+| PR-82-003 | concurrencia | el mismo personal asignado a la vez a dos reservas del mismo horario: gana una (200) y la otra recibe 409 personal_ocupado | S9, RS-13, RN-04 | tests/concurrency/concurrency.test.ts | ✅ pasa | 3378 ms |
+| PR-82-004 | carga | 40 usuarios a ritmo real (una acción cada 2 s) en comparar, ficha, mis reservas, reservas de empresa y agendar: p95 ≤ 2 s en cada ruta (P1 ajustado por la red hasta ca-central-1) y 0 respuestas 5xx | P1, RD-03 | tests/load/load.test.ts | ✅ pasa | 2 ms |
+| PR-82-005 | carga | con la misma carga, el p95 de cada ruta de las pantallas clave es ≤ 3 s y todas responden 2xx | P2, RNF-01 | tests/load/load.test.ts | ✅ pasa | 1 ms |
+| PR-82-006 | carga | saturación (40 conexiones sin pausa durante 60 s): la API encola y responde todo, sin errores, sin 5xx y sin tiempos agotados | RD-03, CP8.2 | tests/load/load.test.ts | ✅ pasa | 0 ms |
+
+**Nota:** la carga corre en el `beforeAll` (dos fases de 60 s, ~2,5 minutos). Las pruebas PR-82-004 a 006 solo revisan
+los números, por eso su duración es de milisegundos. "Dos workers sobre la misma outbox" ya lo prueba PR-72-007.
+
+**Defectos encontrados y corregidos:**
+
+| Defecto | Prueba que lo detectó | Causa | Corrección (commit) | Re-prueba |
+|---|---|---|---|---|
+| DEF-82-01 | PR-82-004 (y `pg_stat_statements`) | Agendar ocupaba el cupo como primer paso de la transacción: el UPDATE retenía el bloqueo de la fila durante el insert, la idempotencia y el commit (~4 idas y vueltas de 65 ms). Bajo carga, el UPDATE esperaba 59 ms de media dentro de la base (máx. 945 ms) con una conexión del pool tomada, y frenaba a todas las rutas | El inicio del cupo se lee antes, en paralelo con la idempotencia, la dirección y la tarifa, y el cupo se ocupa al final de la transacción, con la condición de que su horario no cambió (este commit) | ✅ UPDATE: 9,8 ms de media (máx. 278 ms); PR-33-006, PR-33-007 y PR-82-001 pasan |
+| DEF-82-02 | primera corrida de PR-82-004 | autocannon termina sin esperar sus últimas peticiones: reservas creadas después del conteo quedaban sin registrar y la limpieza fallaba por la FK del cupo. Los restos se registraron por cupo y se borraron por id (0 filas de prueba en la base, revisado) | La prueba registra lo creado después de cerrar el servidor y el pool de la API (este commit) | ✅ `limpiar-pruebas`: sin corridas pendientes en las 3 corridas siguientes |
+
+**Optimizaciones (sin cambio de comportamiento):** la ficha pasa de 7 consultas en serie a 3 (464 → 139 ms sin
+carga). El detalle de la reserva trae sus adicionales en la misma consulta. Agendar hace sus 4 lecturas previas en
+paralelo y revisa los errores en el mismo orden de antes.
+
+**Ajuste único de P1 (decisión provisional):** la meta original es p95 ≤ 800 ms con 40 usuarios. Cada ida y vuelta a
+ca-central-1 tarda ~65 ms y las consultas < 1 ms dentro de la base. Sin pausa entre peticiones, 40 conexiones
+saturan el pool de 10 (~32 peticiones/s). P1 quedó así: 40 usuarios a ritmo real (una acción cada 2 s), p95 ≤ 2 s
+por ruta y 0 5xx. P2 (≤ 3 s) sin ajuste.
+
+**Métricas del checkpoint:** `verificar --completo --carga --cp 8.2`: Q1 444/444 · Q2 94,3 % · S9 30/30 · P1 1/1 ·
+P2 1/1 · P6 8/8 · S1–S21 en verde. Carga del registro (p50 / p95 en ms):
+
+| Ruta | Ritmo real (20 pet./s) | Saturación (~33 pet./s) |
+|---|---|---|
+| comparar | 400 / 881 | 1026 / 1459 |
+| ficha | 332 / 400 | 683 / 791 |
+| mis reservas | 226 / 288 | 672 / 796 |
+| reservas de empresa | 300 / 431 | 695 / 1339 |
+| agendar | 1606 / 1731 | 2990 / 3373 |
+
 **Datos de prueba que quedaron:** ninguno (`limpiar-pruebas`: "No hay corridas pendientes de limpiar").

@@ -15,6 +15,8 @@ interface OpcionesRegistrar {
   defectos?: string;
   metricas?: string;
   datos?: string;
+  /** Incluye tests/load (P1, P2): solo cuando se pide, porque dura más de un minuto y carga el proyecto real. */
+  carga: boolean;
   archivo: string;
 }
 
@@ -28,6 +30,7 @@ function parsearArgs(): OpcionesRegistrar {
   let metricas: string | undefined;
   let datos: string | undefined;
   let archivo = ARCHIVO_POR_DEFECTO;
+  let carga = false;
 
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
@@ -38,9 +41,10 @@ function parsearArgs(): OpcionesRegistrar {
     else if (arg === '--defectos') { defectos = args[i + 1]; i++; }
     else if (arg === '--metricas') { metricas = args[i + 1]; i++; }
     else if (arg === '--datos') { datos = args[i + 1]; i++; }
+    else if (arg === '--carga') { carga = true; }
     else if (arg === '--archivo') { archivo = args[i + 1] ?? ARCHIVO_POR_DEFECTO; i++; }
   }
-  return { cp, titulo, reporte, corrida, defectos, metricas, datos, archivo };
+  return { cp, titulo, reporte, corrida, defectos, metricas, datos, carga, archivo };
 }
 
 function main() {
@@ -68,7 +72,9 @@ function main() {
   let rutaReporteJson = opts.reporte;
   if (!rutaReporteJson) {
     rutaReporteJson = 'tmp/registrar.json';
-    correrVitest(['tests'], rutaReporteJson, ['--exclude', 'tests/load/**']);
+    // vitest.config.ts excluye tests/load salvo con POPPINS_LOAD=1.
+    if (opts.carga) process.env.POPPINS_LOAD = '1';
+    correrVitest(['tests'], rutaReporteJson, []);
   }
   const { pruebas } = leerReporte(rutaReporteJson);
   const cpObjetivoDigitos = cpADigitos(opts.cp);

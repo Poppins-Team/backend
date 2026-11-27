@@ -48,6 +48,7 @@
   "devDependencies": {
     "@electric-sql/pglite": "0.5.15",
     "@eslint/js": "9.39.5",
+    "@types/autocannon": "^7.12.7",
     "@types/cors": "2.8.19",
     "@types/express": "5.0.6",
     "@types/multer": "2.3.0",
@@ -55,6 +56,7 @@
     "@types/pg": "8.23.1",
     "@types/supertest": "6.0.3",
     "@vitest/coverage-v8": "5.1.1",
+    "autocannon": "^9.0.0",
     "dependency-cruiser": "16.10.4",
     "eslint": "9.39.5",
     "otplib": "13.6.0",

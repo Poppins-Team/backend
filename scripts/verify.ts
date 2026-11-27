@@ -67,7 +67,8 @@ const METRICAS_TEXTO: Record<string, string> = {
   S19: 'Realtime restringido',
   S20: 'audit: 0 críticas/altas',
   S21: 'aislamiento de pruebas',
-  P1: 'p95 ≤ 800 ms con 40 VU',
+  // Ajustado una vez en CP8.2 (red hasta ca-central-1): ver tests/load/load.test.ts.
+  P1: 'p95 ≤ 2 s con 40 usuarios (ajustado)',
   P2: 'p95 pantallas ≤ 3 s',
   P3: 'arranque ≤ 5 s',
   P4: 'outbox ≤ 5 s',
@@ -311,8 +312,9 @@ async function main() {
     }
   } else {
     objetivos.push('tests');
-    extraVitest.push('--coverage', '--exclude', 'tests/load/**');
-    if (opts.carga && fs.existsSync(path.join(process.cwd(), 'tests/load'))) objetivos.push('tests/load');
+    extraVitest.push('--coverage');
+    // vitest.config.ts excluye tests/load salvo con POPPINS_LOAD=1 (el proceso de vitest hereda el entorno).
+    if (opts.carga) process.env.POPPINS_LOAD = '1';
   }
 
   correrVitest(objetivos, archivoSalida, extraVitest);

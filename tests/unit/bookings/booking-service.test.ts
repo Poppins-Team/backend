@@ -11,7 +11,7 @@ const NOW = new Date('2026-12-01T10:00:00Z');
 const actor: ActorContext = { authId: 'auth-1', role: 'hogar', profileId: 'hogar-1', aal: 'aal1', accountStatus: 'active' };
 const input: BookingInput = { companyId: 'emp', categoryId: 'cat', slotId: 'cupo', addressId: 'dir', addonIds: ['ad-2', 'ad-1'] };
 
-function setup(options: { codes?: string[]; occupy?: boolean; quote?: 'ok' | 'none' | 'missing'; itbis?: number } = {}) {
+function setup(options: { codes?: string[]; occupy?: boolean; slotFree?: boolean; quote?: 'ok' | 'none' | 'missing'; itbis?: number } = {}) {
   const inserted: NewBooking[] = [];
   const stored = new Map<string, IdempotentRecord>();
   const codes = [...(options.codes ?? [])];
@@ -47,14 +47,29 @@ function setup(options: { codes?: string[]; occupy?: boolean; quote?: 'ok' | 'no
       addons: [{ addonId: 'ad-1', name: 'Nevera', priceCents: 25_050 }, { addonId: 'ad-2', name: 'Horno', priceCents: 30_000 }],
       missingAddonIds: options.quote === 'missing' ? ['ad-9'] : [],
     }),
-    occupySlot: async () => (options.occupy === false ? null : { startsAt: new Date('2026-12-05T13:00:00Z') }),
+    slotStart: async () => (options.slotFree === false ? null : new Date('2026-12-05T13:00:00Z')),
+    // occupy: false = otro hogar ganó el último lugar entre la lectura y el UPDATE (la transacción se deshace).
+    occupySlot: async () => options.occupy !== false,
     releaseSlot: async () => undefined,
   };
   let n = 0;
   const service = createBookingService({
     bookings, idempotency, supply,
     addresses: { getAddress: async (_a, id) => { if (id !== 'dir') throw new NoEncontrado('Dirección no encontrada', 'no_encontrado'); return { addressId: 'dir', alias: 'Casa', street: 'Calle 1', sector: 'Piantini', city: 'SD', isPrimary: true }; } },
-    unitOfWork: { ejecutar: (work) => work({ tipo: 'transaccion' }) },
+    // Como la base: si la unidad de trabajo lanza, se deshace lo que escribió.
+    unitOfWork: {
+      ejecutar: async (work) => {
+        const insertedBefore = inserted.length;
+        const keysBefore = new Set(stored.keys());
+        try {
+          return await work({ tipo: 'transaccion' });
+        } catch (e) {
+          inserted.length = insertedBefore;
+          for (const k of [...stored.keys()]) if (!keysBefore.has(k)) stored.delete(k);
+          throw e;
+        }
+      },
+    },
     clock: { ahora: () => NOW }, itbisRate: options.itbis ?? 0,
     newCode: () => codes.shift() ?? `PP-${String(++n).padStart(6, '0')}`,
     newId: () => `reserva-${++n}`,
@@ -89,7 +104,7 @@ describe('agendar', () => {
 
   it('PR-33-003 · sin cupo → 409 cupo_no_disponible; empresa sin el servicio → 409; adicional no ofrecido → 400; dirección ajena → 404; nada se guarda [RN-10, RS-07, S9]', async () => {
     for (const [options, code, status] of [
-      [{ occupy: false }, 'cupo_no_disponible', 409], [{ quote: 'none' as const }, 'servicio_no_disponible', 409], [{ quote: 'missing' as const }, 'adicional_no_ofrecido', 400],
+      [{ occupy: false }, 'cupo_no_disponible', 409], [{ slotFree: false }, 'cupo_no_disponible', 409], [{ quote: 'none' as const }, 'servicio_no_disponible', 409], [{ quote: 'missing' as const }, 'adicional_no_ofrecido', 400],
     ] as const) {
       const { service, inserted, stored } = setup(options);
       await expect(service.book(actor, input, 'clave-0003')).rejects.toMatchObject({ estadoHttp: status, codigo: code });
