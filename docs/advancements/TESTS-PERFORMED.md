@@ -1072,3 +1072,38 @@ P2 1/1 · P6 8/8 · S1–S21 en verde. Carga del registro (p50 / p95 en ms):
 | agendar | 1606 / 1731 | 2990 / 3373 |
 
 **Datos de prueba que quedaron:** ninguno (`limpiar-pruebas`: "No hay corridas pendientes de limpiar").
+
+### CP8.3 — Ronda de corrección y regresión · sobre cb18701 · 2026-11-27 · corrida —
+
+Sin pruebas nuevas: es la corrida de regresión de la orden. `npm run verificar -- --completo --carga --cp 8.3` desde
+una base sin datos de prueba (`limpiar-pruebas`: "No hay corridas pendientes de limpiar" antes y después).
+
+**Resultado:** Q1 444/444 (0 fallan, 0 omitidas) · Q2 94,2 % (dominio 97,7 %, aplicación 96,5 %, auth 100 %) ·
+Q3 0 errores de tsc y de ESLint · Q4 4/4 · Q6 8/8 · A1–A6 en verde · S1–S21 en verde (S17 0 hallazgos, S20 0
+críticas/altas) · P1 1/1 (ajustado en CP8.2) · P2–P6 en verde · P7 12,6 min (la carga va aparte: 2,7 min). Q5 queda
+para CP9.1, que arma la matriz completa de requisitos.
+
+**Re-prueba de todos los defectos del Nivel 8 en esta corrida:**
+
+| Defecto | Re-prueba |
+|---|---|
+| DEF-81-01 (admin suspendido con token vigente) | ✅ PR-81-005 pasa |
+| DEF-81-02 (`owner` interpolado en SQL) | ✅ PR-81-002 pasa (0 hallazgos del escáner S6) |
+| DEF-82-01 (bloqueo del cupo retenido en agendar) | ✅ PR-33-006, PR-33-007, PR-82-001 y PR-82-004 pasan |
+| DEF-82-02 (reservas de la carga sin registrar) | ✅ la limpieza no deja corridas pendientes |
+
+**Defectos encontrados y corregidos:**
+
+| Defecto | Prueba que lo detectó | Causa | Corrección (commit) | Re-prueba |
+|---|---|---|---|---|
+| DEF-83-01 | P7 (primera corrida de esta ronda) | `verificar --carga` corría la carga dentro de la misma ejecución de vitest: P7 sumaba las dos fases de carga y daba 15,2 min (FALLA), aunque la batería sola dura ~12,5 min | La carga corre en una segunda ejecución de vitest, sin cobertura; P7 mide solo la batería y muestra la carga aparte (este commit) | ✅ P7 12,6 min (+ carga 2,7 min) |
+
+**S21 tras la limpieza final (huella global, consultas directas):** antes y después de las dos corridas, todas las
+tablas de negocio de `public` e `interno` en 0, `auth.users` en 1 (la cuenta de Randy) y `categoria_servicio` en 3
+(la semilla). Solo crecen los restos que §8.1 permite y que este documento anota desde CP2.4: `bitacora_auditoria`
+(1145 → 1243), los administradores de prueba anonimizados que la bitácora referencia (537 → 581) y los
+consentimientos de prueba (`version_politica` `prueba-<corrida>`, `id_auth` nulo; 439 → 459).
+
+**Riesgo conocido:** PR-62-003 recibió una vez un 503 porque Supabase Auth tardó demasiado bajo carga (CP7.3). No se
+repitió en las 4 verificaciones completas del Nivel 8.
+**Datos de prueba que quedaron:** solo los de la bitácora, descritos arriba.
