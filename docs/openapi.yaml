@@ -12577,8 +12577,8 @@ components:
           type: string
           enum:
             - pendiente
-            - verificado
-            - rechazado
+            - aprobada
+            - rechazada
         estadoDisponibilidad:
           type: string
           enum:
@@ -13868,7 +13868,7 @@ components:
         versionPolitica:
           type: string
           minLength: 1
-          maxLength: 20
+          maxLength: 50
       required:
         - nombres
         - apellidos

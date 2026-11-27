@@ -100,7 +100,7 @@ describe('andamiaje de pruebas contra el proyecto real', () => {
          join public.zona_empresa z on z.id_empresa = e.id_empresa
          join public.personal p on p.id_zona_empresa = z.id_zona_empresa
         where e.id_empresa = $1`, [company.companyId]);
-    expect(states.rows).toEqual([{ e: 'certificada', r: 'activo', p: 'verificado' }]);
+    expect(states.rows).toEqual([{ e: 'certificada', r: 'activo', p: 'aprobada' }]);
     const names = await run.pool.query<{ nombre_comercial: string }>(
       'select nombre_comercial from public.empresa where id_empresa = $1', [company.companyId]);
     expect(names.rows[0]?.nombre_comercial.startsWith(`[PRUEBA ${run.runId}]`)).toBe(true);

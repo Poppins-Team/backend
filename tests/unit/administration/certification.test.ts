@@ -134,7 +134,7 @@ describe('certificación y verificación', () => {
     expect(await codeOf(service().approveStaff(admin, 'v-vieja'))).toBe('409:verificacion_reemplazada');
     const approved = await service().approveStaff(admin, 'v-nueva');
     expect(approved.state).toBe('aprobada');
-    expect(staffStatus.get('s-1')).toBe('verificado');
+    expect(staffStatus.get('s-1')).toBe('aprobada');
     expect(await codeOf(service().rejectStaff(admin, 'v-nueva', 'tarde'))).toBe('409:verificacion_decidida');
     expect(await codeOf(service().approveStaff(admin, 'v-x'))).toBe('404:verificacion_no_encontrada');
     expect(audits).toEqual([expect.objectContaining({ action: 'aprobar_personal', entity: 'verificacion_personal', entityId: 'v-nueva' })]);
@@ -143,7 +143,7 @@ describe('certificación y verificación', () => {
   it('PR-61-005 · rechazar al personal lo deja rechazado (puede reenviar) y deja bitácora [D-31, S15]', async () => {
     staffVerifications.set('v-otra', { staffId: 's-2', state: 'pendiente', latest: true });
     expect((await service().rejectStaff(admin, 'v-otra', 'Cédula ilegible')).state).toBe('rechazada');
-    expect(staffStatus.get('s-2')).toBe('rechazado');
+    expect(staffStatus.get('s-2')).toBe('rechazada');
     expect(audits.map((a) => a.action)).toEqual(['rechazar_personal']);
   });
 

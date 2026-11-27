@@ -63,7 +63,7 @@ describe('políticas del canal de la reserva (M-003) contra Supabase real', () =
     expect(joined.status, `canal público aceptado: activar "solo canales privados" en el panel (${joined.error ?? ''})`).not.toBe('SUBSCRIBED');
   }, 120_000);
 
-  it('PR-73-002 · el hogar dueño, el responsable y el personal asignado se unen y reciben el estado que publica el worker; un usuario ajeno no se une [RS-19, S19, S13]', async () => {
+  it('PR-73-002 · el hogar dueño, el responsable y el personal asignado se unen y reciben el estado que publica el worker; un usuario ajeno no se une [RF-10, RS-19, S19, S13]', async () => {
     const { household, company, staff, booking } = await scenario('en_camino');
     const parties = await Promise.all([as(household), as(company.manager), as(staff)].map(async (p) => (await p).join(topic(booking))));
     for (const p of parties) expect(p.status, p.error ?? '').toBe('SUBSCRIBED');
@@ -82,7 +82,7 @@ describe('políticas del canal de la reserva (M-003) contra Supabase real', () =
     expect(stranger.received).toEqual([]);
   }, 120_000);
 
-  it('PR-73-003 · solo el personal asignado publica la posición y solo en camino o en ejecución; otro personal no se une; en confirmada su posición no llega [RN-13, RS-19, S19]', async () => {
+  it('PR-73-003 · solo el personal asignado publica la posición y solo en camino o en ejecución; otro personal no se une; en confirmada su posición no llega [RF-10, RN-13, RS-19, S19]', async () => {
     const { household, company, staff, booking } = await scenario('en_camino');
     const listener = await (await as(household)).join(topic(booking));
     expect(listener.status).toBe('SUBSCRIBED');

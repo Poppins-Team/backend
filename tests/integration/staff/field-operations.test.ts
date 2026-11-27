@@ -71,7 +71,7 @@ async function assigned(company?: TestCompany): Promise<{ company: TestCompany; 
 }
 
 describe('operación en campo del personal contra Supabase real', () => {
-  it('PR-51-015 · de punta a punta: recepción, trayecto con ETA, llegada y cierre con 2 fotos; cada acción deja su hito con id_personal y su evento [§7.1, CP5.1, S9]', async () => {
+  it('PR-51-015 · de punta a punta: recepción, trayecto con ETA, llegada y cierre con 2 fotos; cada acción deja su hito con id_personal y su evento [RF-11, §7.1, CP5.1, S9]', async () => {
     const { staff, booking } = await assigned();
     const h = await auth(staff);
 
@@ -152,7 +152,7 @@ describe('operación en campo del personal contra Supabase real', () => {
     expect((await run.pool.query('select 1 from public.evidencia_reserva where id_reserva = $1', [booking.bookingId])).rowCount).toBe(0);
   }, 180_000);
 
-  it('PR-51-018 · otro personal (aun de la misma empresa) recibe 404 al ver o mover la asignación, y no la ve en su lista [RS-07, S3]', async () => {
+  it('PR-51-018 · otro personal (aun de la misma empresa) recibe 404 al ver o mover la asignación, y no la ve en su lista [RF-11, RS-07, S3]', async () => {
     const { company, booking } = await assigned();
     const colleague = await run.factory.verifiedStaff(company);
     const h = await auth(colleague);
@@ -167,7 +167,7 @@ describe('operación en campo del personal contra Supabase real', () => {
   it('PR-51-019 · un personal no verificado recibe 403 en las asignaciones, pero sí reenvía sus documentos (D-31) y queda pendiente [CP5.1, D-31, S2]', async () => {
     const company = await run.factory.certifiedCompany();
     const staff = await run.factory.verifiedStaff(company);
-    await run.pool.query("update public.personal set estado_verificacion = 'rechazado' where id_personal = $1", [staff.profileId]);
+    await run.pool.query("update public.personal set estado_verificacion = 'rechazada' where id_personal = $1", [staff.profileId]);
     const h = await auth(staff);
     const denied = await request(app).get(api('/personal/asignaciones')).set(h);
     expect(denied.status).toBe(403);
@@ -180,7 +180,7 @@ describe('operación en campo del personal contra Supabase real', () => {
     expect(await outbox(staff.profileId)).toEqual(['verificacion_pendiente']);
   }, 180_000);
 
-  it('PR-51-020 · incidencias: en confirmada → 409; en camino se registra con su personal, encola incidencia_reportada y aparece en su lista [CP5.1, S9]', async () => {
+  it('PR-51-020 · incidencias: en confirmada → 409; en camino se registra con su personal, encola incidencia_reportada y aparece en su lista [RF-11, CP5.1, S9]', async () => {
     const { staff, booking } = await assigned();
     const h = await auth(staff);
     const early = await request(app).post(action(booking, 'incidencias')).set(h).send({ tipo: 'acceso_denegado', descripcion: 'Portón cerrado' });

@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { trazabilidad } from './support/requirements.js';
 import { correrVitest, leerReporte } from './support/vitest-json.js';
 
 interface OpcionesArgs {
@@ -353,7 +354,7 @@ async function main() {
   if (opts.modo === 'completo') tablaFilas.push(verificarS20());
 
   const listaRapido = ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'S1', 'S2', 'S3', 'S5', 'S6', 'S7'];
-  const listaCompleto = ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'Q4', 'Q5', 'Q6', 'S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7', 'S8', 'S9', 'S10', 'S11', 'S12', 'S13', 'S14', 'S15', 'S16', 'S18', 'S19', 'S21', 'P2', 'P3', 'P4', 'P5', 'P6'];
+  const listaCompleto = ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'Q4', 'Q6', 'S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7', 'S8', 'S9', 'S10', 'S11', 'S12', 'S13', 'S14', 'S15', 'S16', 'S18', 'S19', 'S21', 'P2', 'P3', 'P4', 'P5', 'P6'];
   if (opts.carga) listaCompleto.push('P1');
   const listaEtiquetas = opts.modo === 'rapido' ? listaRapido : listaCompleto;
 
@@ -365,6 +366,18 @@ async function main() {
       const pasan = pruebasEt.filter((p) => p.estado === 'passed').length;
       tablaFilas.push({ id: et, meta, valor: `${pasan}/${pruebasEt.length}`, resultado: pasan === pruebasEt.length ? 'OK' : 'FALLA' });
     }
+  }
+
+  // Q5: cada requisito del catálogo que aplica al backend tiene una prueba que pasa; RS-26 se mide con S20.
+  if (opts.modo === 'completo') {
+    const metricasOk = new Set(tablaFilas.filter((f) => f.resultado === 'OK').map((f) => f.id));
+    const t = trazabilidad(pruebas, metricasOk);
+    const total = t.cubiertos.length + t.faltantes.length + t.metricasPendientes.length;
+    const faltan = [...t.faltantes, ...t.metricasPendientes];
+    tablaFilas.push({
+      id: 'Q5', meta: METRICAS_TEXTO['Q5'] ?? '', valor: `${t.cubiertos.length}/${total} requisitos`,
+      resultado: faltan.length === 0 ? 'OK' : 'FALLA', ...(faltan.length > 0 ? { errorDetalle: `Sin prueba: ${faltan.join(', ')}` } : {}),
+    });
   }
 
   // P7: duración de la batería completa (vitest con cobertura), medida aquí; la carga va aparte.

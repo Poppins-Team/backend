@@ -127,7 +127,7 @@ export class TestDataFactory {
     const account = await this.account('personal');
     await this.insert('public.personal', 'id_personal',
       `insert into public.personal (id_personal, id_zona_empresa, id_auth, nombres, apellidos, correo, estado_verificacion)
-       values ($1, $2, $3, 'Personal', $4, $5, 'verificado') returning id_personal`,
+       values ($1, $2, $3, 'Personal', $4, $5, 'aprobada') returning id_personal`,
       [account.profileId, company.zoneId, account.authId, this.mark, account.email]);
     return { ...account, companyId: company.companyId, zoneId: company.zoneId };
   }

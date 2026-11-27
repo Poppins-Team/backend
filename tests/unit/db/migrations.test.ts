@@ -58,11 +58,11 @@ async function createScenario(db: PGlite): Promise<Scenario> {
     [companyId]);
   const staffId = await scalar<string>(db,
     `insert into public.personal (id_zona_empresa, id_auth, nombres, apellidos, correo, estado_verificacion)
-     values ($1, $2, 'Pedro', 'Asignado', 'pedro@x.invalid', 'verificado') returning id_personal`,
+     values ($1, $2, 'Pedro', 'Asignado', 'pedro@x.invalid', 'aprobada') returning id_personal`,
     [zoneId, ids.staff]);
   await db.query(
     `insert into public.personal (id_zona_empresa, id_auth, nombres, apellidos, correo, estado_verificacion)
-     values ($1, $2, 'Otro', 'Personal', 'otro@x.invalid', 'verificado')`, [zoneId, ids.otherStaff]);
+     values ($1, $2, 'Otro', 'Personal', 'otro@x.invalid', 'aprobada')`, [zoneId, ids.otherStaff]);
   const categoryId = await scalar<string>(db,
     "select id_categoria from public.categoria_servicio where nombre = 'Limpieza Express'");
   const slotId = await scalar<string>(db,

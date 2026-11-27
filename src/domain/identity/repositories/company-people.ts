@@ -14,7 +14,7 @@ export interface StaffMember {
   zoneId: string;
   zoneName: string;
   accountStatus: 'activa' | 'suspendida';
-  verificationStatus: 'pendiente' | 'verificado' | 'rechazado';
+  verificationStatus: 'pendiente' | 'aprobada' | 'rechazada';
   availability: StaffAvailability;
   createdAt: Date;
 }

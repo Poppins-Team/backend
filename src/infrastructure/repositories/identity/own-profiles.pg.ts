@@ -56,10 +56,10 @@ export class OwnProfilesPg extends RepositorioPg implements OwnProfiles {
              join public.empresa e on e.id_empresa = z.id_empresa
             where p.id_personal = $1`, [profileId])).rows[0];
         if (!row) return null;
-        const v = aEnum(row.estado_verificacion, ['pendiente', 'verificado', 'rechazado'] as const, 'estado_verificacion_personal');
+        const v = aEnum(row.estado_verificacion, ['pendiente', 'aprobada', 'rechazada'] as const, 'estado_verificacion');
         return {
           ...this.base(role, row), accountStatus: accountStatusFrom(role, row.estado_cuenta), company: this.company(row),
-          verificationStatus: v === 'pendiente' ? 'pending' : v === 'verificado' ? 'verified' : 'rejected',
+          verificationStatus: v === 'pendiente' ? 'pending' : v === 'aprobada' ? 'verified' : 'rejected',
         };
       }
       case 'administrador': {

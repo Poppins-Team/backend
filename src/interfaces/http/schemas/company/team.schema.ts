@@ -48,7 +48,7 @@ const staffSummary = {
   idPersonal: z.uuid(), nombres: z.string(), apellidos: z.string(), correo: z.string(),
   fotoUrl: z.string().nullable().describe('URL firmada de 5 minutos'),
   zona: z.object({ idZona: z.uuid(), nombre: z.string() }),
-  estadoCuenta: z.enum(['activa', 'suspendida']), estadoVerificacion: z.enum(['pendiente', 'verificado', 'rechazado']),
+  estadoCuenta: z.enum(['activa', 'suspendida']), estadoVerificacion: z.enum(['pendiente', 'aprobada', 'rechazada']),
   estadoDisponibilidad: availability, asignable: z.boolean().describe('Verificado, activo y disponible'), fechaCreacion: iso,
 };
 

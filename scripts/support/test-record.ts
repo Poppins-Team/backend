@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { REQUISITOS, type PruebaConEtiquetas } from './requirements.js';
 
 export interface SeccionCP {
   id: string;
@@ -98,7 +99,12 @@ export function armarSeccion(
   return lineas.join('\n');
 }
 
-export function regenerarMatriz(contenidoMarkdown: string): string {
+/**
+ * Matriz requisito → pruebas. Junta las secciones ya registradas con las etiquetas de la corrida actual (`actuales`):
+ * así una etiqueta agregada después a una prueba vieja cuenta. Siempre lista los requisitos del catálogo (CP9.1):
+ * sin prueba (❌), medidos por una métrica de `verificar` o fuera de esta orden, con su motivo.
+ */
+export function regenerarMatriz(contenidoMarkdown: string, actuales: readonly PruebaConEtiquetas[] = []): string {
   const lineas = contenidoMarkdown.split('\n');
   const mapaResultados = new Map<string, { requisitos: string[]; pasa: boolean; esFallaExplicita: boolean }>();
 
@@ -137,6 +143,14 @@ export function regenerarMatriz(contenidoMarkdown: string): string {
     }
   }
 
+  // La corrida actual manda: sus etiquetas y su resultado reemplazan a los de la sección donde se registró la prueba.
+  for (const p of actuales) {
+    const prev = mapaResultados.get(p.id);
+    const pasa = p.estado === 'passed';
+    const requisitos = [...new Set([...(prev?.requisitos ?? []), ...p.etiquetas])];
+    mapaResultados.set(p.id, { requisitos, pasa, esFallaExplicita: p.estado === 'failed' });
+  }
+
   const mapaReqPruebas = new Map<string, { ids: Set<string>; pasaTodo: boolean; algunaFalla: boolean }>();
 
   for (const [id, info] of mapaResultados.entries()) {
@@ -167,7 +181,16 @@ export function regenerarMatriz(contenidoMarkdown: string): string {
     return 6;
   }
 
-  const reqsOrdenados = Array.from(mapaReqPruebas.keys()).sort((a, b) => {
+  // Requisitos del catálogo que no tienen prueba: también van en la matriz, con su estado.
+  const filasEspeciales = new Map<string, string>();
+  for (const r of REQUISITOS) {
+    if (mapaReqPruebas.has(r.id)) continue;
+    if (r.alcance.tipo === 'backend') filasEspeciales.set(r.id, `| ${r.id} | — | ❌ sin prueba |`);
+    else if (r.alcance.tipo === 'metrica') filasEspeciales.set(r.id, `| ${r.id} | métrica ${r.alcance.metrica}: ${r.alcance.detalle} | ✅ |`);
+    else filasEspeciales.set(r.id, `| ${r.id} | — (fuera de esta orden: ${r.alcance.motivo}) | ➖ |`);
+  }
+
+  const reqsOrdenados = Array.from(new Set([...mapaReqPruebas.keys(), ...filasEspeciales.keys()])).sort((a, b) => {
     const pesoA = prefijoPeso(a);
     const pesoB = prefijoPeso(b);
     if (pesoA !== pesoB) return pesoA - pesoB;
@@ -181,6 +204,11 @@ export function regenerarMatriz(contenidoMarkdown: string): string {
   lineasMatriz.push('|---|---|---|');
 
   for (const req of reqsOrdenados) {
+    const especial = filasEspeciales.get(req);
+    if (especial) {
+      lineasMatriz.push(especial);
+      continue;
+    }
     const entry = mapaReqPruebas.get(req);
     if (entry) {
       const idsLista = Array.from(entry.ids).sort((a, b) =>
@@ -217,13 +245,13 @@ export function regenerarCabecera(
 ): string {
   const lineas = contenidoMarkdown.split('\n');
   const mapaResultados = new Map<string, { pasa: boolean }>();
-  let numDefectos = 0;
+  // Defectos distintos: un mismo DEF-xx-yy aparece también en la matriz y en las tablas de re-prueba (CP8.3, CP9.1).
+  const defectos = new Set<string>();
 
   for (const linea of lineas) {
     const trimLine = linea.trim();
-    if (trimLine.startsWith('| DEF-')) {
-      numDefectos++;
-    }
+    const def = /^\| (DEF-\d+-\d+)\b/.exec(trimLine);
+    if (def?.[1]) defectos.add(def[1]);
     if (trimLine.startsWith('|') && trimLine.includes('PR-')) {
       const celdas = trimLine.split('|').map((c) => c.trim());
       const c1 = celdas[1] ?? '';
@@ -266,7 +294,7 @@ export function regenerarCabecera(
     }
   }
 
-  const lineaResumen = `Resumen: ${n} pruebas · ${p} pasan · ${numDefectos} defectos encontrados y corregidos · cobertura ${pctCobertura} % líneas`;
+  const lineaResumen = `Resumen: ${n} pruebas · ${p} pasan · ${defectos.size} defectos encontrados y corregidos · cobertura ${pctCobertura} % líneas`;
   const lineaUltima = `Última actualización: ${cpUltimo} · sobre ${hashGit} · ${fecha}`;
 
   let nuevo = contenidoMarkdown;

@@ -53,7 +53,7 @@ export function createTeamService(deps: TeamDeps): TeamService {
     return {
       ...rest,
       photoUrl: photoPath ? await deps.storage.urlFirmada(PHOTO_BUCKET, photoPath) : null,
-      assignable: m.verificationStatus === 'verificado' && m.accountStatus === 'activa' && m.availability === 'disponible',
+      assignable: m.verificationStatus === 'aprobada' && m.accountStatus === 'activa' && m.availability === 'disponible',
     };
   }
 
@@ -196,7 +196,7 @@ export function createTeamService(deps: TeamDeps): TeamService {
     const companyId = companyOf(actor);
     // Primero la propiedad (404), después los archivos: un id ajeno no revela nada (RS-07).
     const member = await ownStaff(actor, staffId);
-    if (member.verificationStatus === 'verificado') {
+    if (member.verificationStatus === 'aprobada') {
       throw new Conflicto('El personal ya está verificado: sus documentos no se reemplazan', 'personal_verificado');
     }
     const inspected = await inspectDocuments(documents);

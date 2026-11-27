@@ -80,7 +80,7 @@ export class ActorProfilesPg extends RepositorioPg implements ActorProfiles {
           accountStatus: this.traducirEstadoCuenta(aEnum(row.estado_cuenta, ['activa', 'suspendida'], 'estado_cuenta_personal')),
           companyId: row.company_id,
           companyStatus: this.traducirEstadoEmpresa(aEnum(row.estado_operativo, ['pendiente', 'certificada', 'suspendida'], 'estado_operativo_empresa')),
-          verificationStatus: this.traducirVerificacion(aEnum(row.estado_verificacion, ['pendiente', 'verificado', 'rechazado'], 'estado_verificacion_personal')),
+          verificationStatus: this.traducirVerificacion(aEnum(row.estado_verificacion, ['pendiente', 'aprobada', 'rechazada'], 'estado_verificacion')),
         };
       }
       case 'administrador': {
@@ -121,9 +121,9 @@ export class ActorProfilesPg extends RepositorioPg implements ActorProfiles {
     return 'suspended';
   }
 
-  private traducirVerificacion(estado: 'pendiente' | 'verificado' | 'rechazado'): 'pending' | 'verified' | 'rejected' {
+  private traducirVerificacion(estado: 'pendiente' | 'aprobada' | 'rechazada'): 'pending' | 'verified' | 'rejected' {
     if (estado === 'pendiente') return 'pending';
-    if (estado === 'verificado') return 'verified';
+    if (estado === 'aprobada') return 'verified';
     return 'rejected';
   }
 }

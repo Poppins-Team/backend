@@ -93,7 +93,7 @@ describe('cuentas y administradores contra Supabase real', () => {
     const superadmin = await run.factory.admin('superadmin');
     const h = await bearer(superadmin);
     const email = `admin.${randomUUID().slice(0, 8)}.${run.runId}@pruebas.poppins.invalid`;
-    const body = { nombres: 'Luis', apellidos: `[PRUEBA ${run.runId}] Mena`, correo: email, contrasena: 'Ejemplo2026', nivel: 'soporte', versionPolitica: '1.0' };
+    const body = { nombres: 'Luis', apellidos: `[PRUEBA ${run.runId}] Mena`, correo: email, contrasena: 'Ejemplo2026', nivel: 'soporte', versionPolitica: `prueba-${run.runId}` };
 
     const operations = await run.factory.admin('operaciones');
     expect((await request(app).post(api('/admin/administradores')).set(await bearer(operations)).send(body)).status).toBe(403);

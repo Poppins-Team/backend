@@ -70,7 +70,8 @@ export function createCertificationService(deps: CertificationDeps): Certificati
       if (!(await deps.staffVerifications.decide(verificationId, decision, actorId, observations, tx))) {
         throw new Conflicto('El envío ya fue decidido', 'verificacion_decidida');
       }
-      await deps.identity.setStaffVerification(v.staffId, decision === 'aprobada' ? 'verificado' : 'rechazado', tx);
+      // Desde la migración de Randy del 2026-11-27, el personal usa el mismo enum que su envío (`estado_verificacion`).
+      await deps.identity.setStaffVerification(v.staffId, decision, tx);
       await audit(tx);
     });
   }
