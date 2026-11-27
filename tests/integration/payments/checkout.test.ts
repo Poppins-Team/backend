@@ -158,7 +158,7 @@ describe('pagar contra Supabase real', () => {
     expect(await count("select count(*)::int as n from interno.outbox where id_agregado = $1 and tipo_evento = 'reserva_confirmada'", [bookingId])).toBe(1);
   }, 120_000);
 
-  it('PR-34-026 · pasarela sin respuesta: 503 pasarela_no_disponible, el intento queda sin_respuesta y la reserva sigue agendada [RS-20]', async () => {
+  it('PR-34-026 · pasarela sin respuesta: 503 pasarela_no_disponible, el intento queda sin_respuesta y la reserva sigue agendada [RS-20, S14]', async () => {
     const { household, bookingId } = await bookedHousehold();
     gateway.fijarComportamiento('sin_respuesta');
     try {
@@ -173,7 +173,7 @@ describe('pagar contra Supabase real', () => {
     expect(await state(bookingId)).toBe('agendada');
   }, 120_000);
 
-  it('PR-34-027 · el 4.º intento de la misma reserva → 429 intentos_reserva sin llamar a la pasarela [D-25]', async () => {
+  it('PR-34-027 · el 4.º intento de la misma reserva → 429 intentos_reserva sin llamar a la pasarela [D-25, S8, RS-12]', async () => {
     const { household, bookingId } = await bookedHousehold();
     for (let i = 0; i < 3; i++) expect((await pay(household, bookingId)).status).toBe(201);
     const spy = vi.spyOn(gateway, 'crearSesion');
@@ -201,7 +201,7 @@ describe('pagar contra Supabase real', () => {
     expect(await count('select count(*)::int as n from interno.intento_pago where id_reserva = $1', [bookingId])).toBe(0);
   }, 120_000);
 
-  it('PR-34-029 · nada de tarjetas: ni los pagos ni los intentos de la corrida ni los logs tienen números de 13 a 19 dígitos ni tokens de la pasarela [RS-20, Ley 172-13]', async () => {
+  it('PR-34-029 · nada de tarjetas: ni los pagos ni los intentos de la corrida ni los logs tienen números de 13 a 19 dígitos ni tokens de la pasarela [RS-20, S14, Ley 172-13]', async () => {
     const bookingIds = run.registry.rows('public.reserva');
     expect(bookingIds.length).toBeGreaterThan(0);
     const payments = await run.pool.query('select * from public.pago where id_reserva = any($1::uuid[])', [bookingIds]);

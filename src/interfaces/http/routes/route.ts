@@ -16,7 +16,7 @@ export interface RouteDefinition {
   path: string;
   roles: readonly RouteRole[];
   levels?: readonly NivelAdmin[];
-  /** Consulta a Auth que la sesión siga activa antes de atender (RS-04). */
+  /** Consulta a Auth que la sesión siga activa antes de atender (RS-04). Siempre en las rutas aal2. */
   sensitive: boolean;
   aal2: boolean;
   gate: RouteGate;
@@ -58,7 +58,9 @@ export function route(input: RouteInput): RouteDefinition {
     path: input.path,
     roles: [...input.roles],
     ...(input.levels ? { levels: [...input.levels] } : {}),
-    sensitive: input.sensitive ?? false,
+    // DEF-81-01: un administrador no tiene estado de cuenta en la base; su suspensión es solo el ban en Auth. Por eso
+    // toda ruta aal2 (todo /admin/*) consulta la sesión en Auth: sin esto, su token seguía sirviendo hasta vencer.
+    sensitive: input.sensitive === true || input.aal2 === true,
     aal2: input.aal2 ?? false,
     gate: input.gate ?? 'standard',
     before: [...(input.before ?? [])],

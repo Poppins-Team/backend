@@ -3,6 +3,7 @@ import type { Express } from 'express';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { crearApp } from '../../../src/app.js';
 import { crearContenedor, type Contenedor } from '../../../src/composition/container.js';
+import { CifradorCampos } from '../../../src/infrastructure/db/field-cipher.js';
 import { loggerNulo } from '../../../src/shared/log.js';
 import type { TestBooking, TestHousehold } from '../../support/factories.js';
 import { startTestRun, type TestRunContext } from '../../support/test-run-context.js';
@@ -138,7 +139,9 @@ describe('cancelar y seguir una reserva contra Supabase real', () => {
       `insert into public.seguimiento (id_reserva, id_personal, evento_seguimiento, eta_minutos, fecha_evento)
        values ($1, $2, 'asignado', null, now() - interval '10 minutes'), ($1, $2, 'en_camino', 15, now())`,
       [booking.bookingId, booking.staffProfileId]);
-    await run.pool.query("update public.personal set documento_identidad = 'DOCUMENTO-SECRETO-001' where id_personal = $1", [booking.staffProfileId]);
+    // Cifrado como lo guardaría la API (RS-15): así el escaneo global de S10 (PR-81-011) no ve texto claro.
+    const storedDocument = new CifradorCampos(run.config.cifradoLlave).cifrar('DOCUMENTO-SECRETO-001', 'personal.documento_identidad');
+    await run.pool.query('update public.personal set documento_identidad = $2 where id_personal = $1', [booking.staffProfileId, storedDocument]);
     const staff = (await run.pool.query<{ nombres: string; apellidos: string }>('select nombres, apellidos from public.personal where id_personal = $1', [booking.staffProfileId])).rows[0]!;
     const company = (await run.pool.query<{ nombre_comercial: string; telefono_contacto: string }>(
       'select nombre_comercial, telefono_contacto from public.empresa where id_empresa = $1', [booking.companyId])).rows[0]!;
@@ -152,5 +155,6 @@ describe('cancelar y seguir una reserva contra Supabase real', () => {
       empresa: { nombreComercial: company.nombre_comercial, telefono: company.telefono_contacto },
     });
     expect(JSON.stringify(res.body)).not.toMatch(/documento|DOCUMENTO-SECRETO/i);
+    expect(JSON.stringify(res.body)).not.toContain(storedDocument);
   }, 120_000);
 });
