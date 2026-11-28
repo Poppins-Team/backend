@@ -15,6 +15,10 @@ import { realConfig } from '../../support/real-env.js';
  * nombres marcados `[PRUEBA <ID_CORRIDA>]` y al final se borran **solo** los ids creados aquí.
  */
 const config = realConfig();
+// Avisos del proceso desde que carga el archivo (PR-13-025). pg avisa una sola vez por proceso, por eso se
+// escucha antes de abrir cualquier pool.
+const warnings: string[] = [];
+process.on('warning', (w) => warnings.push(`${w.name}: ${w.message}`));
 let pool: Pool;
 const created: string[] = [];
 
@@ -138,6 +142,18 @@ describe('acceso a datos contra Supabase real', () => {
       expect((error as ExternalServiceUnavailable).code).toBe('db_timeout');
     } finally {
       await slow.end();
+    }
+  });
+
+  it('PR-13-025 · una conexión nueva fija statement_timeout antes de entregarse: la primera consulta ya lo ve y pg no avisa de consultas encoladas [RS-22]', async () => {
+    const fresh = createPool({ url: config.db.url, caPath: config.db.caPath, size: 1, statementTimeoutMs: 1234, logger: nullLogger });
+    try {
+      const r = await fresh.query<{ statement_timeout: string }>('show statement_timeout');
+      expect(r.rows[0]?.statement_timeout).toBe('1234ms');
+      await new Promise((resolve) => setImmediate(resolve));
+      expect(warnings.filter((w) => w.includes('already executing a query'))).toEqual([]);
+    } finally {
+      await fresh.end();
     }
   });
 

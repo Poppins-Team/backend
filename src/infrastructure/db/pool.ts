@@ -29,6 +29,20 @@ function urlWithoutTlsParams(url: string): string {
  */
 export function createPool(options: PoolOptions): pg.Pool {
   const ca = options.ca ?? readCa(options.caPath);
+  // El pooler de Supabase no aplica el parámetro de arranque `statement_timeout` (DEF-13-01): se fija por sesión
+  // en cada conexión nueva. `onConnect` corre antes de entregar el cliente y pg-pool espera su promesa, así que no
+  // queda una consulta encolada detrás de otra (PENDING §2: pg 9 ya no lo permitirá). Si falla, la conexión se
+  // descarta y quien la pidió recibe el error: falla cerrada, nunca una conexión sin límite de tiempo (RS-22).
+  // Los tipos de @types/pg declaran `onConnect` como `void`, pero pg-pool 3.14 sí espera la promesa.
+  const timeout = String(Math.trunc(options.statementTimeoutMs));
+  const onConnect = async (client: pg.ClientBase): Promise<void> => {
+    try {
+      await client.query("select set_config('statement_timeout', $1, false)", [timeout]);
+    } catch (err) {
+      options.logger.error({ err: { message: (err as Error).message } }, 'could not set statement_timeout');
+      throw err;
+    }
+  };
   const pool = new pg.Pool({
     connectionString: urlWithoutTlsParams(options.url),
     ssl: { ca, rejectUnauthorized: true },
@@ -37,14 +51,7 @@ export function createPool(options: PoolOptions): pg.Pool {
     idleTimeoutMillis: 30_000,
     connectionTimeoutMillis: 10_000,
     application_name: 'poppins-api',
-  });
-  // El pooler de Supabase no aplica el parámetro de arranque `statement_timeout` (DEF-13-01): se fija por sesión
-  // en cada conexión nueva. pg encola las consultas, así que esta corre antes que cualquier otra del cliente.
-  const timeout = String(Math.trunc(options.statementTimeoutMs));
-  pool.on('connect', (client) => {
-    client.query("select set_config('statement_timeout', $1, false)", [timeout]).catch((err: Error) => {
-      options.logger.error({ err: { message: err.message } }, 'could not set statement_timeout');
-    });
+    onConnect,
   });
   // Un cliente inactivo que pierde la conexión emite 'error' en el pool; sin este manejador el proceso caería.
   pool.on('error', (err) => options.logger.error({ err: { code: (err as { code?: string }).code, message: err.message } }, 'idle pool client error'));
