@@ -1243,3 +1243,18 @@ P7 13,1 min (+ carga 2,7 min). Todo en verde. Después, unitarias, API, segurida
 tras los últimos ajustes de comentarios y del `motivo` guardado del intento de pago.
 **Defectos:** ninguno.
 **Datos de prueba que quedaron:** ninguno nuevo (`clean-tests`: "No hay corridas pendientes de limpiar").
+
+## Aviso de `pg` por consultas encoladas (PENDING §2) — 2026-11-27
+
+| ID | Tipo | Qué verifica | Requisitos | Archivo | Resultado |
+|---|---|---|---|---|---|
+| PR-13-025 | integración | una conexión nueva fija `statement_timeout` antes de entregarse: la primera consulta ya lo ve y `pg` no avisa de consultas encoladas | RS-22 | tests/integration/db/data-access.test.ts | ✅ pasa |
+
+Con el código anterior (el `set_config` en el evento `connect`), PR-13-025 falla: `pg` emite el
+`DeprecationWarning` "already executing a query". Con `onConnect` pasa.
+
+**Re-prueba:** `npm run verify -- --full`: Q1 447/447 y el aviso ya no aparece en el log. Q5 da 38/40 porque esa
+corrida no lleva la carga (RNF-01 y RD-03 solo los cubren las pruebas de carga); la carga aparte, 3/3
+(PR-82-004 a 006). PR-13-022 (`statement_timeout` cancela y responde 503) sigue pasando.
+**Defectos:** ninguno nuevo (el aviso estaba anotado en PENDING §2 desde CP1.5).
+**Datos de prueba que quedaron:** ninguno (`clean-tests`: "No hay corridas pendientes de limpiar").
