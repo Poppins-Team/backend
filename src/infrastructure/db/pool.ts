@@ -6,7 +6,7 @@ export interface PoolOptions {
   /** Cadena de conexión como `poppins_api` (pooler de Supabase, modo sesión; D-3). */
   url: string;
   /** Ruta al certificado raíz de Supabase. El servidor se verifica siempre contra él (RS-14). */
-  pathCa: string;
+  caPath: string;
   size: number;
   statementTimeoutMs: number;
   logger: Logger;
@@ -28,7 +28,7 @@ function urlWithoutTlsParams(url: string): string {
  * falla cerrada en lugar de conectar sin verificar.
  */
 export function createPool(options: PoolOptions): pg.Pool {
-  const ca = options.ca ?? readCa(options.pathCa);
+  const ca = options.ca ?? readCa(options.caPath);
   const pool = new pg.Pool({
     connectionString: urlWithoutTlsParams(options.url),
     ssl: { ca, rejectUnauthorized: true },

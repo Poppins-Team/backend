@@ -14,7 +14,7 @@ export interface Config {
   /** URL con la que los clientes llegan a la API (para enlaces como la página de la pasarela simulada). */
   publicApiUrl: string;
   supabase: { url: string; anonKey: string; serviceRoleKey: string };
-  db: { url: string; pathCa: string; poolSize: number; statementTimeoutMs: number };
+  db: { url: string; caPath: string; poolSize: number; statementTimeoutMs: number };
   jwt: { issuer: string; audience: string; jwksUrl?: string; secret?: string };
   encryptionKey: Buffer;
   http: { corsOrigins: string[]; globalRateLimitPerMinute: number; trustProxy: number };
@@ -151,7 +151,7 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     logLevel: v.LOG_LEVEL,
     publicApiUrl: (v.PUBLIC_API_URL ?? `http://localhost:${v.PORT}`).replace(/\/+$/, ''),
     supabase: { url: v.SUPABASE_URL.replace(/\/+$/, ''), anonKey: v.SUPABASE_ANON_KEY, serviceRoleKey: v.SUPABASE_SERVICE_ROLE_KEY },
-    db: { url: v.DATABASE_URL, pathCa: v.DATABASE_CA_PATH, poolSize: v.DATABASE_POOL_MAX, statementTimeoutMs: v.DATABASE_STATEMENT_TIMEOUT_MS },
+    db: { url: v.DATABASE_URL, caPath: v.DATABASE_CA_PATH, poolSize: v.DATABASE_POOL_MAX, statementTimeoutMs: v.DATABASE_STATEMENT_TIMEOUT_MS },
     jwt: {
       issuer: v.JWT_ISSUER,
       audience: v.JWT_AUDIENCE,

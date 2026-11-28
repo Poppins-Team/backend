@@ -92,11 +92,11 @@ function main() {
 
   const mappedTestsList = filteredTests.map((p) => ({
     id: p.id,
-    descripcion: p.description,
-    etiquetas: p.tags,
-    archivo: p.file,
-    estado: p.status,
-    duracionMs: p.durationMs,
+    description: p.description,
+    tags: p.tags,
+    file: p.file,
+    status: p.status,
+    durationMs: p.durationMs,
   }));
 
   const newSection = buildSection(
@@ -116,7 +116,7 @@ function main() {
   modifiedContent = regenerateHeader(modifiedContent, cp, hashGit, currentDate);
 
   fs.writeFileSync(mdPath, modifiedContent, 'utf8');
-  const passing = mappedTestsList.filter((p) => p.estado === 'passed').length;
+  const passing = mappedTestsList.filter((p) => p.status === 'passed').length;
   console.log(`Registrado ${cp}: ${mappedTestsList.length} pruebas (${passing} pasan)`);
   process.exit(0);
 }

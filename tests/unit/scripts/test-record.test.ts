@@ -15,19 +15,19 @@ describe('PR-11 — Pruebas de scripts de apoyo y registro', () => {
     const tests = [
       {
         id: 'PR-11-002',
-        descripcion: 'prueba api',
-        etiquetas: ['S1'],
-        archivo: 'tests/api/auth.test.ts',
-        estado: 'passed' as const,
-        duracionMs: 120,
+        description: 'prueba api',
+        tags: ['S1'],
+        file: 'tests/api/auth.test.ts',
+        status: 'passed' as const,
+        durationMs: 120,
       },
       {
         id: 'PR-11-001',
-        descripcion: 'prueba unitaria',
-        etiquetas: ['A1'],
-        archivo: 'tests/unit/domain.test.ts',
-        estado: 'failed' as const,
-        duracionMs: 50,
+        description: 'prueba unitaria',
+        tags: ['A1'],
+        file: 'tests/unit/domain.test.ts',
+        status: 'failed' as const,
+        durationMs: 50,
       },
     ];
 

@@ -128,7 +128,7 @@ export function createContainer(config: Config): Container {
   // El pool no conecta al crearse: la primera conexión ocurre en la primera consulta.
   const pool = createPool({
     url: config.db.url,
-    pathCa: config.db.pathCa,
+    caPath: config.db.caPath,
     size: config.db.poolSize,
     statementTimeoutMs: config.db.statementTimeoutMs,
     logger,

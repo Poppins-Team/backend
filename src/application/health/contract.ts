@@ -1,5 +1,5 @@
 import type { HealthStatus } from '../../domain/health/health-status.js';
-export type { HealthStatus as EstadoSalud };
+export type { HealthStatus };
 
 /** Vivacidad: el proceso responde. */
 export type HealthQuery = () => Promise<HealthStatus>;

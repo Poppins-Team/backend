@@ -1,7 +1,7 @@
 import type { Clock } from '../../shared/clock.js';
 import type { ComponentProbe } from '../../domain/health/ports.js';
 import { combineStatuses, type ComponentStatus } from '../../domain/health/health-status.js';
-import type { HealthQuery, EstadoSalud } from './contract.js';
+import type { HealthQuery, HealthStatus } from './contract.js';
 
 export interface HealthQueryDependencies {
   probes: readonly ComponentProbe[];
@@ -25,7 +25,7 @@ async function checkWithTimeout(probe: ComponentProbe, timeoutMs: number): Promi
 /** Nunca lanza: una sonda que devuelve false, lanza o vence cuenta como 'falla'. */
 export function createHealthQuery(dep: HealthQueryDependencies): HealthQuery {
   const timeoutMs = dep.timeoutMs ?? 2000;
-  return async (): Promise<EstadoSalud> => {
+  return async (): Promise<HealthStatus> => {
     const results = await Promise.allSettled(dep.probes.map((s) => checkWithTimeout(s, timeoutMs)));
 
     const components: Record<string, ComponentStatus> = {};

@@ -31,7 +31,7 @@ export interface TestRunContext {
 export async function startTestRun(): Promise<TestRunContext> {
   const config = realConfig();
   const pool = createPool({
-    url: config.db.url, pathCa: config.db.pathCa, size: 3, statementTimeoutMs: config.db.statementTimeoutMs, logger: nullLogger,
+    url: config.db.url, caPath: config.db.caPath, size: 3, statementTimeoutMs: config.db.statementTimeoutMs, logger: nullLogger,
   });
   const adapters = createAdapters(config, nullLogger, new SystemClock());
   const runId = newRunId();

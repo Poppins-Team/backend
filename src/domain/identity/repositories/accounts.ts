@@ -1,7 +1,7 @@
 import type { Transaction } from '../../common/unit-of-work.js';
 import type { AccountStatus, CompanyStatus } from '../actor.js';
 import type { AdminLevel, Role } from '../roles.js';
-export type { AdminLevel as NivelAdmin };
+export type { AdminLevel };
 
 /** Cuenta tal como está en su tabla de perfil (CP2.3). */
 export interface AccountRecord {

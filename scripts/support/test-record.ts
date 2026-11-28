@@ -58,11 +58,11 @@ export function buildSection(
   run: string,
   tests: Array<{
     id: string;
-    descripcion: string;
-    etiquetas: string[];
-    archivo: string;
-    estado: 'passed' | 'failed' | 'skipped';
-    duracionMs: number;
+    description: string;
+    tags: string[];
+    file: string;
+    status: 'passed' | 'failed' | 'skipped';
+    durationMs: number;
   }>,
   defects: string,
   metrics: string,
@@ -78,14 +78,14 @@ export function buildSection(
   const sortedTests = [...tests].sort((a, b) => a.id.localeCompare(b.id));
 
   for (const p of sortedTests) {
-    const type = determineTestType(p.archivo);
+    const type = determineTestType(p.file);
     let resIcon = '⏭️ omitida';
-    if (p.estado === 'passed') resIcon = '✅ pasa';
-    else if (p.estado === 'failed') resIcon = '❌ falla';
+    if (p.status === 'passed') resIcon = '✅ pasa';
+    else if (p.status === 'failed') resIcon = '❌ falla';
 
-    const reqsStr = p.etiquetas.join(', ');
+    const reqsStr = p.tags.join(', ');
     lines.push(
-      `| ${p.id} | ${type} | ${escapeTable(p.descripcion)} | ${escapeTable(reqsStr)} | ${escapeTable(p.archivo)} | ${resIcon} | ${p.duracionMs} ms |`
+      `| ${p.id} | ${type} | ${escapeTable(p.description)} | ${escapeTable(reqsStr)} | ${escapeTable(p.file)} | ${resIcon} | ${p.durationMs} ms |`
     );
   }
 

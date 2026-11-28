@@ -19,7 +19,7 @@ let pool: Pool;
 const created: string[] = [];
 
 beforeAll(() => {
-  pool = createPool({ url: config.db.url, pathCa: config.db.pathCa, size: 3, statementTimeoutMs: 5000, logger: nullLogger });
+  pool = createPool({ url: config.db.url, caPath: config.db.caPath, size: 3, statementTimeoutMs: 5000, logger: nullLogger });
 });
 
 afterAll(async () => {
@@ -51,7 +51,7 @@ describe('acceso a datos contra Supabase real', () => {
 
   it('PR-13-017 · con un CA que no es el de Supabase la conexión se rechaza y responde 503, y sin CA el pool no se crea [RS-14, RS-22]', async () => {
     const foreign = createPool({
-      url: config.db.url, pathCa: '', ca: tls.rootCertificates[0] ?? '', size: 1, statementTimeoutMs: 5000, logger: nullLogger,
+      url: config.db.url, caPath: '', ca: tls.rootCertificates[0] ?? '', size: 1, statementTimeoutMs: 5000, logger: nullLogger,
     });
     try {
       let error: unknown;
@@ -64,7 +64,7 @@ describe('acceso a datos contra Supabase real', () => {
     } finally {
       await foreign.end();
     }
-    expect(() => createPool({ url: config.db.url, pathCa: 'certs/no-existe.crt', size: 1, statementTimeoutMs: 1, logger: nullLogger }))
+    expect(() => createPool({ url: config.db.url, caPath: 'certs/no-existe.crt', size: 1, statementTimeoutMs: 1, logger: nullLogger }))
       .toThrow(/certificado raíz/);
   });
 
@@ -126,7 +126,7 @@ describe('acceso a datos contra Supabase real', () => {
   });
 
   it('PR-13-022 · una sentencia que supera statement_timeout se cancela y responde 503 [RS-22]', async () => {
-    const slow = createPool({ url: config.db.url, pathCa: config.db.pathCa, size: 1, statementTimeoutMs: 300, logger: nullLogger });
+    const slow = createPool({ url: config.db.url, caPath: config.db.caPath, size: 1, statementTimeoutMs: 300, logger: nullLogger });
     try {
       let error: unknown;
       try {
