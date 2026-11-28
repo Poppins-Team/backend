@@ -112,7 +112,7 @@ function main() {
   );
 
   let contenidoModificado = contenidoActual.trimEnd() + '\n\n' + nuevaSeccion + '\n';
-  contenidoModificado = regenerarMatriz(contenidoModificado);
+  contenidoModificado = regenerarMatriz(contenidoModificado, pruebas);
   contenidoModificado = regenerarCabecera(contenidoModificado, cp, hashGit, fechaActual);
 
   fs.writeFileSync(rutaMd, contenidoModificado, 'utf8');

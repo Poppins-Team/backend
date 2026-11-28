@@ -19,8 +19,8 @@ export class AdminIdentityPg extends RepositorioPg implements AdminIdentityChang
     return r.rowCount ?? 0;
   }
 
-  async setStaffVerification(staffId: string, status: 'verificado' | 'rechazado', tx: Transaccion): Promise<void> {
+  async setStaffVerification(staffId: string, status: 'aprobada' | 'rechazada', tx: Transaccion): Promise<void> {
     await this.consultar(tx,
-      'update public.personal set estado_verificacion = $2::public.estado_verificacion_personal where id_personal = $1', [staffId, status]);
+      'update public.personal set estado_verificacion = $2::public.estado_verificacion where id_personal = $1', [staffId, status]);
   }
 }

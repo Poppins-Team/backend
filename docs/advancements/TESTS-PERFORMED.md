@@ -1,12 +1,13 @@
 # Pruebas realizadas — Backend Poppins (ORDEN-CC-BACKEND-1)
 
-Resumen: 448 pruebas · 448 pasan · 24 defectos encontrados y corregidos · cobertura 94.3 % líneas
-Última actualización: CP8.2 · sobre ff2406e · 2026-11-27
+Resumen: 453 pruebas · 453 pasan · 27 defectos encontrados y corregidos · cobertura 94.18 % líneas
+Última actualización: CP9.1 · sobre d8e43f6 · 2026-11-27
 
 ## Matriz requisito → pruebas
 
 | Requisito | Pruebas | Estado |
 |---|---|---|
+| RF-01 | PR-24-013, PR-24-014 | ✅ |
 | RF-02 | PR-31-001, PR-31-003, PR-31-007, PR-31-010, PR-31-011 | ✅ |
 | RF-03 | PR-31-005, PR-31-008 | ✅ |
 | RF-04 | PR-31-006, PR-33-005, PR-43-001, PR-43-002, PR-43-010 | ✅ |
@@ -15,6 +16,8 @@ Resumen: 448 pruebas · 448 pasan · 24 defectos encontrados y corregidos · cob
 | RF-07 | PR-36-001, PR-36-004, PR-36-010, PR-36-014 | ✅ |
 | RF-08 | PR-41-011, PR-41-014, PR-42-010, PR-43-004, PR-43-012, PR-44-001 | ✅ |
 | RF-09 | PR-32-006, PR-71-001, PR-71-002, PR-71-006 | ✅ |
+| RF-10 | PR-73-002, PR-73-003 | ✅ |
+| RF-11 | PR-51-015, PR-51-018, PR-51-020 | ✅ |
 | RF-12 | PR-42-006, PR-42-015, PR-61-001, PR-61-003, PR-61-007, PR-61-009 | ✅ |
 | RF-13 | PR-35-001, PR-35-004, PR-35-005, PR-35-010, PR-35-014, PR-35-016, PR-35-017, PR-35-022, PR-35-025, PR-35-034, PR-45-007, PR-45-013, PR-64-001, PR-64-008, PR-64-010 | ✅ |
 | RNF-01 | PR-82-005 | ✅ |
@@ -30,7 +33,7 @@ Resumen: 448 pruebas · 448 pasan · 24 defectos encontrados y corregidos · cob
 | RS-09 | PR-00-001, PR-13-016, PR-31-009, PR-81-001, PR-81-002 | ✅ |
 | RS-10 | PR-35-013, PR-36-013, PR-64-005, PR-64-007 | ✅ |
 | RS-11 | PR-12-001, PR-12-002, PR-12-003, PR-12-004, PR-12-015, PR-45-004 | ✅ |
-| RS-12 | PR-12-009, PR-24-012, PR-81-009 | ✅ |
+| RS-12 | PR-12-009, PR-24-012, PR-34-027, PR-81-009 | ✅ |
 | RS-13 | PR-13-001, PR-13-005, PR-13-006, PR-13-007, PR-13-018, PR-13-019, PR-13-020, PR-33-006, PR-82-001, PR-82-003 | ✅ |
 | RS-14 | PR-00-001, PR-00-007, PR-13-004, PR-13-016, PR-13-017, PR-13-024 | ✅ |
 | RS-15 | PR-12-014, PR-13-009, PR-13-010, PR-13-011, PR-13-023, PR-24-014, PR-32-005, PR-35-036, PR-51-016, PR-61-006, PR-61-008, PR-81-011 | ✅ |
@@ -43,6 +46,10 @@ Resumen: 448 pruebas · 448 pasan · 24 defectos encontrados y corregidos · cob
 | RS-22 | PR-12-007, PR-12-008, PR-12-010, PR-12-011, PR-12-017, PR-12-022, PR-13-002, PR-13-004, PR-13-017, PR-13-020, PR-13-022, PR-13-024, PR-14-004, PR-21-002 | ✅ |
 | RS-23 | PR-12-012, PR-12-013, PR-12-021 | ✅ |
 | RS-24 | PR-15-002 | ✅ |
+| RS-25 | — (fuera de esta orden: operación del proyecto (§13): otra orden) | ➖ |
+| RS-26 | métrica S20: `npm audit` en `npm run verificar -- --completo` | ✅ |
+| RS-27 | — (fuera de esta orden: operación del proyecto (§13): otra orden) | ➖ |
+| RS-28 | — (fuera de esta orden: no aplica al backend: app móvil (frontend)) | ➖ |
 | RN-02 | PR-13-001, PR-36-001, PR-36-002, PR-36-003, PR-36-010, PR-36-011, PR-36-012 | ✅ |
 | RN-04 | PR-13-001, PR-15-020, PR-21-005, PR-22-004, PR-22-018, PR-44-003, PR-44-012, PR-61-004, PR-61-009, PR-82-003 | ✅ |
 | RN-05 | PR-13-001, PR-15-020 | ✅ |
@@ -64,10 +71,10 @@ Resumen: 448 pruebas · 448 pasan · 24 defectos encontrados y corregidos · cob
 | §7.1 | PR-35-022, PR-35-025, PR-35-026, PR-35-032, PR-35-034, PR-44-001, PR-51-001, PR-51-002, PR-51-003, PR-51-006, PR-51-015, PR-64-006, PR-64-009 | ✅ |
 | §7.2 | PR-31-001, PR-33-004 | ✅ |
 | §7.3 | PR-32-006, PR-63-001, PR-64-001, PR-64-008, PR-71-001 | ✅ |
-| §7.4 | PR-35-023, PR-35-027, PR-35-030, PR-44-005, PR-44-014, PR-64-006, PR-64-009 | ✅ |
+| §7.4 | PR-35-023, PR-35-027, PR-35-030, PR-44-005, PR-44-014, PR-63-009, PR-64-006, PR-64-009 | ✅ |
 | §8 | PR-15-021 | ✅ |
 | §8.1 | PR-15-008, PR-15-009, PR-15-010, PR-15-011, PR-15-012, PR-15-013, PR-15-014, PR-15-019, PR-15-022 | ✅ |
-| §8.3 | PR-11-018, PR-11-019, PR-11-020 | ✅ |
+| §8.3 | PR-11-018, PR-11-019, PR-11-020, PR-91-003 | ✅ |
 | §11 CP1.5 | PR-15-001 | ✅ |
 | A1 | PR-11-001, PR-11-002, PR-11-003, PR-11-013, PR-11-014, PR-11-015, PR-11-016, PR-11-017, PR-13-008 | ✅ |
 | A2 | PR-11-001, PR-11-002, PR-11-003 | ✅ |
@@ -75,7 +82,7 @@ Resumen: 448 pruebas · 448 pasan · 24 defectos encontrados y corregidos · cob
 | A4 | PR-11-006, PR-11-009, PR-11-010, PR-11-012, PR-21-015, PR-45-010, PR-65-005 | ✅ |
 | A5 | PR-11-007, PR-11-011, PR-81-002 | ✅ |
 | A6 | PR-11-001, PR-11-002, PR-11-003 | ✅ |
-| Anexo C | PR-15-006, PR-15-007, PR-45-002 | ✅ |
+| Anexo C | PR-15-006, PR-15-007, PR-15-023, PR-45-002 | ✅ |
 | CP1.2 | PR-21-022 | ✅ |
 | CP2.1 | PR-21-003, PR-21-004, PR-21-005, PR-21-006, PR-21-010, PR-21-012, PR-21-013, PR-21-015, PR-21-016, PR-21-017, PR-21-019, PR-21-023 | ✅ |
 | CP2.2 | PR-22-004, PR-22-005, PR-22-006, PR-22-007, PR-22-015, PR-22-018 | ✅ |
@@ -89,13 +96,14 @@ Resumen: 448 pruebas · 448 pasan · 24 defectos encontrados y corregidos · cob
 | CP4.5 | PR-45-001, PR-45-003, PR-45-004, PR-45-005, PR-45-006, PR-45-010, PR-45-011, PR-45-012, PR-45-014 | ✅ |
 | CP5.1 | PR-51-004, PR-51-005, PR-51-009, PR-51-011, PR-51-012, PR-51-013, PR-51-014, PR-51-015, PR-51-017, PR-51-019, PR-51-020 | ✅ |
 | CP6.2 | PR-62-002 | ✅ |
-| CP6.3 | PR-34-021, PR-63-003, PR-63-004, PR-63-007, PR-63-008 | ✅ |
+| CP6.3 | PR-34-021, PR-63-003, PR-63-004, PR-63-007, PR-63-008, PR-63-009 | ✅ |
 | CP6.4 | PR-64-003, PR-64-004 | ✅ |
 | CP6.5 | PR-65-001, PR-65-002, PR-65-003, PR-65-004, PR-65-005, PR-65-006 | ✅ |
 | CP7.1 | PR-71-002, PR-71-003, PR-71-004, PR-71-006 | ✅ |
 | CP7.2 | PR-72-001, PR-72-002, PR-72-003, PR-72-005, PR-72-006, PR-72-007, PR-72-008, PR-72-009, PR-72-010 | ✅ |
 | CP7.3 | PR-72-004, PR-73-001, PR-73-005 | ✅ |
 | CP8.2 | PR-82-006 | ✅ |
+| CP9.1 | PR-91-001, PR-91-004, PR-91-005 | ✅ |
 | D-3 | PR-00-001, PR-13-016 | ✅ |
 | D-5 | PR-14-005, PR-14-023 | ✅ |
 | D-8 | PR-24-011 | ✅ |
@@ -137,7 +145,8 @@ Resumen: 448 pruebas · 448 pasan · 24 defectos encontrados y corregidos · cob
 | P5 | PR-72-010 | ✅ |
 | P6 | PR-13-014, PR-31-003, PR-31-007, PR-31-010, PR-43-003, PR-45-011, PR-65-002, PR-65-005 | ✅ |
 | Q1 | PR-11-021 | ✅ |
-| Q4 | PR-12-018, PR-12-019, PR-23-001, PR-32-001 | ✅ |
+| Q4 | PR-12-018, PR-12-019, PR-23-001, PR-32-001, PR-91-005 | ✅ |
+| Q5 | PR-91-001, PR-91-002, PR-91-003, PR-91-004 | ✅ |
 | Q6 | PR-12-004, PR-12-005, PR-12-006, PR-12-007, PR-12-008, PR-12-009, PR-12-016, PR-12-019 | ✅ |
 | S1 | PR-14-002, PR-21-001, PR-21-017, PR-21-018, PR-21-023, PR-22-011, PR-81-006, PR-81-008 | ✅ |
 | S2 | PR-22-001, PR-22-002, PR-22-012, PR-22-015, PR-22-019, PR-41-010, PR-51-019, PR-61-008, PR-62-001, PR-62-003, PR-62-004, PR-62-005, PR-63-006, PR-64-009, PR-65-006, PR-65-007, PR-81-003, PR-81-004, PR-81-007 | ✅ |
@@ -146,19 +155,91 @@ Resumen: 448 pruebas · 448 pasan · 24 defectos encontrados y corregidos · cob
 | S5 | PR-24-010, PR-33-008, PR-35-011, PR-36-013, PR-41-011, PR-42-004, PR-42-011, PR-51-013, PR-51-014, PR-51-021, PR-81-012 | ✅ |
 | S6 | PR-31-009, PR-81-001, PR-81-002 | ✅ |
 | S7 | PR-12-001, PR-12-002, PR-12-003, PR-12-004 | ✅ |
-| S8 | PR-24-012, PR-81-009 | ✅ |
+| S8 | PR-24-012, PR-34-027, PR-81-009 | ✅ |
 | S9 | PR-33-003, PR-33-006, PR-35-033, PR-35-034, PR-36-011, PR-43-001, PR-43-002, PR-43-010, PR-43-011, PR-44-012, PR-44-013, PR-51-001, PR-51-002, PR-51-003, PR-51-004, PR-51-015, PR-51-017, PR-51-020, PR-51-021, PR-61-002, PR-61-004, PR-61-010, PR-63-002, PR-63-003, PR-64-002, PR-64-006, PR-64-009, PR-82-001, PR-82-002, PR-82-003 | ✅ |
 | S10 | PR-13-009, PR-13-023, PR-32-002, PR-32-005, PR-51-016, PR-81-011 | ✅ |
 | S11 | PR-14-025, PR-24-001, PR-24-002, PR-24-006, PR-24-011, PR-24-015, PR-42-011, PR-51-005, PR-51-006, PR-51-016, PR-51-017, PR-61-006, PR-61-008 | ✅ |
-| S12 | PR-24-013 | ✅ |
+| S12 | PR-24-010, PR-24-013 | ✅ |
 | S13 | PR-44-010, PR-51-010, PR-73-002, PR-73-006 | ✅ |
-| S14 | PR-14-006, PR-14-007, PR-14-008, PR-35-030, PR-44-014, PR-63-001, PR-63-002, PR-63-004, PR-63-006, PR-63-007, PR-82-002 | ✅ |
+| S14 | PR-14-006, PR-14-007, PR-14-008, PR-34-026, PR-34-029, PR-35-030, PR-44-014, PR-63-001, PR-63-002, PR-63-004, PR-63-006, PR-63-007, PR-63-009, PR-82-002 | ✅ |
 | S15 | PR-23-018, PR-61-001, PR-61-003, PR-61-005, PR-61-006, PR-61-007, PR-61-008, PR-61-009, PR-61-010, PR-62-001, PR-62-003, PR-62-004, PR-62-005, PR-63-001, PR-63-003, PR-63-004, PR-63-005, PR-63-006, PR-63-007, PR-63-008, PR-64-001, PR-64-004, PR-64-005, PR-64-006, PR-64-007, PR-64-008, PR-64-009, PR-64-010, PR-65-004, PR-65-006, PR-65-007, PR-81-010 | ✅ |
 | S16 | PR-12-008, PR-12-010, PR-12-013, PR-12-021 | ✅ |
 | S18 | PR-14-015, PR-14-021, PR-21-011, PR-21-014, PR-21-021, PR-21-024, PR-22-006, PR-23-012, PR-23-019, PR-62-003, PR-81-004, PR-81-005 | ✅ |
 | S19 | PR-73-001, PR-73-002, PR-73-003, PR-73-004 | ✅ |
 | S21 | PR-15-008, PR-15-009, PR-15-010, PR-15-013, PR-15-022 | ✅ |
 
+## Cierre de la orden (CP9.1)
+
+**Resumen final:** 449 pruebas en la batería, todas pasan (`verificar --completo --carga`, 2026-11-27) · 27 defectos
+encontrados y corregidos, todos con su re-prueba · cobertura de líneas 94,2 % (dominio 97,7 %, aplicación 96,5 %,
+middlewares de autenticación y autorización 100 %). Las cifras de la cabecera cuentan además las pruebas
+manual-asistidas de CP0 que no están en `tests/`.
+
+| Tipo | Pruebas | Dónde |
+|---|---|---|
+| unitaria | 243 | `tests/unit` (dobles en memoria, reloj falso) |
+| integracion | 148 | `tests/integration` (Supabase real) |
+| api | 23 | `tests/api` (app HTTP con dobles) |
+| seguridad | 15 | `tests/security` (S1–S5 sobre todas las rutas) |
+| arquitectura | 14 | `tests/architecture` (capas, mandato y SQL) |
+| concurrencia | 3 | `tests/concurrency` (Supabase real) |
+| carga | 3 | `tests/load` (40 usuarios, solo con `--carga`) |
+| **Total** | **449** | |
+
+**Trazabilidad (Q5):** la matriz de arriba lista los 43 requisitos de la SRS que usa la orden: RF-01 a RF-13,
+RNF-01, RD-03 y RS-01 a RS-28. Los 39 que aplican al backend tienen al menos una prueba que pasa; RS-26 lo mide S20
+(`npm audit`). Quedan fuera de esta orden RS-25 (respaldos) y RS-27 (monitoreo), que son operación (§13), y RS-28,
+que es de la app móvil. `verificar` comprueba Q5 en cada corrida completa (40/40).
+
+### Todos los defectos
+
+| Defecto | Checkpoint | Prueba que lo detectó | Re-prueba |
+|---|---|---|---|
+| DEF-11-01 | CP1.1 | PR-11-004, PR-11-008, PR-11-009 | ✅ PR-11-004, PR-11-008, PR-11-009 pasan |
+| DEF-11-02 | CP1.1 | PR-11-009 | ✅ PR-11-009 pasa |
+| DEF-11-03 | CP1.1 | PR-11-004 (revisión) | ✅ PR-11-004 pasa |
+| DEF-11-04 | CP1.1 | criterio `verificar --rapido` | ✅ `verificar --rapido` y `--completo` salen con 0 |
+| DEF-12-01 | CP1.2 | PR-12-022 | ✅ PR-12-022 pasa |
+| DEF-12-02 | CP1.2 | `verificar --rapido` con Docker apagado | ✅ S17 dice "gitleaks no disponible" con Docker apagado |
+| DEF-13-01 | CP1.3 | PR-13-022 | ✅ PR-13-022 pasa: la sentencia se cancela y responde 503 |
+| DEF-14-01 | CP1.4 | PR-14-018…026 | ✅ PR-14-018…026 pasan (9/9) |
+| DEF-14-02 | CP1.4 | S17 (`verificar`) | ✅ S17: 0 hallazgos |
+| DEF-14-03 | CP1.4 | Q2 (`verificar --completo`) | ✅ dominio 100 % |
+| DEF-15-01 | CP1.5 | PR-15-015, PR-15-016, PR-15-017 | ✅ PR-15-015…018 pasan |
+| DEF-15-02 | CP1.5 | PR-15-022 (batería completa) | ✅ S21 5/5 en la batería completa |
+| DEF-15-03 | CP1.5 | PR-15-001 (base efímera) | ✅ PR-15-001 pasa |
+| DEF-21-01 | CP2.1 | PR-11-004 | ✅ PR-11-004 pasa |
+| DEF-21-02 | CP2.1 | `tsc` (Q3) | ✅ tsc sin errores; PR-21-012…015 pasan |
+| DEF-23-01 | CP2.3 | PR-23-021 | ✅ PR-23-021 pasa; PR-14-021 sigue pasando |
+| DEF-23-02 | CP2.3 | `eslint` (no-irregular-whitespace) | ✅ eslint sin errores |
+| DEF-24-01 | CP2.4 | A1 (`npm run depcruise`) | ✅ 0 violaciones |
+| DEF-24-02 | CP2.4 | PR-23-001 (Q4) | ✅ Q4 3/3 |
+| DEF-31-01 | CP3.1 | PR-22-014 (S3, batería) | ✅ S3 3/3 |
+| DEF-32-01 | CP3.2 | PR-22-014 (S3, batería) | ✅ S3 6/6 |
+| DEF-73-01 | CP7.3 | PR-73-003 | ✅ PR-73-003 pasa desde M-005 (aplicada por Randy); en la sección de CP7.3 quedó como "ninguno" |
+| DEF-81-01 | CP8.1 | PR-81-005 | ✅ PR-81-005 pasa; la batería completa 438/438 |
+| DEF-81-02 | CP8.1 | PR-81-002 | ✅ PR-81-002 pasa; las pruebas de tickets (PR-35-*, PR-64-*) siguen pasando |
+| DEF-82-01 | CP8.2 | PR-82-004 (y `pg_stat_statements`) | ✅ UPDATE: 9,8 ms de media (máx. 278 ms); PR-33-006, PR-33-007 y PR-82-001 pasan |
+| DEF-82-02 | CP8.2 | primera corrida de PR-82-004 | ✅ `limpiar-pruebas`: sin corridas pendientes en las 3 corridas siguientes |
+| DEF-83-01 | CP8.3 | P7 (primera corrida de esta ronda) | ✅ P7 12,6 min (+ carga 2,7 min) |
+
+El detalle (causa y corrección) está en la sección de cada checkpoint. DEF-73-01: con M-003, el personal asignado no
+podía publicar su posición, porque Realtime decide la escritura una vez por canal, sin el nombre del evento, y la
+política exigía `event = 'posicion'`. M-005 quitó esa condición.
+
+### Datos de prueba que quedaron en el proyecto real
+
+Al cierre (2026-11-27, consulta directa), todas las tablas de negocio están en 0 (reservas, empresas, usuarios…) y
+`auth.users` tiene solo la cuenta de Randy. Quedan, por diseño (§8.1), porque esas tablas son de solo inserción:
+
+| Qué | Cuántas | Cómo se identifican |
+|---|---|---|
+| Filas de `bitacora_auditoria` | 1444 (todas de pruebas) | Su `id_administrador` es un administrador de prueba anonimizado |
+| Administradores de prueba anonimizados | 669 | `correo` = `eliminado+<id>@pruebas.poppins.invalid`, `id_auth` nulo |
+| Consentimientos de prueba marcados | 323 | `version_politica` = `prueba-<corrida>`, `id_auth` nulo |
+| Consentimientos de prueba sin marca | 176 | `version_politica` = `1.0` e `id_auth` nulo. Los dejaron, hasta CP9.1, tres pruebas que creaban cuentas por HTTP con la versión `1.0`; desde CP9.1 envían `prueba-<corrida>`. Hoy no hay usuarios reales, así que son todos de prueba |
+
+Para borrarlos antes del piloto: Randy, con el rol `postgres` (`docs/supabase-setup.md` §3).
 ## Registro por checkpoint
 
 ### CP0 — Diagnóstico, entorno y archivos de control · 2026-11-20 · sin corrida (diagnóstico, sin escribir datos)
@@ -1107,3 +1188,44 @@ consentimientos de prueba (`version_politica` `prueba-<corrida>`, `id_auth` nulo
 **Riesgo conocido:** PR-62-003 recibió una vez un 503 porque Supabase Auth tardó demasiado bajo carga (CP7.3). No se
 repitió en las 4 verificaciones completas del Nivel 8.
 **Datos de prueba que quedaron:** solo los de la bitácora, descritos arriba.
+
+### CP9.1 — Documentación y cierre de pruebas · sobre d8e43f6 · 2026-11-27 · corrida —
+
+| ID | Tipo | Qué verifica | Requisitos | Archivo | Resultado | Duración |
+|---|---|---|---|---|---|---|
+| PR-91-001 | unitaria | el catálogo tiene RF-01…13, RNF-01, RD-03 y RS-01…28 sin repetidos; los que no son del backend llevan su motivo o su métrica | Q5, CP9.1 | tests/unit/scripts/requirements.test.ts | ✅ pasa | 2 ms |
+| PR-91-002 | unitaria | Q5: un requisito del backend sin una prueba que pase queda faltante, una prueba que falla no cuenta y RS-26 depende de que S20 esté en verde | Q5 | tests/unit/scripts/requirements.test.ts | ✅ pasa | 0 ms |
+| PR-91-003 | unitaria | la matriz lista los requisitos sin prueba (❌), los medidos por una métrica y los de fuera de la orden con su motivo, y suma las etiquetas nuevas de la corrida actual | Q5, §8.3 | tests/unit/scripts/requirements.test.ts | ✅ pasa | 10 ms |
+| PR-91-004 | unitaria | en la batería, cada requisito del catálogo que aplica al backend aparece en los corchetes de al menos una prueba | Q5, CP9.1 | tests/unit/scripts/requirements.test.ts | ✅ pasa | 78 ms |
+| PR-91-005 | unitaria | cada ruta que nombran docs/README.md y docs/client-guide.md existe en el router con ese método, y la tabla de scripts coincide con package.json | CP9.1, Q4 | tests/unit/scripts/docs-consistency.test.ts | ✅ pasa | 8 ms |
+
+**Migración de Randy del 2026-11-27** (`unificar_estado_verificacion_y_check_estado_envio`, confirmada por CC en
+solo lectura): `personal.estado_verificacion` usa el enum `estado_verificacion` (`pendiente`, `aprobada`,
+`rechazada`); se eliminó `estado_verificacion_personal` y el valor `verificado`; quedan 22 enums; `fn_validar_reserva`
+exige `aprobada`; `notificacion.estado_envio` tiene el CHECK `ck_notificacion_estado_envio`. La primera corrida
+tras la migración falló en 4 pruebas (`invalid input value for enum estado_verificacion: "verificado"` en la fábrica).
+Ajustes: repositorios, servicios y esquema de salida del equipo con los valores nuevos; `db/reference/poppins_schema.sql`
+(base efímera) con la migración; la fábrica y 9 archivos de pruebas con los valores nuevos.
+Re-prueba: ✅ unitarias, API, seguridad y arquitectura (294) y 64 de integración del personal, la certificación, el
+equipo, las reservas y el aislamiento; después la batería completa (449/449).
+
+**Notas de re-prueba de secciones anteriores:**
+
+- PR-00-002 (CP0) contó 23 enums: era cierto ese día. Desde la migración del 2026-11-27 son 22 (revisado en solo
+  lectura).
+- Etiquetas agregadas para la trazabilidad (Q5), sin cambiar lo que prueban: RF-01 en PR-24-013 y PR-24-014; RF-11 en
+  PR-51-015, PR-51-018 y PR-51-020; RF-10 en PR-73-002 y PR-73-003. La matriz suma las etiquetas de la corrida actual.
+- PR-62-005 (crear un administrador), el ayudante `createStaff` de las pruebas del equipo (PR-42-0xx, crear personal)
+  y PR-42-012 (invitar un responsable) envían ahora la versión de política `prueba-<corrida>`. Antes mandaban `1.0` y dejaban consentimientos sin marca (ver "Datos de prueba que
+  quedaron"). El esquema de alta de administradores acepta 50 caracteres en `versionPolitica`, como los demás.
+
+**Q7 en limpio:** copia de los archivos del repositorio en una carpeta nueva (más `.env` y el certificado), y ahí
+`npm ci` (0 vulnerabilidades), `npm run build` y `npm test`: los tres salen con 0, 94 archivos y 446 pruebas en
+12,7 minutos.
+
+**Defectos encontrados y corregidos:** ninguno nuevo en CP9.1 (los ajustes por la migración de Randy no son
+defectos del backend).
+**Métricas del checkpoint:** `verificar --completo --carga --cp 9.1`: Q1 449/449 · Q2 94,2 % (dominio 97,7 %,
+aplicación 96,5 %, auth 100 %) · Q3 0/0 · Q4 5/5 · **Q5 40/40 requisitos** · Q6 8/8 · Q7 ✅ · A1–A6 · S1–S21 ·
+P1 (ajustado) · P2–P6 · P7 12,3 min (+ carga 2,6 min). Todo en verde.
+**Datos de prueba que quedaron:** solo los de la bitácora (ver "Cierre de la orden").

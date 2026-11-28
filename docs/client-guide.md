@@ -3,7 +3,123 @@
 Guía para quienes construyen las apps (hogar, empresa, personal y administración). El contrato completo de cada ruta
 está en `docs/openapi.yaml`. Esta guía explica lo que el OpenAPI no cuenta.
 
-> Por ahora solo tiene la sección de tiempo real (CP7.3). Las demás se agregan en su checkpoint.
+Índice: [autenticación](#autenticación) · [cabeceras](#cabeceras) · [errores](#formato-de-errores) ·
+[paginación](#paginación) · [pago](#flujo-de-pago-con-la-pasarela-simulada) · [tiempo real](#tiempo-real) ·
+[valores que cambiaron](#valores-de-estado-que-ve-el-cliente).
+
+Todas las rutas van bajo `/api/v1` y responden JSON (salvo los reportes CSV de administración).
+
+## Autenticación
+
+Las apps inician sesión **directamente con Supabase Auth** (`supabase-js`); la API no tiene ruta de inicio de sesión.
+Cada petición a la API lleva el token de acceso de esa sesión:
+
+```ts
+const { data } = await supabase.auth.signInWithPassword({ email, password });
+const res = await fetch(`${API}/api/v1/yo`, { headers: { Authorization: `Bearer ${data.session.access_token}` } });
+```
+
+- **Quién es quién:** el rol (`hogar`, `responsable`, `personal`, `administrador`) y el perfil van en `app_metadata`
+  del token, y los pone el backend al crear la cuenta. `GET /api/v1/yo` devuelve el perfil y el estado de la cuenta.
+- **Registro:** los hogares se registran con `POST /api/v1/registro/hogar`; las empresas, con
+  `POST /api/v1/registro/empresa` (multipart, con sus documentos). El personal y los responsables invitados los crea la
+  empresa; los administradores, el superadmin. Después del registro, la app inicia sesión con Supabase.
+- **Google (solo hogares):** tras iniciar sesión con Google, la cuenta no tiene rol. La app llama a
+  `POST /api/v1/registro/hogar/completar` con nombres, apellidos y la versión de la política. Hasta entonces, toda
+  otra ruta responde 403 `registro_incompleto`.
+- **Administradores:** necesitan sesión `aal2` (segundo factor TOTP enrolado y verificado con
+  `supabase.auth.mfa`). Con `aal1`, todo `/admin/*` responde 403 `aal2_requerido`.
+- **Token vencido o revocado:** 401 con la cabecera `WWW-Authenticate: Bearer`. La app renueva la sesión con
+  Supabase (`refreshSession`) y reintenta una vez; si vuelve a dar 401, cierra la sesión.
+- **Cuenta suspendida:** 403 `cuenta_suspendida`. Las rutas sensibles (pagar, métodos de pago, credenciales y todo
+  `/admin/*`) consultan además la sesión real en Auth: si se suspendió o se cambió la contraseña, 401
+  `sesion_revocada`.
+- **Empresa pendiente o suspendida (D-30):** su responsable solo lee su perfil y su verificación (pendiente) o solo
+  lee (suspendida); lo demás responde 403 con el motivo.
+
+## Cabeceras
+
+| Cabecera | Cuándo | Qué hace |
+|---|---|---|
+| `Authorization: Bearer <token>` | En toda ruta salvo las públicas: `/catalogo/*`, `/registro/hogar`, `/registro/empresa`, `/salud*`, `/pagos/notificacion` y `/pasarela-simulada/*` | Identifica al usuario |
+| `Idempotency-Key` | **Obligatoria** al agendar (`POST /hogar/reservas`) y al iniciar un pago (`POST /hogar/reservas/{id}/pago`) | 8 a 100 caracteres (letras, números, `-` o `_`). Un reenvío con la misma clave y el mismo cuerpo devuelve el mismo resultado con `Idempotent-Replayed: true`; con otro cuerpo, 409 `idempotencia_distinta`. Generar una clave nueva (UUID) por cada intento del usuario y reutilizarla solo para reintentar ese mismo intento |
+| `X-Correlation-Id` | Opcional en la petición; siempre en la respuesta | 8 a 64 caracteres (letras, números, `.`, `_` o `-`). Si la app lo manda, la API lo usa; si no, genera uno. Es la `referencia` de los errores: pedirla al usuario al reportar un problema |
+| `Content-Type: application/json` | En los cuerpos JSON | Las subidas de archivos van como `multipart/form-data` |
+
+La API rechaza cualquier campo de ubicación (`lat`, `lng`, `ubicacion`, `posicion`) en el cuerpo o en la consulta
+(400): la posición del personal solo viaja por el canal de tiempo real.
+
+## Formato de errores
+
+Todos los errores tienen la misma forma:
+
+```json
+{ "error": { "codigo": "cupo_no_disponible", "mensaje": "El cupo ya no está disponible", "referencia": "5f0c…" } }
+```
+
+- `codigo` es estable: la app decide con él. `mensaje` está en español y se puede mostrar.
+- `referencia` es el `X-Correlation-Id` de la petición.
+- Un 400 de validación puede traer `detalles` con el campo que falló.
+- Un 500 nunca trae detalles internos.
+
+| Estado | Significado habitual |
+|---|---|
+| 400 | Cuerpo o consulta inválidos (`validacion`), campo no previsto, JSON mal formado (`json_invalido`) |
+| 401 | Sin token, token inválido o vencido, sesión revocada |
+| 403 | Rol o nivel no permitido (`prohibido`), `aal2_requerido`, `cuenta_suspendida`, `registro_incompleto`, empresa no certificada |
+| 404 | No existe **o no es suyo** (RS-07: la API no distingue) |
+| 409 | Conflicto de estado: transición no permitida, cupo lleno, idempotencia distinta, monto de cancelación que cambió |
+| 413 | Cuerpo de más de 100 KB o archivo de más de 5 MB |
+| 429 | Límite de uso (`limite_excedido`) o de intentos de pago (`intentos_reserva`, `intentos_cuenta`) |
+| 503 | Un servicio externo no respondió (Auth, la pasarela, la base): reintentar más tarde |
+
+## Paginación
+
+Los listados aceptan `?pagina=1&limite=20` y responden:
+
+```json
+{ "elementos": [ … ], "pagina": 1, "limite": 20, "total": 57 }
+```
+
+`pagina` empieza en 1, `limite` vale 20 por defecto y como máximo 50: pedir más de 50 responde 400.
+
+## Flujo de pago con la pasarela simulada
+
+En esta orden la pasarela es un **simulador** dentro de la API (Azul o CardNet llegan en otra orden, con el mismo
+flujo). La app nunca recibe ni envía números de tarjeta.
+
+1. **Agendar:** `POST /api/v1/hogar/reservas` con `Idempotency-Key` → 201, reserva `agendada` con `venceEn`. El hogar
+   tiene **25 minutos** para pagar; después la reserva se cancela sola y libera el cupo.
+2. **Iniciar el pago:** `POST /api/v1/hogar/reservas/{id}/pago` con `Idempotency-Key` y uno de estos cuerpos:
+   - `{ "metodoPagoTipo": "tarjeta_credito" }` (tarjeta nueva en la página de la pasarela), o
+   - `{ "idMetodoPago": "<uuid>" }` (un método guardado del hogar).
+
+   Responde 201 `{ referencia, urlPago, expira }`.
+3. **Pagar:** la app abre `urlPago` (un navegador o un WebView). En el simulador es
+   `GET /api/v1/pasarela-simulada/pagar/{referencia}?resultado=aprobado|rechazado`, que simula al usuario pagando.
+4. **Confirmación:** la pasarela notifica a la API (`POST /api/v1/pagos/notificacion`, firmada con HMAC). La API
+   verifica la firma, consulta el resultado a la pasarela y confirma la reserva. **La app no envía el resultado**:
+   una confirmación que no viene firmada por la pasarela no vale.
+5. **Estado:** la app consulta `GET /api/v1/hogar/reservas/{id}/pago` (`pago` e `intentos`) o escucha el evento
+   `estado` del canal de la reserva. Con el pago aprobado, la reserva pasa a `confirmada`.
+
+Reglas:
+
+- **3 intentos por reserva.** El tercer rechazo cancela la reserva; un 4.º intento responde 429 `intentos_reserva`
+  sin llegar a la pasarela. Además, 5 intentos por hora y cuenta (`intentos_cuenta`).
+- **Pasarela caída:** 503 `pasarela_no_disponible`; la reserva sigue `agendada` y se puede reintentar.
+- **Métodos guardados:** se dan de alta con un token de la pasarela (en el simulador,
+  `GET /api/v1/pasarela-simulada/tokenizar`). La API guarda solo el token y los últimos 4 dígitos, cifrados.
+- **Cancelar:** `GET /api/v1/hogar/reservas/{id}/cancelacion` muestra cuánto se retiene y cuánto se reembolsa;
+  `POST …/cancelar` exige `montoRetenidoAceptadoCentavos` igual a esa vista previa (si cambió, 409 con la nueva).
+- Todos los montos van en **centavos** (enteros).
+
+## Valores de estado que ve el cliente
+
+- **Verificación del personal** (desde 2026-11-27, migración de Randy): `GET /empresa/personal` y
+  `GET /empresa/personal/{id}` devuelven `estadoVerificacion` = `pendiente`, `aprobada` o `rechazada` (antes
+  `verificado` y `rechazado`). `GET /yo` del personal sigue con `pending`, `verified` o `rejected`.
+- El resto de los valores de cada respuesta está en `docs/openapi.yaml`.
 
 ## Tiempo real
 

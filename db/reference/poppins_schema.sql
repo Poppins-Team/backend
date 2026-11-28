@@ -1,7 +1,11 @@
 -- =====================================================================
 --  POPPINS · Esquema de base de datos (PostgreSQL 17 / Supabase)
 --  Fuente: Poppins_Diagrama_Entidad_Relacion.pdf v2.1 (nov-2026)
---          34 tablas en 3FN · 23 tipos enumerados
+--          34 tablas en 3FN · 22 tipos enumerados
+--  Actualizado con la migración de Randy `unificar_estado_verificacion_y_check_estado_envio` (2026-11-27):
+--          personal.estado_verificacion usa `estado_verificacion` (se eliminó `estado_verificacion_personal`
+--          y el valor `verificado`), fn_validar_reserva exige 'aprobada' y notificacion.estado_envio tiene
+--          el CHECK ck_notificacion_estado_envio.
 --  Seguridad: Poppins_Requerimientos_Seguridad.pdf
 --          RS-06/07 (roles y propiedad), RS-13 (integridad), RS-15 (cifrado),
 --          RS-21 (bitácora solo inserción), RS-24 (mínimo privilegio + RLS)
@@ -35,7 +39,6 @@ create type public.estado_cuenta_usuario          as enum ('activa', 'suspendida
 create type public.estado_cuenta_responsable      as enum ('invitado', 'activo', 'suspendido');
 create type public.estado_cuenta_personal         as enum ('activa', 'suspendida');
 create type public.estado_operativo_empresa       as enum ('pendiente', 'certificada', 'suspendida');
-create type public.estado_verificacion_personal   as enum ('pendiente', 'verificado', 'rechazado');
 create type public.estado_verificacion            as enum ('pendiente', 'aprobada', 'rechazada');
 create type public.estado_disponibilidad_personal as enum ('disponible', 'no_disponible', 'vacaciones');
 create type public.estado_reserva                 as enum ('agendada', 'confirmada', 'en_camino', 'en_ejecucion', 'completada', 'cancelada');
@@ -183,7 +186,7 @@ create table public.personal (
   apellidos              text not null,
   correo                 text not null unique,
   foto_url               text,
-  estado_verificacion    public.estado_verificacion_personal   not null default 'pendiente',
+  estado_verificacion    public.estado_verificacion            not null default 'pendiente',
   estado_disponibilidad  public.estado_disponibilidad_personal not null default 'disponible',
   estado_cuenta          public.estado_cuenta_personal         not null default 'activa',
   fecha_creacion         timestamptz not null default now(),
@@ -462,7 +465,9 @@ create table public.notificacion (
   fecha_creacion       timestamptz not null default now(),
   fecha_actualizacion  timestamptz not null default now(),
   constraint ck_notificacion_un_destinatario
-    check (num_nonnulls(id_usuario, id_responsable, id_personal, id_administrador) = 1)
+    check (num_nonnulls(id_usuario, id_responsable, id_personal, id_administrador) = 1),
+  constraint ck_notificacion_estado_envio
+    check (estado_envio is null or estado_envio in ('enviado', 'silenciado', 'sin_canal', 'error'))
 );
 
 -- id_usuario, id_responsable, id_reserva e id_administrador son opcionales
@@ -605,7 +610,7 @@ as $$
 declare
   v_empresa_cupo      uuid;
   v_empresa_personal  uuid;
-  v_estado_personal   public.estado_verificacion_personal;
+  v_estado_personal   public.estado_verificacion;
   v_empresa_resp      uuid;
 begin
   if tg_op = 'INSERT' or new.id_cupo is distinct from old.id_cupo then
@@ -629,7 +634,7 @@ begin
       raise exception 'El personal % no pertenece a la empresa de la reserva', new.id_personal
         using errcode = 'check_violation';
     end if;
-    if v_estado_personal is distinct from 'verificado' then
+    if v_estado_personal is distinct from 'aprobada' then
       raise exception 'Solo el personal verificado puede asignarse (RN-04)'
         using errcode = 'check_violation';
     end if;

@@ -118,7 +118,7 @@ export class CompanyBookingQueriesPg extends RepositorioPg implements CompanyBoo
         order by p.apellidos, p.nombres, p.id_personal`, [companyId, bookingId, timeZone, staffId ?? null]);
     return r.rows.map((x) => ({
       staffId: x.id_personal, firstNames: x.nombres, lastNames: x.apellidos,
-      verified: x.estado_verificacion === 'verificado', active: x.estado_cuenta === 'activa', available: x.estado_disponibilidad === 'disponible',
+      verified: x.estado_verificacion === 'aprobada', active: x.estado_cuenta === 'activa', available: x.estado_disponibilidad === 'disponible',
       hasCategory: x.tiene_categoria, scheduleFits: x.horario_compatible, busy: x.ocupado,
     }));
   }

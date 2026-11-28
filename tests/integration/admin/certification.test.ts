@@ -128,11 +128,11 @@ describe('certificación y verificación contra Supabase real', () => {
     expect((await request(app).post(api(`/admin/verificaciones/personal/${first.verificationId}/aprobar`)).set(h)).status).toBe(200);
     const rejected = await request(app).post(api(`/admin/verificaciones/personal/${second.verificationId}/rechazar`)).set(h).send({ observaciones: 'Cédula ilegible' });
     expect(rejected.status).toBe(200);
-    expect(rejected.body).toMatchObject({ estado: 'rechazada', observaciones: 'Cédula ilegible', personal: { estadoVerificacion: 'rechazado' } });
+    expect(rejected.body).toMatchObject({ estado: 'rechazada', observaciones: 'Cédula ilegible', personal: { estadoVerificacion: 'rechazada' } });
 
     const status = async (s: TestStaff) => (await run.pool.query<{ estado_verificacion: string }>('select estado_verificacion from public.personal where id_personal = $1', [s.profileId])).rows[0]!.estado_verificacion;
-    expect(await status(first.staff)).toBe('verificado');
-    expect(await status(second.staff)).toBe('rechazado');
+    expect(await status(first.staff)).toBe('aprobada');
+    expect(await status(second.staff)).toBe('rechazada');
     expect(await auditRows(superadmin.profileId, first.verificationId)).toEqual([{ accion: 'aprobar_personal', entidad_afectada: 'verificacion_personal' }]);
     expect(await auditRows(superadmin.profileId, second.verificationId)).toEqual([{ accion: 'rechazar_personal', entidad_afectada: 'verificacion_personal' }]);
     expect((await request(app).post(api(`/admin/verificaciones/personal/${first.verificationId}/aprobar`)).set(h)).status).toBe(409);

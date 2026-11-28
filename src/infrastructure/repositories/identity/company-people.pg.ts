@@ -61,7 +61,7 @@ export class CompanyPeoplePg extends RepositorioPg implements CompanyPeople {
       `update public.personal p set estado_verificacion = 'pendiente'
          from public.zona_empresa z
         where p.id_personal = $2 and z.id_zona_empresa = p.id_zona_empresa and z.id_empresa = $1
-          and p.estado_verificacion = 'rechazado'`, [companyId, staffId]);
+          and p.estado_verificacion = 'rechazada'`, [companyId, staffId]);
   }
 
   async listManagers(companyId: string): Promise<Manager[]> {

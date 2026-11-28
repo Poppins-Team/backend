@@ -69,7 +69,7 @@ function people(): CompanyPeople {
       return 'ok';
     },
     listManagers: async () => [],
-    markVerificationPending: async (_c, id) => { const s = staff.get(id); if (s?.verificationStatus === 'rechazado') s.verificationStatus = 'pendiente'; },
+    markVerificationPending: async (_c, id) => { const s = staff.get(id); if (s?.verificationStatus === 'rechazada') s.verificationStatus = 'pendiente'; },
   };
 }
 
@@ -100,7 +100,7 @@ const newStaff = { firstNames: 'Ana', lastNames: 'Gómez', email: 'ana@x.do', pa
 
 beforeEach(() => {
   storage = new AlmacenMemoria();
-  staff = new Map([['s-ajeno', member('s-ajeno', 'e-2')], ['s-verificado', member('s-verificado', 'e-1', { verificationStatus: 'verificado' })]]);
+  staff = new Map([['s-ajeno', member('s-ajeno', 'e-2')], ['s-verificado', member('s-verificado', 'e-1', { verificationStatus: 'aprobada' })]]);
   categories = new Map();
   schedules = new Map();
   verifications = [];
@@ -160,7 +160,7 @@ describe('equipo de la empresa', () => {
   it('PR-42-006 · un personal verificado no reemplaza documentos (409); uno rechazado reenvía, abre una verificación nueva y vuelve a pendiente [D-31, RF-12]', async () => {
     const svc = service();
     await expect(svc.resubmitStaffDocuments(actor, 's-verificado', await docs())).rejects.toMatchObject({ estadoHttp: 409, codigo: 'personal_verificado' });
-    staff.set('s-rechazado', member('s-rechazado', 'e-1', { verificationStatus: 'rechazado' }));
+    staff.set('s-rechazado', member('s-rechazado', 'e-1', { verificationStatus: 'rechazada' }));
     const result = await svc.resubmitStaffDocuments(actor, 's-rechazado', await docs());
     expect(result.verificationStatus).toBe('pendiente');
     expect(verifications.map((v) => v.staffId)).toEqual(['s-rechazado']);

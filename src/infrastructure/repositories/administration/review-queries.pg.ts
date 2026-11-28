@@ -123,13 +123,13 @@ export class AdminReviewQueriesPg extends RepositorioPg implements AdminReviewQu
 
   async staffVerification(verificationId: string): Promise<AdminStaffVerificationDetail | null> {
     const row = (await this.consultar<VerificationRow & {
-      id_personal: string; nombres: string; apellidos: string; correo: string; estado_verificacion_personal: string; estado_cuenta: string;
+      id_personal: string; nombres: string; apellidos: string; correo: string; estado_verificacion: string; estado_cuenta: string;
       id_empresa: string; nombre_comercial: string; estado_operativo: CompanyOperationalState; vigente: boolean;
     }>(undefined,
       `select v.id_verificacion_personal as id, v.estado_verificacion, v.observaciones, v.fecha_envio, v.fecha_decision,
               (select json_agg(json_build_object('id', d.id_documento_personal, 'tipo', d.tipo) order by d.tipo::text, d.id_documento_personal)
                  from public.documento_verificacion_personal d where d.id_verificacion_personal = v.id_verificacion_personal) as documentos,
-              p.id_personal, p.nombres, p.apellidos, p.correo, p.estado_verificacion::text as estado_verificacion_personal, p.estado_cuenta::text as estado_cuenta,
+              p.id_personal, p.nombres, p.apellidos, p.correo, p.estado_verificacion::text as estado_verificacion, p.estado_cuenta::text as estado_cuenta,
               e.id_empresa, e.nombre_comercial, e.estado_operativo,
               v.id_verificacion_personal = (select x.id_verificacion_personal from public.verificacion_personal x where x.id_personal = v.id_personal
                                              order by x.fecha_envio desc, x.id_verificacion_personal desc limit 1) as vigente
@@ -151,7 +151,7 @@ export class AdminReviewQueriesPg extends RepositorioPg implements AdminReviewQu
       decidedAt: current.decidedAt, latest: row.vigente,
       staff: {
         staffId: row.id_personal, firstNames: row.nombres, lastNames: row.apellidos, email: row.correo,
-        verificationStatus: row.estado_verificacion_personal, accountStatus: row.estado_cuenta,
+        verificationStatus: row.estado_verificacion, accountStatus: row.estado_cuenta,
       },
       company: { companyId: row.id_empresa, tradeName: row.nombre_comercial, state: row.estado_operativo },
       documents: current.documents,

@@ -92,7 +92,7 @@ afterAll(async () => {
 }, 120_000);
 
 describe('registro de punta a punta contra Supabase real', () => {
-  it('PR-24-013 · registro de hogar: credencial con rol, perfil con teléfono, consentimiento; luego GET y PATCH /yo con su sesión [CP2.4, RN-14, S12]', async () => {
+  it('PR-24-013 · registro de hogar: credencial con rol, perfil con teléfono, consentimiento; luego GET y PATCH /yo con su sesión [RF-01, CP2.4, RN-14, S12]', async () => {
     const address = email('hogar');
     const res = await request(app).post('/api/v1/registro/hogar').send({
       nombres: 'Ana', apellidos: 'Registro', correo: address, contrasena: PASSWORD, telefono: '809-555-1234', versionPolitica: policy(),
@@ -115,7 +115,7 @@ describe('registro de punta a punta contra Supabase real', () => {
     await request(app).post('/api/v1/yo/consentimiento').set('Authorization', `Bearer ${accessToken}`).send({ versionPolitica: `${policy()}-v2` }).expect(204);
   }, 120_000);
 
-  it('PR-24-014 · registro de empresa: pendiente, 2 zonas, responsable invitado, verificación con 3 documentos cifrados en Storage, foto sin EXIF y evento verificacion_pendiente [CP2.4, D-30, RS-15, RS-16]', async () => {
+  it('PR-24-014 · registro de empresa: pendiente, 2 zonas, responsable invitado, verificación con 3 documentos cifrados en Storage, foto sin EXIF y evento verificacion_pendiente [RF-01, CP2.4, D-30, RS-15, RS-16]', async () => {
     const managerEmail = email('responsable');
     const res = await companyRequest(uniqueRnc(), managerEmail);
     expect(res.status).toBe(201);

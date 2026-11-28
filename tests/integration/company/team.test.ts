@@ -60,7 +60,7 @@ const testEmail = (who: string) => `${who}.${randomUUID().slice(0, 8)}.${run.run
 async function createStaff(company: TestCompany, overrides: Record<string, unknown> = {}, files = true) {
   const category = await run.factory.category();
   const datos = {
-    nombres: 'Ana', apellidos: `[PRUEBA ${run.runId}] Gómez`, correo: testEmail('personal'), contrasena: 'Ejemplo2026', versionPolitica: '1.0',
+    nombres: 'Ana', apellidos: `[PRUEBA ${run.runId}] Gómez`, correo: testEmail('personal'), contrasena: 'Ejemplo2026', versionPolitica: `prueba-${run.runId}`,
     idZona: company.zoneId, categorias: [category], horarios: [{ dia: 1, horaInicio: '08:00', horaFin: '17:00' }], ...overrides,
   };
   let req = request(app).post(api('/empresa/personal')).set(await auth(company)).field('datos', JSON.stringify(datos));
@@ -118,7 +118,7 @@ describe('equipo de la empresa contra Supabase real', () => {
     const h = await auth(company);
     // El otro responsable de la misma empresa no es "personal": no se edita ni se suspende por aquí (§6.2).
     const invited = await request(app).post(api('/empresa/responsables')).set(h)
-      .send({ nombres: 'Luis', apellidos: `[PRUEBA ${run.runId}] Pérez`, correo: testEmail('responsable'), contrasena: 'Ejemplo2026', versionPolitica: '1.0' });
+      .send({ nombres: 'Luis', apellidos: `[PRUEBA ${run.runId}] Pérez`, correo: testEmail('responsable'), contrasena: 'Ejemplo2026', versionPolitica: `prueba-${run.runId}` });
     expect(invited.status).toBe(201);
     expect(invited.body).toMatchObject({ estado: 'invitado', fechaActivacion: null });
     expect((await request(app).patch(api(`/empresa/personal/${invited.body.idResponsable}/credenciales`)).set(h).send({ contrasena: 'Cambio2026x' })).status).toBe(404);
@@ -132,7 +132,7 @@ describe('equipo de la empresa contra Supabase real', () => {
     const other = await run.factory.certifiedCompany();
     const staff = await run.factory.verifiedStaff(company);
     const h = await auth(company);
-    expect((await request(app).get(api(`/empresa/personal/${staff.profileId}`)).set(h)).body).toMatchObject({ estadoVerificacion: 'verificado', asignable: true });
+    expect((await request(app).get(api(`/empresa/personal/${staff.profileId}`)).set(h)).body).toMatchObject({ estadoVerificacion: 'aprobada', asignable: true });
     const category = await run.factory.category();
     const updated = await request(app).patch(api(`/empresa/personal/${staff.profileId}`)).set(h)
       .send({ estadoDisponibilidad: 'vacaciones', categorias: [category], horarios: [{ dia: 2, horaInicio: '09:00', horaFin: '13:00' }, { dia: 2, horaInicio: '14:00', horaFin: '18:00' }] });
@@ -180,7 +180,7 @@ describe('equipo de la empresa contra Supabase real', () => {
 
     const { res } = await createStaff(company);
     const staffId: string = res.body.idPersonal;
-    await run.pool.query("update public.personal set estado_verificacion = 'rechazado' where id_personal = $1", [staffId]);
+    await run.pool.query("update public.personal set estado_verificacion = 'rechazada' where id_personal = $1", [staffId]);
     const resent = await attach(staffId);
     expect(resent.status).toBe(201);
     expect(resent.body.estadoVerificacion).toBe('pendiente');

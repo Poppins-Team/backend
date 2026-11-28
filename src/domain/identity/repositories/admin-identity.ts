@@ -7,5 +7,5 @@ import type { Transaccion } from '../../common/unit-of-work.js';
 export interface AdminIdentityChanges {
   /** Pasa a `activo` a los responsables `invitado` de la empresa. Devuelve cuántos. */
   activateInvitedManagers(companyId: string, tx: Transaccion): Promise<number>;
-  setStaffVerification(staffId: string, status: 'verificado' | 'rechazado', tx: Transaccion): Promise<void>;
+  setStaffVerification(staffId: string, status: 'aprobada' | 'rechazada', tx: Transaccion): Promise<void>;
 }

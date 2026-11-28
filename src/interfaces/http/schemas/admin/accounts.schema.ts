@@ -23,7 +23,7 @@ export const esquemaCredencialesCuenta = z
   .meta({ id: 'CredencialesCuenta' });
 
 export const esquemaNuevoAdministrador = z
-  .strictObject({ nombres: name, apellidos: name, correo: email, contrasena: password, nivel: assignableLevels, versionPolitica: z.string().trim().min(1).max(20) })
+  .strictObject({ nombres: name, apellidos: name, correo: email, contrasena: password, nivel: assignableLevels, versionPolitica: z.string().trim().min(1).max(50) })
   .meta({ id: 'NuevoAdministrador' });
 
 export const esquemaNivelAdministrador = z.strictObject({ nivel: assignableLevels }).meta({ id: 'NivelAdministrador' });
