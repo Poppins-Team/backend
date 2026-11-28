@@ -1,23 +1,23 @@
 import type { Logger } from '../../shared/log.js';
 import type {
-  EstadoEnvio,
-  MensajeCorreo,
-  MensajePush,
-  ServicioCorreo,
-  ServicioPush,
+  DeliveryStatus,
+  EmailMessage,
+  PushMessage,
+  EmailService,
+  PushService,
 } from '../../domain/notifications/ports.js';
-import type { Coordenada, ServicioMapas } from '../../domain/tracking/ports.js';
+import type { Coordinate, MapsService } from '../../domain/tracking/ports.js';
 
 /**
  * Adaptadores de registro (D-14): no envían nada; dejan constancia en el log (sin el cuerpo del mensaje) y
  * devuelven `sin_canal`. Nunca lanzan. Brevo y FCM quedan fuera de esta orden.
  */
-export class PushRegistro implements ServicioPush {
+export class LoggingPush implements PushService {
   constructor(private readonly logger: Logger) {}
 
-  async enviar(mensaje: MensajePush): Promise<EstadoEnvio> {
+  async send(message: PushMessage): Promise<DeliveryStatus> {
     try {
-      this.logger.info({ canal: 'push', destinatario: mensaje.destinatario, titulo: mensaje.titulo }, 'push sin canal (registro)');
+      this.logger.info({ channel: 'push', recipient: message.recipient, title: message.title }, 'push without a channel (logged)');
     } catch {
       // El registro nunca debe interrumpir la operación de negocio.
     }
@@ -25,14 +25,14 @@ export class PushRegistro implements ServicioPush {
   }
 }
 
-export class CorreoRegistro implements ServicioCorreo {
+export class LoggingEmail implements EmailService {
   constructor(private readonly logger: Logger) {}
 
-  async enviar(mensaje: MensajeCorreo): Promise<EstadoEnvio> {
+  async send(message: EmailMessage): Promise<DeliveryStatus> {
     try {
       // Solo el dominio del destinatario: el correo completo es un dato personal.
-      const dominio = mensaje.para.split('@')[1] ?? '';
-      this.logger.info({ canal: 'correo', dominioDestinatario: dominio, asunto: mensaje.asunto }, 'correo sin canal (registro)');
+      const domain = message.for.split('@')[1] ?? '';
+      this.logger.info({ channel: 'email', recipientDomain: domain, subject: message.subject }, 'email without a channel (logged)');
     } catch {
       // Ídem.
     }
@@ -41,15 +41,15 @@ export class CorreoRegistro implements ServicioCorreo {
 }
 
 /** Mapas falso (D-15): ETA por distancia en línea recta a una velocidad media urbana de 25 km/h. */
-export class MapasFalso implements ServicioMapas {
-  constructor(private readonly kmPorHora = 25) {}
+export class FakeMaps implements MapsService {
+  constructor(private readonly kmPerHour = 25) {}
 
-  async estimarMinutos(origen: Coordenada, destino: Coordenada): Promise<number> {
-    const radianes = (g: number) => (g * Math.PI) / 180;
-    const dLat = radianes(destino.lat - origen.lat);
-    const dLng = radianes(destino.lng - origen.lng);
-    const a = Math.sin(dLat / 2) ** 2 + Math.cos(radianes(origen.lat)) * Math.cos(radianes(destino.lat)) * Math.sin(dLng / 2) ** 2;
+  async estimateMinutes(origin: Coordinate, destination: Coordinate): Promise<number> {
+    const radians = (g: number) => (g * Math.PI) / 180;
+    const dLat = radians(destination.lat - origin.lat);
+    const dLng = radians(destination.lng - origin.lng);
+    const a = Math.sin(dLat / 2) ** 2 + Math.cos(radians(origin.lat)) * Math.cos(radians(destination.lat)) * Math.sin(dLng / 2) ** 2;
     const km = 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-    return Math.max(1, Math.ceil((km / this.kmPorHora) * 60));
+    return Math.max(1, Math.ceil((km / this.kmPerHour) * 60));
   }
 }

@@ -6,7 +6,7 @@ const states = z.enum(['confirmada', 'en_camino', 'en_ejecucion', 'completada', 
 const staff = z.object({ idPersonal: z.uuid(), nombres: z.string(), apellidos: z.string() });
 const reason = z.string().trim().min(3).max(500);
 
-export const esquemaConsultaReservasEmpresa = z
+export const companyBookingsQuerySchema = z
   .strictObject({
     estado: states.optional().describe('Nunca agendada: esas aún no tienen pago'),
     pagina: z.coerce.number().int().min(1).max(10_000).optional(),
@@ -14,20 +14,20 @@ export const esquemaConsultaReservasEmpresa = z
   })
   .meta({ id: 'ConsultaReservasEmpresa' });
 
-export const esquemaAsignar = z.strictObject({ idPersonal: z.uuid() }).meta({ id: 'AsignarPersonal' });
-export const esquemaReasignar = z.strictObject({ idPersonal: z.uuid(), motivo: reason }).meta({ id: 'ReasignarPersonal' });
-export const esquemaCancelarEmpresa = z.strictObject({ motivo: reason }).meta({ id: 'CancelarReservaEmpresa' });
+export const assignSchema = z.strictObject({ idPersonal: z.uuid() }).meta({ id: 'AsignarPersonal' });
+export const reassignSchema = z.strictObject({ idPersonal: z.uuid(), motivo: reason }).meta({ id: 'ReasignarPersonal' });
+export const cancelCompanySchema = z.strictObject({ motivo: reason }).meta({ id: 'CancelarReservaEmpresa' });
 
 const summary = {
   idReserva: z.uuid(), codigo: z.string(), estado: states, fechaHora: iso, categoria: z.string(), sector: z.string(),
   totalCentavos: z.number().int(), personal: staff.nullable(),
 };
 
-export const esquemaPaginaReservasEmpresa = z
+export const companyBookingsPageSchema = z
   .object({ elementos: z.array(z.object(summary)), pagina: z.number().int(), limite: z.number().int(), total: z.number().int() })
   .meta({ id: 'PaginaReservasEmpresa' });
 
-export const esquemaReservaEmpresa = z
+export const companyBookingSchema = z
   .object({
     ...summary,
     idCategoria: z.uuid(),

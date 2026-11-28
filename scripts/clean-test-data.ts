@@ -1,20 +1,20 @@
 /**
- * `npm run limpiar-pruebas -- <ID_CORRIDA>` (§8.1, punto 2): borra lo que una corrida de pruebas dejó registrado
+ * `npm run clean-tests -- <ID_CORRIDA>` (§8.1, punto 2): borra lo que una corrida de pruebas dejó registrado
  * en `tmp/test-runs/<ID_CORRIDA>/` y no alcanzó a limpiar (por ejemplo, si el proceso se cortó).
  * Sin argumento, lista las corridas pendientes. Prohibido con NODE_ENV=production.
  */
 import fs from 'node:fs';
-import { crearAdaptadores } from '../src/composition/adapters.js';
-import { cargarConfiguracion } from '../src/config/config.js';
-import { RelojSistema } from '../src/infrastructure/adapters/system-clock.js';
-import { crearPool } from '../src/infrastructure/db/pool.js';
-import { loggerNulo } from '../src/shared/log.js';
+import { createAdapters } from '../src/composition/adapters.js';
+import { loadConfig } from '../src/config/config.js';
+import { SystemClock } from '../src/infrastructure/adapters/system-clock.js';
+import { createPool } from '../src/infrastructure/db/pool.js';
+import { nullLogger } from '../src/shared/log.js';
 import { cleanupRun } from '../tests/support/cleanup.js';
 import { assertRunId, RunRegistry } from '../tests/support/run-registry.js';
 
 async function main(): Promise<number> {
   if (process.env.NODE_ENV === 'production') {
-    console.error('limpiar-pruebas: prohibido con NODE_ENV=production');
+    console.error('clean-tests: prohibido con NODE_ENV=production');
     return 1;
   }
   const runId = process.argv[2];
@@ -31,15 +31,15 @@ async function main(): Promise<number> {
   }
 
   if (fs.existsSync('.env')) process.loadEnvFile('.env');
-  const config = cargarConfiguracion({ ...process.env, NODE_ENV: process.env.NODE_ENV ?? 'development' });
-  const pool = crearPool({
-    url: config.bd.url, caRuta: config.bd.caRuta, tamano: 2, statementTimeoutMs: config.bd.statementTimeoutMs, logger: loggerNulo,
+  const config = loadConfig({ ...process.env, NODE_ENV: process.env.NODE_ENV ?? 'development' });
+  const pool = createPool({
+    url: config.db.url, pathCa: config.db.pathCa, size: 2, statementTimeoutMs: config.db.statementTimeoutMs, logger: nullLogger,
   });
-  const adapters = crearAdaptadores(config, loggerNulo, new RelojSistema());
+  const adapters = createAdapters(config, nullLogger, new SystemClock());
   try {
     for (const registry of registries) {
       const report = await cleanupRun(registry, {
-        db: pool, auth: adapters.administradorAuth, storage: adapters.almacen, nodeEnv: process.env.NODE_ENV,
+        db: pool, auth: adapters.authAdmin, storage: adapters.storage, nodeEnv: process.env.NODE_ENV,
       });
       const rows = Object.values(report.deletedRows).reduce((a, b) => a + b, 0);
       console.log(`${runId}: ${rows} filas, ${report.deletedAuthUsers} credenciales y ${report.deletedFiles} archivos borrados; `
@@ -54,7 +54,7 @@ async function main(): Promise<number> {
 main().then(
   (code) => process.exit(code),
   (e: unknown) => {
-    console.error(`limpiar-pruebas: ${(e as Error).message}`);
+    console.error(`clean-tests: ${(e as Error).message}`);
     process.exit(1);
   },
 );

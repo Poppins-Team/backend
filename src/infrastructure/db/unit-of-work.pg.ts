@@ -1,75 +1,75 @@
 import type { Pool, PoolClient } from 'pg';
 import type {
-  NivelAislamiento,
-  OpcionesTransaccion,
-  Transaccion,
-  UnidadDeTrabajo,
+  IsolationLevel,
+  TransactionOptions,
+  Transaction,
+  UnitOfWork,
 } from '../../domain/common/unit-of-work.js';
-import { esReintentable, traducirErrorPg } from './pg-errors.js';
+import { isRetryable, translatePgError } from './pg-errors.js';
 
 /** Transacción de pg: guarda el cliente para que los repositorios de la misma unidad compartan la conexión. */
-export class TransaccionPg implements Transaccion {
-  readonly tipo = 'transaccion' as const;
-  constructor(readonly cliente: PoolClient) {}
+export class PgTransaction implements Transaction {
+  readonly type = 'transaction' as const;
+  constructor(readonly client: PoolClient) {}
 }
 
 /** Cliente de la transacción. Falla si alguien pasa una transacción que no salió de esta unidad. */
-export function clienteDe(tx: Transaccion): PoolClient {
-  if (!(tx instanceof TransaccionPg)) throw new Error('Transacción desconocida: no la creó UnidadDeTrabajoPg');
-  return tx.cliente;
+export function clientOf(tx: Transaction): PoolClient {
+  if (!(tx instanceof PgTransaction)) throw new Error('Transacción desconocida: no la creó UnidadDeTrabajoPg');
+  return tx.client;
 }
 
 /** Lista blanca: el nivel nunca se interpola desde la entrada. */
-const SENTENCIA_BEGIN: Record<NivelAislamiento, string> = {
+const STATEMENT_BEGIN: Record<IsolationLevel, string> = {
   'read committed': 'begin isolation level read committed',
   'repeatable read': 'begin isolation level repeatable read',
   serializable: 'begin isolation level serializable',
 };
 
-export interface OpcionesUnidadDeTrabajo {
-  aislamientoPorDefecto?: NivelAislamiento;
+export interface UnitOfWorkOptions {
+  defaultIsolation?: IsolationLevel;
   /** Reintentos ante conflicto de serialización o interbloqueo. Máximo 2 (CP1.3). */
-  reintentos?: number;
+  retries?: number;
 }
 
-export class UnidadDeTrabajoPg implements UnidadDeTrabajo {
-  private readonly aislamiento: NivelAislamiento;
-  private readonly reintentos: number;
+export class PgUnitOfWork implements UnitOfWork {
+  private readonly isolation: IsolationLevel;
+  private readonly retries: number;
 
   constructor(
     private readonly pool: Pick<Pool, 'connect'>,
-    opciones: OpcionesUnidadDeTrabajo = {},
+    options: UnitOfWorkOptions = {},
   ) {
-    this.aislamiento = opciones.aislamientoPorDefecto ?? 'read committed';
-    this.reintentos = Math.min(Math.max(opciones.reintentos ?? 2, 0), 2);
+    this.isolation = options.defaultIsolation ?? 'read committed';
+    this.retries = Math.min(Math.max(options.retries ?? 2, 0), 2);
   }
 
-  async ejecutar<T>(trabajo: (tx: Transaccion) => Promise<T>, opciones: OpcionesTransaccion = {}): Promise<T> {
-    const nivel = opciones.aislamiento ?? this.aislamiento;
-    for (let intento = 0; ; intento++) {
-      let cliente: PoolClient;
+  async run<T>(work: (tx: Transaction) => Promise<T>, options: TransactionOptions = {}): Promise<T> {
+    const level = options.isolation ?? this.isolation;
+    for (let attempt = 0; ; attempt++) {
+      let client: PoolClient;
       try {
-        cliente = await this.pool.connect();
+        client = await this.pool.connect();
       } catch (e) {
-        throw traducirErrorPg(e);
+        throw translatePgError(e);
       }
-      let clienteRoto = false;
+      let brokenClient = false;
       try {
-        await cliente.query(SENTENCIA_BEGIN[nivel]);
-        const resultado = await trabajo(new TransaccionPg(cliente));
-        await cliente.query('commit');
-        return resultado;
+        await client.query(STATEMENT_BEGIN[level]);
+        const result = await work(new PgTransaction(client));
+        await client.query('commit');
+        return result;
       } catch (e) {
         try {
-          await cliente.query('rollback');
+          await client.query('rollback');
         } catch {
           // Si ni el rollback funciona, la conexión está rota: se descarta en lugar de devolverla al pool.
-          clienteRoto = true;
+          brokenClient = true;
         }
-        if (esReintentable(e) && intento < this.reintentos) continue;
-        throw traducirErrorPg(e);
+        if (isRetryable(e) && attempt < this.retries) continue;
+        throw translatePgError(e);
       } finally {
-        cliente.release(clienteRoto);
+        client.release(brokenClient);
       }
     }
   }

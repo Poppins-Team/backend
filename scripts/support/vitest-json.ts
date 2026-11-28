@@ -2,24 +2,24 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 
-export interface PruebaRegistrada {
+export interface RecordedTest {
   id: string;            // 'PR-11-004'
   cp: string;            // '11'
-  descripcion: string;   // texto entre '· ' y ' ['
-  etiquetas: string[];   // ['A3']
-  archivo: string;       // ruta relativa a la raíz, con '/'
-  estado: 'passed' | 'failed' | 'skipped';   // pending y todo cuentan como skipped
-  duracionMs: number;
+  description: string;   // texto entre '· ' y ' ['
+  tags: string[];   // ['A3']
+  file: string;       // ruta relativa a la raíz, con '/'
+  status: 'passed' | 'failed' | 'skipped';   // pending y todo cuentan como skipped
+  durationMs: number;
   error: string;         // primer failureMessage o ''
 }
 
-export interface SinConvencion {
-  titulo: string;
-  archivo: string;
-  estado: string;
+export interface WithoutConvention {
+  title: string;
+  file: string;
+  status: string;
 }
 
-export interface ReporteVitestJSON {
+export interface VitestJsonReport {
   testResults?: Array<{
     name: string;
     assertionResults?: Array<{
@@ -33,13 +33,13 @@ export interface ReporteVitestJSON {
 }
 
 /** Expresión del título: ^(PR-(\d{2,3})-(\d{3})) · (.+?) \[([^\]]+)\]$ */
-const REGEX_TITULO = /^(PR-(\d{2,3})-(\d{3})) · (.+?) \[([^\]]+)\]$/;
+const REGEX_TITLE = /^(PR-(\d{2,3})-(\d{3})) · (.+?) \[([^\]]+)\]$/;
 
-/** Ejecuta vitest con reporte JSON en `salida` (crea la carpeta) sobre los `objetivos` dados; devuelve el código de salida. */
-export function correrVitest(objetivos: string[], salida: string, extra: string[] = []): number {
-  const dirSalida = path.dirname(salida);
-  if (!fs.existsSync(dirSalida)) {
-    fs.mkdirSync(dirSalida, { recursive: true });
+/** Ejecuta vitest con reporte JSON en `output` (crea la carpeta) sobre los `targets` dados; devuelve el código de salida. */
+export function runVitest(targets: string[], output: string, extra: string[] = []): number {
+  const outputDir = path.dirname(output);
+  if (!fs.existsSync(outputDir)) {
+    fs.mkdirSync(outputDir, { recursive: true });
   }
 
   const vitestBin = path.join('node_modules', 'vitest', 'vitest.mjs');
@@ -48,9 +48,9 @@ export function correrVitest(objetivos: string[], salida: string, extra: string[
     vitestBin,
     'run',
     '--reporter=json',
-    `--outputFile=${salida}`,
+    `--outputFile=${output}`,
     ...extra,
-    ...objetivos,
+    ...targets,
   ];
 
   try {
@@ -62,30 +62,30 @@ export function correrVitest(objetivos: string[], salida: string, extra: string[
     });
     return 0;
   } catch (err: unknown) {
-    const errorConCode = err as { status?: number; code?: number };
-    return errorConCode.status ?? errorConCode.code ?? 1;
+    const errorWithCode = err as { status?: number; code?: number };
+    return errorWithCode.status ?? errorWithCode.code ?? 1;
   }
 }
 
 /** Lee el reporte; las pruebas cuyo título no sigue la convención van en `sinConvencion`. */
-export function leerReporte(ruta: string): {
-  pruebas: PruebaRegistrada[];
-  sinConvencion: SinConvencion[];
+export function readReport(reportPath: string): {
+  pruebas: RecordedTest[];
+  sinConvencion: WithoutConvention[];
 } {
-  if (!fs.existsSync(ruta)) {
+  if (!fs.existsSync(reportPath)) {
     return { pruebas: [], sinConvencion: [] };
   }
 
-  const contenido = fs.readFileSync(ruta, 'utf8');
-  let data: ReporteVitestJSON;
+  const content = fs.readFileSync(reportPath, 'utf8');
+  let data: VitestJsonReport;
   try {
-    data = JSON.parse(contenido) as ReporteVitestJSON;
+    data = JSON.parse(content) as VitestJsonReport;
   } catch {
     return { pruebas: [], sinConvencion: [] };
   }
 
-  const pruebas: PruebaRegistrada[] = [];
-  const sinConvencion: SinConvencion[] = [];
+  const tests: RecordedTest[] = [];
+  const withoutConvention: WithoutConvention[] = [];
 
   const rootDir = process.cwd();
 
@@ -98,42 +98,42 @@ export function leerReporte(ruta: string): {
 
       if (Array.isArray(fileResult.assertionResults)) {
         for (const assertion of fileResult.assertionResults) {
-          const match = REGEX_TITULO.exec(assertion.title);
+          const match = REGEX_TITLE.exec(assertion.title);
           const rawStatus = assertion.status;
-          let estado: 'passed' | 'failed' | 'skipped' = 'skipped';
+          let status: 'passed' | 'failed' | 'skipped' = 'skipped';
           if (rawStatus === 'passed') {
-            estado = 'passed';
+            status = 'passed';
           } else if (rawStatus === 'failed') {
-            estado = 'failed';
+            status = 'failed';
           }
 
           if (match) {
             const id = match[1] ?? '';
             const cp = match[2] ?? '';
-            const descripcion = match[4] ?? '';
-            const etiquetasStr = match[5] ?? '';
-            const etiquetas = etiquetasStr.split(',').map((e) => e.trim());
-            const duracionMs = Math.round(assertion.duration ?? 0);
+            const description = match[4] ?? '';
+            const tagsStr = match[5] ?? '';
+            const tags = tagsStr.split(',').map((e) => e.trim());
+            const durationMs = Math.round(assertion.duration ?? 0);
             const error =
               Array.isArray(assertion.failureMessages) && assertion.failureMessages.length > 0
                 ? (assertion.failureMessages[0] ?? '')
                 : '';
 
-            pruebas.push({
+            tests.push({
               id,
               cp,
-              descripcion,
-              etiquetas,
-              archivo: relPath,
-              estado,
-              duracionMs,
+              description,
+              tags,
+              file: relPath,
+              status,
+              durationMs,
               error,
             });
           } else {
-            sinConvencion.push({
-              titulo: assertion.title ?? '',
-              archivo: relPath,
-              estado: rawStatus ?? '',
+            withoutConvention.push({
+              title: assertion.title ?? '',
+              file: relPath,
+              status: rawStatus ?? '',
             });
           }
         }
@@ -141,6 +141,6 @@ export function leerReporte(ruta: string): {
     }
   }
 
-  return { pruebas, sinConvencion };
+  return { pruebas: tests, sinConvencion: withoutConvention };
 }
 

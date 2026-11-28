@@ -2,7 +2,7 @@ import type { RequestHandler } from 'express';
 import type { HouseholdTicketService } from '../../../../application/support/contract.js';
 import { getActor } from '../../request-context.js';
 import { resourceId } from '../../params.js';
-import { esquemaConsultaTickets, esquemaNuevoMensaje, esquemaNuevoTicket } from '../../schemas/support/tickets.schema.js';
+import { ticketsQuerySchema, newMessageSchema, newTicketSchema } from '../../schemas/support/tickets.schema.js';
 import { parseBody, parseQuery } from '../../validation.js';
 
 interface TicketResponse {
@@ -82,7 +82,7 @@ function toSummaryResponse(summary: Awaited<ReturnType<HouseholdTicketService['l
 
 export function openTicketController(service: HouseholdTicketService): RequestHandler {
   return async (req, res) => {
-    const body = parseBody(esquemaNuevoTicket, req);
+    const body = parseBody(newTicketSchema, req);
     const actor = getActor(res);
 
     const detail = await service.open(actor, {
@@ -97,7 +97,7 @@ export function openTicketController(service: HouseholdTicketService): RequestHa
 
 export function listTicketsController(service: HouseholdTicketService): RequestHandler {
   return async (req, res) => {
-    const q = parseQuery(esquemaConsultaTickets, req);
+    const q = parseQuery(ticketsQuerySchema, req);
     const actor = getActor(res);
 
     const page = await service.list(actor, {
@@ -128,7 +128,7 @@ export function getTicketController(service: HouseholdTicketService): RequestHan
 
 export function addTicketMessageController(service: HouseholdTicketService): RequestHandler {
   return async (req, res) => {
-    const body = parseBody(esquemaNuevoMensaje, req);
+    const body = parseBody(newMessageSchema, req);
     const actor = getActor(res);
     const ticketId = resourceId(req);
 

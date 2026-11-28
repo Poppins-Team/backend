@@ -29,8 +29,8 @@ function insights(reportResult: 'reported' | 'not_found' | 'not_visible' = 'repo
     },
     reportReview: async () => reportResult,
     audit: async (e) => { audits.push(e); },
-    unitOfWork: { ejecutar: (work) => work({ tipo: 'transaccion' } as never) },
-    clock: { ahora: () => NOW },
+    unitOfWork: { run: (work) => work({ type: 'transaction' } as never) },
+    clock: { now: () => NOW },
     toleranceMinutes: 15,
   });
   return { svc, calls, audits };
@@ -42,8 +42,8 @@ describe('métricas y reseñas de la empresa', () => {
     const r = await svc.metrics(actor, {});
     expect(calls[0]).toEqual({ from: new Date(NOW.getTime() - 30 * DAY), to: NOW, tolerance: 15 });
     expect(r).toMatchObject({ toleranceMinutes: 15, metrics });
-    await expect(svc.metrics(actor, { from: new Date(NOW.getTime() - 400 * DAY), to: NOW })).rejects.toMatchObject({ estadoHttp: 400, codigo: 'rango_invalido' });
-    await expect(svc.metrics(actor, { from: NOW, to: new Date(NOW.getTime() - DAY) })).rejects.toMatchObject({ estadoHttp: 400 });
+    await expect(svc.metrics(actor, { from: new Date(NOW.getTime() - 400 * DAY), to: NOW })).rejects.toMatchObject({ httpStatus: 400, code: 'invalid_range' });
+    await expect(svc.metrics(actor, { from: NOW, to: new Date(NOW.getTime() - DAY) })).rejects.toMatchObject({ httpStatus: 400 });
   });
 
   it('PR-45-004 · el CSV trae todas las métricas, con los textos entre comillas y sin fórmulas (un nombre que empieza con = se neutraliza) [CP4.5, RS-11]', async () => {
@@ -61,8 +61,8 @@ describe('métricas y reseñas de la empresa', () => {
     const ok = insights('reported');
     await ok.svc.reportReview(actor, 'res-1');
     expect(ok.audits).toEqual([expect.objectContaining({ action: 'reportar_resena', entityId: 'res-1' })]);
-    await expect(insights('not_found').svc.reportReview(actor, 'res-9')).rejects.toMatchObject({ estadoHttp: 404, codigo: 'resena_no_encontrada' });
-    await expect(insights('not_visible').svc.reportReview(actor, 'res-1')).rejects.toMatchObject({ estadoHttp: 409, codigo: 'resena_no_reportable' });
+    await expect(insights('not_found').svc.reportReview(actor, 'res-9')).rejects.toMatchObject({ httpStatus: 404, code: 'review_not_found' });
+    await expect(insights('not_visible').svc.reportReview(actor, 'res-1')).rejects.toMatchObject({ httpStatus: 409, code: 'review_not_reportable' });
   });
 });
 
@@ -88,22 +88,22 @@ describe('tickets de la empresa', () => {
       openTicket: async (input) => { opened.push(input); return { ticketId: 't-1', code: 'TK-AAAAAA' }; },
       companyOwnsBooking: async (c, b) => c === 'e-1' && b === 'r-propia',
       enqueue: async () => undefined,
-      unitOfWork: { ejecutar: (work) => work({ tipo: 'transaccion' } as never) },
+      unitOfWork: { run: (work) => work({ type: 'transaction' } as never) },
     });
     return { svc, opened, messages };
   }
 
   it('PR-45-006 · abrir un ticket a nombre del responsable; con una reserva de otra empresa → 404 sin abrir nada [CP4.5, RS-07]', async () => {
     const { svc, opened } = tickets();
-    await expect(svc.open(actor, { type: 'otro', bookingId: 'r-ajena', description: 'x' })).rejects.toMatchObject({ estadoHttp: 404, codigo: 'reserva_no_encontrada' });
+    await expect(svc.open(actor, { type: 'otro', bookingId: 'r-ajena', description: 'x' })).rejects.toMatchObject({ httpStatus: 404, code: 'booking_not_found' });
     expect(opened).toEqual([]);
     await svc.open(actor, { type: 'cobro_incorrecto', bookingId: 'r-propia', description: 'No cuadra' });
     expect(opened).toEqual([{ managerId: 'resp-1', type: 'cobro_incorrecto', firstMessage: 'No cuadra', bookingId: 'r-propia' }]);
   });
 
   it('PR-45-007 · responder: un ticket ajeno es 404, uno resuelto es 409; uno abierto recibe el mensaje del responsable [RF-13, RS-07]', async () => {
-    await expect(tickets().svc.addMessage(actor, 'x-9', 'hola')).rejects.toMatchObject({ estadoHttp: 404 });
-    await expect(tickets('resuelto').svc.addMessage(actor, 't-1', 'hola')).rejects.toMatchObject({ estadoHttp: 409, codigo: 'ticket_resuelto' });
+    await expect(tickets().svc.addMessage(actor, 'x-9', 'hola')).rejects.toMatchObject({ httpStatus: 404 });
+    await expect(tickets('resuelto').svc.addMessage(actor, 't-1', 'hola')).rejects.toMatchObject({ httpStatus: 409, code: 'ticket_resolved' });
     const open = tickets();
     expect((await open.svc.addMessage(actor, 't-1', 'hola')).author).toBe('empresa');
     expect(open.messages).toEqual(['resp-1:hola']);

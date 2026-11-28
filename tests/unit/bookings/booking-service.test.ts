@@ -4,7 +4,7 @@ import type { BookingInput } from '../../../src/application/bookings/contract.js
 import type { BookingDetail, Bookings, IdempotencyStore, IdempotentRecord, NewBooking } from '../../../src/domain/bookings/repositories/bookings.js';
 import type { BookingSupply } from '../../../src/domain/catalog/repositories/booking-supply.js';
 import type { ActorContext } from '../../../src/domain/identity/actor.js';
-import { Conflicto, NoEncontrado } from '../../../src/shared/errors.js';
+import { Conflict, NotFound } from '../../../src/shared/errors.js';
 
 /** Agendar con dobles (CP3.3): precios del servidor, retención, idempotencia y reintento de código. */
 const NOW = new Date('2026-12-01T10:00:00Z');
@@ -18,7 +18,7 @@ function setup(options: { codes?: string[]; occupy?: boolean; slotFree?: boolean
   const takenCodes = new Set<string>(['PP-TOMADO']);
   const bookings: Bookings = {
     insert: async (b) => {
-      if (takenCodes.has(b.code)) throw new Conflicto('Código de reserva repetido', 'codigo_repetido');
+      if (takenCodes.has(b.code)) throw new Conflict('Código de reserva repetido', 'duplicate_code');
       takenCodes.add(b.code);
       inserted.push(b);
     },
@@ -37,7 +37,7 @@ function setup(options: { codes?: string[]; occupy?: boolean; slotFree?: boolean
     find: async (key, authId, route) => stored.get(`${key}|${authId}|${route}`) ?? null,
     save: async (r) => {
       const k = `${r.key}|${r.authId}|${r.route}`;
-      if (stored.has(k)) throw new Conflicto('La misma petición ya está en curso', 'idempotencia_en_curso');
+      if (stored.has(k)) throw new Conflict('La misma petición ya está en curso', 'idempotency_in_progress');
       stored.set(k, r);
     },
   };
@@ -55,14 +55,14 @@ function setup(options: { codes?: string[]; occupy?: boolean; slotFree?: boolean
   let n = 0;
   const service = createBookingService({
     bookings, idempotency, supply,
-    addresses: { getAddress: async (_a, id) => { if (id !== 'dir') throw new NoEncontrado('Dirección no encontrada', 'no_encontrado'); return { addressId: 'dir', alias: 'Casa', street: 'Calle 1', sector: 'Piantini', city: 'SD', isPrimary: true }; } },
+    addresses: { getAddress: async (_a, id) => { if (id !== 'dir') throw new NotFound('Dirección no encontrada', 'not_found'); return { addressId: 'dir', alias: 'Casa', street: 'Calle 1', sector: 'Piantini', city: 'SD', isPrimary: true }; } },
     // Como la base: si la unidad de trabajo lanza, se deshace lo que escribió.
     unitOfWork: {
-      ejecutar: async (work) => {
+      run: async (work) => {
         const insertedBefore = inserted.length;
         const keysBefore = new Set(stored.keys());
         try {
-          return await work({ tipo: 'transaccion' });
+          return await work({ type: 'transaction' });
         } catch (e) {
           inserted.length = insertedBefore;
           for (const k of [...stored.keys()]) if (!keysBefore.has(k)) stored.delete(k);
@@ -70,7 +70,7 @@ function setup(options: { codes?: string[]; occupy?: boolean; slotFree?: boolean
         }
       },
     },
-    clock: { ahora: () => NOW }, itbisRate: options.itbis ?? 0,
+    clock: { now: () => NOW }, itbisRate: options.itbis ?? 0,
     newCode: () => codes.shift() ?? `PP-${String(++n).padStart(6, '0')}`,
     newId: () => `reserva-${++n}`,
   });
@@ -98,20 +98,20 @@ describe('agendar', () => {
     expect(again.replayed).toBe(true);
     expect(again.booking.bookingId).toBe(first.booking.bookingId);
     expect(inserted).toHaveLength(1);
-    await expect(service.book(actor, { ...input, notes: 'otra cosa' }, 'clave-0002')).rejects.toMatchObject({ estadoHttp: 409, codigo: 'idempotencia_distinta' });
+    await expect(service.book(actor, { ...input, notes: 'otra cosa' }, 'clave-0002')).rejects.toMatchObject({ httpStatus: 409, code: 'idempotency_mismatch' });
     expect(bodyHash(input)).toBe(bodyHash({ ...input, addonIds: ['ad-1', 'ad-2'] }));
   });
 
   it('PR-33-003 · sin cupo → 409 cupo_no_disponible; empresa sin el servicio → 409; adicional no ofrecido → 400; dirección ajena → 404; nada se guarda [RN-10, RS-07, S9]', async () => {
     for (const [options, code, status] of [
-      [{ occupy: false }, 'cupo_no_disponible', 409], [{ slotFree: false }, 'cupo_no_disponible', 409], [{ quote: 'none' as const }, 'servicio_no_disponible', 409], [{ quote: 'missing' as const }, 'adicional_no_ofrecido', 400],
+      [{ occupy: false }, 'slot_unavailable', 409], [{ slotFree: false }, 'slot_unavailable', 409], [{ quote: 'none' as const }, 'service_unavailable', 409], [{ quote: 'missing' as const }, 'addon_not_offered', 400],
     ] as const) {
       const { service, inserted, stored } = setup(options);
-      await expect(service.book(actor, input, 'clave-0003')).rejects.toMatchObject({ estadoHttp: status, codigo: code });
+      await expect(service.book(actor, input, 'clave-0003')).rejects.toMatchObject({ httpStatus: status, code: code });
       expect(inserted).toEqual([]);
       expect(stored.size).toBe(0);
     }
-    await expect(setup().service.book(actor, { ...input, addressId: 'ajena' }, 'clave-0004')).rejects.toMatchObject({ estadoHttp: 404 });
+    await expect(setup().service.book(actor, { ...input, addressId: 'ajena' }, 'clave-0004')).rejects.toMatchObject({ httpStatus: 404 });
   });
 
   it('PR-33-004 · una colisión de codigo_reserva se reintenta con otro código [§7.2]', async () => {

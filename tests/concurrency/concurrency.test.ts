@@ -2,10 +2,10 @@ import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import type { Express } from 'express';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { crearApp } from '../../src/app.js';
-import { crearContenedor, type Contenedor } from '../../src/composition/container.js';
-import type { PasarelaSimulada } from '../../src/infrastructure/adapters/simulated-gateway.js';
-import { loggerNulo } from '../../src/shared/log.js';
+import { createApp } from '../../src/app.js';
+import { createContainer, type Container } from '../../src/composition/container.js';
+import type { SimulatedGateway } from '../../src/infrastructure/adapters/simulated-gateway.js';
+import { nullLogger } from '../../src/shared/log.js';
 import type { TestAccount, TestBooking, TestCompany, TestHousehold, TestSlot, TestStaff } from '../support/factories.js';
 import { startTestRun, type TestRunContext } from '../support/test-run-context.js';
 
@@ -14,15 +14,15 @@ import { startTestRun, type TestRunContext } from '../support/test-run-context.j
  * (tests/integration/worker/outbox-worker.test.ts) con la outbox real.
  */
 let run: TestRunContext;
-let container: Contenedor;
-let gateway: PasarelaSimulada;
+let container: Container;
+let gateway: SimulatedGateway;
 let app: Express;
 
 beforeAll(async () => {
   run = await startTestRun();
-  container = crearContenedor(run.config);
-  gateway = container.adaptadores.pasarela;
-  app = crearApp({ casos: container.casos, http: container.http, logger: loggerNulo });
+  container = createContainer(run.config);
+  gateway = container.adapters.gateway;
+  app = createApp({ cases: container.cases, http: container.http, logger: nullLogger });
 }, 60_000);
 
 afterAll(async () => {
@@ -33,7 +33,7 @@ afterAll(async () => {
   for (const id of await ids('select id from interno.outbox where id_agregado = any($1::uuid[])')) run.registry.addRow('interno.outbox', id);
   for (const id of await ids('select id_seguimiento as id from public.seguimiento where id_reserva = any($1::uuid[])')) run.registry.addRow('public.seguimiento', id);
   for (const id of await ids('select id_pago as id from public.pago where id_reserva = any($1::uuid[])')) run.registry.addRow('public.pago', id);
-  await container?.cerrar();
+  await container?.close();
   await run.finish();
 }, 240_000);
 
@@ -74,7 +74,7 @@ describe('concurrencia contra Supabase real (CP8.2)', () => {
     const statuses = results.map((r) => r.status);
     expect(statuses.filter((s) => s === 201)).toHaveLength(1);
     expect(statuses.filter((s) => s === 409)).toHaveLength(19);
-    for (const r of results.filter((x) => x.status === 409)) expect(r.body.error.codigo).toBe('cupo_no_disponible');
+    for (const r of results.filter((x) => x.status === 409)) expect(r.body.error.codigo).toBe('slot_unavailable');
     expect(await count('select cupos_ocupados as n from public.cupo where id_cupo = $1', [o.slot.slotId])).toBe(1);
     expect(await count('select count(*)::int as n from public.reserva where id_cupo = $1', [o.slot.slotId])).toBe(1);
   }, 300_000);
@@ -88,8 +88,8 @@ describe('concurrencia contra Supabase real (CP8.2)', () => {
     const started = await request(app).post(`/api/v1/hogar/reservas/${bookingId}/pago`).set(await bearer(household))
       .set('Idempotency-Key', randomUUID()).send({ metodoPagoTipo: 'tarjeta_credito' });
     expect(started.status).toBe(201);
-    const { cuerpo, firma } = gateway.resolver(started.body.referencia, 'aprobado');
-    const notify = () => request(app).post('/api/v1/pagos/notificacion').set('Content-Type', 'application/json').set('x-pasarela-firma', firma).send(cuerpo);
+    const { cuerpo: body, firma: signature } = gateway.resolve(started.body.referencia, 'aprobado');
+    const notify = () => request(app).post('/api/v1/pagos/notificacion').set('Content-Type', 'application/json').set('x-pasarela-firma', signature).send(body);
 
     const [a, b] = await Promise.all([notify(), notify()]);
     expect([a.status, b.status]).toEqual([200, 200]);
@@ -114,7 +114,7 @@ describe('concurrencia contra Supabase real (CP8.2)', () => {
 
     const results = await Promise.all([assign(first), assign(second)]);
     expect(results.map((r) => r.status).sort()).toEqual([200, 409]);
-    expect(results.find((r) => r.status === 409)!.body.error.codigo).toBe('personal_ocupado');
+    expect(results.find((r) => r.status === 409)!.body.error.codigo).toBe('staff_busy');
     expect(await count('select count(*)::int as n from public.reserva where id_personal = $1', [staff.profileId])).toBe(1);
     expect(await count("select count(*)::int as n from interno.outbox where id_agregado = any($1::uuid[]) and tipo_evento = 'personal_asignado'",
       [[first.bookingId, second.bookingId]])).toBe(1);

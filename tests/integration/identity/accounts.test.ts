@@ -6,15 +6,15 @@ import { createAccountService } from '../../../src/application/identity/accounts
 import { createAuthenticate } from '../../../src/application/identity/authenticate.js';
 import type { AccountService } from '../../../src/application/identity/contract.js';
 import type { ActorContext } from '../../../src/domain/identity/actor.js';
-import { crearApp } from '../../../src/app.js';
-import { crearContenedor, type Contenedor } from '../../../src/composition/container.js';
-import { crearClienteServicio } from '../../../src/infrastructure/adapters/supabase/client.js';
-import { UnidadDeTrabajoPg } from '../../../src/infrastructure/db/unit-of-work.pg.js';
+import { createApp } from '../../../src/app.js';
+import { createContainer, type Container } from '../../../src/composition/container.js';
+import { createServiceClient } from '../../../src/infrastructure/adapters/supabase/client.js';
+import { PgUnitOfWork } from '../../../src/infrastructure/db/unit-of-work.pg.js';
 import { AuditLogPg } from '../../../src/infrastructure/repositories/audit/audit-log.pg.js';
 import { AccountHistoryPg } from '../../../src/infrastructure/repositories/identity/account-history.pg.js';
 import { AccountsPg } from '../../../src/infrastructure/repositories/identity/accounts.pg.js';
 import { ActorProfilesPg } from '../../../src/infrastructure/repositories/identity/actor-profiles.pg.js';
-import { loggerNulo } from '../../../src/shared/log.js';
+import { nullLogger } from '../../../src/shared/log.js';
 import type { TestAccount } from '../../support/factories.js';
 import { signIn } from '../../support/sessions.js';
 import { startTestRun, type TestRunContext } from '../../support/test-run-context.js';
@@ -27,7 +27,7 @@ import { startTestRun, type TestRunContext } from '../../support/test-run-contex
  */
 let run: TestRunContext;
 let service: AccountService;
-let container: Contenedor;
+let container: Container;
 let app: Express;
 
 const policyVersion = () => `prueba-${run.runId}`;
@@ -35,14 +35,14 @@ const PASSWORD = 'Clave-Prueba-2026'; // gitleaks:allow (ficticia)
 
 /** Actor real a partir de una cuenta de fábrica (lo que armaría el middleware con su token). */
 async function actorOf(account: TestAccount): Promise<ActorContext> {
-  const authenticate = createAuthenticate({ tokenVerifier: run.adapters.verificadorToken, profiles: new ActorProfilesPg(run.pool) });
+  const authenticate = createAuthenticate({ tokenVerifier: run.adapters.tokenVerifier, profiles: new ActorProfilesPg(run.pool) });
   const result = await authenticate((await run.factory.session(account)).accessToken);
   if (result.kind !== 'actor') throw new Error('sin actor');
   return result.actor;
 }
 
 async function authUserByEmail(email: string): Promise<{ id: string; email?: string } | undefined> {
-  const admin = crearClienteServicio({ url: run.config.supabase.url, llaveServiceRole: run.config.supabase.llaveServiceRole }).auth.admin;
+  const admin = createServiceClient({ url: run.config.supabase.url, serviceRoleKey: run.config.supabase.serviceRoleKey }).auth.admin;
   for (let page = 1; ; page++) {
     const { data, error } = await admin.listUsers({ page, perPage: 1000 });
     if (error) throw new Error(error.message);
@@ -54,19 +54,19 @@ async function authUserByEmail(email: string): Promise<{ id: string; email?: str
 beforeAll(async () => {
   run = await startTestRun();
   service = createAccountService({
-    auth: run.adapters.administradorAuth,
+    auth: run.adapters.authAdmin,
     accounts: new AccountsPg(run.pool),
     history: new AccountHistoryPg(run.pool),
-    unitOfWork: new UnidadDeTrabajoPg(run.pool),
-    audit: createRecordAudit({ auditLog: new AuditLogPg(run.pool), logger: loggerNulo }),
+    unitOfWork: new PgUnitOfWork(run.pool),
+    audit: createRecordAudit({ auditLog: new AuditLogPg(run.pool), logger: nullLogger }),
     confirmEmailOnCreate: true,
   });
-  container = crearContenedor(run.config);
-  app = crearApp({ casos: container.casos, http: container.http, logger: loggerNulo });
+  container = createContainer(run.config);
+  app = createApp({ cases: container.cases, http: container.http, logger: nullLogger });
 }, 60_000);
 
 afterAll(async () => {
-  await container?.cerrar();
+  await container?.close();
   await run.finish();
 }, 120_000);
 
@@ -78,7 +78,7 @@ describe('servicio de cuentas contra Supabase real', () => {
 
     await expect(service.create(await actorOf(mine.manager), {
       role: 'personal', email, password: PASSWORD, firstNames: 'Personal', lastNames: 'Rollback', policyVersion: policyVersion(), zoneId: other.zoneId,
-    })).rejects.toMatchObject({ estadoHttp: 400, codigo: 'zona_invalida' });
+    })).rejects.toMatchObject({ httpStatus: 400, code: 'invalid_zone' });
     expect(await authUserByEmail(email)).toBeUndefined();
   }, 120_000);
 
@@ -92,7 +92,7 @@ describe('servicio de cuentas contra Supabase real', () => {
     run.registry.addAuthUser(authId);
     run.registry.addRow('public.personal', profileId);
 
-    expect((await run.adapters.administradorAuth.obtener(authId))?.appMetadata).toEqual({ rol: 'personal', id_perfil: profileId });
+    expect((await run.adapters.authAdmin.get(authId))?.appMetadata).toEqual({ rol: 'personal', id_perfil: profileId });
     const row = (await run.pool.query<{ correo: string; id_auth: string; estado_verificacion: string }>(
       'select correo, id_auth, estado_verificacion from public.personal where id_personal = $1', [profileId])).rows[0];
     expect(row).toEqual({ correo: email, id_auth: authId, estado_verificacion: 'pendiente' });
@@ -102,7 +102,7 @@ describe('servicio de cuentas contra Supabase real', () => {
 
     await expect(service.create(actor, {
       role: 'personal', email, password: PASSWORD, firstNames: 'Otro', lastNames: 'Igual', policyVersion: policyVersion(), zoneId: company.zoneId,
-    })).rejects.toMatchObject({ estadoHttp: 409, codigo: 'cuenta_no_creada' });
+    })).rejects.toMatchObject({ httpStatus: 409, code: 'account_not_created' });
     expect((await authUserByEmail(email))?.id).toBe(authId);
   }, 120_000);
 
@@ -112,7 +112,7 @@ describe('servicio de cuentas contra Supabase real', () => {
     const newEmail = `hogar.cambiado.${run.runId}@pruebas.poppins.invalid`.toLowerCase();
 
     await service.editCredentials(await actorOf(superadmin), { role: 'hogar', profileId: household.profileId }, { email: newEmail });
-    expect((await run.adapters.administradorAuth.obtener(household.authId))?.correo).toBe(newEmail);
+    expect((await run.adapters.authAdmin.get(household.authId))?.email).toBe(newEmail);
     expect((await run.pool.query('select correo from public.usuario where id_usuario = $1', [household.profileId])).rows[0]).toEqual({ correo: newEmail });
     const log = await run.pool.query('select accion, entidad_afectada from public.bitacora_auditoria where id_administrador = $1 and id_entidad_afectada = $2',
       [superadmin.profileId, household.profileId]);
@@ -125,15 +125,15 @@ describe('servicio de cuentas contra Supabase real', () => {
     const staff = await run.factory.verifiedStaff(company);
     const { accessToken } = await run.factory.session(staff);
     const opsActor = await actorOf(operations);
-    const authenticate = createAuthenticate({ tokenVerifier: run.adapters.verificadorToken, profiles: new ActorProfilesPg(run.pool) });
+    const authenticate = createAuthenticate({ tokenVerifier: run.adapters.tokenVerifier, profiles: new ActorProfilesPg(run.pool) });
 
     await service.suspend(opsActor, { role: 'personal', profileId: staff.profileId });
-    expect(await run.adapters.administradorAuth.sesionActiva(accessToken)).toBe(false);
-    await expect(authenticate(accessToken)).rejects.toMatchObject({ estadoHttp: 403, codigo: 'cuenta_suspendida' });
-    await expect(signIn({ supabaseUrl: run.config.supabase.url, anonKey: run.config.supabase.llaveAnonima }, staff.email, staff.password)).rejects.toThrow();
+    expect(await run.adapters.authAdmin.activeSession(accessToken)).toBe(false);
+    await expect(authenticate(accessToken)).rejects.toMatchObject({ httpStatus: 403, code: 'account_suspended' });
+    await expect(signIn({ supabaseUrl: run.config.supabase.url, anonKey: run.config.supabase.anonKey }, staff.email, staff.password)).rejects.toThrow();
 
     await service.reactivate(opsActor, { role: 'personal', profileId: staff.profileId });
-    const fresh = await signIn({ supabaseUrl: run.config.supabase.url, anonKey: run.config.supabase.llaveAnonima }, staff.email, staff.password);
+    const fresh = await signIn({ supabaseUrl: run.config.supabase.url, anonKey: run.config.supabase.anonKey }, staff.email, staff.password);
     expect((await authenticate(fresh.accessToken)).kind).toBe('actor');
   }, 120_000);
 
@@ -146,39 +146,39 @@ describe('servicio de cuentas contra Supabase real', () => {
 
     expect(await service.remove(opsActor, { role: 'hogar', profileId: fresh.profileId })).toEqual({ outcome: 'deleted' });
     expect((await run.pool.query('select 1 from public.usuario where id_usuario = $1', [fresh.profileId])).rowCount).toBe(0);
-    expect(await run.adapters.administradorAuth.obtener(fresh.authId)).toBeNull();
+    expect(await run.adapters.authAdmin.get(fresh.authId)).toBeNull();
 
     expect(await service.remove(opsActor, { role: 'hogar', profileId: booked.profileId })).toEqual({ outcome: 'anonymized' });
     const row = (await run.pool.query('select nombres, correo, estado_cuenta, id_auth from public.usuario where id_usuario = $1', [booked.profileId])).rows[0];
     expect(row).toEqual({ nombres: 'Usuario eliminado', correo: `eliminado+${booked.profileId}@poppins.invalid`, estado_cuenta: 'suspendida', id_auth: null });
     expect((await run.pool.query('select 1 from public.direccion where id_usuario = $1', [booked.profileId])).rowCount).toBe(0);
     expect((await run.pool.query('select 1 from public.reserva where id_usuario = $1', [booked.profileId])).rowCount).toBe(1);
-    expect(await run.adapters.administradorAuth.obtener(booked.authId)).toBeNull();
+    expect(await run.adapters.authAdmin.get(booked.authId)).toBeNull();
   }, 120_000);
 
   it('PR-23-021 · PATCH /yo/credenciales con la app real: 400 con un campo de más; 204 cambia la contraseña y cierra las demás sesiones [RS-08, RS-03, CP2.3]', async () => {
     const household = await run.factory.household();
-    const config = { supabaseUrl: run.config.supabase.url, anonKey: run.config.supabase.llaveAnonima };
+    const config = { supabaseUrl: run.config.supabase.url, anonKey: run.config.supabase.anonKey };
     const current = (await run.factory.session(household)).accessToken;
     const other = (await signIn(config, household.email, household.password)).accessToken;
 
     const extra = await request(app).patch('/api/v1/yo/credenciales').set('Authorization', `Bearer ${current}`).send({ contrasena: 'Nueva-Clave-2027', rol: 'administrador' });
     expect(extra.status).toBe(400);
-    expect(extra.body.error.codigo).toBe('validacion');
+    expect(extra.body.error.codigo).toBe('validation_error');
 
     await request(app).patch('/api/v1/yo/credenciales').set('Authorization', `Bearer ${current}`).send({ contrasena: 'Nueva-Clave-2027' }).expect(204);
     await expect(signIn(config, household.email, household.password)).rejects.toThrow();
     // RS-03: las demás sesiones quedan cerradas. Supabase cierra también la actual al cambiar la contraseña desde el
     // backend: la app vuelve a iniciar sesión con la contraseña nueva.
-    expect(await run.adapters.administradorAuth.sesionActiva(other)).toBe(false);
+    expect(await run.adapters.authAdmin.activeSession(other)).toBe(false);
     const a = (await signIn(config, household.email, 'Nueva-Clave-2027')).accessToken;
     const b = (await signIn(config, household.email, 'Nueva-Clave-2027')).accessToken;
 
     await request(app).post('/api/v1/yo/cerrar-sesiones').set('Authorization', `Bearer ${a}`).send({ alcance: 'otras' }).expect(204);
-    expect([await run.adapters.administradorAuth.sesionActiva(a), await run.adapters.administradorAuth.sesionActiva(b)]).toEqual([true, false]);
+    expect([await run.adapters.authAdmin.activeSession(a), await run.adapters.authAdmin.activeSession(b)]).toEqual([true, false]);
     await request(app).post('/api/v1/yo/cerrar-sesiones').set('Authorization', `Bearer ${a}`).send({ alcance: 'global' }).expect(204);
     const after = await request(app).patch('/api/v1/yo/credenciales').set('Authorization', `Bearer ${a}`).send({ contrasena: 'Otra-Clave-2028' });
     expect(after.status).toBe(401);
-    expect(after.body.error.codigo).toBe('sesion_revocada');
+    expect(after.body.error.codigo).toBe('session_revoked');
   }, 120_000);
 });

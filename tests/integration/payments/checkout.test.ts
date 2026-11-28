@@ -2,34 +2,34 @@ import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import type { Express } from 'express';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { crearApp } from '../../../src/app.js';
-import { crearContenedor, type Contenedor } from '../../../src/composition/container.js';
-import type { PasarelaSimulada } from '../../../src/infrastructure/adapters/simulated-gateway.js';
+import { createApp } from '../../../src/app.js';
+import { createContainer, type Container } from '../../../src/composition/container.js';
+import type { SimulatedGateway } from '../../../src/infrastructure/adapters/simulated-gateway.js';
 import type { Logger } from '../../../src/shared/log.js';
 import type { TestCompany, TestHousehold, TestSlot } from '../../support/factories.js';
 import { startTestRun, type TestRunContext } from '../../support/test-run-context.js';
 
 /** Pagar de punta a punta con la app real y la pasarela simulada (CP3.4, "Completo cuando"). */
 let run: TestRunContext;
-let container: Contenedor;
-let gateway: PasarelaSimulada;
+let container: Container;
+let gateway: SimulatedGateway;
 let app: Express;
 
 // Logger que guarda cada línea, para comprobar que no se registran datos de tarjeta (PR-34-017).
 const lines: string[] = [];
 const capturingLogger: Logger = {
-  debug: (datos, mensaje) => { lines.push(JSON.stringify({ datos, mensaje })); },
-  info: (datos, mensaje) => { lines.push(JSON.stringify({ datos, mensaje })); },
-  warn: (datos, mensaje) => { lines.push(JSON.stringify({ datos, mensaje })); },
-  error: (datos, mensaje) => { lines.push(JSON.stringify({ datos, mensaje })); },
-  hijo: () => capturingLogger,
+  debug: (data, message) => { lines.push(JSON.stringify({ datos: data, mensaje: message })); },
+  info: (data, message) => { lines.push(JSON.stringify({ datos: data, mensaje: message })); },
+  warn: (data, message) => { lines.push(JSON.stringify({ datos: data, mensaje: message })); },
+  error: (data, message) => { lines.push(JSON.stringify({ datos: data, mensaje: message })); },
+  child: () => capturingLogger,
 };
 
 beforeAll(async () => {
   run = await startTestRun();
-  container = crearContenedor(run.config);
-  gateway = container.adaptadores.pasarela;
-  app = crearApp({ casos: container.casos, http: container.http, logger: capturingLogger });
+  container = createContainer(run.config);
+  gateway = container.adapters.gateway;
+  app = createApp({ cases: container.cases, http: container.http, logger: capturingLogger });
 }, 60_000);
 
 afterAll(async () => {
@@ -39,7 +39,7 @@ afterAll(async () => {
   for (const id of await ids('select id from interno.intento_pago where id_reserva = any($1::uuid[])')) run.registry.addRow('interno.intento_pago', id);
   for (const id of await ids('select id_pago as id from public.pago where id_reserva = any($1::uuid[])')) run.registry.addRow('public.pago', id);
   for (const id of await ids('select id from interno.outbox where id_agregado = any($1::uuid[])')) run.registry.addRow('interno.outbox', id);
-  await container?.cerrar();
+  await container?.close();
   await run.finish();
 }, 180_000);
 
@@ -80,8 +80,8 @@ async function pay(household: TestHousehold, bookingId: string, key: string | nu
 const paymentStatus = async (household: TestHousehold, bookingId: string) =>
   request(app).get(`/api/v1/hogar/reservas/${bookingId}/pago`).set('Authorization', `Bearer ${await tokenOf(household)}`);
 
-const simulate = (ref: string, resultado: 'aprobado' | 'rechazado') =>
-  request(app).get(`/api/v1/pasarela-simulada/pagar/${ref}`).query({ resultado });
+const simulate = (ref: string, result: 'aprobado' | 'rechazado') =>
+  request(app).get(`/api/v1/pasarela-simulada/pagar/${ref}`).query({ resultado: result });
 
 /** Notificación con el cuerpo crudo exacto (la firma se calcula sobre esos bytes). */
 const notify = (body: string, signature: string) =>
@@ -139,10 +139,10 @@ describe('pagar contra Supabase real', () => {
 
     const bad = await notify(forged, `t=${Math.floor(Date.now() / 1000)},v1=${'0'.repeat(64)}`);
     expect(bad.status).toBe(401);
-    expect(bad.body.error.codigo).toBe('firma_invalida');
+    expect(bad.body.error.codigo).toBe('invalid_signature');
     expect(await state(bookingId)).toBe('agendada');
 
-    const signed = await notify(forged, gateway.firmar(forged));
+    const signed = await notify(forged, gateway.sign(forged));
     expect(signed.status).toBe(200);
     expect(signed.body.resultado).toBe('pendiente');
     expect(await state(bookingId)).toBe('agendada');
@@ -151,22 +151,22 @@ describe('pagar contra Supabase real', () => {
   it('PR-34-025 · notificación duplicada: la 1.ª confirma y la 2.ª no cambia nada; un solo pago aprobado y un solo evento reserva_confirmada [RS-20]', async () => {
     const { household, bookingId } = await bookedHousehold();
     const ref: string = (await pay(household, bookingId)).body.referencia;
-    const { cuerpo, firma } = gateway.resolver(ref, 'aprobado');
-    expect((await notify(cuerpo, firma)).body.resultado).toBe('confirmada');
-    expect((await notify(cuerpo, firma)).body.resultado).toBe('ya_procesado');
+    const { cuerpo: body, firma: signature } = gateway.resolve(ref, 'aprobado');
+    expect((await notify(body, signature)).body.resultado).toBe('confirmada');
+    expect((await notify(body, signature)).body.resultado).toBe('ya_procesado');
     expect(await count("select count(*)::int as n from public.pago where id_reserva = $1 and estado = 'aprobado'", [bookingId])).toBe(1);
     expect(await count("select count(*)::int as n from interno.outbox where id_agregado = $1 and tipo_evento = 'reserva_confirmada'", [bookingId])).toBe(1);
   }, 120_000);
 
   it('PR-34-026 · pasarela sin respuesta: 503 pasarela_no_disponible, el intento queda sin_respuesta y la reserva sigue agendada [RS-20, S14]', async () => {
     const { household, bookingId } = await bookedHousehold();
-    gateway.fijarComportamiento('sin_respuesta');
+    gateway.setBehavior('sin_respuesta');
     try {
       const res = await pay(household, bookingId);
       expect(res.status).toBe(503);
-      expect(res.body.error.codigo).toBe('pasarela_no_disponible');
+      expect(res.body.error.codigo).toBe('gateway_unavailable');
     } finally {
-      gateway.fijarComportamiento('normal');
+      gateway.setBehavior('normal');
     }
     const attempts = await run.pool.query<{ resultado: string }>('select resultado from interno.intento_pago where id_reserva = $1', [bookingId]);
     expect(attempts.rows).toEqual([{ resultado: 'sin_respuesta' }]);
@@ -176,11 +176,11 @@ describe('pagar contra Supabase real', () => {
   it('PR-34-027 · el 4.º intento de la misma reserva → 429 intentos_reserva sin llamar a la pasarela [D-25, S8, RS-12]', async () => {
     const { household, bookingId } = await bookedHousehold();
     for (let i = 0; i < 3; i++) expect((await pay(household, bookingId)).status).toBe(201);
-    const spy = vi.spyOn(gateway, 'crearSesion');
+    const spy = vi.spyOn(gateway, 'createSession');
     try {
       const fourth = await pay(household, bookingId);
       expect(fourth.status).toBe(429);
-      expect(fourth.body.error.codigo).toBe('intentos_reserva');
+      expect(fourth.body.error.codigo).toBe('booking_attempts_exceeded');
       expect(spy).not.toHaveBeenCalled();
     } finally {
       spy.mockRestore();
@@ -196,7 +196,7 @@ describe('pagar contra Supabase real', () => {
 
     const noKey = await pay(household, bookingId, null);
     expect(noKey.status).toBe(400);
-    expect(noKey.body.error.codigo).toBe('idempotency_key_requerida');
+    expect(noKey.body.error.codigo).toBe('idempotency_key_required');
     expect((await pay(household, bookingId, randomUUID(), { idMetodoPago: randomUUID(), metodoPagoTipo: 'tarjeta_credito' })).status).toBe(400);
     expect(await count('select count(*)::int as n from interno.intento_pago where id_reserva = $1', [bookingId])).toBe(0);
   }, 120_000);

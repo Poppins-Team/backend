@@ -3,16 +3,16 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import {
-  cpADigitos,
-  armarSeccion,
-  regenerarMatriz,
-  regenerarCabecera,
+  cpToDigits,
+  buildSection,
+  regenerateMatrix,
+  regenerateHeader,
 } from '../../../scripts/support/test-record.js';
-import { leerReporte } from '../../../scripts/support/vitest-json.js';
+import { readReport } from '../../../scripts/support/vitest-json.js';
 
 describe('PR-11 — Pruebas de scripts de apoyo y registro', () => {
-  it('PR-11-018 · registrar-pruebas arma la sección con filas ordenadas, tipo por carpeta y resultado [§8.3]', () => {
-    const pruebas = [
+  it('PR-11-018 · record-tests arma la sección con filas ordenadas, tipo por carpeta y resultado [§8.3]', () => {
+    const tests = [
       {
         id: 'PR-11-002',
         descripcion: 'prueba api',
@@ -31,27 +31,27 @@ describe('PR-11 — Pruebas de scripts de apoyo y registro', () => {
       },
     ];
 
-    const seccion = armarSeccion(
+    const section = buildSection(
       'CP1.1',
       'Titulo de prueba',
       'abc1234',
       '2026-11-21',
       'corrida-1',
-      pruebas,
+      tests,
       'ninguno',
       '—',
       'ninguno'
     );
 
-    expect(seccion).toContain('### CP1.1 — Titulo de prueba');
-    const idx1 = seccion.indexOf('PR-11-001');
-    const idx2 = seccion.indexOf('PR-11-002');
+    expect(section).toContain('### CP1.1 — Titulo de prueba');
+    const idx1 = section.indexOf('PR-11-001');
+    const idx2 = section.indexOf('PR-11-002');
     expect(idx1).toBeLessThan(idx2);
 
-    expect(seccion).toContain('| unitaria |');
-    expect(seccion).toContain('| api |');
-    expect(seccion).toContain('❌ falla');
-    expect(seccion).toContain('✅ pasa');
+    expect(section).toContain('| unitaria |');
+    expect(section).toContain('| api |');
+    expect(section).toContain('❌ falla');
+    expect(section).toContain('✅ pasa');
   });
 
   it('PR-11-019 · la matriz se regenera con todas las secciones y respeta las notas de re-prueba [§8.3]', () => {
@@ -80,27 +80,27 @@ Resumen: 1 pruebas · 0 pasan · 0 defectos · cobertura — % líneas
 - PR-11-001 ✅ resuelto con nota de re-prueba
 `;
 
-    const matrizRegenerada = regenerarMatriz(markdownOriginal);
-    expect(matrizRegenerada).toContain('| RS-01 | PR-11-001 | ✅ |');
-    expect(matrizRegenerada).toContain('### CP1.1 — Test');
+    const regeneratedMatrix = regenerateMatrix(markdownOriginal);
+    expect(regeneratedMatrix).toContain('| RS-01 | PR-11-001 | ✅ |');
+    expect(regeneratedMatrix).toContain('### CP1.1 — Test');
 
-    const conCabecera = regenerarCabecera(matrizRegenerada, 'CP1.1', 'def5678', '2026-11-21');
-    expect(conCabecera).toMatch(/^Resumen: 1 pruebas · 1 pasan · 0 defectos encontrados y corregidos · cobertura .+ % líneas$/m);
-    expect(conCabecera).toContain('Última actualización: CP1.1 · sobre def5678 · 2026-11-21');
+    const withHeader = regenerateHeader(regeneratedMatrix, 'CP1.1', 'def5678', '2026-11-21');
+    expect(withHeader).toMatch(/^Resumen: 1 pruebas · 1 pasan · 0 defectos encontrados y corregidos · cobertura .+ % líneas$/m);
+    expect(withHeader).toContain('Última actualización: CP1.1 · sobre def5678 · 2026-11-21');
   });
 
   it('PR-11-020 · cpADigitos convierte CP0, CP1.1 y CP9.1 en 00, 11 y 91 [§8.3]', () => {
-    expect(cpADigitos('CP0')).toBe('00');
-    expect(cpADigitos('0')).toBe('00');
-    expect(cpADigitos('CP1.1')).toBe('11');
-    expect(cpADigitos('1.1')).toBe('11');
-    expect(cpADigitos('CP9.1')).toBe('91');
-    expect(cpADigitos('9.1')).toBe('91');
+    expect(cpToDigits('CP0')).toBe('00');
+    expect(cpToDigits('0')).toBe('00');
+    expect(cpToDigits('CP1.1')).toBe('11');
+    expect(cpToDigits('1.1')).toBe('11');
+    expect(cpToDigits('CP9.1')).toBe('91');
+    expect(cpToDigits('9.1')).toBe('91');
   });
 
   it('PR-11-021 · leerReporte separa las pruebas que no siguen la convención de nombre [Q1]', () => {
     const dirTmp = fs.mkdtempSync(path.join(os.tmpdir(), 'vitest-json-'));
-    const archivoJson = path.join(dirTmp, 'reporte.json');
+    const jsonFile = path.join(dirTmp, 'reporte.json');
 
     const jsonMock = {
       testResults: [
@@ -122,16 +122,16 @@ Resumen: 1 pruebas · 0 pasan · 0 defectos · cobertura — % líneas
       ],
     };
 
-    fs.writeFileSync(archivoJson, JSON.stringify(jsonMock), 'utf8');
+    fs.writeFileSync(jsonFile, JSON.stringify(jsonMock), 'utf8');
 
-    const resultado = leerReporte(archivoJson);
+    const result = readReport(jsonFile);
 
-    expect(resultado.pruebas.length).toBe(1);
-    expect(resultado.pruebas[0]!.id).toBe('PR-11-001');
-    expect(resultado.pruebas[0]!.etiquetas).toEqual(['A1']);
+    expect(result.pruebas.length).toBe(1);
+    expect(result.pruebas[0]!.id).toBe('PR-11-001');
+    expect(result.pruebas[0]!.tags).toEqual(['A1']);
 
-    expect(resultado.sinConvencion.length).toBe(1);
-    expect(resultado.sinConvencion[0]!.titulo).toBe('Prueba sin convención de nombre');
+    expect(result.sinConvencion.length).toBe(1);
+    expect(result.sinConvencion[0]!.title).toBe('Prueba sin convención de nombre');
 
     fs.rmSync(dirTmp, { recursive: true, force: true });
   });

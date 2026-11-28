@@ -1,5 +1,5 @@
 import type { Request } from 'express';
-import { NoEncontrado } from '../../shared/errors.js';
+import { NotFound } from '../../shared/errors.js';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -9,6 +9,6 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
  */
 export function resourceId(req: Request, name = 'id'): string {
   const value = req.params[name];
-  if (typeof value !== 'string' || !UUID.test(value)) throw new NoEncontrado('Recurso no encontrado');
+  if (typeof value !== 'string' || !UUID.test(value)) throw new NotFound('Recurso no encontrado');
   return value.toLowerCase();
 }

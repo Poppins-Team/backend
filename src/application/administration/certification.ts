@@ -1,10 +1,10 @@
 import type { CompanyVerifications } from '../../domain/administration/repositories/company-verifications.js';
 import type { AdminReviewQueries } from '../../domain/administration/repositories/review-queries.js';
 import type { StaffVerifications } from '../../domain/administration/repositories/staff-verifications.js';
-import type { AlmacenArchivos } from '../../domain/common/file-storage.js';
-import type { Transaccion, UnidadDeTrabajo } from '../../domain/common/unit-of-work.js';
-import { Conflicto, NoEncontrado } from '../../shared/errors.js';
-import { normalizarPaginacion } from '../../shared/pagination.js';
+import type { FileStorage } from '../../domain/common/file-storage.js';
+import type { Transaction, UnitOfWork } from '../../domain/common/unit-of-work.js';
+import { Conflict, NotFound } from '../../shared/errors.js';
+import { normalizePagination } from '../../shared/pagination.js';
 import type { RecordAudit } from '../audit/contract.js';
 import type { CatalogCompanyStatus, CompanyOperationalState } from '../catalog/contract.js';
 import type { AdminIdentityChanges } from '../identity/contract.js';
@@ -16,9 +16,9 @@ export interface CertificationDeps {
   staffVerifications: Pick<StaffVerifications, 'lockForDecision' | 'decide' | 'documentPath'>;
   companyStatus: CatalogCompanyStatus;
   identity: AdminIdentityChanges;
-  storage: Pick<AlmacenArchivos, 'urlFirmada'>;
+  storage: Pick<FileStorage, 'signedUrl'>;
   audit: RecordAudit;
-  unitOfWork: UnidadDeTrabajo;
+  unitOfWork: UnitOfWork;
 }
 
 const DOCUMENTS_BUCKET = 'documentos-verificacion' as const;
@@ -28,8 +28,8 @@ const DOCUMENTS_BUCKET = 'documentos-verificacion' as const;
  * valida el estado de origen (409 si no corresponde) y deja su fila en la bitácora en la misma transacción.
  */
 export function createCertificationService(deps: CertificationDeps): CertificationService {
-  const companyNotFound = () => new NoEncontrado('Empresa no encontrada', 'empresa_no_encontrada');
-  const verificationNotFound = () => new NoEncontrado('Verificación no encontrada', 'verificacion_no_encontrada');
+  const companyNotFound = () => new NotFound('Empresa no encontrada', 'company_not_found');
+  const verificationNotFound = () => new NotFound('Verificación no encontrada', 'verification_not_found');
 
   async function company(companyId: string): Promise<AdminCompanyDetail> {
     const d = await deps.queries.companyDetail(companyId);
@@ -44,31 +44,31 @@ export function createCertificationService(deps: CertificationDeps): Certificati
   }
 
   const paging = (q: { page?: number; limit?: number }) =>
-    normalizarPaginacion({ ...(q.page !== undefined ? { pagina: q.page } : {}), ...(q.limit !== undefined ? { limite: q.limit } : {}) });
+    normalizePagination({ ...(q.page !== undefined ? { page: q.page } : {}), ...(q.limit !== undefined ? { limit: q.limit } : {}) });
 
   /** Cambia el estado de la empresa si está en `from`; si no, 409 con `code`. */
   async function transition(
     companyId: string, from: CompanyOperationalState, to: CompanyOperationalState, code: string, message: string,
-    extra: (tx: Transaccion) => Promise<void>,
+    extra: (tx: Transaction) => Promise<void>,
   ): Promise<void> {
-    await deps.unitOfWork.ejecutar(async (tx) => {
+    await deps.unitOfWork.run(async (tx) => {
       const current = await deps.companyStatus.lock(companyId, tx);
       if (!current) throw companyNotFound();
-      if (current.state !== from) throw new Conflicto(message, code);
+      if (current.state !== from) throw new Conflict(message, code);
       if (from !== to) await deps.companyStatus.setState(companyId, to, tx);
       await extra(tx);
     });
   }
 
-  async function decideStaff(actorId: string, verificationId: string, decision: 'aprobada' | 'rechazada', observations: string | null, audit: (tx: Transaccion) => Promise<void>): Promise<void> {
-    await deps.unitOfWork.ejecutar(async (tx) => {
+  async function decideStaff(actorId: string, verificationId: string, decision: 'aprobada' | 'rechazada', observations: string | null, audit: (tx: Transaction) => Promise<void>): Promise<void> {
+    await deps.unitOfWork.run(async (tx) => {
       const v = await deps.staffVerifications.lockForDecision(verificationId, tx);
       if (!v) throw verificationNotFound();
-      if (v.state !== 'pendiente') throw new Conflicto('El envío ya fue decidido', 'verificacion_decidida');
+      if (v.state !== 'pendiente') throw new Conflict('El envío ya fue decidido', 'verification_decided');
       // D-31: si el personal reenvió documentos, se decide el envío nuevo, no uno anterior.
-      if (!v.latest) throw new Conflicto('Hay un envío más reciente de este personal: decida ese', 'verificacion_reemplazada');
+      if (!v.latest) throw new Conflict('Hay un envío más reciente de este personal: decida ese', 'verification_superseded');
       if (!(await deps.staffVerifications.decide(verificationId, decision, actorId, observations, tx))) {
-        throw new Conflicto('El envío ya fue decidido', 'verificacion_decidida');
+        throw new Conflict('El envío ya fue decidido', 'verification_decided');
       }
       // Desde la migración de Randy del 2026-11-27, el personal usa el mismo enum que su envío (`estado_verificacion`).
       await deps.identity.setStaffVerification(v.staffId, decision, tx);
@@ -79,16 +79,16 @@ export function createCertificationService(deps: CertificationDeps): Certificati
   return {
     async listCompanies(_actor, q) {
       const page = paging(q);
-      const r = await deps.queries.listCompanies(q.state ? { state: q.state } : {}, { limit: page.limite, offset: page.desplazamiento });
-      return { ...r, page: page.pagina, limit: page.limite };
+      const r = await deps.queries.listCompanies(q.state ? { state: q.state } : {}, { limit: page.limit, offset: page.offset });
+      return { ...r, page: page.page, limit: page.limit };
     },
 
     getCompany: (_actor, companyId) => company(companyId),
 
     async certify(actor, companyId) {
-      await transition(companyId, 'pendiente', 'certificada', 'empresa_no_pendiente', 'Solo se certifica una empresa pendiente', async (tx) => {
+      await transition(companyId, 'pendiente', 'certificada', 'company_not_pending', 'Solo se certifica una empresa pendiente', async (tx) => {
         if (!(await deps.companyVerifications.decideLatest(companyId, 'aprobada', actor.profileId, null, tx))) {
-          throw new Conflicto('La empresa no tiene un envío de documentos pendiente', 'sin_verificacion_pendiente');
+          throw new Conflict('La empresa no tiene un envío de documentos pendiente', 'no_pending_verification');
         }
         // D-30: los responsables invitados quedan activos con la certificación.
         await deps.identity.activateInvitedManagers(companyId, tx);
@@ -98,9 +98,9 @@ export function createCertificationService(deps: CertificationDeps): Certificati
     },
 
     async reject(actor, companyId, observations) {
-      await transition(companyId, 'pendiente', 'pendiente', 'empresa_no_pendiente', 'Solo se rechaza la verificación de una empresa pendiente', async (tx) => {
+      await transition(companyId, 'pendiente', 'pendiente', 'company_not_pending', 'Solo se rechaza la verificación de una empresa pendiente', async (tx) => {
         if (!(await deps.companyVerifications.decideLatest(companyId, 'rechazada', actor.profileId, observations, tx))) {
-          throw new Conflicto('La empresa no tiene un envío de documentos pendiente', 'sin_verificacion_pendiente');
+          throw new Conflict('La empresa no tiene un envío de documentos pendiente', 'no_pending_verification');
         }
         await deps.audit({ actor, action: 'rechazar_empresa', entity: 'empresa', entityId: companyId }, tx);
       });
@@ -108,7 +108,7 @@ export function createCertificationService(deps: CertificationDeps): Certificati
     },
 
     async suspend(actor, companyId, reason) {
-      await transition(companyId, 'certificada', 'suspendida', 'empresa_no_certificada', 'Solo se suspende una empresa certificada', async (tx) => {
+      await transition(companyId, 'certificada', 'suspendida', 'company_not_certified', 'Solo se suspende una empresa certificada', async (tx) => {
         // La bitácora no tiene columna para el motivo: va al log de auditoría (D-24).
         await deps.audit({ actor, action: 'suspender_empresa', entity: 'empresa', entityId: companyId, detail: { motivo: reason } }, tx);
       });
@@ -116,7 +116,7 @@ export function createCertificationService(deps: CertificationDeps): Certificati
     },
 
     async reactivate(actor, companyId) {
-      await transition(companyId, 'suspendida', 'certificada', 'empresa_no_suspendida', 'Solo se reactiva una empresa suspendida', async (tx) => {
+      await transition(companyId, 'suspendida', 'certificada', 'company_not_suspended', 'Solo se reactiva una empresa suspendida', async (tx) => {
         await deps.audit({ actor, action: 'reactivar_empresa', entity: 'empresa', entityId: companyId }, tx);
       });
       return company(companyId);
@@ -126,8 +126,8 @@ export function createCertificationService(deps: CertificationDeps): Certificati
       const page = paging(q);
       const r = await deps.queries.listVerifications(
         { ...(q.subject ? { subject: q.subject } : {}), ...(q.state ? { state: q.state } : {}) },
-        { limit: page.limite, offset: page.desplazamiento });
-      return { ...r, page: page.pagina, limit: page.limite };
+        { limit: page.limit, offset: page.offset });
+      return { ...r, page: page.page, limit: page.limit };
     },
 
     getStaffVerification: (_actor, verificationId) => staffVerification(verificationId),
@@ -148,12 +148,12 @@ export function createCertificationService(deps: CertificationDeps): Certificati
       const path = subject === 'empresa'
         ? await deps.companyVerifications.documentPath(documentId)
         : await deps.staffVerifications.documentPath(documentId);
-      if (!path) throw new NoEncontrado('Documento no encontrado', 'documento_no_encontrado');
+      if (!path) throw new NotFound('Documento no encontrado', 'document_not_found');
       // RS-15/16: primero la bitácora; sin ella no se entrega la URL.
       await deps.audit({
         actor, action: 'ver_documento', entity: subject === 'empresa' ? 'documento_verificacion_empresa' : 'documento_verificacion_personal', entityId: documentId,
       });
-      return { url: await deps.storage.urlFirmada(DOCUMENTS_BUCKET, path, DOCUMENT_URL_SECONDS), expiresInSeconds: DOCUMENT_URL_SECONDS };
+      return { url: await deps.storage.signedUrl(DOCUMENTS_BUCKET, path, DOCUMENT_URL_SECONDS), expiresInSeconds: DOCUMENT_URL_SECONDS };
     },
   };
 }

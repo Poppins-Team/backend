@@ -14,27 +14,27 @@ const page = {
 export const EVIDENCE_FIELD = 'fotos';
 export const EVIDENCE_MAX = MAX_EVIDENCE_PHOTOS;
 
-export const esquemaConsultaAsignaciones = z
+export const assignmentsQuerySchema = z
   .strictObject({ estado: states.exclude(['agendada']).optional(), ...page })
   .meta({ id: 'ConsultaAsignaciones' });
 
 /** Confirmar la recepción y registrar la llegada no llevan datos: un cuerpo con campos es 400. */
-export const esquemaAccionCampo = z.strictObject({}).meta({ id: 'AccionCampo' });
+export const fieldActionSchema = z.strictObject({}).meta({ id: 'AccionCampo' });
 
-export const esquemaIniciarTrayecto = z
+export const startTripSchema = z
   .strictObject({ etaMinutos: z.number().int().min(0).max(600).describe('Minutos estimados de llegada') })
   .meta({ id: 'IniciarTrayecto' });
 
 /** Campos de texto del multipart de cierre (las fotos van en `fotos`). */
-export const esquemaCompletar = z
+export const completeSchema = z
   .strictObject({ notasCierre: z.string().trim().min(1).max(2000).optional() })
   .meta({ id: 'CompletarServicio' });
 
-export const esquemaNuevaIncidencia = z
+export const newIncidentSchema = z
   .strictObject({ tipo: z.enum(INCIDENT_TYPES), descripcion: z.string().trim().min(3).max(1000) })
   .meta({ id: 'NuevaIncidencia' });
 
-export const esquemaConsultaIncidencias = z
+export const incidentsQuerySchema = z
   .strictObject({ estado: z.enum(INCIDENT_STATES).optional(), ...page })
   .meta({ id: 'ConsultaIncidencias' });
 
@@ -42,11 +42,11 @@ const summary = {
   idReserva: z.uuid(), codigo: z.string(), estado: states, inicio: iso, fin: iso, categoria: z.string(), empresa: z.string(), sector: z.string(),
 };
 
-export const esquemaPaginaAsignaciones = z
+export const assignmentsPageSchema = z
   .object({ elementos: z.array(z.object(summary)), pagina: z.number().int(), limite: z.number().int(), total: z.number().int() })
   .meta({ id: 'PaginaAsignaciones' });
 
-export const esquemaAsignacion = z
+export const assignmentSchema = z
   .object({
     ...summary,
     direccion: z.object({
@@ -64,13 +64,13 @@ export const esquemaAsignacion = z
   })
   .meta({ id: 'Asignacion' });
 
-export const esquemaIncidencia = z
+export const incidentSchema = z
   .object({
     idIncidencia: z.uuid(), idReserva: z.uuid(), codigoReserva: z.string(), tipo: z.enum(INCIDENT_TYPES), descripcion: z.string().nullable(),
     estado: z.enum(INCIDENT_STATES), fechaCreacion: iso, fechaResolucion: iso.nullable(),
   })
   .meta({ id: 'Incidencia' });
 
-export const esquemaPaginaIncidencias = z
-  .object({ elementos: z.array(esquemaIncidencia), pagina: z.number().int(), limite: z.number().int(), total: z.number().int() })
+export const incidentsPageSchema = z
+  .object({ elementos: z.array(incidentSchema), pagina: z.number().int(), limite: z.number().int(), total: z.number().int() })
   .meta({ id: 'PaginaIncidencias' });

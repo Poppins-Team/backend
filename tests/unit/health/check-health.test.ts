@@ -1,73 +1,73 @@
 import { describe, expect, it } from 'vitest';
-import { combinarEstados } from '../../../src/domain/health/health-status.js';
-import type { Reloj } from '../../../src/shared/clock.js';
-import type { SondaComponente } from '../../../src/domain/health/ports.js';
-import { crearConsultarSalud } from '../../../src/application/health/check-health.js';
+import { combineStatuses } from '../../../src/domain/health/health-status.js';
+import type { Clock } from '../../../src/shared/clock.js';
+import type { ComponentProbe } from '../../../src/domain/health/ports.js';
+import { createHealthQuery } from '../../../src/application/health/check-health.js';
 
-const relojFalso: Reloj = {
-  ahora: () => new Date('2026-01-01T00:00:00.000Z'),
+const fakeClock: Clock = {
+  now: () => new Date('2026-01-01T00:00:00.000Z'),
 };
 
-class SondaOk implements SondaComponente {
-  readonly nombre = 'ok-sonda';
-  async comprobar(): Promise<boolean> { return true; }
+class OkProbe implements ComponentProbe {
+  readonly name = 'ok-sonda';
+  async check(): Promise<boolean> { return true; }
 }
 
-class SondaFalla implements SondaComponente {
-  readonly nombre = 'falla-sonda';
-  async comprobar(): Promise<boolean> { return false; }
+class FailingProbe implements ComponentProbe {
+  readonly name = 'falla-sonda';
+  async check(): Promise<boolean> { return false; }
 }
 
-class SondaLanza implements SondaComponente {
-  readonly nombre = 'lanza-sonda';
-  async comprobar(): Promise<boolean> { throw new Error('Falla intencionada'); }
+class ThrowingProbe implements ComponentProbe {
+  readonly name = 'lanza-sonda';
+  async check(): Promise<boolean> { throw new Error('Falla intencionada'); }
 }
 
 describe('salud-unitarias', () => {
   it('PR-11-013 · con todas las sondas ok el estado es ok y la fecha sale del reloj [A1]', async () => {
-    const consultar = crearConsultarSalud({
-      sondas: [new SondaOk(), new SondaOk()],
-      reloj: relojFalso,
+    const query = createHealthQuery({
+      probes: [new OkProbe(), new OkProbe()],
+      clock: fakeClock,
     });
-    const salud = await consultar();
+    const health = await query();
 
-    expect(salud.estado).toBe('ok');
-    expect(salud.fecha).toBe('2026-01-01T00:00:00.000Z');
-    expect(salud.componentes['ok-sonda']).toBe('ok');
+    expect(health.estado).toBe('ok');
+    expect(health.fecha).toBe('2026-01-01T00:00:00.000Z');
+    expect(health.componentes['ok-sonda']).toBe('ok');
   });
 
   it('PR-11-014 · una sonda que falla o lanza deja el estado degradado sin lanzar [A1]', async () => {
-    const consultarFalla = crearConsultarSalud({
-      sondas: [new SondaOk(), new SondaFalla()],
-      reloj: relojFalso,
+    const failingQuery = createHealthQuery({
+      probes: [new OkProbe(), new FailingProbe()],
+      clock: fakeClock,
     });
-    const saludFalla = await consultarFalla();
-    expect(saludFalla.estado).toBe('degradado');
-    expect(saludFalla.componentes['falla-sonda']).toBe('falla');
+    const failingHealth = await failingQuery();
+    expect(failingHealth.estado).toBe('degradado');
+    expect(failingHealth.componentes['falla-sonda']).toBe('falla');
 
-    const consultarLanza = crearConsultarSalud({
-      sondas: [new SondaOk(), new SondaLanza()],
-      reloj: relojFalso,
+    const throwingQuery = createHealthQuery({
+      probes: [new OkProbe(), new ThrowingProbe()],
+      clock: fakeClock,
     });
-    const saludLanza = await consultarLanza();
-    expect(saludLanza.estado).toBe('degradado');
-    expect(saludLanza.componentes['lanza-sonda']).toBe('falla');
+    const throwingHealth = await throwingQuery();
+    expect(throwingHealth.estado).toBe('degradado');
+    expect(throwingHealth.componentes['lanza-sonda']).toBe('falla');
   });
 
   it('PR-12-017 · una sonda que no responde dentro del límite cuenta como falla y la consulta no espera de más [RS-22]', async () => {
-    const colgada: SondaComponente = { nombre: 'colgada', comprobar: () => new Promise<boolean>(() => undefined) };
-    const consultar = crearConsultarSalud({ sondas: [new SondaOk(), colgada], reloj: relojFalso, limiteMs: 50 });
-    const inicio = Date.now();
-    const salud = await consultar();
-    expect(Date.now() - inicio).toBeLessThan(1000);
-    expect(salud.estado).toBe('degradado');
-    expect(salud.componentes).toEqual({ 'ok-sonda': 'ok', colgada: 'falla' });
+    const hanging: ComponentProbe = { name: 'colgada', check: () => new Promise<boolean>(() => undefined) };
+    const query = createHealthQuery({ probes: [new OkProbe(), hanging], clock: fakeClock, timeoutMs: 50 });
+    const start = Date.now();
+    const health = await query();
+    expect(Date.now() - start).toBeLessThan(1000);
+    expect(health.estado).toBe('degradado');
+    expect(health.componentes).toEqual({ 'ok-sonda': 'ok', colgada: 'falla' });
   });
 
   it('PR-11-015 · combinarEstados sin componentes es ok [A1]', () => {
-    expect(combinarEstados({})).toBe('ok');
-    expect(combinarEstados({ a: 'ok', b: 'ok' })).toBe('ok');
-    expect(combinarEstados({ a: 'ok', b: 'falla' })).toBe('degradado');
-    expect(combinarEstados({ a: 'falla', b: 'falla' })).toBe('degradado');
+    expect(combineStatuses({})).toBe('ok');
+    expect(combineStatuses({ a: 'ok', b: 'ok' })).toBe('ok');
+    expect(combineStatuses({ a: 'ok', b: 'falla' })).toBe('degradado');
+    expect(combineStatuses({ a: 'falla', b: 'falla' })).toBe('degradado');
   });
 });

@@ -1,6 +1,6 @@
 import type { RequestHandler } from 'express';
 import { describe, expect, it } from 'vitest';
-import type { CasosDeUso } from '../../../src/application/use-cases.js';
+import type { UseCases } from '../../../src/application/use-cases.js';
 import { route, summarizeRoutes, assertUniqueRoutes, type RouteInput } from '../../../src/interfaces/http/routes/route.js';
 import { v1Routes } from '../../../src/interfaces/http/routes/v1/index.js';
 import { fakeCases as baseFakeCases } from '../../support/doubles/fake-cases.js';
@@ -8,7 +8,7 @@ import { fakeCases as baseFakeCases } from '../../support/doubles/fake-cases.js'
 const handler: RequestHandler = (_req, res) => { res.end(); };
 const base: RouteInput = { method: 'get', path: '/x', roles: ['hogar'], handler };
 
-const fakeCases: CasosDeUso = baseFakeCases();
+const fakeCases: UseCases = baseFakeCases();
 
 describe('declaración de rutas', () => {
   it('PR-21-016 · route() aplica los valores por defecto y rechaza declaraciones inválidas (roles vacíos, anonymous mezclado, anonymous sensible, levels sin administrador, /admin sin aal2, camino sin /) [CP2.1, D-34, RS-06]', () => {

@@ -44,7 +44,7 @@ describe('batería de autorización', () => {
         if (roleDeclared && levelAllowed) continue;
         const res = await call(r, a.token);
         expect(res.status, `${a.name} → ${label(r)}`).toBe(403);
-        expect(res.body.error.codigo).toBe('prohibido');
+        expect(res.body.error.codigo).toBe('forbidden');
         checks++;
       }
     }
@@ -58,7 +58,7 @@ describe('batería de autorización', () => {
       expect(r.aal2, label(r)).toBe(true);
       const res = await call(r, ADMIN_AAL1.token);
       expect(res.status, label(r)).toBe(403);
-      expect(res.body.error.codigo).toBe('aal2_requerido');
+      expect(res.body.error.codigo).toBe('aal2_required');
     }
   });
 
@@ -74,7 +74,7 @@ describe('batería de autorización', () => {
     const household = BATTERY_ACTORS[0]!;
     const foreign = await call(probe, household.token, `/prueba/hogar/recursos/${FOREIGN_RESOURCE}`);
     expect(foreign.status).toBe(404);
-    expect(foreign.body.error).toEqual({ codigo: 'no_encontrado', mensaje: 'Recurso no encontrado', referencia: expect.any(String) });
+    expect(foreign.body.error).toEqual({ codigo: 'not_found', mensaje: 'Recurso no encontrado', referencia: expect.any(String) });
     expect((await call(probe, household.token, `/prueba/hogar/recursos/${OWN_RESOURCE}`)).status).toBe(200);
   });
 

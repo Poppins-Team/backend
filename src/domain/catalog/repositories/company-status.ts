@@ -1,4 +1,4 @@
-import type { Transaccion } from '../../common/unit-of-work.js';
+import type { Transaction } from '../../common/unit-of-work.js';
 
 /** Enum `estado_operativo_empresa`. */
 export type CompanyOperationalState = 'pendiente' | 'certificada' | 'suspendida';
@@ -9,9 +9,9 @@ export type CompanyOperationalState = 'pendiente' | 'certificada' | 'suspendida'
  */
 export interface CompanyStatusChanges {
   /** Bloquea la empresa (`for update`). Null si no existe. */
-  lock(companyId: string, tx: Transaccion): Promise<{ state: CompanyOperationalState; commissionRate: number | null } | null>;
+  lock(companyId: string, tx: Transaction): Promise<{ state: CompanyOperationalState; commissionRate: number | null } | null>;
   /** Al certificar por primera vez fija `fecha_certificacion`; reactivar conserva la original. */
-  setState(companyId: string, state: CompanyOperationalState, tx: Transaccion): Promise<void>;
+  setState(companyId: string, state: CompanyOperationalState, tx: Transaction): Promise<void>;
   /** Comisión propia de la empresa (porcentaje 0–100) o null para usar la general. */
-  setCommission(companyId: string, rate: number | null, tx: Transaccion): Promise<void>;
+  setCommission(companyId: string, rate: number | null, tx: Transaction): Promise<void>;
 }

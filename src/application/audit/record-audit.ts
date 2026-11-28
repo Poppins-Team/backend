@@ -12,16 +12,16 @@ export function createRecordAudit(deps: { auditLog: AuditLog; logger: Logger }):
       // La bitácora no tiene columna para el detalle (por ejemplo, el motivo de una suspensión): va al log (D-24).
       if (event.detail) {
         deps.logger.info({
-          tipo: 'auditoria', accion: event.action, entidad: event.entity, idEntidad: event.entityId ?? null,
-          actor: { rol: 'administrador', idPerfil: event.actor.profileId }, detalle: event.detail,
-        }, 'detalle de auditoría');
+          type: 'audit', action: event.action, entity: event.entity, entityId: event.entityId ?? null,
+          actor: { role: 'administrador', profileId: event.actor.profileId }, detail: event.detail,
+        }, 'audit detail');
       }
       return;
     }
     deps.logger.info({
-      tipo: 'auditoria', accion: event.action, entidad: event.entity, idEntidad: event.entityId ?? null,
-      actor: { rol: event.actor.role, idPerfil: event.actor.profileId },
-      ...(event.detail ? { detalle: event.detail } : {}),
-    }, 'evento de auditoría');
+      type: 'audit', action: event.action, entity: event.entity, entityId: event.entityId ?? null,
+      actor: { role: event.actor.role, profileId: event.actor.profileId },
+      ...(event.detail ? { detail: event.detail } : {}),
+    }, 'audit event');
   };
 }

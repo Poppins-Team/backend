@@ -1,4 +1,4 @@
-import type { Transaccion } from '../../common/unit-of-work.js';
+import type { Transaction } from '../../common/unit-of-work.js';
 
 /** Tipos de documento de la empresa (enum `tipo_documento_verificacion`). */
 export const COMPANY_DOCUMENT_TYPES = ['rnc', 'poliza', 'representante_legal'] as const;
@@ -26,14 +26,14 @@ export interface VerificationRecord {
 /** Verificaciones de empresa (módulo administration, mandato **LE**). */
 export interface CompanyVerifications {
   /** Abre una verificación `pendiente` con sus documentos. Devuelve su id. */
-  open(companyId: string, documents: readonly VerificationDocument[], tx: Transaccion): Promise<string>;
+  open(companyId: string, documents: readonly VerificationDocument[], tx: Transaction): Promise<string>;
   /** Historial de envíos, del más reciente al más antiguo. */
-  history(companyId: string, tx?: Transaccion): Promise<VerificationRecord[]>;
+  history(companyId: string, tx?: Transaction): Promise<VerificationRecord[]>;
   /**
    * Decide la verificación vigente (el envío más reciente) si sigue `pendiente`: guarda el administrador, la fecha y
    * las observaciones. Devuelve false si no hay una pendiente vigente.
    */
-  decideLatest(companyId: string, decision: 'aprobada' | 'rechazada', adminId: string, observations: string | null, tx: Transaccion): Promise<boolean>;
+  decideLatest(companyId: string, decision: 'aprobada' | 'rechazada', adminId: string, observations: string | null, tx: Transaction): Promise<boolean>;
   /** Ruta descifrada de un documento de empresa, o null si no existe. */
   documentPath(documentId: string): Promise<string | null>;
 }

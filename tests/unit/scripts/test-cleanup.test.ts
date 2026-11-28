@@ -34,8 +34,8 @@ function fakeServices() {
   const deletedFiles: { bucket: string; paths: readonly string[] }[] = [];
   return {
     deletedAuth, deletedFiles,
-    auth: { eliminar: async (id: string) => void deletedAuth.push(id) },
-    storage: { eliminar: async (bucket: string, paths: readonly string[]) => void deletedFiles.push({ bucket, paths }) },
+    auth: { delete: async (id: string) => void deletedAuth.push(id) },
+    storage: { delete: async (bucket: string, paths: readonly string[]) => void deletedFiles.push({ bucket, paths }) },
   };
 }
 
@@ -49,7 +49,7 @@ describe('registro de la corrida', () => {
     expect(r.isEmpty()).toBe(true);
   });
 
-  it('PR-15-009 · cada alta se guarda en disco al momento y loadAll la recupera para limpiar-pruebas [§8.1, S21]', () => {
+  it('PR-15-009 · cada alta se guarda en disco al momento y loadAll la recupera para clean-tests [§8.1, S21]', () => {
     const r = newRegistry();
     const id = randomUUID();
     r.addRow('public.empresa', id);

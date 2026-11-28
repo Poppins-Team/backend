@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { INCIDENT_STATES, INCIDENT_TYPES } from '../../../../application/support/contract.js';
-import { esquemaMensajeTicket } from '../support/tickets.schema.js';
+import { ticketMessageSchema } from '../support/tickets.schema.js';
 
 /** Soporte, disputas, moderación e incidencias (CP6.4). El texto de los usuarios vuelve tal cual, como texto JSON (RS-10). */
 const iso = z.string().describe('Fecha ISO 8601');
@@ -13,23 +13,23 @@ const page = {
   limite: z.coerce.number().int().min(1).max(50).optional(),
 };
 
-export const esquemaConsultaTicketsAdmin = z
+export const adminTicketsQuerySchema = z
   .strictObject({
     estado: ticketStates.optional(), prioridad: priorities.optional(),
     sla: z.enum(['vencido', 'por_vencer']).optional().describe('por_vencer: vence en las próximas 4 horas'), ...page,
   })
   .meta({ id: 'ConsultaTicketsAdmin' });
 
-export const esquemaAsignarTicket = z
+export const assignTicketSchema = z
   .strictObject({ idAdministrador: z.uuid().optional().describe('Sin él, el ticket se asigna a quien llama') })
   .meta({ id: 'AsignarTicket' });
 
-export const esquemaResolverTicket = z.strictObject({ resolucion: z.string().trim().min(3).max(4000) }).meta({ id: 'ResolverTicket' });
-export const esquemaCancelarReservaAdmin = z.strictObject({ motivo: z.string().trim().min(3).max(500) }).meta({ id: 'CancelarReservaAdmin' });
-export const esquemaConsultaResenasAdmin = z.strictObject({ estadoModeracion: moderation.optional(), ...page }).meta({ id: 'ConsultaResenasAdmin' });
-export const esquemaModerarResena = z.strictObject({ estado: z.enum(['visible', 'oculta']) }).meta({ id: 'ModerarResena' });
-export const esquemaConsultaIncidenciasAdmin = z.strictObject({ estado: z.enum(INCIDENT_STATES).optional(), ...page }).meta({ id: 'ConsultaIncidenciasAdmin' });
-export const esquemaEstadoIncidencia = z.strictObject({ estado: z.enum(INCIDENT_STATES) }).meta({ id: 'EstadoIncidencia' });
+export const resolveTicketSchema = z.strictObject({ resolucion: z.string().trim().min(3).max(4000) }).meta({ id: 'ResolverTicket' });
+export const adminCancelBookingSchema = z.strictObject({ motivo: z.string().trim().min(3).max(500) }).meta({ id: 'CancelarReservaAdmin' });
+export const adminReviewsQuerySchema = z.strictObject({ estadoModeracion: moderation.optional(), ...page }).meta({ id: 'ConsultaResenasAdmin' });
+export const moderateReviewSchema = z.strictObject({ estado: z.enum(['visible', 'oculta']) }).meta({ id: 'ModerarResena' });
+export const adminIncidentsQuerySchema = z.strictObject({ estado: z.enum(INCIDENT_STATES).optional(), ...page }).meta({ id: 'ConsultaIncidenciasAdmin' });
+export const incidentStatusSchema = z.strictObject({ estado: z.enum(INCIDENT_STATES) }).meta({ id: 'EstadoIncidencia' });
 
 const ticketSummary = {
   idTicket: z.uuid(), codigo: z.string(), tipo: ticketTypes, prioridad: priorities, estado: ticketStates, idReserva: z.uuid().nullable(),
@@ -37,19 +37,19 @@ const ticketSummary = {
   abiertoPor: z.enum(['hogar', 'empresa']), idAdministradorAsignado: z.uuid().nullable(),
 };
 
-export const esquemaPaginaTicketsAdmin = z
+export const adminTicketsPageSchema = z
   .object({ elementos: z.array(z.object(ticketSummary)), pagina: z.number().int(), limite: z.number().int(), total: z.number().int() })
   .meta({ id: 'PaginaTicketsAdmin' });
 
-export const esquemaTicketAdmin = z
+export const adminTicketSchema = z
   .object({
     ...ticketSummary,
     idUsuario: z.uuid().nullable(), idResponsable: z.uuid().nullable(),
-    resolucion: z.string().nullable(), fechaResolucion: iso.nullable(), mensajes: z.array(esquemaMensajeTicket),
+    resolucion: z.string().nullable(), fechaResolucion: iso.nullable(), mensajes: z.array(ticketMessageSchema),
   })
   .meta({ id: 'TicketAdmin' });
 
-export const esquemaReservaCanceladaAdmin = z
+export const adminCancelledBookingSchema = z
   .object({ idReserva: z.uuid(), estado: z.literal('cancelada'), reembolsoCentavos: z.number().int() })
   .meta({ id: 'ReservaCanceladaAdmin' });
 
@@ -58,8 +58,8 @@ const review = z.object({
   comentario: z.string().nullable().describe('Tal cual lo escribió el hogar (texto, nunca HTML interpretado)'),
   etiquetas: z.array(z.string()), estadoModeracion: moderation, fechaCreacion: iso,
 });
-export const esquemaResenaAdmin = review.meta({ id: 'ResenaAdmin' });
-export const esquemaPaginaResenasAdmin = z
+export const adminReviewSchema = review.meta({ id: 'ResenaAdmin' });
+export const adminReviewsPageSchema = z
   .object({ elementos: z.array(review), pagina: z.number().int(), limite: z.number().int(), total: z.number().int() })
   .meta({ id: 'PaginaResenasAdmin' });
 
@@ -68,7 +68,7 @@ const incident = z.object({
   estado: z.enum(INCIDENT_STATES), fechaCreacion: iso, fechaResolucion: iso.nullable(),
   personal: z.object({ idPersonal: z.uuid(), nombre: z.string() }), empresa: z.object({ idEmpresa: z.uuid(), nombreComercial: z.string() }),
 });
-export const esquemaIncidenciaAdmin = incident.meta({ id: 'IncidenciaAdmin' });
-export const esquemaPaginaIncidenciasAdmin = z
+export const adminIncidentSchema = incident.meta({ id: 'IncidenciaAdmin' });
+export const adminIncidentsPageSchema = z
   .object({ elementos: z.array(incident), pagina: z.number().int(), limite: z.number().int(), total: z.number().int() })
   .meta({ id: 'PaginaIncidenciasAdmin' });

@@ -27,7 +27,7 @@ export interface DomainEvent {
 
 /**
  * `notificar(evento)` (CP7.1, RF-09, §7.3): resuelve los destinatarios, persiste una fila por destinatario (aunque el
- * canal esté silenciado), consulta las preferencias (solo del hogar) y llama a `ServicioPush`. Un evento sin
+ * canal esté silenciado), consulta las preferencias (solo del hogar) y llama a `PushService`. Un evento sin
  * destinatarios en §7.3 no notifica a nadie. Nunca lanza por un fallo del push: queda `estado_envio = error`.
  */
 export type Notify = (event: DomainEvent) => Promise<{ notified: number }>;

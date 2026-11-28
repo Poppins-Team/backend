@@ -1,7 +1,7 @@
 import type { RequestHandler } from 'express';
 import multer from 'multer';
 import { MAX_UPLOAD_BYTES } from '../../../application/identity/contract.js';
-import { CargaDemasiadoGrande, ErrorValidacion } from '../../../shared/errors.js';
+import { PayloadTooLarge, ValidationError } from '../../../shared/errors.js';
 
 /** Un campo de archivo: por nombre (un archivo) o con su máximo (varios archivos en el mismo campo). */
 export type FileField = string | { name: string; maxCount: number };
@@ -28,11 +28,11 @@ export function multipartFiles(fileFields: readonly FileField[], textFields: rea
       }
       const code = (err as { code?: string }).code;
       if (code === 'LIMIT_FILE_SIZE') {
-        next(new CargaDemasiadoGrande('Cada archivo puede pesar hasta 5 MB', 'archivo_demasiado_grande'));
+        next(new PayloadTooLarge('Cada archivo puede pesar hasta 5 MB', 'file_too_large'));
         return;
       }
       // Campo de archivo no declarado, archivos de más o cuerpo mal formado.
-      next(new ErrorValidacion('La subida no es válida', { motivo: code ?? 'multipart_invalido' }, 'subida_invalida'));
+      next(new ValidationError('La subida no es válida', { motivo: code ?? 'multipart_invalido' }, 'invalid_upload'));
     });
   };
 }

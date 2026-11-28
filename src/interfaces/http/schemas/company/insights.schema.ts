@@ -8,14 +8,14 @@ const page = {
   limite: z.coerce.number().int().min(1).max(50).optional(),
 };
 
-export const esquemaConsultaMetricas = z
+export const metricsQuerySchema = z
   .strictObject({
     desde: dateTime.optional(), hasta: dateTime.optional(),
     formato: z.enum(['json', 'csv']).optional().describe('csv descarga las mismas métricas como archivo'),
   })
   .meta({ id: 'ConsultaMetricas' });
 
-export const esquemaMetricas = z
+export const metricsSchema = z
   .object({
     desde: iso, hasta: iso, toleranciaPuntualidadMinutos: z.number().int(),
     serviciosPorCategoria: z.array(z.object({ idCategoria: z.uuid(), nombre: z.string(), completados: z.number().int() })),
@@ -28,11 +28,11 @@ export const esquemaMetricas = z
   })
   .meta({ id: 'MetricasEmpresa' });
 
-export const esquemaConsultaPagosEmpresa = z
+export const companyPaymentsQuerySchema = z
   .strictObject({ estadoLiquidacion: z.enum(['por_liquidar', 'liquidada']).optional(), ...page })
   .meta({ id: 'ConsultaPagosEmpresa' });
 
-export const esquemaPaginaPagosEmpresa = z
+export const companyPaymentsPageSchema = z
   .object({
     elementos: z.array(z.object({
       idPago: z.uuid(), idReserva: z.uuid(), codigoReserva: z.string(), fechaReserva: iso, estado: z.string(),
@@ -43,9 +43,9 @@ export const esquemaPaginaPagosEmpresa = z
   })
   .meta({ id: 'PaginaPagosEmpresa' });
 
-export const esquemaConsultaResenasEmpresa = z.strictObject(page).meta({ id: 'ConsultaResenasEmpresa' });
+export const companyReviewsQuerySchema = z.strictObject(page).meta({ id: 'ConsultaResenasEmpresa' });
 
-export const esquemaPaginaResenasEmpresa = z
+export const companyReviewsPageSchema = z
   .object({
     elementos: z.array(z.object({
       idResena: z.uuid(), idReserva: z.uuid(), codigoReserva: z.string(), calificacion: z.number().int(), comentario: z.string().nullable(),

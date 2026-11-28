@@ -1,4 +1,4 @@
-import type { Transaccion } from '../../common/unit-of-work.js';
+import type { Transaction } from '../../common/unit-of-work.js';
 
 /** Enum `tipo_evento_notificacion` (9 del ER + 4 de D-40). */
 export const NOTIFICATION_EVENTS = [
@@ -12,5 +12,5 @@ export type NotificationEvent = (typeof NOTIFICATION_EVENTS)[number];
 export interface NotificationPreferences {
   /** Solo las filas guardadas; los tipos sin fila están activos. */
   stored(userId: string): Promise<Partial<Record<NotificationEvent, boolean>>>;
-  upsert(userId: string, changes: readonly { event: NotificationEvent; active: boolean }[], tx: Transaccion): Promise<void>;
+  upsert(userId: string, changes: readonly { event: NotificationEvent; active: boolean }[], tx: Transaction): Promise<void>;
 }

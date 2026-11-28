@@ -1,12 +1,12 @@
 import request from 'supertest';
 import type { Express } from 'express';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { crearApp } from '../../../src/app.js';
-import { crearContenedor, type Contenedor } from '../../../src/composition/container.js';
-import { crearClienteServicio } from '../../../src/infrastructure/adapters/supabase/client.js';
-import { CifradorCampos } from '../../../src/infrastructure/db/field-cipher.js';
+import { createApp } from '../../../src/app.js';
+import { createContainer, type Container } from '../../../src/composition/container.js';
+import { createServiceClient } from '../../../src/infrastructure/adapters/supabase/client.js';
+import { FieldCipher } from '../../../src/infrastructure/db/field-cipher.js';
 import { DOCUMENT_PATH_CONTEXT } from '../../../src/infrastructure/repositories/administration/company-verifications.pg.js';
-import { loggerNulo } from '../../../src/shared/log.js';
+import { nullLogger } from '../../../src/shared/log.js';
 import { exifOf, fakeExecutable, jpegWithExif, minimalPdf, pngImage } from '../../support/files.js';
 import { signIn } from '../../support/sessions.js';
 import { startTestRun, type TestRunContext } from '../../support/test-run-context.js';
@@ -17,16 +17,16 @@ import { startTestRun, type TestRunContext } from '../../support/test-run-contex
  * prueba-<corrida>`, id_auth nulo al borrar la credencial): poppins_api no puede borrarlos (M-001).
  */
 let run: TestRunContext;
-let container: Contenedor;
+let container: Container;
 let app: Express;
 const PASSWORD = 'Clave-Prueba-2026'; // gitleaks:allow (ficticia)
 
 const policy = () => `prueba-${run.runId}`;
 const email = (kind: string) => `${kind}.${Date.now()}.${run.runId}@pruebas.poppins.invalid`.toLowerCase();
-const sessionConfig = () => ({ supabaseUrl: run.config.supabase.url, anonKey: run.config.supabase.llaveAnonima });
+const sessionConfig = () => ({ supabaseUrl: run.config.supabase.url, anonKey: run.config.supabase.anonKey });
 
 async function authUserByEmail(address: string): Promise<string | undefined> {
-  const admin = crearClienteServicio({ url: run.config.supabase.url, llaveServiceRole: run.config.supabase.llaveServiceRole }).auth.admin;
+  const admin = createServiceClient({ url: run.config.supabase.url, serviceRoleKey: run.config.supabase.serviceRoleKey }).auth.admin;
   for (let page = 1; ; page++) {
     const { data, error } = await admin.listUsers({ page, perPage: 1000 });
     if (error) throw new Error(error.message);
@@ -54,16 +54,16 @@ async function trackCompany(companyId: string, managerId: string): Promise<{ pat
   for (const row of (await run.pool.query<{ id: string }>("select id from interno.outbox where agregado = 'empresa' and id_agregado = $1", [companyId])).rows) {
     run.registry.addRow('interno.outbox', row.id);
   }
-  const cipher = new CifradorCampos(run.config.cifradoLlave);
+  const cipher = new FieldCipher(run.config.encryptionKey);
   const docs = await run.pool.query<{ archivo_url: string }>(
     'select archivo_url from public.documento_verificacion_empresa where id_verificacion_empresa = $1', [verification]);
-  const paths = docs.rows.map((d) => cipher.descifrar(d.archivo_url, DOCUMENT_PATH_CONTEXT));
+  const paths = docs.rows.map((d) => cipher.decrypt(d.archivo_url, DOCUMENT_PATH_CONTEXT));
   for (const p of paths) run.registry.addFile('documentos-verificacion', p);
   return { paths };
 }
 
 async function companyRequest(rnc: string, managerEmail: string, rncFile: Buffer = minimalPdf()) {
-  const datos = {
+  const data = {
     empresa: {
       razonSocial: `[PRUEBA ${run.runId}] Limpia SRL`, nombreComercial: `[PRUEBA ${run.runId}] Limpia`, rnc,
       correoEmpresarial: email('empresa'), telefono: '809-555-0000', direccionFiscal: 'Calle de Prueba 3',
@@ -72,7 +72,7 @@ async function companyRequest(rnc: string, managerEmail: string, rncFile: Buffer
     responsable: { nombres: 'Rosa', apellidos: 'Responsable', correo: managerEmail, contrasena: PASSWORD },
     versionPolitica: policy(),
   };
-  return request(app).post('/api/v1/registro/empresa').field('datos', JSON.stringify(datos))
+  return request(app).post('/api/v1/registro/empresa').field('datos', JSON.stringify(data))
     .attach('rnc', rncFile, 'rnc.pdf')
     .attach('poliza', await pngImage(), 'poliza.png')
     .attach('representante_legal', await jpegWithExif(), 'representante.jpg');
@@ -82,12 +82,12 @@ const uniqueRnc = () => String(Date.now()).slice(-9);
 
 beforeAll(async () => {
   run = await startTestRun();
-  container = crearContenedor(run.config);
-  app = crearApp({ casos: container.casos, http: container.http, logger: loggerNulo });
+  container = createContainer(run.config);
+  app = createApp({ cases: container.cases, http: container.http, logger: nullLogger });
 }, 60_000);
 
 afterAll(async () => {
-  await container?.cerrar();
+  await container?.close();
   await run.finish();
 }, 120_000);
 
@@ -99,7 +99,7 @@ describe('registro de punta a punta contra Supabase real', () => {
     });
     expect(res.status).toBe(201);
     const authId = await trackHousehold(res.body.idPerfil);
-    expect((await run.adapters.administradorAuth.obtener(authId))?.appMetadata).toEqual({ rol: 'hogar', id_perfil: res.body.idPerfil });
+    expect((await run.adapters.authAdmin.get(authId))?.appMetadata).toEqual({ rol: 'hogar', id_perfil: res.body.idPerfil });
     expect((await run.pool.query('select rol, canal from interno.consentimiento where id_auth = $1 and version_politica = $2', [authId, policy()])).rows)
       .toEqual([{ rol: 'hogar', canal: 'app' }]);
 
@@ -119,21 +119,21 @@ describe('registro de punta a punta contra Supabase real', () => {
     const managerEmail = email('responsable');
     const res = await companyRequest(uniqueRnc(), managerEmail);
     expect(res.status).toBe(201);
-    const { idEmpresa, idResponsable } = res.body as { idEmpresa: string; idResponsable: string };
-    const { paths } = await trackCompany(idEmpresa, idResponsable);
+    const { idEmpresa: companyId, idResponsable: managerId } = res.body as { idEmpresa: string; idResponsable: string };
+    const { paths } = await trackCompany(companyId, managerId);
 
-    const company = (await run.pool.query('select estado_operativo, (select count(*)::int from public.zona_empresa z where z.id_empresa = e.id_empresa) as zonas from public.empresa e where id_empresa = $1', [idEmpresa])).rows[0];
+    const company = (await run.pool.query('select estado_operativo, (select count(*)::int from public.zona_empresa z where z.id_empresa = e.id_empresa) as zonas from public.empresa e where id_empresa = $1', [companyId])).rows[0];
     expect(company).toEqual({ estado_operativo: 'pendiente', zonas: 2 });
-    expect((await run.pool.query('select estado_cuenta from public.responsable_empresa where id_responsable = $1', [idResponsable])).rows[0]).toEqual({ estado_cuenta: 'invitado' });
+    expect((await run.pool.query('select estado_cuenta from public.responsable_empresa where id_responsable = $1', [managerId])).rows[0]).toEqual({ estado_cuenta: 'invitado' });
     const docs = await run.pool.query<{ tipo: string; archivo_url: string }>(
-      'select d.tipo, d.archivo_url from public.documento_verificacion_empresa d join public.verificacion_empresa v using (id_verificacion_empresa) where v.id_empresa = $1 and v.estado_verificacion = $2', [idEmpresa, 'pendiente']);
+      'select d.tipo, d.archivo_url from public.documento_verificacion_empresa d join public.verificacion_empresa v using (id_verificacion_empresa) where v.id_empresa = $1 and v.estado_verificacion = $2', [companyId, 'pendiente']);
     expect(docs.rows.map((d) => d.tipo).sort()).toEqual(['poliza', 'representante_legal', 'rnc']);
     for (const d of docs.rows) expect(d.archivo_url.startsWith('v1:')).toBe(true);
-    expect((await run.pool.query("select tipo_evento from interno.outbox where agregado = 'empresa' and id_agregado = $1", [idEmpresa])).rows)
+    expect((await run.pool.query("select tipo_evento from interno.outbox where agregado = 'empresa' and id_agregado = $1", [companyId])).rows)
       .toEqual([{ tipo_evento: 'verificacion_pendiente' }]);
 
     const photoPath = paths.find((p) => p.endsWith('.jpg'))!;
-    const url = await run.adapters.almacen.urlFirmada('documentos-verificacion', photoPath, 60);
+    const url = await run.adapters.storage.signedUrl('documentos-verificacion', photoPath, 60);
     const stored = Buffer.from(await (await fetch(url)).arrayBuffer());
     expect(await exifOf(stored)).toBeUndefined();
 
@@ -141,7 +141,7 @@ describe('registro de punta a punta contra Supabase real', () => {
     const { accessToken } = await signIn(sessionConfig(), managerEmail, PASSWORD);
     const me = await request(app).get('/api/v1/yo').set('Authorization', `Bearer ${accessToken}`);
     expect(me.status).toBe(200);
-    expect(me.body).toMatchObject({ rol: 'responsable', estadoCuenta: 'invited', empresa: { idEmpresa, estado: 'pending' } });
+    expect(me.body).toMatchObject({ rol: 'responsable', estadoCuenta: 'invited', empresa: { idEmpresa: companyId, estado: 'pending' } });
   }, 120_000);
 
   it('PR-24-015 · un RNC repetido da 409 y no deja credencial huérfana; un ejecutable renombrado da 400 sin crear nada [CP2.4, S11]', async () => {
@@ -153,13 +153,13 @@ describe('registro de punta a punta contra Supabase real', () => {
     const secondEmail = email('responsable');
     const duplicated = await companyRequest(rnc, secondEmail);
     expect(duplicated.status).toBe(409);
-    expect(duplicated.body.error.codigo).toBe('empresa_duplicada');
+    expect(duplicated.body.error.codigo).toBe('duplicate_company');
     expect(await authUserByEmail(secondEmail)).toBeUndefined();
 
     const exeEmail = email('responsable');
     const exe = await companyRequest(uniqueRnc(), exeEmail, fakeExecutable());
     expect(exe.status).toBe(400);
-    expect(exe.body.error.codigo).toBe('tipo_archivo_no_permitido');
+    expect(exe.body.error.codigo).toBe('file_type_not_allowed');
     expect(await authUserByEmail(exeEmail)).toBeUndefined();
   }, 120_000);
 

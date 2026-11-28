@@ -22,26 +22,26 @@ describe('propiedad del recurso', () => {
     expect(ownerScope(staff)).toEqual({ kind: 'staff', staffId: U1, companyId: C1 });
     expect(ownerScope(admin)).toEqual({ kind: 'admin' });
     const { companyId: _c, ...orphan } = manager;
-    expect(() => ownerScope(orphan)).toThrow(expect.objectContaining({ estadoHttp: 404 }));
+    expect(() => ownerScope(orphan)).toThrow(expect.objectContaining({ httpStatus: 404 }));
   });
 
   it('PR-22-009 · un recurso ajeno o inexistente es 404 igual, nunca 403 [S3, RS-07]', () => {
-    expect(() => ensureOwnedBy(household, { userId: U2 })).toThrow(expect.objectContaining({ estadoHttp: 404, codigo: 'no_encontrado' }));
-    expect(() => ensureOwnedBy(manager, { companyId: C2 })).toThrow(expect.objectContaining({ estadoHttp: 404 }));
-    expect(() => ensureOwnedBy(staff, { staffId: U2, companyId: C1 })).toThrow(expect.objectContaining({ estadoHttp: 404 }));
+    expect(() => ensureOwnedBy(household, { userId: U2 })).toThrow(expect.objectContaining({ httpStatus: 404, code: 'not_found' }));
+    expect(() => ensureOwnedBy(manager, { companyId: C2 })).toThrow(expect.objectContaining({ httpStatus: 404 }));
+    expect(() => ensureOwnedBy(staff, { staffId: U2, companyId: C1 })).toThrow(expect.objectContaining({ httpStatus: 404 }));
     expect(() => ensureOwnedBy(household, { userId: U1 })).not.toThrow();
     expect(() => ensureOwnedBy(manager, { companyId: C1 })).not.toThrow();
     expect(() => ensureOwnedBy(staff, { staffId: U1 })).not.toThrow();
     expect(() => ensureOwnedBy(admin, { userId: U2 })).not.toThrow();
 
-    expect(() => foundOrNotFound(null)).toThrow(expect.objectContaining({ estadoHttp: 404, codigo: 'no_encontrado' }));
+    expect(() => foundOrNotFound(null)).toThrow(expect.objectContaining({ httpStatus: 404, code: 'not_found' }));
     expect(foundOrNotFound({ a: 1 })).toEqual({ a: 1 });
   });
 
   it('PR-22-010 · un id de ruta que no es uuid da 404 (no 400 ni 500) y uno válido se normaliza [S3, RS-07]', () => {
     const request = (id: string) => ({ params: { id } }) as unknown as Request;
     for (const bad of ['1', "1' or '1'='1", '../x', `${U1}x`]) {
-      expect(() => resourceId(request(bad)), bad).toThrow(expect.objectContaining({ estadoHttp: 404 }));
+      expect(() => resourceId(request(bad)), bad).toThrow(expect.objectContaining({ httpStatus: 404 }));
     }
     expect(resourceId(request(U1.toUpperCase()))).toBe(U1);
   });

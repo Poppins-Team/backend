@@ -1,10 +1,10 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { WorkerEvent } from '../../../src/application/audit/contract.js';
 import { createOutboxProcessor } from '../../../src/application/audit/outbox-processor.js';
-import { crearContenedor, type Contenedor } from '../../../src/composition/container.js';
+import { createContainer, type Container } from '../../../src/composition/container.js';
 import { OutboxPg } from '../../../src/infrastructure/repositories/audit/outbox.pg.js';
-import { RelojSistema } from '../../../src/infrastructure/adapters/system-clock.js';
-import { loggerNulo } from '../../../src/shared/log.js';
+import { SystemClock } from '../../../src/infrastructure/adapters/system-clock.js';
+import { nullLogger } from '../../../src/shared/log.js';
 import { startWorker } from '../../../src/worker-runner.js';
 import type { TestBooking } from '../../support/factories.js';
 import { startTestRun, type TestRunContext } from '../../support/test-run-context.js';
@@ -14,17 +14,17 @@ import { startTestRun, type TestRunContext } from '../../support/test-run-contex
  * solo toma los eventos y las reservas de la corrida (filtro por id), nunca los de otros.
  */
 let run: TestRunContext;
-let container: Contenedor;
+let container: Container;
 
 beforeAll(async () => {
   run = await startTestRun();
-  container = crearContenedor(run.config);
+  container = createContainer(run.config);
 }, 60_000);
 
 afterAll(async () => {
   const bookings = run.registry.rows('public.reserva');
   for (const r of (await run.pool.query<{ id: string }>('select id from interno.outbox where id_agregado = any($1::uuid[])', [bookings])).rows) run.registry.addRow('interno.outbox', r.id);
-  await container?.cerrar();
+  await container?.close();
   await run.finish();
 }, 180_000);
 
@@ -50,7 +50,7 @@ describe('outbox y worker contra Supabase real', () => {
     const ids = await events(booking, 'prueba_worker', 8);
     const seen: string[] = [];
     const handler = async (e: WorkerEvent) => { seen.push(e.eventId); await new Promise((r) => setTimeout(r, 20)); };
-    const make = () => createOutboxProcessor({ queue: new OutboxPg(run.pool), handlers: [handler], clock: new RelojSistema(), logger: loggerNulo, batchSize: 3 });
+    const make = () => createOutboxProcessor({ queue: new OutboxPg(run.pool), handlers: [handler], clock: new SystemClock(), logger: nullLogger, batchSize: 3 });
     const a = make();
     const b = make();
     let total = 0;
@@ -70,11 +70,11 @@ describe('outbox y worker contra Supabase real', () => {
     let notified = 0;
     const processor = createOutboxProcessor({
       queue: new OutboxPg(run.pool),
-      handlers: [async () => { if (fail) throw Object.assign(new Error('caído'), { codigo: 'realtime_no_disponible' }); }, async () => { notified++; }],
-      clock: new RelojSistema(), logger: loggerNulo, baseDelaySeconds: 1,
+      handlers: [async () => { if (fail) throw Object.assign(new Error('caído'), { code: 'realtime_unavailable' }); }, async () => { notified++; }],
+      clock: new SystemClock(), logger: nullLogger, baseDelaySeconds: 1,
     });
     expect(await processor.processBatch([id!])).toEqual({ published: 0, retried: 1, failed: 0 });
-    expect(await rows([id!])).toEqual([expect.objectContaining({ estado: 'pendiente', intentos: 1, ultimo_error: 'Error: realtime_no_disponible' })]);
+    expect(await rows([id!])).toEqual([expect.objectContaining({ estado: 'pendiente', intentos: 1, ultimo_error: 'Error: realtime_unavailable' })]);
     expect(notified).toBe(0);
     // Antes de que venza la espera, el evento no se vuelve a tomar.
     expect(await processor.processBatch([id!])).toEqual({ published: 0, retried: 0, failed: 0 });
@@ -85,7 +85,7 @@ describe('outbox y worker contra Supabase real', () => {
 
     const [other] = await events(booking, 'prueba_worker', 1);
     const doomed = createOutboxProcessor({
-      queue: new OutboxPg(run.pool), handlers: [async () => { throw new Error('siempre'); }], clock: new RelojSistema(), logger: loggerNulo, maxTries: 2,
+      queue: new OutboxPg(run.pool), handlers: [async () => { throw new Error('siempre'); }], clock: new SystemClock(), logger: nullLogger, maxTries: 2,
     });
     await doomed.processBatch([other!]);
     await run.pool.query('update interno.outbox set proximo_intento = now() where id = $1', [other]);
@@ -98,10 +98,10 @@ describe('outbox y worker contra Supabase real', () => {
     const [id] = await events(booking, 'prueba_worker', 1);
     const start = Date.now();
     const worker = startWorker({
-      processOutbox: () => container.interno.worker.processOutbox([id!]),
+      processOutbox: () => container.internal.worker.processOutbox([id!]),
       expireHolds: async () => ({ confirmed: 0, cancelled: 0 }),
       purgeIdempotency: async () => 0,
-    }, { logger: loggerNulo, outboxEveryMs: 500 });
+    }, { logger: nullLogger, outboxEveryMs: 500 });
     try {
       let state = 'pendiente';
       while (state !== 'publicado' && Date.now() - start < 10_000) {
@@ -122,9 +122,9 @@ describe('outbox y worker contra Supabase real', () => {
     const start = Date.now();
     const worker = startWorker({
       processOutbox: async () => ({ published: 0, retried: 0, failed: 0 }),
-      expireHolds: () => container.interno.worker.expireHolds({ onlyBookingIds: [expired.bookingId, fresh.bookingId] }),
+      expireHolds: () => container.internal.worker.expireHolds({ onlyBookingIds: [expired.bookingId, fresh.bookingId] }),
       purgeIdempotency: async () => 0,
-    }, { logger: loggerNulo, holdsEveryMs: 60_000 });
+    }, { logger: nullLogger, holdsEveryMs: 60_000 });
     try {
       const state = async (b: TestBooking) => (await run.pool.query<{ estado_reserva: string; motivo_cancelacion: string | null }>(
         'select estado_reserva, motivo_cancelacion from public.reserva where id_reserva = $1', [b.bookingId])).rows[0]!;

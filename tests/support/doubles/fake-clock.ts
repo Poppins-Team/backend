@@ -1,26 +1,26 @@
-import type { Reloj } from '../../../src/shared/clock.js';
+import type { Clock } from '../../../src/shared/clock.js';
 
 /** Reloj controlable: permite probar la ventana de 25 minutos sin esperar (§5.4). */
-export class RelojFalso implements Reloj {
-  private actual: number;
+export class FakeClock implements Clock {
+  private current: number;
 
-  constructor(inicio: Date | string = '2026-01-01T12:00:00.000Z') {
-    this.actual = new Date(inicio).getTime();
+  constructor(start: Date | string = '2026-01-01T12:00:00.000Z') {
+    this.current = new Date(start).getTime();
   }
 
-  ahora(): Date {
-    return new Date(this.actual);
+  now(): Date {
+    return new Date(this.current);
   }
 
-  avanzar(ms: number): void {
-    this.actual += ms;
+  advance(ms: number): void {
+    this.current += ms;
   }
 
-  avanzarMinutos(minutos: number): void {
-    this.avanzar(minutos * 60_000);
+  advanceMinutes(minutes: number): void {
+    this.advance(minutes * 60_000);
   }
 
-  fijar(fecha: Date | string): void {
-    this.actual = new Date(fecha).getTime();
+  set(date: Date | string): void {
+    this.current = new Date(date).getTime();
   }
 }

@@ -1,25 +1,25 @@
 import request from 'supertest';
 import type { Express } from 'express';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { crearApp } from '../../../src/app.js';
-import { crearContenedor, type Contenedor } from '../../../src/composition/container.js';
-import { loggerNulo } from '../../../src/shared/log.js';
+import { createApp } from '../../../src/app.js';
+import { createContainer, type Container } from '../../../src/composition/container.js';
+import { nullLogger } from '../../../src/shared/log.js';
 import type { TestAccount } from '../../support/factories.js';
 import { startTestRun, type TestRunContext } from '../../support/test-run-context.js';
 
 /** Reportes, catálogo y bitácora de punta a punta (CP6.5, "Completo cuando"). */
 let run: TestRunContext;
-let container: Contenedor;
+let container: Container;
 let app: Express;
 
 beforeAll(async () => {
   run = await startTestRun();
-  container = crearContenedor(run.config);
-  app = crearApp({ casos: container.casos, http: container.http, logger: loggerNulo });
+  container = createContainer(run.config);
+  app = createApp({ cases: container.cases, http: container.http, logger: nullLogger });
 }, 60_000);
 
 afterAll(async () => {
-  await container?.cerrar();
+  await container?.close();
   await run.finish();
 }, 180_000);
 
@@ -68,7 +68,7 @@ describe('reportes, catálogo y bitácora contra Supabase real', () => {
     const used = (await run.pool.query<{ id_categoria: string }>('select id_categoria from public.reserva where id_reserva = $1', [booking.bookingId])).rows[0]!.id_categoria;
     const busy = await request(app).delete(api(`/admin/categorias/${used}`)).set(h);
     expect(busy.status).toBe(409);
-    expect(busy.body.error.codigo).toBe('en_uso');
+    expect(busy.body.error.codigo).toBe('in_use');
 
     const free = await request(app).post(api('/admin/categorias')).set(h).send({ nombre: `[PRUEBA ${run.runId}] Libre`, precioReferencialCentavos: 120_000 });
     run.registry.addRow('public.categoria_servicio', free.body.idCategoria);

@@ -5,7 +5,7 @@ const phone = z.string().trim().regex(/^\+?[0-9 ()-]{7,20}$/, 'Teléfono inváli
 const iso = z.string().describe('Fecha ISO 8601');
 const status = z.enum(['pendiente', 'certificada', 'suspendida']);
 
-export const esquemaCambioPerfilEmpresa = z
+export const companyProfileChangeSchema = z
   .strictObject({
     nombreComercial: z.string().trim().min(2).max(200).optional(),
     descripcion: z.string().trim().max(2000).nullable().optional(),
@@ -16,7 +16,7 @@ export const esquemaCambioPerfilEmpresa = z
   .refine((b) => Object.keys(b).length > 0, { message: 'Indique al menos un campo' })
   .meta({ id: 'CambioPerfilEmpresa' });
 
-export const esquemaPerfilEmpresa = z
+export const companyProfileSchema = z
   .object({
     idEmpresa: z.uuid(), razonSocial: z.string(), rnc: z.string(), correoEmpresarial: z.string(), direccionFiscal: z.string(),
     nombreComercial: z.string(), descripcion: z.string().nullable(), telefonoContacto: z.string(),
@@ -26,39 +26,39 @@ export const esquemaPerfilEmpresa = z
   })
   .meta({ id: 'PerfilEmpresa' });
 
-export const esquemaNuevaZona = z
+export const newZoneSchema = z
   .strictObject({ zona: z.string().trim().min(2).max(100), provincia: z.string().trim().min(2).max(100) })
   .meta({ id: 'NuevaZona' });
 
-export const esquemaCambioZona = z
+export const zoneChangeSchema = z
   .strictObject({ zona: z.string().trim().min(2).max(100).optional(), provincia: z.string().trim().min(2).max(100).optional() })
   .refine((b) => b.zona !== undefined || b.provincia !== undefined, { message: 'Indique la zona o la provincia' })
   .meta({ id: 'CambioZona' });
 
-export const esquemaZona = z
+export const zoneSchema = z
   .object({ idZona: z.uuid(), zona: z.string(), provincia: z.string(), personal: z.number().int().describe('Personal en la zona: si hay, no se borra') })
   .meta({ id: 'ZonaEmpresa' });
 
-export const esquemaPrecioServicio = z
+export const servicePriceSchema = z
   .strictObject({
     precioCentavos: z.number().int().min(0).max(100_000_000),
     duracionMinutos: z.number().int().min(15).max(1440),
   })
   .meta({ id: 'PrecioServicio' });
 
-export const esquemaServicioEmpresa = z
+export const companyServiceSchema = z
   .object({ idCategoria: z.uuid(), nombre: z.string(), precioCentavos: z.number().int(), duracionMinutos: z.number().int() })
   .meta({ id: 'ServicioEmpresa' });
 
-export const esquemaPrecioAdicional = z
+export const addonPriceSchema = z
   .strictObject({ precioCentavos: z.number().int().min(0).max(100_000_000) })
   .meta({ id: 'PrecioAdicional' });
 
-export const esquemaAdicionalEmpresa = z
+export const companyAddonSchema = z
   .object({ idServicioAdicional: z.uuid(), nombre: z.string(), precioCentavos: z.number().int() })
   .meta({ id: 'AdicionalEmpresa' });
 
-export const esquemaVerificacionEmpresa = z
+export const companyVerificationSchema = z
   .object({
     estado: status,
     historial: z.array(z.object({

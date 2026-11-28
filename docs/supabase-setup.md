@@ -79,8 +79,8 @@ Marcar cada uno al hacerlo. ✅ = comprobado por CC con las pruebas; ☐ = lo co
   pagos) ya funcionan; estos protegen el inicio de sesión, que va directo a Supabase.
 - ☐ **Google** (D-33): Authentication > Providers > Google, solo para hogares.
 - ☐ **Protección de contraseñas filtradas:** solo existe en el plan Pro. Si el proyecto pasa a Pro, activarla y
-  repetir `npm run verificar -- --completo` (PENDING §0d).
-- ☐ **Correo** (D-32): SMTP de Brevo y `AUTH_CORREO_CONFIRMADO_AL_CREAR=false` en el `.env`.
+  repetir `npm run verify -- --full` (PENDING §0d).
+- ☐ **Correo** (D-32): SMTP de Brevo y `AUTH_CONFIRM_EMAIL_ON_CREATE=false` en el `.env`.
 
 **Storage y Realtime**
 
@@ -100,8 +100,8 @@ Las pruebas de integración corren contra este proyecto (§8.1). Todo lo que cre
 (`prueba-<fecha>-<6 caracteres>`) y se borra al terminar. Si una corrida se corta a la mitad:
 
 ```
-npm run limpiar-pruebas                  # lista las corridas pendientes
-npm run limpiar-pruebas -- <ID_CORRIDA>  # borra solo lo que esa corrida registró
+npm run clean-tests                  # lista las corridas pendientes
+npm run clean-tests -- <ID_CORRIDA>  # borra solo lo que esa corrida registró
 ```
 
 Lo único que queda, por diseño (§8.1):

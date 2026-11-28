@@ -1,4 +1,4 @@
-import type { Transaccion } from '../../common/unit-of-work.js';
+import type { Transaction } from '../../common/unit-of-work.js';
 
 /** Franja semanal de trabajo (`horario_personal`): `day` 1 = lunes … 7 = domingo; horas `HH:MM` locales. */
 export interface WeeklySlot {
@@ -14,11 +14,11 @@ export interface StaffSkills {
 
 /** Categorías y horarios del personal (módulo catalog, mandato **LE**: `personal_categoria`, `horario_personal`). */
 export interface StaffSkillsRepository {
-  get(staffId: string, tx?: Transaccion): Promise<StaffSkills>;
+  get(staffId: string, tx?: Transaction): Promise<StaffSkills>;
   /** Reemplaza las categorías. Devuelve las que no existen (y no guarda nada si hay alguna). */
-  setCategories(staffId: string, categoryIds: readonly string[], tx: Transaccion): Promise<{ missing: string[] }>;
+  setCategories(staffId: string, categoryIds: readonly string[], tx: Transaction): Promise<{ missing: string[] }>;
   /** Reemplaza el horario semanal. */
-  setSchedule(staffId: string, schedule: readonly WeeklySlot[], tx: Transaccion): Promise<void>;
+  setSchedule(staffId: string, schedule: readonly WeeklySlot[], tx: Transaction): Promise<void>;
 }
 
 const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;

@@ -23,7 +23,7 @@ function fakeQueries(options: { address?: boolean; company?: boolean } = {}) {
   return { queries, compareCalls, slotCalls };
 }
 
-const service = (q: ComparisonQueries) => createCatalogService({ queries: q, clock: { ahora: () => NOW } });
+const service = (q: ComparisonQueries) => createCatalogService({ queries: q, clock: { now: () => NOW } });
 const input = { categoryId: 'cat', addressId: 'dir', onlyAvailable: false, sort: 'recomendado' as const };
 
 describe('servicio del catálogo', () => {
@@ -37,8 +37,8 @@ describe('servicio del catálogo', () => {
     expect(f.compareCalls[1]).toMatchObject({ limit: 50, offset: 100 });
 
     for (const [from, to] of [[NOW, NOW], [NOW, new Date(NOW.getTime() - DAY)], [NOW, new Date(NOW.getTime() + 32 * DAY)]] as const) {
-      await expect(s.compare('hogar', { ...input, from, to })).rejects.toMatchObject({ estadoHttp: 400, codigo: 'rango_invalido' });
-      await expect(s.freeSlots('c', 'cat', from, to)).rejects.toMatchObject({ estadoHttp: 400, codigo: 'rango_invalido' });
+      await expect(s.compare('hogar', { ...input, from, to })).rejects.toMatchObject({ httpStatus: 400, code: 'invalid_range' });
+      await expect(s.freeSlots('c', 'cat', from, to)).rejects.toMatchObject({ httpStatus: 400, code: 'invalid_range' });
     }
     await s.freeSlots('c', 'cat');
     expect(f.slotCalls.at(-1)).toEqual({ from: NOW, to: new Date(NOW.getTime() + 14 * DAY) });
@@ -46,9 +46,9 @@ describe('servicio del catálogo', () => {
 
   it('PR-31-008 · dirección ajena, empresa no certificada o sin la categoría → 404 con su código [RS-07, RF-03]', async () => {
     await expect(service(fakeQueries({ address: false }).queries).compare('hogar', input))
-      .rejects.toMatchObject({ estadoHttp: 404, codigo: 'direccion_no_encontrada' });
+      .rejects.toMatchObject({ httpStatus: 404, code: 'address_not_found' });
     const noCompany = service(fakeQueries({ company: false }).queries);
-    await expect(noCompany.companyProfile('c', {})).rejects.toMatchObject({ estadoHttp: 404, codigo: 'empresa_no_encontrada' });
-    await expect(noCompany.freeSlots('c', 'cat')).rejects.toMatchObject({ estadoHttp: 404, codigo: 'empresa_no_encontrada' });
+    await expect(noCompany.companyProfile('c', {})).rejects.toMatchObject({ httpStatus: 404, code: 'company_not_found' });
+    await expect(noCompany.freeSlots('c', 'cat')).rejects.toMatchObject({ httpStatus: 404, code: 'company_not_found' });
   });
 });

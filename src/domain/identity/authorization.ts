@@ -1,5 +1,5 @@
 import type { ActorContext } from './actor.js';
-import type { NivelAdmin, Rol } from './roles.js';
+import type { AdminLevel, Role } from './roles.js';
 
 /**
  * Política de acceso (CP2.2): qué actor puede usar una ruta según su rol, su nivel, su `aal` y el estado de su
@@ -8,7 +8,7 @@ import type { NivelAdmin, Rol } from './roles.js';
  */
 
 /** `anonymous`: ruta pública sin token. `unregistered`: credencial válida todavía sin rol (D-33). */
-export type RouteRole = Rol | 'anonymous' | 'unregistered';
+export type RouteRole = Role | 'anonymous' | 'unregistered';
 export type AccessMethod = 'get' | 'post' | 'put' | 'patch' | 'delete';
 /**
  * `pending-company-read`: el responsable de una empresa pendiente puede usar esta ruta (D-30).
@@ -20,18 +20,18 @@ export interface AccessRequirement {
   method: AccessMethod;
   roles: readonly RouteRole[];
   /** Solo para administradores: niveles admitidos. Sin `levels`, cualquier nivel. */
-  levels?: readonly NivelAdmin[];
+  levels?: readonly AdminLevel[];
   aal2: boolean;
   gate: RouteGate;
 }
 
 export type AccessDenialCode =
-  | 'prohibido'
-  | 'aal2_requerido'
-  | 'cuenta_inactiva'
-  | 'personal_no_verificado'
-  | 'empresa_no_certificada'
-  | 'empresa_suspendida';
+  | 'forbidden'
+  | 'aal2_required'
+  | 'account_inactive'
+  | 'staff_not_verified'
+  | 'company_not_certified'
+  | 'company_suspended';
 
 export type AccessDecision =
   | { kind: 'allow' }
@@ -41,26 +41,26 @@ export type AccessDecision =
 
 /** Textos para el cliente: genéricos, sin datos internos. */
 export const ACCESS_DENIAL_MESSAGES: Readonly<Record<AccessDenialCode, string>> = {
-  prohibido: 'No tiene permiso para esta operación',
-  aal2_requerido: 'Esta operación requiere el segundo factor de autenticación',
-  cuenta_inactiva: 'No tiene acceso con esta cuenta',
-  personal_no_verificado: 'Su cuenta todavía no está verificada',
-  empresa_no_certificada: 'La empresa todavía no está certificada',
-  empresa_suspendida: 'La empresa está suspendida: solo puede consultar',
+  forbidden: 'No tiene permiso para esta operación',
+  aal2_required: 'Esta operación requiere el segundo factor de autenticación',
+  account_inactive: 'No tiene acceso con esta cuenta',
+  staff_not_verified: 'Su cuenta todavía no está verificada',
+  company_not_certified: 'La empresa todavía no está certificada',
+  company_suspended: 'La empresa está suspendida: solo puede consultar',
 };
 
 const ALLOW: AccessDecision = { kind: 'allow' };
 const deny = (code: AccessDenialCode): AccessDecision => ({ kind: 'deny', code });
 
 export function evaluateAccess(actor: ActorContext, requirement: AccessRequirement): AccessDecision {
-  if (!requirement.roles.includes(actor.role)) return deny('prohibido');
-  if (actor.accountStatus === 'suspended') return deny('cuenta_inactiva');
+  if (!requirement.roles.includes(actor.role)) return deny('forbidden');
+  if (actor.accountStatus === 'suspended') return deny('account_inactive');
 
   if (actor.role === 'administrador') {
-    if (requirement.levels && (!actor.level || !requirement.levels.includes(actor.level))) return deny('prohibido');
+    if (requirement.levels && (!actor.level || !requirement.levels.includes(actor.level))) return deny('forbidden');
   }
   // RS-05 / D-34: la ruta decide si exige aal2 (todo /admin/* lo exige).
-  if (requirement.aal2 && actor.aal !== 'aal2') return deny('aal2_requerido');
+  if (requirement.aal2 && actor.aal !== 'aal2') return deny('aal2_required');
 
   switch (actor.role) {
     case 'administrador':
@@ -69,13 +69,13 @@ export function evaluateAccess(actor: ActorContext, requirement: AccessRequireme
     case 'personal':
       // D-31: sin verificar solo entra a las rutas marcadas (reenviar sus documentos).
       if (actor.verificationStatus === 'verified' || requirement.gate === 'unverified-staff') return ALLOW;
-      return deny('personal_no_verificado');
+      return deny('staff_not_verified');
     case 'responsable':
       // D-30: una empresa suspendida solo conserva la lectura.
-      if (actor.companyStatus === 'suspended') return requirement.method === 'get' ? ALLOW : deny('empresa_suspendida');
+      if (actor.companyStatus === 'suspended') return requirement.method === 'get' ? ALLOW : deny('company_suspended');
       // D-30: con la empresa pendiente solo entra a las rutas marcadas para ello (/yo, su empresa, su verificación).
       if (actor.companyStatus !== 'certified') {
-        return requirement.gate === 'pending-company-read' ? ALLOW : deny('empresa_no_certificada');
+        return requirement.gate === 'pending-company-read' ? ALLOW : deny('company_not_certified');
       }
       return actor.accountStatus === 'invited' ? { kind: 'activate-manager' } : ALLOW;
   }
@@ -97,10 +97,10 @@ export const ADMIN_CAPABILITIES = {
   manage_catalog: ['superadmin', 'operaciones'],
   view_reports: ['superadmin', 'operaciones', 'soporte', 'finanzas'],
   view_audit_log: ['superadmin'],
-} as const satisfies Record<string, readonly NivelAdmin[]>;
+} as const satisfies Record<string, readonly AdminLevel[]>;
 
 export type AdminCapability = keyof typeof ADMIN_CAPABILITIES;
 
-export function levelsFor(capability: AdminCapability): readonly NivelAdmin[] {
+export function levelsFor(capability: AdminCapability): readonly AdminLevel[] {
   return ADMIN_CAPABILITIES[capability];
 }

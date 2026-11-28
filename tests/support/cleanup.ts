@@ -1,5 +1,5 @@
-import type { AlmacenArchivos, Bucket } from '../../src/domain/common/file-storage.js';
-import type { AdministradorAuth } from '../../src/domain/identity/ports.js';
+import type { FileStorage, Bucket } from '../../src/domain/common/file-storage.js';
+import type { AuthAdmin } from '../../src/domain/identity/ports.js';
 import { CLEANUP_ORDER, type RunRegistry } from './run-registry.js';
 
 /**
@@ -16,8 +16,8 @@ export interface SqlExecutor {
 
 export interface CleanupDeps {
   db: SqlExecutor;
-  auth: Pick<AdministradorAuth, 'eliminar'>;
-  storage: Pick<AlmacenArchivos, 'eliminar'>;
+  auth: Pick<AuthAdmin, 'delete'>;
+  storage: Pick<FileStorage, 'delete'>;
   nodeEnv: string | undefined;
 }
 
@@ -30,7 +30,7 @@ export interface CleanupReport {
 
 export async function cleanupRun(registry: RunRegistry, deps: CleanupDeps): Promise<CleanupReport> {
   if (deps.nodeEnv === 'production') {
-    throw new Error('limpiar-pruebas: prohibido con NODE_ENV=production');
+    throw new Error('clean-tests: prohibido con NODE_ENV=production');
   }
   const report: CleanupReport = { deletedRows: {}, anonymizedAdmins: 0, deletedAuthUsers: 0, deletedFiles: 0 };
 
@@ -59,14 +59,14 @@ export async function cleanupRun(registry: RunRegistry, deps: CleanupDeps): Prom
   }
 
   for (const authId of registry.authUsers) {
-    await deps.auth.eliminar(authId);
+    await deps.auth.delete(authId);
     report.deletedAuthUsers++;
   }
 
   const byBucket = new Map<Bucket, string[]>();
   for (const f of registry.files) byBucket.set(f.bucket, [...(byBucket.get(f.bucket) ?? []), f.path]);
   for (const [bucket, paths] of byBucket) {
-    await deps.storage.eliminar(bucket, paths);
+    await deps.storage.delete(bucket, paths);
     report.deletedFiles += paths.length;
   }
 

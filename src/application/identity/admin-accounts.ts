@@ -1,7 +1,7 @@
 import type { AdminAccountDetail, AdminAccountQueries } from '../../domain/identity/repositories/account-queries.js';
-import type { Rol } from '../../domain/identity/roles.js';
-import { NoEncontrado } from '../../shared/errors.js';
-import { normalizarPaginacion } from '../../shared/pagination.js';
+import type { Role } from '../../domain/identity/roles.js';
+import { NotFound } from '../../shared/errors.js';
+import { normalizePagination } from '../../shared/pagination.js';
 import type { AccountService, AdminAccountsService } from './contract.js';
 
 export interface AdminAccountsDeps {
@@ -14,19 +14,19 @@ export interface AdminAccountsDeps {
  * servicio de cuentas, que aplica la jerarquía de §6.2 contra el objetivo leído de la base y deja la bitácora.
  */
 export function createAdminAccountsService(deps: AdminAccountsDeps): AdminAccountsService {
-  async function detail(role: Rol, profileId: string): Promise<AdminAccountDetail> {
+  async function detail(role: Role, profileId: string): Promise<AdminAccountDetail> {
     const d = await deps.queries.detail(role, profileId);
-    if (!d) throw new NoEncontrado('Cuenta no encontrada', 'cuenta_no_encontrada');
+    if (!d) throw new NotFound('Cuenta no encontrada', 'account_not_found');
     return d;
   }
 
   return {
     async list(_actor, q) {
-      const page = normalizarPaginacion({ ...(q.page !== undefined ? { pagina: q.page } : {}), ...(q.limit !== undefined ? { limite: q.limit } : {}) });
+      const page = normalizePagination({ ...(q.page !== undefined ? { page: q.page } : {}), ...(q.limit !== undefined ? { limit: q.limit } : {}) });
       const r = await deps.queries.list(
         { ...(q.role ? { role: q.role } : {}), ...(q.state ? { state: q.state } : {}), ...(q.q ? { q: q.q } : {}) },
-        { limit: page.limite, offset: page.desplazamiento });
-      return { ...r, page: page.pagina, limit: page.limite };
+        { limit: page.limit, offset: page.offset });
+      return { ...r, page: page.page, limit: page.limit };
     },
 
     get: (_actor, role, profileId) => detail(role, profileId),

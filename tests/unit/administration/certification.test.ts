@@ -4,7 +4,7 @@ import type { AuditEvent } from '../../../src/application/audit/contract.js';
 import type { AdminCompanyDetail, AdminStaffVerificationDetail } from '../../../src/domain/administration/repositories/review-queries.js';
 import type { CompanyOperationalState } from '../../../src/domain/catalog/repositories/company-status.js';
 import type { ActorContext } from '../../../src/domain/identity/actor.js';
-import { AlmacenMemoria } from '../../support/doubles/other-doubles.js';
+import { InMemoryStorage } from '../../support/doubles/other-doubles.js';
 
 /** Certificación de empresas y verificación de personal (CP6.1) con dobles en memoria. */
 const admin: ActorContext = { authId: 'a-1', role: 'administrador', profileId: 'adm-1', aal: 'aal2', accountStatus: 'active', level: 'operaciones' };
@@ -13,7 +13,7 @@ let companies: Map<string, { state: CompanyOperationalState; verifications: { st
 let staffVerifications: Map<string, { staffId: string; state: 'pendiente' | 'aprobada' | 'rechazada'; latest: boolean }>;
 let staffStatus: Map<string, string>;
 let audits: AuditEvent[];
-let storage: AlmacenMemoria;
+let storage: InMemoryStorage;
 
 const detail = (id: string): AdminCompanyDetail => {
   const c = companies.get(id)!;
@@ -78,11 +78,11 @@ function service() {
     },
     storage,
     audit: async (e) => { audits.push(e); },
-    unitOfWork: { ejecutar: (work) => work({ tipo: 'transaccion' } as never) },
+    unitOfWork: { run: (work) => work({ type: 'transaction' } as never) },
   });
 }
 
-const codeOf = async (p: Promise<unknown>) => p.then(() => 'ok', (e: { codigo?: string; estadoHttp?: number }) => `${e.estadoHttp}:${e.codigo}`);
+const codeOf = async (p: Promise<unknown>) => p.then(() => 'ok', (e: { code?: string; httpStatus?: number }) => `${e.httpStatus}:${e.code}`);
 
 beforeEach(async () => {
   companies = new Map([
@@ -96,9 +96,9 @@ beforeEach(async () => {
   ]);
   staffStatus = new Map();
   audits = [];
-  storage = new AlmacenMemoria();
-  await storage.subir('documentos-verificacion', 'empresas/e-1/rnc.pdf', Buffer.from('pdf'), 'application/pdf');
-  await storage.subir('documentos-verificacion', 'empresas/e-1/personal/cedula.png', Buffer.from('png'), 'image/png');
+  storage = new InMemoryStorage();
+  await storage.upload('documentos-verificacion', 'empresas/e-1/rnc.pdf', Buffer.from('pdf'), 'application/pdf');
+  await storage.upload('documentos-verificacion', 'empresas/e-1/personal/cedula.png', Buffer.from('png'), 'image/png');
 });
 
 describe('certificación y verificación', () => {
@@ -111,9 +111,9 @@ describe('certificación y verificación', () => {
   });
 
   it('PR-61-002 · certificar sin envío pendiente o una empresa no pendiente es 409 y no cambia nada; inexistente es 404 [S9, RS-07]', async () => {
-    expect(await codeOf(service().certify(admin, 'e-sin'))).toBe('409:sin_verificacion_pendiente');
-    expect(await codeOf(service().certify(admin, 'e-cert'))).toBe('409:empresa_no_pendiente');
-    expect(await codeOf(service().certify(admin, 'e-x'))).toBe('404:empresa_no_encontrada');
+    expect(await codeOf(service().certify(admin, 'e-sin'))).toBe('409:no_pending_verification');
+    expect(await codeOf(service().certify(admin, 'e-cert'))).toBe('409:company_not_pending');
+    expect(await codeOf(service().certify(admin, 'e-x'))).toBe('404:company_not_found');
     expect(audits).toEqual([]);
   });
 
@@ -121,22 +121,22 @@ describe('certificación y verificación', () => {
     const rejected = await service().reject(admin, 'e-pend', 'Póliza vencida');
     expect(rejected.state).toBe('pendiente');
     expect(companies.get('e-pend')!.verifications[0]).toMatchObject({ state: 'rechazada', observations: 'Póliza vencida' });
-    expect(await codeOf(service().suspend(admin, 'e-pend', 'motivo'))).toBe('409:empresa_no_certificada');
+    expect(await codeOf(service().suspend(admin, 'e-pend', 'motivo'))).toBe('409:company_not_certified');
     expect((await service().suspend(admin, 'e-cert', 'Quejas')).state).toBe('suspendida');
-    expect(await codeOf(service().suspend(admin, 'e-cert', 'otra vez'))).toBe('409:empresa_no_certificada');
+    expect(await codeOf(service().suspend(admin, 'e-cert', 'otra vez'))).toBe('409:company_not_certified');
     expect((await service().reactivate(admin, 'e-cert')).state).toBe('certificada');
-    expect(await codeOf(service().reactivate(admin, 'e-cert'))).toBe('409:empresa_no_suspendida');
+    expect(await codeOf(service().reactivate(admin, 'e-cert'))).toBe('409:company_not_suspended');
     expect(audits.map((a) => a.action)).toEqual(['rechazar_empresa', 'suspender_empresa', 'reactivar_empresa']);
     expect(audits[1]!.detail).toEqual({ motivo: 'Quejas' });
   });
 
   it('PR-61-004 · aprobar al personal lo deja verificado; un envío reemplazado o ya decidido es 409; inexistente 404 [RN-04, D-31, S9]', async () => {
-    expect(await codeOf(service().approveStaff(admin, 'v-vieja'))).toBe('409:verificacion_reemplazada');
+    expect(await codeOf(service().approveStaff(admin, 'v-vieja'))).toBe('409:verification_superseded');
     const approved = await service().approveStaff(admin, 'v-nueva');
     expect(approved.state).toBe('aprobada');
     expect(staffStatus.get('s-1')).toBe('aprobada');
-    expect(await codeOf(service().rejectStaff(admin, 'v-nueva', 'tarde'))).toBe('409:verificacion_decidida');
-    expect(await codeOf(service().approveStaff(admin, 'v-x'))).toBe('404:verificacion_no_encontrada');
+    expect(await codeOf(service().rejectStaff(admin, 'v-nueva', 'tarde'))).toBe('409:verification_decided');
+    expect(await codeOf(service().approveStaff(admin, 'v-x'))).toBe('404:verification_not_found');
     expect(audits).toEqual([expect.objectContaining({ action: 'aprobar_personal', entity: 'verificacion_personal', entityId: 'v-nueva' })]);
   });
 
@@ -151,7 +151,7 @@ describe('certificación y verificación', () => {
     const svc = service();
     const company = await svc.documentUrl(admin, 'empresa', 'doc-empresa');
     expect(company.expiresInSeconds).toBe(300);
-    expect(storage.leer(company.url)?.toString()).toBe('pdf');
+    expect(storage.read(company.url)?.toString()).toBe('pdf');
     const expires = Number(/expira=(\d+)/.exec(company.url)![1]);
     expect(expires - Date.now()).toBeLessThanOrEqual(300_000);
     expect(expires - Date.now()).toBeGreaterThan(290_000);
@@ -160,7 +160,7 @@ describe('certificación y verificación', () => {
       ['ver_documento', 'documento_verificacion_empresa', 'doc-empresa'],
       ['ver_documento', 'documento_verificacion_personal', 'doc-personal'],
     ]);
-    expect(await codeOf(svc.documentUrl(admin, 'empresa', 'doc-personal'))).toBe('404:documento_no_encontrado');
+    expect(await codeOf(svc.documentUrl(admin, 'empresa', 'doc-personal'))).toBe('404:document_not_found');
     expect(audits).toHaveLength(2);
   });
 });

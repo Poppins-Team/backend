@@ -1,7 +1,7 @@
 import { randomBytes, randomUUID } from 'node:crypto';
-import type { AdministradorAuth } from '../../src/domain/identity/ports.js';
-import type { NivelAdmin, Rol } from '../../src/domain/identity/roles.js';
-import { centavosANumeric } from '../../src/infrastructure/db/money-pg.js';
+import type { AuthAdmin } from '../../src/domain/identity/ports.js';
+import type { AdminLevel, Role } from '../../src/domain/identity/roles.js';
+import { centsToNumeric } from '../../src/infrastructure/db/money-pg.js';
 import type { SqlExecutor } from './cleanup.js';
 import type { RegisteredTable, RunRegistry } from './run-registry.js';
 import { signIn, signInWithTotp, type Session, type SessionConfig } from './sessions.js';
@@ -15,13 +15,13 @@ import { signIn, signInWithTotp, type Session, type SessionConfig } from './sess
 
 export interface FactoryContext {
   db: SqlExecutor;
-  auth: AdministradorAuth;
+  auth: AuthAdmin;
   registry: RunRegistry;
   sessions: SessionConfig;
 }
 
 export interface TestAccount {
-  role: Rol;
+  role: Role;
   authId: string;
   profileId: string;
   email: string;
@@ -34,7 +34,7 @@ export interface TestHousehold extends TestAccount {
 }
 
 export interface TestAdmin extends TestAccount {
-  level: NivelAdmin;
+  level: AdminLevel;
 }
 
 export interface TestCompany {
@@ -133,7 +133,7 @@ export class TestDataFactory {
   }
 
   /** Administrador del nivel pedido. `superadmin` necesita M-002 aplicada. Su sesión es `aal2` (ver `session`). */
-  async admin(level: NivelAdmin): Promise<TestAdmin> {
+  async admin(level: AdminLevel): Promise<TestAdmin> {
     const account = await this.account('administrador');
     await this.insert('public.administrador', 'id_administrador',
       `insert into public.administrador (id_administrador, id_auth, nombres, apellidos, correo, nivel_permiso)
@@ -175,7 +175,7 @@ export class TestDataFactory {
     const staff = parts.staff ?? (STAFF_STATES.includes(state) ? await this.verifiedStaff(company) : undefined);
     const categoryId = await (this.defaultCategory ??= this.category());
     const priceCents = parts.priceCents ?? 150_000;
-    const price = centavosANumeric(priceCents);
+    const price = centsToNumeric(priceCents);
     const code = `PRB-${this.runId}-${this.next()}`;
 
     const bookingId = await this.insert('public.reserva', 'id_reserva',
@@ -220,7 +220,7 @@ export class TestDataFactory {
   async offerService(company: TestCompany, categoryId: string, priceCents: number, durationMinutes = 120): Promise<void> {
     await this.ctx.db.query(
       'insert into public.servicio_empresa (id_empresa, id_categoria, precio, duracion_estimada) values ($1, $2, $3, $4)',
-      [company.companyId, categoryId, centavosANumeric(priceCents), durationMinutes]);
+      [company.companyId, categoryId, centsToNumeric(priceCents), durationMinutes]);
   }
 
   /** Servicio adicional marcado de la corrida. */
@@ -232,7 +232,7 @@ export class TestDataFactory {
   async offerAddon(company: TestCompany, addonId: string, priceCents: number): Promise<void> {
     await this.ctx.db.query(
       'insert into public.empresa_servicio_adicional (id_empresa, id_servicio_adicional, precio) values ($1, $2, $3)',
-      [company.companyId, addonId, centavosANumeric(priceCents)]);
+      [company.companyId, addonId, centsToNumeric(priceCents)]);
   }
 
   async setCompanyStatus(company: TestCompany, status: 'pendiente' | 'certificada' | 'suspendida'): Promise<void> {
@@ -273,12 +273,12 @@ export class TestDataFactory {
   }
 
   /** Credencial de Auth con el perfil ya decidido en `app_metadata` (D-20) y la marca de la corrida. */
-  private async account(role: Rol): Promise<TestAccount> {
+  private async account(role: Role): Promise<TestAccount> {
     const profileId = randomUUID();
     const email = this.email(role, this.next());
     const password = `Prueba-${randomBytes(9).toString('base64url')}-7a`;
-    const { idAuth } = await this.ctx.auth.crear({
-      correo: email, contrasena: password, correoConfirmado: true,
+    const { idAuth } = await this.ctx.auth.create({
+      email: email, password: password, confirmedEmail: true,
       appMetadata: { rol: role, id_perfil: profileId, prueba: this.runId },
     });
     this.ctx.registry.addAuthUser(idAuth);

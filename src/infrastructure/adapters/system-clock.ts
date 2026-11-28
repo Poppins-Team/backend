@@ -1,7 +1,7 @@
-import type { Reloj } from '../../shared/clock.js';
+import type { Clock } from '../../shared/clock.js';
 
-export class RelojSistema implements Reloj {
-  ahora(): Date {
+export class SystemClock implements Clock {
+  now(): Date {
     return new Date();
   }
 }

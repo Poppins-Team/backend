@@ -1,4 +1,4 @@
-import type { Transaccion } from '../../common/unit-of-work.js';
+import type { Transaction } from '../../common/unit-of-work.js';
 
 /** Fila de `bitacora_auditoria` (RS-21). Solo registra acciones de administradores (D-24). */
 export interface AuditLogEntry {
@@ -10,5 +10,5 @@ export interface AuditLogEntry {
 
 /** Bitácora (módulo audit), mandato **I**: solo inserción. */
 export interface AuditLog {
-  insert(entry: AuditLogEntry, tx?: Transaccion): Promise<void>;
+  insert(entry: AuditLogEntry, tx?: Transaction): Promise<void>;
 }

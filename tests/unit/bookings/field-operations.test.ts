@@ -6,7 +6,7 @@ import type { BookingState } from '../../../src/domain/bookings/repositories/boo
 import type { StaffAssignmentDetail } from '../../../src/domain/bookings/repositories/staff-bookings.js';
 import type { ActorContext } from '../../../src/domain/identity/actor.js';
 import { FileInspectorSharp } from '../../../src/infrastructure/adapters/file-inspector.js';
-import { AlmacenMemoria } from '../../support/doubles/other-doubles.js';
+import { InMemoryStorage } from '../../support/doubles/other-doubles.js';
 import { exifOf, jpegWithExif, minimalPdf, pngImage } from '../../support/files.js';
 
 /** Operación en campo del personal (CP5.1) con una reserva en memoria y el inspector de archivos real. */
@@ -24,7 +24,7 @@ let booking: MemBooking;
 let tracking: { staffId: string; type: string; etaMinutes?: number }[];
 let events: OutboxEvent[];
 let incidents: (Incident & { staffId: string })[];
-let storage: AlmacenMemoria;
+let storage: InMemoryStorage;
 /** Si se activa, el `UPDATE` de completar no encuentra la reserva como esperaba (otra petición la movió). */
 let raceOnComplete: boolean;
 
@@ -33,7 +33,7 @@ function detail(): StaffAssignmentDetail {
     bookingId: booking.bookingId, code: 'PP-AAAAAA', state: booking.state, startsAt: new Date('2030-01-01T14:00:00Z'), endsAt: new Date('2030-01-01T16:00:00Z'),
     categoryName: 'General', companyName: 'Limpia', sector: 'Naco',
     address: { alias: 'Casa', street: 'Calle 1', sector: 'Naco', city: 'Santo Domingo' }, rooms: 3, notes: 'Tocar el timbre dos veces', addons: ['Nevera'],
-    assignedAt: new Date(), receptionConfirmedAt: booking.receptionConfirmedAt, actualStart: booking.actualStart, actualEnd: booking.actualEnd,
+    assignedAt: new Date(), receptionConfirmedAt: booking.receptionConfirmedAt, currentStart: booking.actualStart, currentEnd: booking.actualEnd,
     closingNotes: booking.closingNotes, evidencePaths: [...booking.evidencePaths],
   };
 }
@@ -73,20 +73,20 @@ function service() {
     storage,
     fileInspector: new FileInspectorSharp(),
     enqueue: async (e) => { events.push(e); },
-    unitOfWork: { ejecutar: (work) => work({ tipo: 'transaccion' } as never) },
+    unitOfWork: { run: (work) => work({ type: 'transaction' } as never) },
   });
 }
 
 const withState = (state: BookingState, over: Partial<MemBooking> = {}) => { Object.assign(booking, { state, ...over }); };
-const codeOf = async (p: Promise<unknown>) => p.then(() => 'ok', (e: { codigo?: string; estadoHttp?: number }) => `${e.estadoHttp}:${e.codigo}`);
-const evidenceFiles = () => [...storage.archivos.keys()].filter((k) => k.startsWith('evidencias/'));
+const codeOf = async (p: Promise<unknown>) => p.then(() => 'ok', (e: { code?: string; httpStatus?: number }) => `${e.httpStatus}:${e.code}`);
+const evidenceFiles = () => [...storage.files.keys()].filter((k) => k.startsWith('evidencias/'));
 
 beforeEach(() => {
   booking = { bookingId: 'r-1', staffId: 'p-1', state: 'confirmada', receptionConfirmedAt: null, actualStart: null, actualEnd: null, closingNotes: null, evidencePaths: [] };
   tracking = [];
   events = [];
   incidents = [];
-  storage = new AlmacenMemoria();
+  storage = new InMemoryStorage();
   raceOnComplete = false;
 });
 
@@ -97,28 +97,28 @@ describe('operación en campo del personal', () => {
     expect(view.state).toBe('confirmada');
     expect(tracking).toEqual([{ staffId: 'p-1', type: 'recepcion_confirmada' }]);
     expect(events.map((e) => e.eventType)).toEqual(['recepcion_confirmada']);
-    expect(await codeOf(service().confirmReception(actor, 'r-1'))).toBe('409:recepcion_ya_confirmada');
+    expect(await codeOf(service().confirmReception(actor, 'r-1'))).toBe('409:reception_already_confirmed');
     withState('en_camino');
-    expect(await codeOf(service().confirmReception(actor, 'r-1'))).toBe('409:transicion_no_permitida');
+    expect(await codeOf(service().confirmReception(actor, 'r-1'))).toBe('409:transition_not_allowed');
   });
 
   it('PR-51-002 · iniciar el trayecto exige la recepción confirmada (409); con ella pasa a en_camino con hito y ETA y encola personal_en_camino [§7.1, S9]', async () => {
-    expect(await codeOf(service().startTrip(actor, 'r-1', 20))).toBe('409:recepcion_no_confirmada');
+    expect(await codeOf(service().startTrip(actor, 'r-1', 20))).toBe('409:reception_not_confirmed');
     expect(tracking).toEqual([]);
     withState('confirmada', { receptionConfirmedAt: new Date() });
     const view = await service().startTrip(actor, 'r-1', 20);
     expect(view.state).toBe('en_camino');
     expect(tracking).toEqual([{ staffId: 'p-1', type: 'en_camino', etaMinutes: 20 }]);
     expect(events).toEqual([expect.objectContaining({ eventType: 'personal_en_camino', aggregateId: 'r-1', payload: { etaMinutos: 20 } })]);
-    expect(await codeOf(service().startTrip(actor, 'r-1', 20))).toBe('409:transicion_no_permitida');
+    expect(await codeOf(service().startTrip(actor, 'r-1', 20))).toBe('409:transition_not_allowed');
   });
 
   it('PR-51-003 · registrar la llegada solo desde en_camino: pasa a en_ejecucion con hora de inicio y los hitos llegada e inicio_limpieza en orden [§7.1, S9]', async () => {
-    expect(await codeOf(service().registerArrival(actor, 'r-1'))).toBe('409:transicion_no_permitida');
+    expect(await codeOf(service().registerArrival(actor, 'r-1'))).toBe('409:transition_not_allowed');
     withState('en_camino', { receptionConfirmedAt: new Date() });
     const view = await service().registerArrival(actor, 'r-1');
     expect(view.state).toBe('en_ejecucion');
-    expect(view.actualStart).toBeInstanceOf(Date);
+    expect(view.currentStart).toBeInstanceOf(Date);
     expect(tracking.map((t) => t.type)).toEqual(['llegada', 'inicio_limpieza']);
     expect(tracking.every((t) => t.staffId === 'p-1')).toBe(true);
     expect(events.map((e) => e.eventType)).toEqual(['servicio_iniciado']);
@@ -128,7 +128,7 @@ describe('operación en campo del personal', () => {
     const photo = await jpegWithExif();
     for (const state of ['confirmada', 'en_camino'] as const) {
       withState(state, { receptionConfirmedAt: new Date() });
-      expect(await codeOf(service().complete(actor, 'r-1', { closingNotes: null, photos: [photo] }))).toBe('409:transicion_no_permitida');
+      expect(await codeOf(service().complete(actor, 'r-1', { closingNotes: null, photos: [photo] }))).toBe('409:transition_not_allowed');
     }
     expect(evidenceFiles()).toEqual([]);
     expect(tracking).toEqual([]);
@@ -137,9 +137,9 @@ describe('operación en campo del personal', () => {
   it('PR-51-005 · sin fotos, con más de 5 o con un PDF es 400 y no sube nada [CP5.1, S11]', async () => {
     withState('en_ejecucion', { receptionConfirmedAt: new Date() });
     const photo = await pngImage();
-    expect(await codeOf(service().complete(actor, 'r-1', { closingNotes: null, photos: [] }))).toBe('400:evidencias_invalidas');
-    expect(await codeOf(service().complete(actor, 'r-1', { closingNotes: null, photos: Array.from({ length: 6 }, () => photo) }))).toBe('400:evidencias_invalidas');
-    expect(await codeOf(service().complete(actor, 'r-1', { closingNotes: null, photos: [photo, minimalPdf()] }))).toBe('400:evidencia_no_imagen');
+    expect(await codeOf(service().complete(actor, 'r-1', { closingNotes: null, photos: [] }))).toBe('400:invalid_evidence');
+    expect(await codeOf(service().complete(actor, 'r-1', { closingNotes: null, photos: Array.from({ length: 6 }, () => photo) }))).toBe('400:invalid_evidence');
+    expect(await codeOf(service().complete(actor, 'r-1', { closingNotes: null, photos: [photo, minimalPdf()] }))).toBe('400:evidence_not_image');
     expect(evidenceFiles()).toEqual([]);
     expect(booking.state).toBe('en_ejecucion');
   });
@@ -149,22 +149,22 @@ describe('operación en campo del personal', () => {
     const view = await service().complete(actor, 'r-1', { closingNotes: 'Todo limpio', photos: [await jpegWithExif(), await pngImage()] });
     expect(view.state).toBe('completada');
     expect(view.closingNotes).toBe('Todo limpio');
-    expect(view.actualEnd).toBeInstanceOf(Date);
+    expect(view.currentEnd).toBeInstanceOf(Date);
     expect(booking.evidencePaths).toHaveLength(2);
     expect(booking.evidencePaths.every((p) => p.startsWith('empresas/e-1/reservas/r-1/'))).toBe(true);
     expect(evidenceFiles()).toHaveLength(2);
-    const jpeg = storage.archivos.get(`evidencias/${booking.evidencePaths.find((p) => p.endsWith('.jpg'))}`)!;
+    const jpeg = storage.files.get(`evidencias/${booking.evidencePaths.find((p) => p.endsWith('.jpg'))}`)!;
     expect(await exifOf(jpeg.contenido)).toBeUndefined();
     expect(tracking.map((t) => t.type)).toEqual(['fin_limpieza', 'completada']);
     expect(events).toEqual([expect.objectContaining({ eventType: 'servicio_completado', payload: { evidencias: 2 } })]);
     expect(view.evidenceUrls).toHaveLength(2);
-    expect(view.evidenceUrls.every((u) => storage.leer(u) !== null)).toBe(true);
+    expect(view.evidenceUrls.every((u) => storage.read(u) !== null)).toBe(true);
   });
 
   it('PR-51-007 · si la reserva cambió entre la validación y el cierre, es 409 y las fotos subidas se borran (compensación) [§6.3, D-10]', async () => {
     withState('en_ejecucion', { receptionConfirmedAt: new Date() });
     raceOnComplete = true;
-    expect(await codeOf(service().complete(actor, 'r-1', { closingNotes: null, photos: [await pngImage()] }))).toBe('409:transicion_no_permitida');
+    expect(await codeOf(service().complete(actor, 'r-1', { closingNotes: null, photos: [await pngImage()] }))).toBe('409:transition_not_allowed');
     expect(evidenceFiles()).toEqual([]);
     expect(tracking).toEqual([]);
     expect(events).toEqual([]);
@@ -179,7 +179,7 @@ describe('operación en campo del personal', () => {
       () => svc.complete(other, 'r-1', { closingNotes: null, photos: [photo] }), () => svc.reportIncident(other, 'r-1', { type: 'otro', description: 'x' }),
       () => svc.get(actor, 'r-otra'),
     ];
-    for (const a of attempts) expect(await codeOf(a())).toBe('404:asignacion_no_encontrada');
+    for (const a of attempts) expect(await codeOf(a())).toBe('404:assignment_not_found');
     expect(tracking).toEqual([]);
     expect(events).toEqual([]);
     expect(evidenceFiles()).toEqual([]);
@@ -190,7 +190,7 @@ describe('operación en campo del personal', () => {
     const svc = service();
     for (const state of ['confirmada', 'completada', 'cancelada'] as const) {
       withState(state);
-      expect(await codeOf(svc.reportIncident(actor, 'r-1', { type: 'cliente_ausente', description: 'Nadie abre' }))).toBe('409:incidencia_no_permitida');
+      expect(await codeOf(svc.reportIncident(actor, 'r-1', { type: 'cliente_ausente', description: 'Nadie abre' }))).toBe('409:incident_not_allowed');
     }
     withState('en_camino', { receptionConfirmedAt: new Date() });
     const incident = await svc.reportIncident(actor, 'r-1', { type: 'cliente_ausente', description: 'Nadie abre' });

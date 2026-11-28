@@ -1,8 +1,8 @@
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { crearApp } from '../../../src/app.js';
-import { crearContenedor, type Contenedor } from '../../../src/composition/container.js';
-import { CifradorCampos } from '../../../src/infrastructure/db/field-cipher.js';
+import { createApp } from '../../../src/app.js';
+import { createContainer, type Container } from '../../../src/composition/container.js';
+import { FieldCipher } from '../../../src/infrastructure/db/field-cipher.js';
 import { EVIDENCE_PATH_CONTEXT } from '../../../src/infrastructure/repositories/bookings/staff-bookings.pg.js';
 import type { Logger } from '../../../src/shared/log.js';
 import { pngImage } from '../../support/files.js';
@@ -15,17 +15,17 @@ import { startTestRun, type TestRunContext } from '../../support/test-run-contex
  * autenticados como cada actor, contra el proyecto real.
  */
 let run: TestRunContext;
-let container: Contenedor;
+let container: Container;
 let rt: RealtimeConfig;
 const actors: RealtimeActor[] = [];
 
 beforeAll(async () => {
   run = await startTestRun();
-  container = crearContenedor(run.config);
-  rt = { supabaseUrl: run.config.supabase.url, anonKey: run.config.supabase.llaveAnonima };
+  container = createContainer(run.config);
+  rt = { supabaseUrl: run.config.supabase.url, anonKey: run.config.supabase.anonKey };
 }, 60_000);
 
-const cipher = () => new CifradorCampos(run.config.cifradoLlave);
+const cipher = () => new FieldCipher(run.config.encryptionKey);
 
 afterAll(async () => {
   for (const a of actors) await a.close();
@@ -34,7 +34,7 @@ afterAll(async () => {
   for (const r of (await run.pool.query<{ id: string }>('select id_seguimiento as id from public.seguimiento where id_reserva = any($1::uuid[])', [bookings])).rows) run.registry.addRow('public.seguimiento', r.id);
   for (const r of (await run.pool.query<{ id: string }>('select id_evidencia as id from public.evidencia_reserva where id_reserva = any($1::uuid[])', [bookings])).rows) run.registry.addRow('public.evidencia_reserva', r.id);
   for (const r of (await run.pool.query<{ id: string }>('select id from interno.outbox where id_agregado = any($1::uuid[])', [bookings])).rows) run.registry.addRow('interno.outbox', r.id);
-  await container?.cerrar();
+  await container?.close();
   await run.finish();
 }, 180_000);
 
@@ -72,8 +72,8 @@ describe('políticas del canal de la reserva (M-003) contra Supabase real', () =
     const anonymous = await (await as(null)).join(topic(booking));
     expect(anonymous.status).not.toBe('SUBSCRIBED');
 
-    await container.adaptadores.publicador.publicar(booking.bookingId, {
-      evento: 'estado', carga: { estado_reserva: 'en_camino', evento_seguimiento: 'en_camino', eta_minutos: 12, fecha: new Date().toISOString() },
+    await container.adapters.publisher.publish(booking.bookingId, {
+      event: 'estado', payload: { estado_reserva: 'en_camino', evento_seguimiento: 'en_camino', eta_minutos: 12, fecha: new Date().toISOString() },
     });
     for (const p of parties) {
       expect(await waitFor(() => p.received.some((m) => m.event === 'estado'))).toBe(true);
@@ -109,8 +109,8 @@ describe('políticas del canal de la reserva (M-003) contra Supabase real', () =
   it('PR-73-006 · tras un servicio completo con la posición viajando por el canal, no hay ningún registro de posición en PostgreSQL ni en los logs de la API [RN-13, RS-18, S13]', async () => {
     const lines: string[] = [];
     const write = (d: unknown, m?: string) => { lines.push(JSON.stringify([d, m])); };
-    const capture: Logger = { debug: write, info: write, warn: write, error: write, hijo: () => capture };
-    const app = crearApp({ casos: container.casos, http: container.http, logger: capture });
+    const capture: Logger = { debug: write, info: write, warn: write, error: write, child: () => capture };
+    const app = createApp({ cases: container.cases, http: container.http, logger: capture });
     const { household, staff, booking } = await scenario('confirmada');
     const h = { Authorization: `Bearer ${(await run.factory.session(staff)).accessToken}` };
     const path = (what: string) => `/api/v1/personal/asignaciones/${booking.bookingId}/${what}`;
@@ -130,7 +130,7 @@ describe('políticas del canal de la reserva (M-003) contra Supabase real', () =
     const done = await request(app).post(path('completar')).set(h).attach('fotos', await pngImage(), 'foto.png');
     expect(done.status).toBe(200);
     for (const r of (await run.pool.query<{ archivo_url: string }>('select archivo_url from public.evidencia_reserva where id_reserva = $1', [booking.bookingId])).rows) {
-      run.registry.addFile('evidencias', cipher().descifrar(r.archivo_url, EVIDENCE_PATH_CONTEXT));
+      run.registry.addFile('evidencias', cipher().decrypt(r.archivo_url, EVIDENCE_PATH_CONTEXT));
     }
 
     // PostgreSQL: ninguna columna de ubicación existe y la reserva, sus hitos y sus evidencias no guardan coordenadas.

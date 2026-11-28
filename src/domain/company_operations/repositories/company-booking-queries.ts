@@ -1,4 +1,4 @@
-import type { Transaccion } from '../../common/unit-of-work.js';
+import type { Transaction } from '../../common/unit-of-work.js';
 
 /** Estados que la empresa ve (CP4.4): nunca `agendada` (aún sin pago). */
 export const COMPANY_VISIBLE_STATES = ['confirmada', 'en_camino', 'en_ejecucion', 'completada', 'cancelada'] as const;
@@ -47,11 +47,11 @@ export interface StaffCandidate {
 export interface CompanyBookingQueries {
   /** Visibles: `confirmada` y posteriores, y las `cancelada` que llegaron a tener un pago aprobado. */
   list(companyId: string, filter: { state?: CompanyVisibleState }, page: { limit: number; offset: number }): Promise<{ items: CompanyBookingSummary[]; total: number }>;
-  detail(companyId: string, bookingId: string, tx?: Transaccion): Promise<CompanyBookingDetail | null>;
+  detail(companyId: string, bookingId: string, tx?: Transaction): Promise<CompanyBookingDetail | null>;
   /** Personal de la empresa evaluado para la reserva; con `staffId`, solo ese (vacío si no es de la empresa). */
-  candidates(companyId: string, bookingId: string, timeZone: string, staffId?: string, tx?: Transaccion): Promise<StaffCandidate[]>;
+  candidates(companyId: string, bookingId: string, timeZone: string, staffId?: string, tx?: Transaction): Promise<StaffCandidate[]>;
   /** ¿La reserva es de la empresa? (cualquier estado; para abrir un ticket sobre ella, CP4.5). */
   belongs(companyId: string, bookingId: string): Promise<boolean>;
   /** Serializa las asignaciones de un mismo personal: dos reservas simultáneas no se lo quedan a la vez. */
-  lockStaff(staffId: string, tx: Transaccion): Promise<void>;
+  lockStaff(staffId: string, tx: Transaction): Promise<void>;
 }

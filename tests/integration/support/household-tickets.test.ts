@@ -1,21 +1,21 @@
 import request from 'supertest';
 import type { Express } from 'express';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { crearApp } from '../../../src/app.js';
-import { crearContenedor, type Contenedor } from '../../../src/composition/container.js';
-import { loggerNulo } from '../../../src/shared/log.js';
+import { createApp } from '../../../src/app.js';
+import { createContainer, type Container } from '../../../src/composition/container.js';
+import { nullLogger } from '../../../src/shared/log.js';
 import type { TestHousehold } from '../../support/factories.js';
 import { startTestRun, type TestRunContext } from '../../support/test-run-context.js';
 
 /** Agendar de punta a punto con la app real (CP3.5, "Completo cuando"). */
 let run: TestRunContext;
-let container: Contenedor;
+let container: Container;
 let app: Express;
 
 beforeAll(async () => {
   run = await startTestRun();
-  container = crearContenedor(run.config);
-  app = crearApp({ casos: container.casos, http: container.http, logger: loggerNulo });
+  container = createContainer(run.config);
+  app = createApp({ cases: container.cases, http: container.http, logger: nullLogger });
 }, 60_000);
 
 const login = async (household: TestHousehold) => {
@@ -86,7 +86,7 @@ describe('tickets del hogar (CP3.5)', () => {
       });
 
     expect(resInvalid.status).toBe(400);
-    expect(resInvalid.body.error.codigo).toBe('validacion');
+    expect(resInvalid.body.error.codigo).toBe('validation_error');
   }, 120_000);
 
   it('PR-35-012 · ticket sobre una reserva de otro hogar devuelve 404 y no se crea ticket en la base para ese hogar [RS-07, S3]', async () => {
@@ -106,7 +106,7 @@ describe('tickets del hogar (CP3.5)', () => {
       });
 
     expect(res.status).toBe(404);
-    expect(res.body.error.codigo).toBe('reserva_no_encontrada');
+    expect(res.body.error.codigo).toBe('booking_not_found');
 
     // Verificar que no se creo el ticket para el hogar2
     const ticketCount = (await run.pool.query<{ n: number }>(
@@ -183,7 +183,7 @@ describe('tickets del hogar (CP3.5)', () => {
       .get(`/api/v1/hogar/tickets/${resCreate.body.idTicket}`)
       .set('Authorization', `Bearer ${token2}`);
     expect(resGet2.status).toBe(404);
-    expect(resGet2.body.error.codigo).toBe('ticket_no_encontrado');
+    expect(resGet2.body.error.codigo).toBe('ticket_not_found');
   }, 120_000);
 
   it('PR-35-016 · POST mensajes agrega un mensaje y el detalle trae 2 mensajes en orden [RF-13, RS-07]', async () => {
@@ -250,7 +250,7 @@ describe('tickets del hogar (CP3.5)', () => {
         contenido: 'Mensaje después de cerrar',
       });
     expect(resMsg.status).toBe(409);
-    expect(resMsg.body.error.codigo).toBe('ticket_resuelto');
+    expect(resMsg.body.error.codigo).toBe('ticket_resolved');
   }, 120_000);
 });
 
@@ -270,6 +270,6 @@ afterAll(async () => {
     run.registry.addRow('interno.outbox', r.id);
   }
   // Solo después de registrar todo: cerrar y limpiar la corrida.
-  await container?.cerrar();
+  await container?.close();
   await run.finish();
 }, 180_000);

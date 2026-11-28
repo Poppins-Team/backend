@@ -1,21 +1,21 @@
 import request from 'supertest';
 import type { Express } from 'express';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { crearApp } from '../../../src/app.js';
-import { crearContenedor, type Contenedor } from '../../../src/composition/container.js';
-import { loggerNulo } from '../../../src/shared/log.js';
+import { createApp } from '../../../src/app.js';
+import { createContainer, type Container } from '../../../src/composition/container.js';
+import { nullLogger } from '../../../src/shared/log.js';
 import type { TestAccount } from '../../support/factories.js';
 import { startTestRun, type TestRunContext } from '../../support/test-run-context.js';
 
 /** Notificaciones de punta a punta contra Supabase real (CP7.1, "Completo cuando"). */
 let run: TestRunContext;
-let container: Contenedor;
+let container: Container;
 let app: Express;
 
 beforeAll(async () => {
   run = await startTestRun();
-  container = crearContenedor(run.config);
-  app = crearApp({ casos: container.casos, http: container.http, logger: loggerNulo });
+  container = createContainer(run.config);
+  app = createApp({ cases: container.cases, http: container.http, logger: nullLogger });
 }, 60_000);
 
 afterAll(async () => {
@@ -26,7 +26,7 @@ afterAll(async () => {
     'select id_notificacion as id from public.notificacion where id_usuario = any($1::uuid[]) or id_responsable = any($2::uuid[])', [households, managers])).rows) {
     run.registry.addRow('public.notificacion', r.id);
   }
-  await container?.cerrar();
+  await container?.close();
   await run.finish();
 }, 180_000);
 
@@ -43,8 +43,8 @@ describe('notificaciones contra Supabase real', () => {
     await run.pool.query(
       "insert into public.preferencia_notificacion (id_usuario, tipo_evento_notificacion, activo) values ($1, 'reserva_confirmada', false)", [booking.householdProfileId]);
 
-    await container.interno.notify({ eventType: 'reserva_confirmada', aggregate: 'reserva', aggregateId: booking.bookingId, payload: {} });
-    await container.interno.notify({ eventType: 'pago_procesado', aggregate: 'reserva', aggregateId: booking.bookingId, payload: {} });
+    await container.internal.notify({ eventType: 'reserva_confirmada', aggregate: 'reserva', aggregateId: booking.bookingId, payload: {} });
+    await container.internal.notify({ eventType: 'pago_procesado', aggregate: 'reserva', aggregateId: booking.bookingId, payload: {} });
 
     expect(await rowsFor('id_usuario', booking.householdProfileId)).toEqual([
       { tipo_evento: 'reserva_confirmada', estado_envio: 'silenciado', mensaje: expect.stringContaining(booking.code) },
@@ -58,8 +58,8 @@ describe('notificaciones contra Supabase real', () => {
   it('PR-71-007 · el hogar lista las suyas (no leídas primero), marca una como leída y las demás de golpe; la de otro es 404; el texto no lleva montos ni la dirección [RS-07, RS-17, S3]', async () => {
     const household = await run.factory.household();
     const booking = await run.factory.booking('confirmada', { household, priceCents: 175_000 });
-    await container.interno.notify({ eventType: 'reserva_confirmada', aggregate: 'reserva', aggregateId: booking.bookingId, payload: {} });
-    await container.interno.notify({ eventType: 'reembolso_procesado', aggregate: 'reserva', aggregateId: booking.bookingId, payload: { montoCentavos: 175_000 } });
+    await container.internal.notify({ eventType: 'reserva_confirmada', aggregate: 'reserva', aggregateId: booking.bookingId, payload: {} });
+    await container.internal.notify({ eventType: 'reembolso_procesado', aggregate: 'reserva', aggregateId: booking.bookingId, payload: { montoCentavos: 175_000 } });
     const h = await bearer(household);
 
     const list = await request(app).get(api('/notificaciones')).set(h);

@@ -1,4 +1,4 @@
-import { NoEncontrado } from '../../shared/errors.js';
+import { NotFound } from '../../shared/errors.js';
 import type { ActorContext } from './actor.js';
 
 /**
@@ -31,7 +31,7 @@ export function ownerScope(actor: ActorContext): OwnerScope {
 
 /** El resultado de un repositorio ya filtrado por dueño: si no hay nada, el recurso "no existe" para este actor. */
 export function foundOrNotFound<T>(value: T | null | undefined, message = 'Recurso no encontrado'): T {
-  if (value === null || value === undefined) throw new NoEncontrado(message);
+  if (value === null || value === undefined) throw new NotFound(message);
   return value;
 }
 
@@ -43,11 +43,11 @@ export function ensureOwnedBy(actor: ActorContext, owner: { userId?: string | nu
     || (scope.kind === 'household' && owner.userId === scope.userId)
     || (scope.kind === 'company' && owner.companyId === scope.companyId)
     || (scope.kind === 'staff' && owner.staffId === scope.staffId);
-  if (!owned) throw new NoEncontrado('Recurso no encontrado');
+  if (!owned) throw new NotFound('Recurso no encontrado');
 }
 
 function required(companyId: string | undefined): string {
   // Un responsable o personal sin empresa indica un perfil corrupto: no se le da acceso a nada.
-  if (!companyId) throw new NoEncontrado('Recurso no encontrado');
+  if (!companyId) throw new NotFound('Recurso no encontrado');
   return companyId;
 }

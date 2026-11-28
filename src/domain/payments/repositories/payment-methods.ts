@@ -1,4 +1,4 @@
-import type { Transaccion } from '../../common/unit-of-work.js';
+import type { Transaction } from '../../common/unit-of-work.js';
 
 /** Enum `metodo_pago_tipo`. */
 export const PAYMENT_METHOD_TYPES = ['tarjeta_credito', 'tarjeta_debito', 'transferencia'] as const;
@@ -28,12 +28,12 @@ export interface NewPaymentMethod {
 export interface PaymentMethods {
   list(userId: string): Promise<PaymentMethod[]>;
   get(userId: string, paymentMethodId: string): Promise<PaymentMethod | null>;
-  add(userId: string, method: NewPaymentMethod, tx: Transaccion): Promise<string>;
-  count(userId: string, tx: Transaccion): Promise<number>;
-  clearDefault(userId: string, tx: Transaccion): Promise<void>;
-  setDefault(userId: string, paymentMethodId: string, tx: Transaccion): Promise<boolean>;
+  add(userId: string, method: NewPaymentMethod, tx: Transaction): Promise<string>;
+  count(userId: string, tx: Transaction): Promise<number>;
+  clearDefault(userId: string, tx: Transaction): Promise<void>;
+  setDefault(userId: string, paymentMethodId: string, tx: Transaction): Promise<boolean>;
   /** Token descifrado de un método propio, solo para cobrar con la pasarela; nunca sale por la API (RS-15). */
   gatewayToken(userId: string, paymentMethodId: string): Promise<{ type: PaymentMethodType; token: string } | null>;
   /** `pago.id_metodo_pago` queda nulo por la FK; el tipo congelado del pago se conserva. */
-  delete(userId: string, paymentMethodId: string, tx: Transaccion): Promise<boolean>;
+  delete(userId: string, paymentMethodId: string, tx: Transaction): Promise<boolean>;
 }

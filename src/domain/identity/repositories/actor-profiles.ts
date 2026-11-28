@@ -1,5 +1,5 @@
 import type { AccountStatus, CompanyStatus, StaffVerificationStatus } from '../actor.js';
-import type { NivelAdmin, Rol } from '../roles.js';
+import type { AdminLevel, Role } from '../roles.js';
 
 /** Perfil mínimo para armar el contexto del actor (CP2.1). */
 export interface ActorProfileRecord {
@@ -10,7 +10,7 @@ export interface ActorProfileRecord {
   companyId?: string;
   companyStatus?: CompanyStatus;
   verificationStatus?: StaffVerificationStatus;
-  level?: NivelAdmin;
+  level?: AdminLevel;
 }
 
 /**
@@ -19,5 +19,5 @@ export interface ActorProfileRecord {
  */
 export interface ActorProfiles {
   /** Perfil de `role` con ese id, o null si no existe. `profileId` ya viene validado como uuid. */
-  find(role: Rol, profileId: string): Promise<ActorProfileRecord | null>;
+  find(role: Role, profileId: string): Promise<ActorProfileRecord | null>;
 }

@@ -10,7 +10,7 @@ const email = z.email().max(254);
 const password = z.string().min(8).max(72);
 const name = z.string().trim().min(1).max(100);
 
-export const esquemaConsultaCuentas = z
+export const accountsQuerySchema = z
   .strictObject({
     rol: roles.optional(), estado: states.optional(), q: z.string().trim().min(1).max(100).optional().describe('Nombre o correo (texto literal)'),
     pagina: z.coerce.number().int().min(1).max(10_000).optional(),
@@ -18,15 +18,15 @@ export const esquemaConsultaCuentas = z
   })
   .meta({ id: 'ConsultaCuentas' });
 
-export const esquemaCredencialesCuenta = z
+export const accountCredentialsSchema = z
   .strictObject({ correo: email.optional(), contrasena: password.optional() })
   .meta({ id: 'CredencialesCuenta' });
 
-export const esquemaNuevoAdministrador = z
+export const newAdminSchema = z
   .strictObject({ nombres: name, apellidos: name, correo: email, contrasena: password, nivel: assignableLevels, versionPolitica: z.string().trim().min(1).max(50) })
   .meta({ id: 'NuevoAdministrador' });
 
-export const esquemaNivelAdministrador = z.strictObject({ nivel: assignableLevels }).meta({ id: 'NivelAdministrador' });
+export const adminLevelSchema = z.strictObject({ nivel: assignableLevels }).meta({ id: 'NivelAdministrador' });
 
 const summary = {
   rol: roles, id: z.uuid(), nombres: z.string(), apellidos: z.string(), correo: z.string(),
@@ -34,11 +34,11 @@ const summary = {
   idEmpresa: z.uuid().nullable(), empresa: z.string().nullable(), fechaCreacion: iso,
 };
 
-export const esquemaPaginaCuentas = z
+export const accountsPageSchema = z
   .object({ elementos: z.array(z.object(summary)), pagina: z.number().int(), limite: z.number().int(), total: z.number().int() })
   .meta({ id: 'PaginaCuentas' });
 
-export const esquemaCuenta = z
+export const accountSchema = z
   .object({
     ...summary,
     telefono: z.string().nullable(),
@@ -51,6 +51,6 @@ export const esquemaCuenta = z
   })
   .meta({ id: 'Cuenta' });
 
-export const esquemaResultadoEliminacionCuenta = z
+export const accountDeletionResultSchema = z
   .object({ resultado: z.enum(['eliminado', 'anonimizado']) })
   .meta({ id: 'ResultadoEliminacionCuenta' });

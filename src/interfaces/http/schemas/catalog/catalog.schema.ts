@@ -7,7 +7,7 @@
 const page = z.coerce.number().int().min(1).max(10_000).optional();
 const limit = z.coerce.number().int().min(1).max(50).optional();
 
-export const esquemaConsultaComparacion = z
+export const comparisonQuerySchema = z
   .strictObject({
     categoria: z.uuid(),
     id_direccion: z.uuid(),
@@ -22,15 +22,15 @@ export const esquemaConsultaComparacion = z
   })
   .meta({ id: 'ConsultaComparacion' });
 
-export const esquemaConsultaFicha = z.strictObject({ pagina: page, limite: limit }).meta({ id: 'ConsultaFicha' });
+export const profileQuerySchema = z.strictObject({ pagina: page, limite: limit }).meta({ id: 'ConsultaFicha' });
 
-export const esquemaConsultaCupos = z
+export const slotsQuerySchema = z
   .strictObject({ categoria: z.uuid(), desde: z.coerce.date().optional(), hasta: z.coerce.date().optional() })
   .meta({ id: 'ConsultaCupos' });
 
 const iso = z.string().describe('Fecha ISO 8601');
 
-export const esquemaCategorias = z
+export const categoriesSchema = z
   .object({
     elementos: z.array(z.object({
       idCategoria: z.uuid(), nombre: z.string(), descripcion: z.string().nullable(),
@@ -39,21 +39,21 @@ export const esquemaCategorias = z
   })
   .meta({ id: 'Categorias' });
 
-export const esquemaServiciosAdicionales = z
+export const addonServicesSchema = z
   .object({ elementos: z.array(z.object({ idServicioAdicional: z.uuid(), nombre: z.string() })) })
   .meta({ id: 'ServiciosAdicionales' });
 
-const tarjetaEmpresa = z.object({
+const companyCard = z.object({
   idEmpresa: z.uuid(), nombreComercial: z.string(), descripcion: z.string().nullable(), logoUrl: z.string().nullable(),
   precioCentavos: z.number().int(), duracionMinutos: z.number().int(), calificacion: z.number(), totalResenas: z.number().int(),
   tieneCupos: z.boolean(), proximoCupo: iso.nullable(),
 }).meta({ id: 'TarjetaEmpresa' });
 
-export const esquemaPaginaEmpresas = z
-  .object({ elementos: z.array(tarjetaEmpresa), pagina: z.number().int(), limite: z.number().int(), total: z.number().int() })
+export const companiesPageSchema = z
+  .object({ elementos: z.array(companyCard), pagina: z.number().int(), limite: z.number().int(), total: z.number().int() })
   .meta({ id: 'PaginaEmpresas' });
 
-export const esquemaFichaEmpresa = z
+export const companyDetailSchema = z
   .object({
     idEmpresa: z.uuid(), nombreComercial: z.string(), descripcion: z.string().nullable(), logoUrl: z.string().nullable(),
     calificacion: z.number(), totalResenas: z.number().int(),
@@ -68,6 +68,6 @@ export const esquemaFichaEmpresa = z
   })
   .meta({ id: 'FichaEmpresa' });
 
-export const esquemaCupos = z
+export const slotsSchema = z
   .object({ elementos: z.array(z.object({ idCupo: z.uuid(), inicio: iso, fin: iso, capacidadLibre: z.number().int() })) })
   .meta({ id: 'Cupos' });

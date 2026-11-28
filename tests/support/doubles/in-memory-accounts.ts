@@ -1,8 +1,8 @@
 import type { AuditEvent, RecordAudit } from '../../../src/application/audit/contract.js';
-import type { Transaccion, UnidadDeTrabajo } from '../../../src/domain/common/unit-of-work.js';
+import type { Transaction, UnitOfWork } from '../../../src/domain/common/unit-of-work.js';
 import type { AccountHistory, AccountRecord, Accounts, ConsentRecord, NewProfile } from '../../../src/domain/identity/repositories/accounts.js';
-import type { NivelAdmin, Rol } from '../../../src/domain/identity/roles.js';
-import { Conflicto } from '../../../src/shared/errors.js';
+import type { AdminLevel, Role } from '../../../src/domain/identity/roles.js';
+import { Conflict } from '../../../src/shared/errors.js';
 
 /** Perfil guardado en memoria: lo que leería `find` más los datos que borra la anonimización. */
 export interface StoredAccount extends AccountRecord {
@@ -21,7 +21,7 @@ export class InMemoryAccounts implements Accounts {
   /** Si se fija, la próxima llamada a ese método lanza este error. */
   failOn: { method: keyof Accounts; error: Error } | null = null;
 
-  key(role: Rol, profileId: string): string {
+  key(role: Role, profileId: string): string {
     return `${role}:${profileId}`;
   }
 
@@ -29,7 +29,7 @@ export class InMemoryAccounts implements Accounts {
     this.rows.set(this.key(account.role, account.profileId), { ...account });
   }
 
-  get(role: Rol, profileId: string): StoredAccount | undefined {
+  get(role: Role, profileId: string): StoredAccount | undefined {
     return this.rows.get(this.key(role, profileId));
   }
 
@@ -50,7 +50,7 @@ export class InMemoryAccounts implements Accounts {
     }
   }
 
-  async find(role: Rol, profileId: string): Promise<AccountRecord | null> {
+  async find(role: Role, profileId: string): Promise<AccountRecord | null> {
     this.check('find');
     const r = this.get(role, profileId);
     if (!r) return null;
@@ -60,7 +60,7 @@ export class InMemoryAccounts implements Accounts {
 
   async insertProfile(p: NewProfile): Promise<void> {
     this.check('insertProfile');
-    if ([...this.rows.values()].some((r) => r.email === p.email)) throw new Conflicto('Ya existe un registro con esos datos', 'duplicado');
+    if ([...this.rows.values()].some((r) => r.email === p.email)) throw new Conflict('Ya existe un registro con esos datos', 'duplicate');
     this.put({
       role: p.role, profileId: p.profileId, authId: p.authId, email: p.email, firstNames: p.firstNames, lastNames: p.lastNames,
       accountStatus: p.role === 'responsable' ? 'invited' : 'active',
@@ -70,15 +70,15 @@ export class InMemoryAccounts implements Accounts {
     });
   }
 
-  async updateEmail(role: Rol, profileId: string, email: string): Promise<void> {
+  async updateEmail(role: Role, profileId: string, email: string): Promise<void> {
     this.check('updateEmail');
     if ([...this.rows.values()].some((r) => r.email === email && r.profileId !== profileId)) {
-      throw new Conflicto('Ya existe un registro con esos datos', 'duplicado');
+      throw new Conflict('Ya existe un registro con esos datos', 'duplicate');
     }
     this.get(role, profileId)!.email = email;
   }
 
-  async setAccountStatus(role: Exclude<Rol, 'administrador'>, profileId: string, status: 'active' | 'suspended'): Promise<void> {
+  async setAccountStatus(role: Exclude<Role, 'administrador'>, profileId: string, status: 'active' | 'suspended'): Promise<void> {
     this.check('setAccountStatus');
     this.get(role, profileId)!.accountStatus = status;
   }
@@ -88,12 +88,12 @@ export class InMemoryAccounts implements Accounts {
       && r.accountStatus === 'active' && r.profileId !== exceptManagerId).length;
   }
 
-  async delete(role: Rol, profileId: string): Promise<void> {
+  async delete(role: Role, profileId: string): Promise<void> {
     this.check('delete');
     this.rows.delete(this.key(role, profileId));
   }
 
-  async anonymize(role: Rol, profileId: string): Promise<void> {
+  async anonymize(role: Role, profileId: string): Promise<void> {
     this.check('anonymize');
     const r = this.get(role, profileId)!;
     Object.assign(r, { firstNames: 'Usuario eliminado', lastNames: '', email: `eliminado+${profileId}@poppins.invalid` });
@@ -105,7 +105,7 @@ export class InMemoryAccounts implements Accounts {
     this.consents.push({ ...c });
   }
 
-  async setAdminLevel(adminId: string, level: NivelAdmin): Promise<void> {
+  async setAdminLevel(adminId: string, level: AdminLevel): Promise<void> {
     this.check('setAdminLevel');
     this.get('administrador', adminId)!.level = level;
   }
@@ -115,14 +115,14 @@ export class InMemoryAccounts implements Accounts {
   }
 }
 
-export class FakeUnitOfWork implements UnidadDeTrabajo {
+export class FakeUnitOfWork implements UnitOfWork {
   readonly commits: number[] = [];
   constructor(private readonly accounts: InMemoryAccounts) {}
 
-  async ejecutar<T>(work: (tx: Transaccion) => Promise<T>): Promise<T> {
+  async run<T>(work: (tx: Transaction) => Promise<T>): Promise<T> {
     const before = this.accounts.snapshot();
     try {
-      const result = await work({ tipo: 'transaccion' });
+      const result = await work({ type: 'transaction' });
       this.commits.push(Date.now());
       return result;
     } catch (e) {
@@ -134,7 +134,7 @@ export class FakeUnitOfWork implements UnidadDeTrabajo {
 
 export class FakeHistory implements AccountHistory {
   readonly withHistory = new Set<string>();
-  async hasHistory(role: Rol, profileId: string): Promise<boolean> {
+  async hasHistory(role: Role, profileId: string): Promise<boolean> {
     return this.withHistory.has(`${role}:${profileId}`);
   }
 }

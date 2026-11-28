@@ -22,7 +22,7 @@ describe('inspección de archivos', () => {
   it('PR-24-002 · un ejecutable renombrado, bytes cualquiera o una imagen corrupta se rechazan con 400 [S11, RS-16]', async () => {
     const corruptJpeg = Buffer.concat([(await jpegWithExif()).subarray(0, 40), Buffer.alloc(64, 0)]);
     for (const content of [fakeExecutable(), Buffer.from('hola, no soy un pdf'), Buffer.alloc(0), corruptJpeg]) {
-      await expect(inspector.inspectDocument(content)).rejects.toMatchObject({ estadoHttp: 400, codigo: 'tipo_archivo_no_permitido' });
+      await expect(inspector.inspectDocument(content)).rejects.toMatchObject({ httpStatus: 400, code: 'file_type_not_allowed' });
     }
   });
 });

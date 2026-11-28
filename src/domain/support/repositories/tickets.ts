@@ -1,4 +1,4 @@
-import type { Transaccion } from '../../common/unit-of-work.js';
+import type { Transaction } from '../../common/unit-of-work.js';
 
 export type TicketType = 'problema_servicio' | 'cobro_incorrecto' | 'cancelacion' | 'calidad' | 'otro';
 export type TicketPriority = 'alta' | 'media' | 'baja';
@@ -54,30 +54,30 @@ export interface NewTicket {
 
 /** Tickets de soporte (módulo support, mandato **LE**). */
 export interface Tickets {
-  open(ticket: NewTicket, tx: Transaccion): Promise<{ ticketId: string; code: string }>;
+  open(ticket: NewTicket, tx: Transaction): Promise<{ ticketId: string; code: string }>;
   listForHousehold(householdId: string, page: { limit: number; offset: number }): Promise<{ items: TicketSummary[]; total: number }>;
   /** Null si no existe o no es del hogar (RS-07: un ticket ajeno es 404). */
-  getForHousehold(householdId: string, ticketId: string, tx?: Transaccion): Promise<TicketDetail | null>;
-  addHouseholdMessage(ticketId: string, householdId: string, content: string, tx: Transaccion): Promise<TicketMessage>;
+  getForHousehold(householdId: string, ticketId: string, tx?: Transaction): Promise<TicketDetail | null>;
+  addHouseholdMessage(ticketId: string, householdId: string, content: string, tx: Transaction): Promise<TicketMessage>;
   /** Tickets de la empresa: los que abrieron sus responsables y los de sus reservas (§6.5, CP4.5). */
   listForCompany(companyId: string, page: { limit: number; offset: number }): Promise<{ items: TicketSummary[]; total: number }>;
   /** Null si no existe o no es de la empresa (RS-07). */
-  getForCompany(companyId: string, ticketId: string, tx?: Transaccion): Promise<TicketDetail | null>;
-  addManagerMessage(ticketId: string, managerId: string, content: string, tx: Transaccion): Promise<TicketMessage>;
+  getForCompany(companyId: string, ticketId: string, tx?: Transaction): Promise<TicketDetail | null>;
+  addManagerMessage(ticketId: string, managerId: string, content: string, tx: Transaction): Promise<TicketMessage>;
 }
 
 /** Tickets vistos y atendidos por soporte (módulo support, mandato **LE**, CP6.4). */
 export interface AdminTickets {
   /** Soporte (CP6.4): todos los tickets, por estado, prioridad y SLA (`vencido` o que vence antes de `warnUntil`). */
   listForAdmin(filter: { state?: TicketState; priority?: TicketPriority; sla?: 'vencido' | 'por_vencer' }, now: Date, warnUntil: Date, page: { limit: number; offset: number }): Promise<{ items: AdminTicketSummary[]; total: number }>;
-  getForAdmin(ticketId: string, tx?: Transaccion): Promise<AdminTicketDetail | null>;
+  getForAdmin(ticketId: string, tx?: Transaction): Promise<AdminTicketDetail | null>;
   /** Bloquea el ticket para una acción de soporte. */
-  lockForAdmin(ticketId: string, tx: Transaccion): Promise<{ state: TicketState; householdId: string | null; managerId: string | null } | null>;
+  lockForAdmin(ticketId: string, tx: Transaction): Promise<{ state: TicketState; householdId: string | null; managerId: string | null } | null>;
   /** Asigna el administrador y lo pasa a `en_proceso`. */
-  assign(ticketId: string, adminId: string, tx: Transaccion): Promise<void>;
+  assign(ticketId: string, adminId: string, tx: Transaction): Promise<void>;
   /** Mensaje de soporte: el ticket pasa a `respondido`. */
-  addAdminMessage(ticketId: string, adminId: string, content: string, tx: Transaccion): Promise<TicketMessage>;
-  resolve(ticketId: string, resolution: string, tx: Transaccion): Promise<void>;
+  addAdminMessage(ticketId: string, adminId: string, content: string, tx: Transaction): Promise<TicketMessage>;
+  resolve(ticketId: string, resolution: string, tx: Transaction): Promise<void>;
 }
 
 export interface AdminTicketSummary extends TicketSummary {

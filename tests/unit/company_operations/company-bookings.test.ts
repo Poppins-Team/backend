@@ -64,7 +64,7 @@ function service() {
     settlement: { approvedCharge: async () => ({ chargedCents: 100_000 }), settle: async (_id, retained) => { settled.push(retained); return { refundCents: 100_000 - retained }; } },
     enqueue: async (e) => { events.push(e); },
     audit: async (e) => { audits.push(e); },
-    unitOfWork: { ejecutar: (work) => work({ tipo: 'transaccion' } as never) },
+    unitOfWork: { run: (work) => work({ type: 'transaction' } as never) },
     timeZone: 'America/Santo_Domingo',
   });
 }
@@ -92,13 +92,13 @@ describe('reservas de la empresa', () => {
 
   it('PR-44-002 · asignar: ya asignada → reserva_ya_asignada; no confirmada → reserva_no_asignable; agendada o ajena → 404 [CP4.4, RS-07]', async () => {
     withState('confirmada', { staffId: 's-otro' });
-    await expect(service().assign(actor, 'r-1', 's-ok')).rejects.toMatchObject({ estadoHttp: 409, codigo: 'reserva_ya_asignada' });
+    await expect(service().assign(actor, 'r-1', 's-ok')).rejects.toMatchObject({ httpStatus: 409, code: 'booking_already_assigned' });
     withState('en_camino', { staffId: null });
-    await expect(service().assign(actor, 'r-1', 's-ok')).rejects.toMatchObject({ estadoHttp: 409, codigo: 'reserva_no_asignable' });
+    await expect(service().assign(actor, 'r-1', 's-ok')).rejects.toMatchObject({ httpStatus: 409, code: 'booking_not_assignable' });
     withState('agendada');
-    await expect(service().assign(actor, 'r-1', 's-ok')).rejects.toMatchObject({ estadoHttp: 404 });
-    await expect(service().get(actor, 'r-1')).rejects.toMatchObject({ estadoHttp: 404 });
-    await expect(service().assign({ ...actor, companyId: 'e-2' }, 'r-1', 's-ok')).rejects.toMatchObject({ estadoHttp: 404 });
+    await expect(service().assign(actor, 'r-1', 's-ok')).rejects.toMatchObject({ httpStatus: 404 });
+    await expect(service().get(actor, 'r-1')).rejects.toMatchObject({ httpStatus: 404 });
+    await expect(service().assign({ ...actor, companyId: 'e-2' }, 'r-1', 's-ok')).rejects.toMatchObject({ httpStatus: 404 });
     expect(tracking).toEqual([]);
   });
 
@@ -108,20 +108,20 @@ describe('reservas de la empresa', () => {
     candidates.set('s-vac', candidate('s-vac', { available: false }));
     candidates.set('s-busy', candidate('s-busy', { busy: true }));
     const svc = service();
-    for (const [staff, code] of [['s-ajeno', 'personal_de_otra_empresa'], ['s-pend', 'personal_no_verificado'], ['s-susp', 'personal_inactivo'],
-      ['s-vac', 'personal_no_disponible'], ['s-busy', 'personal_ocupado']] as const) {
-      await expect(svc.assign(actor, 'r-1', staff)).rejects.toMatchObject({ estadoHttp: 409, codigo: code });
+    for (const [staff, code] of [['s-ajeno', 'staff_of_other_company'], ['s-pend', 'staff_not_verified'], ['s-susp', 'staff_inactive'],
+      ['s-vac', 'staff_unavailable'], ['s-busy', 'staff_busy']] as const) {
+      await expect(svc.assign(actor, 'r-1', staff)).rejects.toMatchObject({ httpStatus: 409, code: code });
     }
     expect(booking.staffId).toBeNull();
   });
 
   it('PR-44-004 · reasignar (D-29): antes de la confirmación de recepción o desde en_camino → 409; tras confirmar, cambia el personal, reinicia la recepción, registra el hito y deja el motivo en el log de auditoría [D-29]', async () => {
     withState('confirmada', { staffId: 's-viejo', receptionConfirmedAt: null });
-    await expect(service().reassign(actor, 'r-1', 's-ok', 'Se enfermó')).rejects.toMatchObject({ estadoHttp: 409, codigo: 'reasignacion_no_permitida' });
+    await expect(service().reassign(actor, 'r-1', 's-ok', 'Se enfermó')).rejects.toMatchObject({ httpStatus: 409, code: 'reassignment_not_allowed' });
     withState('en_camino', { receptionConfirmedAt: new Date() });
-    await expect(service().reassign(actor, 'r-1', 's-ok', 'Se enfermó')).rejects.toMatchObject({ estadoHttp: 409, codigo: 'reasignacion_no_permitida' });
+    await expect(service().reassign(actor, 'r-1', 's-ok', 'Se enfermó')).rejects.toMatchObject({ httpStatus: 409, code: 'reassignment_not_allowed' });
     withState('confirmada', { staffId: 's-ok', receptionConfirmedAt: new Date() });
-    await expect(service().reassign(actor, 'r-1', 's-ok', 'Se enfermó')).rejects.toMatchObject({ estadoHttp: 409, codigo: 'mismo_personal' });
+    await expect(service().reassign(actor, 'r-1', 's-ok', 'Se enfermó')).rejects.toMatchObject({ httpStatus: 409, code: 'same_staff' });
 
     candidates.set('s-nuevo', candidate('s-nuevo'));
     withState('confirmada', { staffId: 's-viejo', receptionConfirmedAt: new Date() });
@@ -134,7 +134,7 @@ describe('reservas de la empresa', () => {
 
   it('PR-44-005 · cancelar por falta de personal: solo desde confirmada (en_camino → 409); libera el cupo, reembolsa el 100 % (nada retenido) y encola reserva_cancelada [§7.4, D-28]', async () => {
     withState('en_camino');
-    await expect(service().cancel(actor, 'r-1', 'Sin personal')).rejects.toMatchObject({ estadoHttp: 409, codigo: 'cancelacion_no_permitida' });
+    await expect(service().cancel(actor, 'r-1', 'Sin personal')).rejects.toMatchObject({ httpStatus: 409, code: 'cancellation_not_allowed' });
     withState('confirmada');
     const view = await service().cancel(actor, 'r-1', 'Sin personal');
     expect(booking).toMatchObject({ state: 'cancelada', managerId: 'resp-1', reason: 'Sin personal' });

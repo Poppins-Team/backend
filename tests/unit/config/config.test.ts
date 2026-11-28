@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { cargarConfiguracion, ErrorConfiguracion } from '../../../src/config/config.js';
-import { entornoFalso } from '../../support/http/test-app.js';
+import { loadConfig, ConfigError } from '../../../src/config/config.js';
+import { fakeEnvironment } from '../../support/http/test-app.js';
 
-function errorDe(env: Record<string, string | undefined>): ErrorConfiguracion {
+function errorOf(env: Record<string, string | undefined>): ConfigError {
   try {
-    cargarConfiguracion(env);
+    loadConfig(env);
   } catch (e) {
-    if (e instanceof ErrorConfiguracion) return e;
+    if (e instanceof ConfigError) return e;
     throw e;
   }
   throw new Error('se esperaba ErrorConfiguracion');
@@ -14,42 +14,42 @@ function errorDe(env: Record<string, string | undefined>): ErrorConfiguracion {
 
 describe('configuración', () => {
   it('PR-12-012 · un entorno completo produce la configuración tipada con sus valores por defecto [RS-23]', () => {
-    const c = cargarConfiguracion(entornoFalso());
-    expect(c.entorno).toBe('test');
-    expect(c.puerto).toBe(0);
-    expect(c.cifradoLlave).toHaveLength(32);
-    expect(c.http.corsOrigenes).toEqual(['https://app.poppins.test']);
-    expect(c.http.limiteGlobalPorMinuto).toBe(300);
-    expect(c.negocio).toEqual({
-      comisionPorDefecto: 15, itbisTasa: 0, penalidadCancelacionConfirmada: 15, penalidadCancelacionEnCamino: 30, punctualityToleranceMinutes: 15,
+    const c = loadConfig(fakeEnvironment());
+    expect(c.environment).toBe('test');
+    expect(c.port).toBe(0);
+    expect(c.encryptionKey).toHaveLength(32);
+    expect(c.http.corsOrigins).toEqual(['https://app.poppins.test']);
+    expect(c.http.globalRateLimitPerMinute).toBe(300);
+    expect(c.business).toEqual({
+      defaultCommission: 15, itbisRate: 0, confirmedCancellationPenalty: 15, enRouteCancellationPenalty: 30, punctualityToleranceMinutes: 15,
     });
-    expect(c.slaHoras).toEqual({});
-    expect(c.auth.correoConfirmadoAlCrear).toBe(false);
-    expect(c.jwt.secreto).toBeUndefined();
+    expect(c.slaHours).toEqual({});
+    expect(c.auth.confirmEmailOnCreate).toBe(false);
+    expect(c.jwt.secret).toBeUndefined();
   });
 
   it('PR-12-013 · una variable que falta o es inválida detiene el arranque nombrando la variable sin mostrar valores [RS-23, S16]', () => {
-    const e = errorDe(entornoFalso({ SUPABASE_URL: '', DATABASE_URL: 'mysql://CANARIO-x', PUERTO: 'CANARIO-puerto' }));
-    const variables = e.problemas.map((p) => p.variable).sort();
-    expect(variables).toEqual(['DATABASE_URL', 'PUERTO', 'SUPABASE_URL']);
-    expect(e.problemas.find((p) => p.variable === 'SUPABASE_URL')?.problema).toBe('falta');
+    const e = errorOf(fakeEnvironment({ SUPABASE_URL: '', DATABASE_URL: 'mysql://CANARIO-x', PORT: 'CANARIO-puerto' }));
+    const variables = e.problems.map((p) => p.variable).sort();
+    expect(variables).toEqual(['DATABASE_URL', 'PORT', 'SUPABASE_URL']);
+    expect(e.problems.find((p) => p.variable === 'SUPABASE_URL')?.problem).toBe('falta');
     expect(e.message).toContain('SUPABASE_URL');
     expect(e.message).not.toContain('CANARIO');
     // Los secretos válidos del entorno tampoco aparecen.
     expect(e.message).not.toMatch(/service-role|clave-bd|secreto-firma/);
   });
 
-  it('PR-12-014 · una CIFRADO_LLAVE que no mide 32 bytes en base64 es rechazada [RS-15]', () => {
-    const corta = errorDe(entornoFalso({ CIFRADO_LLAVE: Buffer.alloc(16).toString('base64') }));
-    expect(corta.problemas).toEqual([{ variable: 'CIFRADO_LLAVE', problema: 'debe ser base64 de exactamente 32 bytes' }]);
-    const noBase64 = errorDe(entornoFalso({ CIFRADO_LLAVE: 'no es base64!!' }));
-    expect(noBase64.problemas[0]?.variable).toBe('CIFRADO_LLAVE');
+  it('PR-12-014 · una ENCRYPTION_KEY que no mide 32 bytes en base64 es rechazada [RS-15]', () => {
+    const short = errorOf(fakeEnvironment({ ENCRYPTION_KEY: Buffer.alloc(16).toString('base64') }));
+    expect(short.problems).toEqual([{ variable: 'ENCRYPTION_KEY', problem: 'debe ser base64 de exactamente 32 bytes' }]);
+    const noBase64 = errorOf(fakeEnvironment({ ENCRYPTION_KEY: 'no es base64!!' }));
+    expect(noBase64.problems[0]?.variable).toBe('ENCRYPTION_KEY');
   });
 
   it('PR-12-015 · en producción se exige lista de orígenes CORS y JWKS o secreto JWT [RS-11, RS-01]', () => {
-    const e = errorDe(entornoFalso({ NODE_ENV: 'production', CORS_ORIGENES: '', JWT_JWKS_URL: '' }));
-    expect(e.problemas.map((p) => p.variable).sort()).toEqual(['CORS_ORIGENES', 'JWT_JWKS_URL']);
-    const conRuta = errorDe(entornoFalso({ CORS_ORIGENES: 'https://app.poppins.test/ruta' }));
-    expect(conRuta.problemas[0]?.variable).toBe('CORS_ORIGENES');
+    const e = errorOf(fakeEnvironment({ NODE_ENV: 'production', CORS_ORIGINS: '', JWT_JWKS_URL: '' }));
+    expect(e.problems.map((p) => p.variable).sort()).toEqual(['CORS_ORIGINS', 'JWT_JWKS_URL']);
+    const withPath = errorOf(fakeEnvironment({ CORS_ORIGINS: 'https://app.poppins.test/ruta' }));
+    expect(withPath.problems[0]?.variable).toBe('CORS_ORIGINS');
   });
 });

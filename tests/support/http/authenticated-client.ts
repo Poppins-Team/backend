@@ -1,13 +1,13 @@
 import type { Express } from 'express';
 import request, { type Test } from 'supertest';
-import type { Rol } from '../../../src/domain/identity/roles.js';
+import type { Role } from '../../../src/domain/identity/roles.js';
 
 /**
  * Cliente HTTP autenticado por rol (§8, CP1.5): cada petición lleva `Authorization: Bearer <token>` de una sesión
  * real de Supabase. Se arma con `factory.session(cuenta)`.
  */
 export interface AuthenticatedClient {
-  role: Rol;
+  role: Role;
   token: string;
   get(path: string): Test;
   post(path: string, body?: object): Test;
@@ -16,7 +16,7 @@ export interface AuthenticatedClient {
   delete(path: string): Test;
 }
 
-export function authenticatedClient(app: Express, role: Rol, token: string): AuthenticatedClient {
+export function authenticatedClient(app: Express, role: Role, token: string): AuthenticatedClient {
   const auth = (t: Test): Test => t.set('Authorization', `Bearer ${token}`);
   const withBody = (t: Test, body?: object): Test => (body === undefined ? auth(t) : auth(t).send(body));
   return {

@@ -31,7 +31,7 @@ function setup(state: BookingState, owner = 'hogar-1') {
       report: async () => 'not_found',
     },
     enqueue: async (e) => { events.push(e); },
-    unitOfWork: { ejecutar: (work) => work({ tipo: 'transaccion' }) },
+    unitOfWork: { run: (work) => work({ type: 'transaction' }) },
   });
   return { service, stored, events, pages };
 }
@@ -48,16 +48,16 @@ describe('reseñar', () => {
   it('PR-36-002 · una segunda reseña de la misma reserva → Conflicto ya_resenada y no encola otro evento [RN-02]', async () => {
     const { service, events } = setup('completada');
     await service.create(actor, 'r-1', { rating: 4, tags: [] });
-    await expect(service.create(actor, 'r-1', { rating: 1, tags: [] })).rejects.toMatchObject({ estadoHttp: 409, codigo: 'ya_resenada', message: 'La reserva ya fue reseñada' });
+    await expect(service.create(actor, 'r-1', { rating: 1, tags: [] })).rejects.toMatchObject({ httpStatus: 409, code: 'already_reviewed', message: 'La reserva ya fue reseñada' });
     expect(events).toHaveLength(1);
   });
 
   it('PR-36-003 · una reserva no completada → Conflicto reserva_no_completada; una ajena o inexistente → NoEncontrado [RN-02, RS-07]', async () => {
     for (const state of ['agendada', 'confirmada', 'en_camino', 'en_ejecucion', 'cancelada'] as const) {
-      await expect(setup(state).service.create(actor, 'r-1', { rating: 5, tags: [] })).rejects.toMatchObject({ estadoHttp: 409, codigo: 'reserva_no_completada' });
+      await expect(setup(state).service.create(actor, 'r-1', { rating: 5, tags: [] })).rejects.toMatchObject({ httpStatus: 409, code: 'booking_not_completed' });
     }
-    await expect(setup('completada', 'hogar-2').service.create(actor, 'r-1', { rating: 5, tags: [] })).rejects.toMatchObject({ estadoHttp: 404, codigo: 'reserva_no_encontrada' });
-    await expect(setup('completada').service.create(actor, 'r-9', { rating: 5, tags: [] })).rejects.toMatchObject({ estadoHttp: 404 });
+    await expect(setup('completada', 'hogar-2').service.create(actor, 'r-1', { rating: 5, tags: [] })).rejects.toMatchObject({ httpStatus: 404, code: 'booking_not_found' });
+    await expect(setup('completada').service.create(actor, 'r-9', { rating: 5, tags: [] })).rejects.toMatchObject({ httpStatus: 404 });
   });
 
   it('PR-36-004 · el listado usa página 1 y límite 20 por defecto, tope 50, y calcula el offset [RF-07]', async () => {

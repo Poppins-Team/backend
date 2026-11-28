@@ -1,69 +1,69 @@
 import type { ErrorRequestHandler, Request } from 'express';
 import {
-  CargaDemasiadoGrande,
-  ErrorInterno,
-  ErrorValidacion,
-  esErrorAplicacion,
-  type ErrorAplicacion,
+  PayloadTooLarge,
+  InternalError,
+  ValidationError,
+  isAppError,
+  type AppError,
 } from '../../../shared/errors.js';
 import type { Logger } from '../../../shared/log.js';
-import { obtenerCorrelacion, obtenerLogger } from '../request-context.js';
+import { getCorrelationId, getLogger } from '../request-context.js';
 
 /** Forma uniforme de toda respuesta de error (Q6). */
-export interface CuerpoError {
+export interface ErrorBody {
   error: { codigo: string; mensaje: string; referencia: string; detalles?: unknown };
 }
 
 /** Errores que lanza el parser de cuerpo de Express (body-parser): traen `type` y `status`. */
-function esErrorDeCuerpo(e: unknown): e is { type: string; status: number } {
+function isBodyParseError(e: unknown): e is { type: string; status: number } {
   return typeof e === 'object' && e !== null && typeof (e as { type?: unknown }).type === 'string'
     && typeof (e as { status?: unknown }).status === 'number';
 }
 
-function normalizar(e: unknown): ErrorAplicacion {
-  if (esErrorAplicacion(e)) return e;
-  if (esErrorDeCuerpo(e)) {
-    if (e.type === 'entity.too.large') return new CargaDemasiadoGrande();
-    if (e.type === 'entity.parse.failed') return new ErrorValidacion('El cuerpo no es JSON válido', undefined, 'json_invalido');
-    return new ErrorValidacion('El cuerpo de la petición no se pudo leer', undefined, 'cuerpo_invalido');
+function normalize(e: unknown): AppError {
+  if (isAppError(e)) return e;
+  if (isBodyParseError(e)) {
+    if (e.type === 'entity.too.large') return new PayloadTooLarge();
+    if (e.type === 'entity.parse.failed') return new ValidationError('El cuerpo no es JSON válido', undefined, 'invalid_json');
+    return new ValidationError('El cuerpo de la petición no se pudo leer', undefined, 'invalid_body');
   }
-  return new ErrorInterno();
+  return new InternalError();
 }
 
-const ESTADOS_AUDITORIA = new Set([401, 403, 429]);
+const AUDIT_STATUSES = new Set([401, 403, 429]);
 
 /**
  * Traduce cualquier error a `{ error: { codigo, mensaje, referencia } }`. Nunca devuelve trazas, textos de
  * PostgreSQL ni mensajes de errores no controlados (RS-22): esos solo van al log, con la misma referencia.
  */
-export function manejadorErrores(loggerBase: Logger): ErrorRequestHandler {
+export function errorHandler(loggerBase: Logger): ErrorRequestHandler {
   return (err: unknown, req: Request, res, _next) => {
-    const referencia = obtenerCorrelacion(res);
-    const log = res.locals.logger ? obtenerLogger(res) : loggerBase.hijo({ correlationId: referencia });
-    const e = normalizar(err);
-    const contexto = { metodo: req.method, ruta: req.originalUrl.split('?')[0], estado: e.estadoHttp, codigo: e.codigo };
+    const reference = getCorrelationId(res);
+    const log = res.locals.logger ? getLogger(res) : loggerBase.child({ correlationId: reference });
+    const e = normalize(err);
+    const context = { method: req.method, path: req.originalUrl.split('?')[0], status: e.httpStatus, code: e.code };
 
-    if (e.estadoHttp >= 500) {
-      log.error({ ...contexto, err }, 'error no controlado');
-    } else if (ESTADOS_AUDITORIA.has(e.estadoHttp)) {
+    if (e.httpStatus >= 500) {
+      log.error({ ...context, err }, 'unhandled error');
+    } else if (AUDIT_STATUSES.has(e.httpStatus)) {
       // D-24: los rechazos de acceso de no administradores van al log estructurado de auditoría.
-      log.warn({ ...contexto, tipo: 'auditoria', ip: req.ip }, 'acceso rechazado');
+      log.warn({ ...context, type: 'audit', ip: req.ip }, 'access denied');
     } else {
-      log.info(contexto, 'petición rechazada');
+      log.info(context, 'request rejected');
     }
 
     if (res.headersSent) {
       res.end();
       return;
     }
-    const cuerpo: CuerpoError = {
+    const body: ErrorBody = {
       error: {
-        codigo: e.codigo,
+        codigo: e.code,
         mensaje: e.message,
-        referencia,
-        ...(e.estadoHttp < 500 && e.detalles !== undefined ? { detalles: e.detalles } : {}),
+        referencia: reference,
+        ...(e.httpStatus < 500 && e.details !== undefined ? { detalles: e.details } : {}),
       },
     };
-    res.status(e.estadoHttp).json(cuerpo);
+    res.status(e.httpStatus).json(body);
   };
 }

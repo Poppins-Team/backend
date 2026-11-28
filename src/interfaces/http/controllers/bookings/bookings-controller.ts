@@ -1,9 +1,9 @@
 import type { RequestHandler } from 'express';
 import type { BookingDetail, BookingService, BookingSummary } from '../../../../application/bookings/contract.js';
-import { ErrorValidacion } from '../../../../shared/errors.js';
+import { ValidationError } from '../../../../shared/errors.js';
 import { resourceId } from '../../params.js';
 import { getActor } from '../../request-context.js';
-import { esquemaConsultaReservas, esquemaNuevaReserva, IDEMPOTENCY_KEY } from '../../schemas/bookings/bookings.schema.js';
+import { bookingsQuerySchema, newBookingSchema, IDEMPOTENCY_KEY } from '../../schemas/bookings/bookings.schema.js';
 import { parseBody, parseQuery } from '../../validation.js';
 
 const toSummary = (b: BookingSummary) => ({
@@ -32,9 +32,9 @@ export function bookController(bookings: BookingService): RequestHandler {
   return async (req, res) => {
     const key = req.get('idempotency-key');
     if (!key || !IDEMPOTENCY_KEY.test(key)) {
-      throw new ErrorValidacion('Falta la cabecera Idempotency-Key (8 a 100 caracteres: letras, números, - o _)', undefined, 'idempotency_key_requerida');
+      throw new ValidationError('Falta la cabecera Idempotency-Key (8 a 100 caracteres: letras, números, - o _)', undefined, 'idempotency_key_required');
     }
-    const b = parseBody(esquemaNuevaReserva, req);
+    const b = parseBody(newBookingSchema, req);
     const result = await bookings.book(getActor(res), {
       companyId: b.idEmpresa, categoryId: b.idCategoria, slotId: b.idCupo, addressId: b.idDireccion, addonIds: b.adicionales,
       ...(b.cantidadHabitaciones !== undefined ? { rooms: b.cantidadHabitaciones } : {}), ...(b.notas ? { notes: b.notas } : {}),
@@ -46,7 +46,7 @@ export function bookController(bookings: BookingService): RequestHandler {
 
 export function listBookingsController(bookings: BookingService): RequestHandler {
   return async (req, res) => {
-    const q = parseQuery(esquemaConsultaReservas, req);
+    const q = parseQuery(bookingsQuerySchema, req);
     const page = await bookings.list(getActor(res), {
       ...(q.estado ? { state: q.estado } : {}), ...(q.pagina !== undefined ? { page: q.pagina } : {}), ...(q.limite !== undefined ? { limit: q.limite } : {}),
     });

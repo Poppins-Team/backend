@@ -2,24 +2,24 @@ import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import type { Express } from 'express';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { crearApp } from '../../../src/app.js';
-import { crearContenedor, type Contenedor } from '../../../src/composition/container.js';
-import { CifradorCampos } from '../../../src/infrastructure/db/field-cipher.js';
+import { createApp } from '../../../src/app.js';
+import { createContainer, type Container } from '../../../src/composition/container.js';
+import { FieldCipher } from '../../../src/infrastructure/db/field-cipher.js';
 import { STAFF_DOCUMENT_PATH_CONTEXT } from '../../../src/infrastructure/repositories/administration/staff-verifications.pg.js';
-import { loggerNulo } from '../../../src/shared/log.js';
+import { nullLogger } from '../../../src/shared/log.js';
 import type { TestCompany } from '../../support/factories.js';
 import { minimalPdf, pngImage } from '../../support/files.js';
 import { startTestRun, type TestRunContext } from '../../support/test-run-context.js';
 
 /** Equipo de la empresa de punta a punta (CP4.2, "Completo cuando"). */
 let run: TestRunContext;
-let container: Contenedor;
+let container: Container;
 let app: Express;
 
 beforeAll(async () => {
   run = await startTestRun();
-  container = crearContenedor(run.config);
-  app = crearApp({ casos: container.casos, http: container.http, logger: loggerNulo });
+  container = createContainer(run.config);
+  app = createApp({ cases: container.cases, http: container.http, logger: nullLogger });
 }, 60_000);
 
 afterAll(async () => {
@@ -44,12 +44,12 @@ afterAll(async () => {
     run.registry.addRow('public.verificacion_personal', r.id);
   }
   for (const r of (await run.pool.query<{ id: string }>('select id from interno.outbox where id_agregado = any($1::uuid[])', [staffIds])).rows) run.registry.addRow('interno.outbox', r.id);
-  const cipher = new CifradorCampos(run.config.cifradoLlave);
+  const cipher = new FieldCipher(run.config.encryptionKey);
   const docs = await run.pool.query<{ archivo_url: string }>(
     `select d.archivo_url from public.documento_verificacion_personal d join public.verificacion_personal v using (id_verificacion_personal)
       where v.id_personal = any($1::uuid[])`, [staffIds]);
-  for (const d of docs.rows) run.registry.addFile('documentos-verificacion', cipher.descifrar(d.archivo_url, STAFF_DOCUMENT_PATH_CONTEXT));
-  await container?.cerrar();
+  for (const d of docs.rows) run.registry.addFile('documentos-verificacion', cipher.decrypt(d.archivo_url, STAFF_DOCUMENT_PATH_CONTEXT));
+  await container?.close();
   await run.finish();
 }, 180_000);
 
@@ -59,13 +59,13 @@ const testEmail = (who: string) => `${who}.${randomUUID().slice(0, 8)}.${run.run
 
 async function createStaff(company: TestCompany, overrides: Record<string, unknown> = {}, files = true) {
   const category = await run.factory.category();
-  const datos = {
+  const data = {
     nombres: 'Ana', apellidos: `[PRUEBA ${run.runId}] Gómez`, correo: testEmail('personal'), contrasena: 'Ejemplo2026', versionPolitica: `prueba-${run.runId}`,
     idZona: company.zoneId, categorias: [category], horarios: [{ dia: 1, horaInicio: '08:00', horaFin: '17:00' }], ...overrides,
   };
-  let req = request(app).post(api('/empresa/personal')).set(await auth(company)).field('datos', JSON.stringify(datos));
+  let req = request(app).post(api('/empresa/personal')).set(await auth(company)).field('datos', JSON.stringify(data));
   if (files) req = req.attach('cedula', await pngImage(), 'cedula.png').attach('antecedentes_penales', minimalPdf(), 'antecedentes.pdf');
-  return { res: await req, category, datos };
+  return { res: await req, category, datos: data };
 }
 
 describe('equipo de la empresa contra Supabase real', () => {
@@ -83,10 +83,10 @@ describe('equipo de la empresa contra Supabase real', () => {
       `select d.archivo_url from public.documento_verificacion_personal d join public.verificacion_personal v using (id_verificacion_personal)
         where v.id_personal = $1`, [staffId]);
     expect(docs.rows).toHaveLength(2);
-    const cipher = new CifradorCampos(run.config.cifradoLlave);
+    const cipher = new FieldCipher(run.config.encryptionKey);
     for (const d of docs.rows) {
       expect(d.archivo_url).not.toContain('empresas/'); // cifrado en reposo (RS-15)
-      expect(await run.adapters.almacen.existe('documentos-verificacion', cipher.descifrar(d.archivo_url, STAFF_DOCUMENT_PATH_CONTEXT))).toBe(true);
+      expect(await run.adapters.storage.exists('documentos-verificacion', cipher.decrypt(d.archivo_url, STAFF_DOCUMENT_PATH_CONTEXT))).toBe(true);
     }
     const events = await run.pool.query("select count(*)::int as n from interno.outbox where id_agregado = $1 and tipo_evento = 'verificacion_pendiente'", [staffId]);
     expect(events.rows[0]).toEqual({ n: 1 });
@@ -97,13 +97,13 @@ describe('equipo de la empresa contra Supabase real', () => {
   it('PR-42-011 · la zona debe ser de la empresa: una zona de otra empresa es 400 zona_invalida y no queda personal; sin documentos es 400 [CP4.2, S5, S11]', async () => {
     const company = await run.factory.certifiedCompany();
     const other = await run.factory.certifiedCompany();
-    const { res, datos } = await createStaff(company, { idZona: other.zoneId });
+    const { res, datos: data } = await createStaff(company, { idZona: other.zoneId });
     expect(res.status).toBe(400);
-    expect(res.body.error).toMatchObject({ codigo: 'zona_invalida', mensaje: 'La zona no pertenece a la empresa' });
-    expect((await run.pool.query('select count(*)::int as n from public.personal where correo = $1', [datos.correo])).rows[0]).toEqual({ n: 0 });
+    expect(res.body.error).toMatchObject({ codigo: 'invalid_zone', mensaje: 'La zona no pertenece a la empresa' });
+    expect((await run.pool.query('select count(*)::int as n from public.personal where correo = $1', [data.correo])).rows[0]).toEqual({ n: 0 });
     const noFiles = await createStaff(company, {}, false);
     expect(noFiles.res.status).toBe(400);
-    expect(noFiles.res.body.error.codigo).toBe('documentos_incompletos');
+    expect(noFiles.res.body.error.codigo).toBe('incomplete_documents');
   }, 120_000);
 
   it('PR-42-012 · jerarquía y propiedad: el responsable de otra empresa recibe 404 sobre este personal; un responsable no se gestiona por las rutas de personal (404); invitar a otro responsable lo deja invitado [§6.2, RS-07, S3]', async () => {
@@ -141,11 +141,11 @@ describe('equipo de la empresa contra Supabase real', () => {
     expect(updated.body.horarios).toHaveLength(2);
     const foreignZone = await request(app).patch(api(`/empresa/personal/${staff.profileId}`)).set(h).send({ idZona: other.zoneId });
     expect(foreignZone.status).toBe(400);
-    expect(foreignZone.body.error.codigo).toBe('zona_invalida');
+    expect(foreignZone.body.error.codigo).toBe('invalid_zone');
     const overlap = await request(app).patch(api(`/empresa/personal/${staff.profileId}`)).set(h)
       .send({ horarios: [{ dia: 3, horaInicio: '08:00', horaFin: '12:00' }, { dia: 3, horaInicio: '11:00', horaFin: '15:00' }] });
     expect(overlap.status).toBe(400);
-    expect(overlap.body.error.codigo).toBe('horario_invalido');
+    expect(overlap.body.error.codigo).toBe('invalid_schedule');
   }, 120_000);
 
   it('PR-42-014 · suspender, reactivar, cambiar credenciales y eliminar al personal vía el servicio de cuentas; con historial (verificación) se anonimiza [§6.2, D-22, CP4.2]', async () => {
@@ -176,7 +176,7 @@ describe('equipo de la empresa contra Supabase real', () => {
       .attach('cedula', minimalPdf(), 'c.pdf').attach('antecedentes_penales', minimalPdf(), 'a.pdf');
     const refused = await attach(verified.profileId);
     expect(refused.status).toBe(409);
-    expect(refused.body.error.codigo).toBe('personal_verificado');
+    expect(refused.body.error.codigo).toBe('staff_verified');
 
     const { res } = await createStaff(company);
     const staffId: string = res.body.idPersonal;

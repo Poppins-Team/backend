@@ -1,4 +1,4 @@
-import type { Transaccion } from '../../common/unit-of-work.js';
+import type { Transaction } from '../../common/unit-of-work.js';
 
 export interface CategoryRecord {
   categoryId: string;
@@ -30,14 +30,14 @@ export type CatalogDeleteResult = 'deleted' | 'not_found' | 'in_use';
  */
 export interface CatalogAdmin {
   listCategories(): Promise<CategoryRecord[]>;
-  getCategory(categoryId: string, tx?: Transaccion): Promise<CategoryRecord | null>;
-  createCategory(input: CategoryInput, tx: Transaccion): Promise<string>;
+  getCategory(categoryId: string, tx?: Transaction): Promise<CategoryRecord | null>;
+  createCategory(input: CategoryInput, tx: Transaction): Promise<string>;
   /** False si no existe. */
-  updateCategory(categoryId: string, changes: Partial<CategoryInput>, tx: Transaccion): Promise<boolean>;
-  deleteCategory(categoryId: string, tx: Transaccion): Promise<CatalogDeleteResult>;
+  updateCategory(categoryId: string, changes: Partial<CategoryInput>, tx: Transaction): Promise<boolean>;
+  deleteCategory(categoryId: string, tx: Transaction): Promise<CatalogDeleteResult>;
   listAddons(): Promise<AddonRecord[]>;
-  getAddon(addonId: string, tx?: Transaccion): Promise<AddonRecord | null>;
-  createAddon(name: string, tx: Transaccion): Promise<string>;
-  updateAddon(addonId: string, name: string, tx: Transaccion): Promise<boolean>;
-  deleteAddon(addonId: string, tx: Transaccion): Promise<CatalogDeleteResult>;
+  getAddon(addonId: string, tx?: Transaction): Promise<AddonRecord | null>;
+  createAddon(name: string, tx: Transaction): Promise<string>;
+  updateAddon(addonId: string, name: string, tx: Transaction): Promise<boolean>;
+  deleteAddon(addonId: string, tx: Transaction): Promise<CatalogDeleteResult>;
 }

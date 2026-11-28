@@ -2,7 +2,7 @@ import type { RequestHandler } from 'express';
 import type { OwnProfileView, ProfileService } from '../../../../application/identity/contract.js';
 import { getActor } from '../../request-context.js';
 import {
-  esquemaCambioPerfilAdministrador, esquemaCambioPerfilConTelefono, esquemaConsentimiento, esquemaSolicitudSupresion,
+  adminProfileChangeSchema, profileChangeSchemaWithPhone, consentSchema, erasureRequestSchema,
 } from '../../schemas/identity/me.schema.js';
 import { parseBody } from '../../validation.js';
 import { requestMeta } from './registration-controller.js';
@@ -29,8 +29,8 @@ export function updateMeController(profile: ProfileService): RequestHandler {
     const actor = getActor(res);
     // Lista blanca por rol: el administrador no tiene teléfono en su perfil.
     const b: { nombres?: string; apellidos?: string; telefono?: string | null } = actor.role === 'administrador'
-      ? parseBody(esquemaCambioPerfilAdministrador, req)
-      : parseBody(esquemaCambioPerfilConTelefono, req);
+      ? parseBody(adminProfileChangeSchema, req)
+      : parseBody(profileChangeSchemaWithPhone, req);
     const changes = {
       ...(b.nombres !== undefined ? { firstNames: b.nombres } : {}),
       ...(b.apellidos !== undefined ? { lastNames: b.apellidos } : {}),
@@ -42,7 +42,7 @@ export function updateMeController(profile: ProfileService): RequestHandler {
 
 export function acceptPolicyController(profile: ProfileService): RequestHandler {
   return async (req, res) => {
-    const b = parseBody(esquemaConsentimiento, req);
+    const b = parseBody(consentSchema, req);
     await profile.acceptPolicy(getActor(res), b.versionPolitica, requestMeta(req));
     res.status(204).end();
   };
@@ -50,7 +50,7 @@ export function acceptPolicyController(profile: ProfileService): RequestHandler 
 
 export function requestErasureController(profile: ProfileService): RequestHandler {
   return async (req, res) => {
-    const b = parseBody(esquemaSolicitudSupresion, req);
+    const b = parseBody(erasureRequestSchema, req);
     const { ticketCode } = await profile.requestErasure(getActor(res), b.motivo);
     res.status(201).json({ codigoTicket: ticketCode });
   };

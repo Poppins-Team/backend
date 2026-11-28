@@ -1,15 +1,15 @@
-import type { CasosDeUso } from '../../../../application/use-cases.js';
+import type { UseCases } from '../../../../application/use-cases.js';
 import {
   addressesController, paymentMethodsController, phonesController, preferencesController, tokenizeController,
 } from '../../controllers/household/household-controller.js';
 import { route, type RouteDefinition } from '../route.js';
 
 /** Datos del hogar (CP3.2). Los métodos de pago son sensibles: consultan la sesión real (RS-04). */
-export function householdDataRoutes(casos: CasosDeUso): RouteDefinition[] {
-  const addresses = addressesController(casos.identity.householdData);
-  const phones = phonesController(casos.identity.householdData);
-  const methods = paymentMethodsController(casos.payments.methods);
-  const preferences = preferencesController(casos.notifications.preferences);
+export function householdDataRoutes(cases: UseCases): RouteDefinition[] {
+  const addresses = addressesController(cases.identity.householdData);
+  const phones = phonesController(cases.identity.householdData);
+  const methods = paymentMethodsController(cases.payments.methods);
+  const preferences = preferencesController(cases.notifications.preferences);
   const household = ['hogar'] as const;
   return [
     route({ method: 'get', path: '/hogar/direcciones', roles: household, handler: addresses.list }),
@@ -29,6 +29,6 @@ export function householdDataRoutes(casos: CasosDeUso): RouteDefinition[] {
     route({ method: 'delete', path: '/hogar/metodos-pago/:id', roles: household, sensitive: true, handler: methods.remove }),
     route({ method: 'get', path: '/hogar/preferencias-notificacion', roles: household, handler: preferences.list }),
     route({ method: 'put', path: '/hogar/preferencias-notificacion', roles: household, handler: preferences.update }),
-    route({ method: 'get', path: '/pasarela-simulada/tokenizar', roles: ['anonymous'], handler: tokenizeController(casos.payments.simulator) }),
+    route({ method: 'get', path: '/pasarela-simulada/tokenizar', roles: ['anonymous'], handler: tokenizeController(cases.payments.simulator) }),
   ];
 }

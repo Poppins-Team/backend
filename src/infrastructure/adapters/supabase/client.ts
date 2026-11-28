@@ -1,25 +1,25 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
-export interface OpcionesClienteSupabase {
+export interface SupabaseClientOptions {
   url: string;
   /** Llave service_role (D-6). Solo vive en infraestructura; nunca se registra ni se devuelve. */
-  llaveServiceRole: string;
+  serviceRoleKey: string;
   /** Tiempo máximo por llamada HTTP. Al vencer, la operación falla cerrada. */
-  limiteMs?: number;
+  timeoutMs?: number;
 }
 
 /** `fetch` con tiempo límite, combinado con la señal de cancelación que traiga la llamada. */
-export function fetchConLimite(limiteMs: number): typeof fetch {
-  return (entrada, init) => {
-    const senales = [AbortSignal.timeout(limiteMs), ...(init?.signal ? [init.signal] : [])];
-    return fetch(entrada, { ...init, signal: AbortSignal.any(senales) });
+export function fetchWithTimeout(timeoutMs: number): typeof fetch {
+  return (input, init) => {
+    const signals = [AbortSignal.timeout(timeoutMs), ...(init?.signal ? [init.signal] : [])];
+    return fetch(input, { ...init, signal: AbortSignal.any(signals) });
   };
 }
 
 /** Cliente de administración: sin sesión persistida ni renovación automática (es un servidor). */
-export function crearClienteServicio(opciones: OpcionesClienteSupabase): SupabaseClient {
-  return createClient(opciones.url, opciones.llaveServiceRole, {
+export function createServiceClient(options: SupabaseClientOptions): SupabaseClient {
+  return createClient(options.url, options.serviceRoleKey, {
     auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
-    global: { fetch: fetchConLimite(opciones.limiteMs ?? 5000) },
+    global: { fetch: fetchWithTimeout(options.timeoutMs ?? 5000) },
   });
 }

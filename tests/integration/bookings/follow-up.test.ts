@@ -1,22 +1,22 @@
 import request from 'supertest';
 import type { Express } from 'express';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { crearApp } from '../../../src/app.js';
-import { crearContenedor, type Contenedor } from '../../../src/composition/container.js';
-import { CifradorCampos } from '../../../src/infrastructure/db/field-cipher.js';
-import { loggerNulo } from '../../../src/shared/log.js';
+import { createApp } from '../../../src/app.js';
+import { createContainer, type Container } from '../../../src/composition/container.js';
+import { FieldCipher } from '../../../src/infrastructure/db/field-cipher.js';
+import { nullLogger } from '../../../src/shared/log.js';
 import type { TestBooking, TestHousehold } from '../../support/factories.js';
 import { startTestRun, type TestRunContext } from '../../support/test-run-context.js';
 
 /** Seguimiento y cancelación del hogar de punta a punta (CP3.5, "Completo cuando"). */
 let run: TestRunContext;
-let container: Contenedor;
+let container: Container;
 let app: Express;
 
 beforeAll(async () => {
   run = await startTestRun();
-  container = crearContenedor(run.config);
-  app = crearApp({ casos: container.casos, http: container.http, logger: loggerNulo });
+  container = createContainer(run.config);
+  app = createApp({ cases: container.cases, http: container.http, logger: nullLogger });
 }, 60_000);
 
 afterAll(async () => {
@@ -24,7 +24,7 @@ afterAll(async () => {
   const ids = run.registry.rows('public.reserva');
   for (const r of (await run.pool.query<{ id: string }>('select id from interno.outbox where id_agregado = any($1::uuid[])', [ids])).rows) run.registry.addRow('interno.outbox', r.id);
   for (const r of (await run.pool.query<{ id: string }>('select id_seguimiento as id from public.seguimiento where id_reserva = any($1::uuid[])', [ids])).rows) run.registry.addRow('public.seguimiento', r.id);
-  await container?.cerrar();
+  await container?.close();
   await run.finish();
 }, 180_000);
 
@@ -32,8 +32,8 @@ const tokenOf = async (h: TestHousehold) => (await run.factory.session(h)).acces
 const auth = async (h: TestHousehold) => ({ Authorization: `Bearer ${await tokenOf(h)}` });
 
 const preview = async (h: TestHousehold, b: TestBooking) => request(app).get(`/api/v1/hogar/reservas/${b.bookingId}/cancelacion`).set(await auth(h));
-const cancel = async (h: TestHousehold, b: TestBooking, accepted: number, motivo = 'Cambio de planes') =>
-  request(app).post(`/api/v1/hogar/reservas/${b.bookingId}/cancelar`).set(await auth(h)).send({ motivo, montoRetenidoAceptadoCentavos: accepted });
+const cancel = async (h: TestHousehold, b: TestBooking, accepted: number, reason = 'Cambio de planes') =>
+  request(app).post(`/api/v1/hogar/reservas/${b.bookingId}/cancelar`).set(await auth(h)).send({ motivo: reason, montoRetenidoAceptadoCentavos: accepted });
 
 const bookingRow = async (b: TestBooking) => (await run.pool.query<{ estado_reserva: string; motivo_cancelacion: string | null }>(
   'select estado_reserva, motivo_cancelacion from public.reserva where id_reserva = $1', [b.bookingId])).rows[0]!;
@@ -101,7 +101,7 @@ describe('cancelar y seguir una reserva contra Supabase real', () => {
     const { household, booking } = await bookingIn('en_camino');
     const res = await cancel(household, booking, Math.floor(booking.priceCents * 0.15)); // aceptó el 15 %, ya va en camino
     expect(res.status).toBe(409);
-    expect(res.body.error.codigo).toBe('penalidad_cambio');
+    expect(res.body.error.codigo).toBe('penalty_changed');
     expect(res.body.error.detalles.vistaPrevia).toMatchObject({ estado: 'en_camino', porcentaje: 30, montoRetenidoCentavos: Math.floor(booking.priceCents * 0.30) });
     expect((await bookingRow(booking)).estado_reserva).toBe('en_camino');
     expect(await occupied(booking)).toBe(1);
@@ -113,14 +113,14 @@ describe('cancelar y seguir una reserva contra Supabase real', () => {
     expect((await preview(running.household, running.booking)).body).toMatchObject({ permitida: false, estado: 'en_ejecucion' });
     const refused = await cancel(running.household, running.booking, 0);
     expect(refused.status).toBe(409);
-    expect(refused.body.error.codigo).toBe('cancelacion_no_permitida');
+    expect(refused.body.error.codigo).toBe('cancellation_not_allowed');
     expect(refused.body.error.mensaje).toMatch(/ticket/i);
 
     const { household, booking } = await bookingIn('agendada');
     const [a, b] = await Promise.all([cancel(household, booking, 0), cancel(household, booking, 0)]);
     expect([a.status, b.status].sort()).toEqual([200, 409]);
     expect(await occupied(booking)).toBe(0);
-    expect((await cancel(household, booking, 0)).body.error.codigo).toBe('reserva_cancelada');
+    expect((await cancel(household, booking, 0)).body.error.codigo).toBe('booking_cancelled');
   }, 120_000);
 
   it('PR-35-035 · la reserva de otro hogar no se ve ni se cancela: seguimiento, vista previa y cancelar dan 404 [RS-07, S3]', async () => {
@@ -140,7 +140,7 @@ describe('cancelar y seguir una reserva contra Supabase real', () => {
        values ($1, $2, 'asignado', null, now() - interval '10 minutes'), ($1, $2, 'en_camino', 15, now())`,
       [booking.bookingId, booking.staffProfileId]);
     // Cifrado como lo guardaría la API (RS-15): así el escaneo global de S10 (PR-81-011) no ve texto claro.
-    const storedDocument = new CifradorCampos(run.config.cifradoLlave).cifrar('DOCUMENTO-SECRETO-001', 'personal.documento_identidad');
+    const storedDocument = new FieldCipher(run.config.encryptionKey).encrypt('DOCUMENTO-SECRETO-001', 'personal.documento_identidad');
     await run.pool.query('update public.personal set documento_identidad = $2 where id_personal = $1', [booking.staffProfileId, storedDocument]);
     const staff = (await run.pool.query<{ nombres: string; apellidos: string }>('select nombres, apellidos from public.personal where id_personal = $1', [booking.staffProfileId])).rows[0]!;
     const company = (await run.pool.query<{ nombre_comercial: string; telefono_contacto: string }>(

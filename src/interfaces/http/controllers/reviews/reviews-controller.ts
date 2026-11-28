@@ -2,7 +2,7 @@ import type { RequestHandler } from 'express';
 import type { ReviewService, ReviewView } from '../../../../application/reviews/contract.js';
 import { resourceId } from '../../params.js';
 import { getActor } from '../../request-context.js';
-import { esquemaConsultaResenas, esquemaNuevaResena } from '../../schemas/reviews/reviews.schema.js';
+import { reviewsQuerySchema, newReviewSchema } from '../../schemas/reviews/reviews.schema.js';
 import { parseBody, parseQuery } from '../../validation.js';
 
 const toResponse = (r: ReviewView) => ({
@@ -14,7 +14,7 @@ const toResponse = (r: ReviewView) => ({
 export function createReviewController(reviews: ReviewService): RequestHandler {
   return async (req, res) => {
     const id = resourceId(req);
-    const b = parseBody(esquemaNuevaResena, req);
+    const b = parseBody(newReviewSchema, req);
     const review = await reviews.create(getActor(res), id, {
       rating: b.calificacion, tags: b.etiquetas, ...(b.comentario ? { comment: b.comentario } : {}),
     });
@@ -25,7 +25,7 @@ export function createReviewController(reviews: ReviewService): RequestHandler {
 /** `GET /hogar/resenas`: las reseñas que escribió el hogar. */
 export function listReviewsController(reviews: ReviewService): RequestHandler {
   return async (req, res) => {
-    const q = parseQuery(esquemaConsultaResenas, req);
+    const q = parseQuery(reviewsQuerySchema, req);
     const page = await reviews.list(getActor(res), {
       ...(q.pagina !== undefined ? { page: q.pagina } : {}), ...(q.limite !== undefined ? { limit: q.limite } : {}),
     });

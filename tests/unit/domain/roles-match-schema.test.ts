@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { NIVELES_ADMIN, ROLES } from '../../../src/domain/identity/roles.js';
+import { ADMIN_LEVELS, ROLES } from '../../../src/domain/identity/roles.js';
 
 /** Values of `create type public.<name> as enum (...)` in the reference schema. */
 function readSchemaEnum(name: string): string[] {
@@ -13,7 +13,7 @@ function readSchemaEnum(name: string): string[] {
 describe('roles', () => {
   it('PR-14-027 · los niveles de administrador coinciden con el enum nivel_permiso_admin más superadmin (M-002) [D-20, D-21]', () => {
     const schemaLevels = readSchemaEnum('nivel_permiso_admin');
-    expect([...NIVELES_ADMIN].sort()).toEqual([...schemaLevels, 'superadmin'].sort());
+    expect([...ADMIN_LEVELS].sort()).toEqual([...schemaLevels, 'superadmin'].sort());
     expect(ROLES).toEqual(['hogar', 'responsable', 'personal', 'administrador']);
   });
 });

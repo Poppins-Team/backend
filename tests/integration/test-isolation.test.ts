@@ -1,8 +1,8 @@
 import express from 'express';
 import type pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { DUENOS_TABLAS } from '../../src/composition/table-owners.js';
-import { crearClienteServicio } from '../../src/infrastructure/adapters/supabase/client.js';
+import { TABLE_OWNERS } from '../../src/composition/table-owners.js';
+import { createServiceClient } from '../../src/infrastructure/adapters/supabase/client.js';
 import type { CleanupReport } from '../support/cleanup.js';
 import {
   BOOKING_STATES, type TestAdmin, type TestBooking, type TestCompany, type TestHousehold, type TestSlot, type TestStaff,
@@ -16,7 +16,7 @@ import { startTestRun, type TestRunContext } from '../support/test-run-context.j
  * entidad de cada tipo, abre sesiones reales, limpia y comprueba que no queda nada de la corrida y que ninguna fila
  * ajena cambió (huella de cada tabla antes y después).
  */
-const PUBLIC_TABLES = Object.keys(DUENOS_TABLAS).filter((t) => !t.startsWith('interno.')).sort();
+const PUBLIC_TABLES = Object.keys(TABLE_OWNERS).filter((t) => !t.startsWith('interno.')).sort();
 const ADMIN_LEVELS = ['operaciones', 'soporte', 'finanzas'] as const;
 
 type Fingerprint = Record<string, { rows: number; hash: string }>;
@@ -47,7 +47,7 @@ async function fingerprint(pool: pg.Pool): Promise<Fingerprint> {
 
 /** Credenciales de Auth: total y las marcadas con esta corrida. */
 async function authUsers(): Promise<{ total: number; ofRun: number }> {
-  const admin = crearClienteServicio({ url: run.config.supabase.url, llaveServiceRole: run.config.supabase.llaveServiceRole }).auth.admin;
+  const admin = createServiceClient({ url: run.config.supabase.url, serviceRoleKey: run.config.supabase.serviceRoleKey }).auth.admin;
   let total = 0;
   let ofRun = 0;
   for (let page = 1; ; page++) {
@@ -79,7 +79,7 @@ describe('andamiaje de pruebas contra el proyecto real', () => {
     for (const level of ADMIN_LEVELS) admins.push(await run.factory.admin(level));
 
     const verify = async (account: { role: string; profileId: string }, token: string) => {
-      const v = await run.adapters.verificadorToken.verificar(token);
+      const v = await run.adapters.tokenVerifier.verify(token);
       expect(v.appMetadata).toEqual({ rol: account.role, id_perfil: account.profileId, prueba: run.runId });
       return v;
     };
@@ -129,7 +129,7 @@ describe('andamiaje de pruebas contra el proyecto real', () => {
     const app = express();
     app.get('/whoami', async (req, res) => {
       const token = (req.headers.authorization ?? '').replace(/^Bearer /, '');
-      const v = await run.adapters.verificadorToken.verificar(token);
+      const v = await run.adapters.tokenVerifier.verify(token);
       res.json({ role: v.appMetadata.rol, aal: v.aal });
     });
     const asHousehold = authenticatedClient(app, 'hogar', (await run.factory.session(household)).accessToken);

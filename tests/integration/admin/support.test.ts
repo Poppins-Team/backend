@@ -1,21 +1,21 @@
 import request from 'supertest';
 import type { Express } from 'express';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { crearApp } from '../../../src/app.js';
-import { crearContenedor, type Contenedor } from '../../../src/composition/container.js';
-import { loggerNulo } from '../../../src/shared/log.js';
+import { createApp } from '../../../src/app.js';
+import { createContainer, type Container } from '../../../src/composition/container.js';
+import { nullLogger } from '../../../src/shared/log.js';
 import type { TestAccount, TestBooking, TestCompany } from '../../support/factories.js';
 import { startTestRun, type TestRunContext } from '../../support/test-run-context.js';
 
 /** Soporte, moderación, intervención e incidencias de punta a punta (CP6.4, "Completo cuando"). */
 let run: TestRunContext;
-let container: Contenedor;
+let container: Container;
 let app: Express;
 
 beforeAll(async () => {
   run = await startTestRun();
-  container = crearContenedor(run.config);
-  app = crearApp({ casos: container.casos, http: container.http, logger: loggerNulo });
+  container = createContainer(run.config);
+  app = createApp({ cases: container.cases, http: container.http, logger: nullLogger });
 }, 60_000);
 
 afterAll(async () => {
@@ -26,7 +26,7 @@ afterAll(async () => {
   for (const r of (await run.pool.query<{ id: string }>('select id_mensaje as id from public.mensaje_ticket where id_ticket = any($1::uuid[])', [tickets])).rows) run.registry.addRow('public.mensaje_ticket', r.id);
   const bookings = run.registry.rows('public.reserva');
   for (const r of (await run.pool.query<{ id: string }>('select id from interno.outbox where id_agregado = any($1::uuid[])', [[...bookings, ...tickets]])).rows) run.registry.addRow('interno.outbox', r.id);
-  await container?.cerrar();
+  await container?.close();
   await run.finish();
 }, 180_000);
 

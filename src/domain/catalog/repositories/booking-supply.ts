@@ -1,4 +1,4 @@
-import type { Transaccion } from '../../common/unit-of-work.js';
+import type { Transaction } from '../../common/unit-of-work.js';
 
 /** Precios vigentes para agendar (RN-07): salen de `servicio_empresa` y `empresa_servicio_adicional`. */
 export interface BookingQuote {
@@ -15,7 +15,7 @@ export interface BookingQuote {
  * - `occupySlot` / `releaseSlot` (**LE** sobre `cupo`): el único lugar que cambia `cupos_ocupados` (Anexo B).
  */
 export interface BookingSupply {
-  quote(companyId: string, categoryId: string, addonIds: readonly string[], tx?: Transaccion): Promise<BookingQuote | null>;
+  quote(companyId: string, categoryId: string, addonIds: readonly string[], tx?: Transaction): Promise<BookingQuote | null>;
   /** Inicio del cupo si es de la empresa, futuro y con lugar: lectura sin bloqueo, antes de la transacción. */
   slotStart(slotId: string, companyId: string): Promise<Date | null>;
   /**
@@ -23,7 +23,7 @@ export interface BookingSupply {
    * `startsAt`. Va al final de la transacción para retener la fila lo menos posible (DEF-82-01). false si no se pudo
    * (lleno, pasado, ajeno o con el horario cambiado).
    */
-  occupySlot(slotId: string, companyId: string, startsAt: Date, tx: Transaccion): Promise<boolean>;
+  occupySlot(slotId: string, companyId: string, startsAt: Date, tx: Transaction): Promise<boolean>;
   /** `-1` (nunca baja de 0). */
-  releaseSlot(slotId: string, tx: Transaccion): Promise<void>;
+  releaseSlot(slotId: string, tx: Transaction): Promise<void>;
 }

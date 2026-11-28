@@ -20,7 +20,7 @@ it('PR-21-012 · con tokens reales arma el contexto correcto para hogar, respons
   const adminAccount = await run.factory.admin('operaciones');
 
   const authenticate = createAuthenticate({
-    tokenVerifier: run.adapters.verificadorToken,
+    tokenVerifier: run.adapters.tokenVerifier,
     profiles: new ActorProfilesPg(run.pool),
   });
 
@@ -88,7 +88,7 @@ it('PR-21-013 · un hogar suspendido en la base recibe 403 cuenta_suspendida y u
   const householdB = await run.factory.household();
 
   const authenticate = createAuthenticate({
-    tokenVerifier: run.adapters.verificadorToken,
+    tokenVerifier: run.adapters.tokenVerifier,
     profiles: new ActorProfilesPg(run.pool),
   });
 
@@ -96,16 +96,16 @@ it('PR-21-013 · un hogar suspendido en la base recibe 403 cuenta_suspendida y u
   await run.pool.query("update public.usuario set estado_cuenta = 'suspendida' where id_usuario = $1", [householdA.profileId]);
 
   await expect(authenticate(sessionA.accessToken)).rejects.toMatchObject({
-    estadoHttp: 403,
-    codigo: 'cuenta_suspendida',
+    httpStatus: 403,
+    code: 'account_suspended',
   });
 
   const sessionB = await run.factory.session(householdB);
   await run.pool.query('delete from public.usuario where id_usuario = $1', [householdB.profileId]);
 
   await expect(authenticate(sessionB.accessToken)).rejects.toMatchObject({
-    estadoHttp: 401,
-    codigo: 'no_autenticado',
+    httpStatus: 401,
+    code: 'unauthenticated',
   });
 }, 120_000);
 
@@ -115,16 +115,16 @@ it('PR-21-014 · un token emitido antes de suspender la credencial en Auth deja 
   const sessionStaff = await run.factory.session(staffAccount);
 
   const checkActiveSession = createCheckActiveSession({
-    authAdmin: run.adapters.administradorAuth,
+    authAdmin: run.adapters.authAdmin,
   });
 
   await expect(checkActiveSession(sessionStaff.accessToken)).resolves.toBeUndefined();
 
-  await run.adapters.administradorAuth.suspender(staffAccount.authId);
+  await run.adapters.authAdmin.suspend(staffAccount.authId);
 
   await expect(checkActiveSession(sessionStaff.accessToken)).rejects.toMatchObject({
-    estadoHttp: 401,
-    codigo: 'sesion_revocada',
+    httpStatus: 401,
+    code: 'session_revoked',
   });
 }, 120_000);
 

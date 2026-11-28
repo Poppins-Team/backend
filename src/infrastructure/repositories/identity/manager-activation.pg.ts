@@ -1,22 +1,22 @@
 import type { Pool } from 'pg';
 import type { ManagerActivation } from '../../../domain/identity/repositories/manager-activation.js';
-import type { Mandato } from '../../../shared/mandate.js';
-import { RepositorioPg } from '../pg-repository.js';
+import type { Mandate } from '../../../shared/mandate.js';
+import { PgRepository } from '../pg-repository.js';
 
 /** Lectura-escritura sobre `responsable_empresa` (módulo identity, §5.3). */
-export const MANDATO: Mandato = 'LE';
+export const MANDATE: Mandate = 'LE';
 
 /**
  * Activación perezosa del responsable invitado (D-30). Un solo `update` condicionado: solo cambia si sigue
  * `invitado` y su empresa está `certificada`, así dos peticiones simultáneas no pueden pisarse.
  */
-export class ManagerActivationPg extends RepositorioPg implements ManagerActivation {
+export class ManagerActivationPg extends PgRepository implements ManagerActivation {
   constructor(pool: Pool) {
     super(pool);
   }
 
   async activateInvited(managerId: string): Promise<boolean> {
-    const r = await this.consultar(
+    const r = await this.query(
       undefined,
       `update public.responsable_empresa r
           set estado_cuenta = 'activo', fecha_activacion = now()

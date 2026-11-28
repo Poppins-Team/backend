@@ -1,18 +1,18 @@
 import type { Pool } from 'pg';
-import type { Transaccion } from '../../../domain/common/unit-of-work.js';
+import type { Transaction } from '../../../domain/common/unit-of-work.js';
 import type { AccountHistory } from '../../../domain/identity/repositories/accounts.js';
-import type { Rol } from '../../../domain/identity/roles.js';
-import type { Mandato } from '../../../shared/mandate.js';
-import { RepositorioPg } from '../pg-repository.js';
+import type { Role } from '../../../domain/identity/roles.js';
+import type { Mandate } from '../../../shared/mandate.js';
+import { PgRepository } from '../pg-repository.js';
 
 /** Solo lectura: cruza tablas de otros módulos para decidir si se borra o se anonimiza (D-22, §5.3 regla 3). */
-export const MANDATO: Mandato = 'L';
+export const MANDATE: Mandate = 'L';
 
 /**
  * Historial = filas de negocio que referencian el perfil. No cuentan teléfonos, direcciones, métodos de pago,
  * notificaciones, preferencias, zonas, categorías ni horarios: se borran en cascada con el perfil.
  */
-const HISTORY_SQL: Record<Rol, string> = {
+const HISTORY_SQL: Record<Role, string> = {
   hogar: `select exists (select 1 from public.reserva where id_usuario = $1)
               or exists (select 1 from public.ticket_soporte where id_usuario = $1)
               or exists (select 1 from public.mensaje_ticket where id_usuario = $1)
@@ -31,13 +31,13 @@ const HISTORY_SQL: Record<Rol, string> = {
                       or exists (select 1 from public.mensaje_ticket where id_administrador = $1) as has`,
 };
 
-export class AccountHistoryPg extends RepositorioPg implements AccountHistory {
+export class AccountHistoryPg extends PgRepository implements AccountHistory {
   constructor(pool: Pool) {
     super(pool);
   }
 
-  async hasHistory(role: Rol, profileId: string, tx?: Transaccion): Promise<boolean> {
-    const r = await this.consultar<{ has: boolean }>(tx, HISTORY_SQL[role], [profileId]);
+  async hasHistory(role: Role, profileId: string, tx?: Transaction): Promise<boolean> {
+    const r = await this.query<{ has: boolean }>(tx, HISTORY_SQL[role], [profileId]);
     return r.rows[0]?.has === true;
   }
 }

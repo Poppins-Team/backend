@@ -1,6 +1,6 @@
-import type { UnidadDeTrabajo } from '../../domain/common/unit-of-work.js';
+import type { UnitOfWork } from '../../domain/common/unit-of-work.js';
 import type { Reviews } from '../../domain/reviews/repositories/reviews.js';
-import { Conflicto, NoEncontrado } from '../../shared/errors.js';
+import { Conflict, NotFound } from '../../shared/errors.js';
 import type { EnqueueEvent } from '../audit/contract.js';
 import type { BookingPaymentTransitions } from '../bookings/contract.js';
 import type { ReviewService } from './contract.js';
@@ -10,7 +10,7 @@ export interface ReviewDeps {
   /** Lectura de la reserva con la fila bloqueada dentro de la transacción (contrato de bookings). */
   bookings: Pick<BookingPaymentTransitions, 'payable'>;
   enqueue: EnqueueEvent;
-  unitOfWork: UnidadDeTrabajo;
+  unitOfWork: UnitOfWork;
 }
 
 /**
@@ -20,17 +20,17 @@ export interface ReviewDeps {
 export function createReviewService(deps: ReviewDeps): ReviewService {
   return {
     async create(actor, bookingId, input) {
-      return deps.unitOfWork.ejecutar(async (tx) => {
+      return deps.unitOfWork.run(async (tx) => {
         const b = await deps.bookings.payable(bookingId, tx);
-        if (!b || b.householdId !== actor.profileId) throw new NoEncontrado('Reserva no encontrada', 'reserva_no_encontrada');
-        if (b.state !== 'completada') throw new Conflicto('Solo se puede reseñar una reserva completada', 'reserva_no_completada');
+        if (!b || b.householdId !== actor.profileId) throw new NotFound('Reserva no encontrada', 'booking_not_found');
+        if (b.state !== 'completada') throw new Conflict('Solo se puede reseñar una reserva completada', 'booking_not_completed');
         const created = await deps.reviews.insert({
           bookingId, rating: input.rating, comment: input.comment ?? null, tags: [...new Set(input.tags)],
         }, tx);
-        if (!created) throw new Conflicto('La reserva ya fue reseñada', 'ya_resenada');
+        if (!created) throw new Conflict('La reserva ya fue reseñada', 'already_reviewed');
         await deps.enqueue({ eventType: 'resena_recibida', aggregate: 'resena', aggregateId: created.reviewId, payload: { idReserva: bookingId } }, tx);
         const view = await deps.reviews.getForHousehold(actor.profileId, created.reviewId, tx);
-        if (!view) throw new NoEncontrado('Reseña no encontrada', 'resena_no_encontrada');
+        if (!view) throw new NotFound('Reseña no encontrada', 'review_not_found');
         return view;
       });
     },

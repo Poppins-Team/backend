@@ -1,12 +1,12 @@
 import type { RequestHandler, Router } from 'express';
-import type { CasosDeUso } from '../../../application/use-cases.js';
+import type { UseCases } from '../../../application/use-cases.js';
 import { authenticateRequest, requireActiveSession } from '../middlewares/authentication.js';
 import { authorizeRequest } from '../middlewares/authorization.js';
 import { rejectLocationFields } from '../middlewares/no-location.js';
 import { assertUniqueRoutes, type RouteDefinition } from './route.js';
 
 /** Lo único que necesita el router de los casos de uso de identidad. */
-export type RouteGuards = Pick<CasosDeUso['identity'], 'authenticate' | 'authorize' | 'checkActiveSession'>;
+export type RouteGuards = Pick<UseCases['identity'], 'authenticate' | 'authorize' | 'checkActiveSession'>;
 
 /**
  * Monta las rutas declaradas con su cadena de middlewares:

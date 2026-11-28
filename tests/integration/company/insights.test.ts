@@ -1,21 +1,21 @@
 import request from 'supertest';
 import type { Express } from 'express';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { crearApp } from '../../../src/app.js';
-import { crearContenedor, type Contenedor } from '../../../src/composition/container.js';
-import { loggerNulo } from '../../../src/shared/log.js';
+import { createApp } from '../../../src/app.js';
+import { createContainer, type Container } from '../../../src/composition/container.js';
+import { nullLogger } from '../../../src/shared/log.js';
 import type { TestBooking, TestCompany } from '../../support/factories.js';
 import { startTestRun, type TestRunContext } from '../../support/test-run-context.js';
 
 /** Métricas, pagos, reseñas y tickets de la empresa de punta a punta (CP4.5, "Completo cuando"). */
 let run: TestRunContext;
-let container: Contenedor;
+let container: Container;
 let app: Express;
 
 beforeAll(async () => {
   run = await startTestRun();
-  container = crearContenedor(run.config);
-  app = crearApp({ casos: container.casos, http: container.http, logger: loggerNulo });
+  container = createContainer(run.config);
+  app = createApp({ cases: container.cases, http: container.http, logger: nullLogger });
 }, 60_000);
 
 afterAll(async () => {
@@ -30,7 +30,7 @@ afterAll(async () => {
   for (const id of tickets) run.registry.addRow('public.ticket_soporte', id);
   for (const r of (await run.pool.query<{ id: string }>('select id_mensaje as id from public.mensaje_ticket where id_ticket = any($1::uuid[])', [tickets])).rows) run.registry.addRow('public.mensaje_ticket', r.id);
   for (const r of (await run.pool.query<{ id: string }>('select id from interno.outbox where id_agregado = any($1::uuid[])', [[...tickets, ...bookings]])).rows) run.registry.addRow('interno.outbox', r.id);
-  await container?.cerrar();
+  await container?.close();
   await run.finish();
 }, 180_000);
 
@@ -98,7 +98,7 @@ describe('métricas, pagos, reseñas y tickets de la empresa contra Supabase rea
     expect((await run.pool.query('select estado_moderacion from public.resena where id_resena = $1', [reviewId])).rows[0]).toEqual({ estado_moderacion: 'reportada' });
     const again = await request(app).post(api(`/empresa/resenas/${reviewId}/reportar`)).set(h);
     expect(again.status).toBe(409);
-    expect(again.body.error.codigo).toBe('resena_no_reportable');
+    expect(again.body.error.codigo).toBe('review_not_reportable');
   }, 120_000);
 
   it('PR-45-013 · tickets: la empresa ve los suyos y los que abrió un hogar sobre sus reservas, responde como empresa; otra empresa recibe 404; con una reserva ajena no abre [§6.5, RF-13, S3]', async () => {

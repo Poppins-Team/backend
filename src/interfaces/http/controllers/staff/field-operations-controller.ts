@@ -5,8 +5,8 @@ import { uploadedFiles } from '../../middlewares/uploads.js';
 import { resourceId } from '../../params.js';
 import { getActor } from '../../request-context.js';
 import {
-  EVIDENCE_FIELD, esquemaAccionCampo, esquemaCompletar, esquemaConsultaAsignaciones, esquemaConsultaIncidencias, esquemaIniciarTrayecto,
-  esquemaNuevaIncidencia,
+  EVIDENCE_FIELD, fieldActionSchema, completeSchema, assignmentsQuerySchema, incidentsQuerySchema, startTripSchema,
+  newIncidentSchema,
 } from '../../schemas/staff/field-operations.schema.js';
 import { parseBody, parseQuery } from '../../validation.js';
 
@@ -22,7 +22,7 @@ const toView = (a: StaffAssignmentView) => ({
   direccion: { alias: a.address.alias, calle: a.address.street, sector: a.address.sector, ciudad: a.address.city },
   cantidadHabitaciones: a.rooms, indicaciones: a.notes, adicionales: a.addons,
   fechaAsignacion: iso(a.assignedAt), fechaConfirmacionRecepcion: iso(a.receptionConfirmedAt),
-  horaInicioReal: iso(a.actualStart), horaFinReal: iso(a.actualEnd), notasCierre: a.closingNotes, evidencias: a.evidenceUrls,
+  horaInicioReal: iso(a.currentStart), horaFinReal: iso(a.currentEnd), notasCierre: a.closingNotes, evidencias: a.evidenceUrls,
 });
 
 const toIncident = (i: Incident) => ({
@@ -37,7 +37,7 @@ const paging = (q: { pagina?: number | undefined; limite?: number | undefined })
 });
 
 export const listAssignmentsController: Handler = (svc) => async (req, res) => {
-  const q = parseQuery(esquemaConsultaAsignaciones, req);
+  const q = parseQuery(assignmentsQuerySchema, req);
   const page = await svc.list(getActor(res), { ...(q.estado ? { state: q.estado } : {}), ...paging(q) });
   res.json({ elementos: page.items.map(toSummary), pagina: page.page, limite: page.limit, total: page.total });
 };
@@ -48,19 +48,19 @@ export const getAssignmentController: Handler = (svc) => async (req, res) => {
 
 export const confirmReceptionController: Handler = (svc) => async (req, res) => {
   const id = resourceId(req);
-  parseBody(esquemaAccionCampo, req);
+  parseBody(fieldActionSchema, req);
   res.json(toView(await svc.confirmReception(getActor(res), id)));
 };
 
 export const startTripController: Handler = (svc) => async (req, res) => {
   const id = resourceId(req);
-  const b = parseBody(esquemaIniciarTrayecto, req);
+  const b = parseBody(startTripSchema, req);
   res.json(toView(await svc.startTrip(getActor(res), id, b.etaMinutos)));
 };
 
 export const registerArrivalController: Handler = (svc) => async (req, res) => {
   const id = resourceId(req);
-  parseBody(esquemaAccionCampo, req);
+  parseBody(fieldActionSchema, req);
   res.json(toView(await svc.registerArrival(getActor(res), id)));
 };
 
@@ -68,18 +68,18 @@ export const registerArrivalController: Handler = (svc) => async (req, res) => {
 export const completeController: Handler = (svc) => async (req, res) => {
   const id = resourceId(req);
   // multer deja los campos de texto en un objeto sin prototipo: se copia a uno normal antes de validar.
-  const b = parseBody(esquemaCompletar, { body: { ...(req.body ?? {}) } } as Request);
+  const b = parseBody(completeSchema, { body: { ...(req.body ?? {}) } } as Request);
   res.json(toView(await svc.complete(getActor(res), id, { closingNotes: b.notasCierre ?? null, photos: uploadedFiles(req, EVIDENCE_FIELD) })));
 };
 
 export const reportIncidentController: Handler = (svc) => async (req, res) => {
   const id = resourceId(req);
-  const b = parseBody(esquemaNuevaIncidencia, req);
+  const b = parseBody(newIncidentSchema, req);
   res.status(201).json(toIncident(await svc.reportIncident(getActor(res), id, { type: b.tipo, description: b.descripcion })));
 };
 
 export const listIncidentsController: Handler = (svc) => async (req, res) => {
-  const q = parseQuery(esquemaConsultaIncidencias, req);
+  const q = parseQuery(incidentsQuerySchema, req);
   const page = await svc.listIncidents(getActor(res), { ...(q.estado ? { state: q.estado } : {}), ...paging(q) });
   res.json({ elementos: page.items.map(toIncident), pagina: page.page, limite: page.limit, total: page.total });
 };

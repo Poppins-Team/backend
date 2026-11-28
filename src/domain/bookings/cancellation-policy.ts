@@ -1,4 +1,4 @@
-import { porcentajeDe } from '../../shared/money.js';
+import { percentOf } from '../../shared/money.js';
 import type { BookingState } from './repositories/bookings.js';
 
 /** Porcentajes de la configuración (`PENALIDAD_CANCELACION_*`, D-28). */
@@ -25,7 +25,7 @@ export function cancellationPreview(state: BookingState, chargedCents: number | 
     case 'en_camino': {
       const percent = state === 'confirmada' ? p.confirmedPercent : p.onTheWayPercent;
       const charged = chargedCents ?? 0;
-      const retainedCents = porcentajeDe(charged, percent, 'abajo');
+      const retainedCents = percentOf(charged, percent, 'abajo');
       return { allowed: true, state, percent, chargedCents: charged, retainedCents, refundCents: charged - retainedCents };
     }
     case 'en_ejecucion':

@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import type { CasosDeUso } from '../../../../application/use-cases.js';
+import type { UseCases } from '../../../../application/use-cases.js';
 import { mountRoutes } from '../mount.js';
 import type { RouteDefinition } from '../route.js';
 import { bookingFollowUpRoutes } from './booking-follow-up.js';
@@ -27,18 +27,18 @@ import { adminReportRoutes } from './admin-reports.js';
 import { notificationRoutes } from './notifications.js';
 
 /** Todas las rutas de /api/v1 con sus metadatos. Cada checkpoint agrega aquí su grupo. */
-export function v1Routes(casos: CasosDeUso): RouteDefinition[] {
+export function v1Routes(cases: UseCases): RouteDefinition[] {
   return [
-    ...healthRoutes(casos), ...catalogRoutes(casos), ...householdDataRoutes(casos), ...bookingRoutes(casos), ...paymentRoutes(casos),
-    ...bookingFollowUpRoutes(casos), ...reviewRoutes(casos), ...registrationRoutes(casos), ...meRoutes(casos), ...ownAccountRoutes(casos),
-    ...householdTicketRoutes(casos), ...companyRoutes(casos), ...teamRoutes(casos), ...scheduleRoutes(casos), ...companyBookingRoutes(casos), ...companyInsightRoutes(casos),
-    ...staffRoutes(casos), ...adminCertificationRoutes(casos), ...adminAccountRoutes(casos), ...adminPaymentRoutes(casos), ...adminSupportRoutes(casos), ...adminReportRoutes(casos), ...notificationRoutes(casos),
+    ...healthRoutes(cases), ...catalogRoutes(cases), ...householdDataRoutes(cases), ...bookingRoutes(cases), ...paymentRoutes(cases),
+    ...bookingFollowUpRoutes(cases), ...reviewRoutes(cases), ...registrationRoutes(cases), ...meRoutes(cases), ...ownAccountRoutes(cases),
+    ...householdTicketRoutes(cases), ...companyRoutes(cases), ...teamRoutes(cases), ...scheduleRoutes(cases), ...companyBookingRoutes(cases), ...companyInsightRoutes(cases),
+    ...staffRoutes(cases), ...adminCertificationRoutes(cases), ...adminAccountRoutes(cases), ...adminPaymentRoutes(cases), ...adminSupportRoutes(cases), ...adminReportRoutes(cases), ...notificationRoutes(cases),
   ];
 }
 
 /** Router de `/api/v1`. */
-export function crearRouterV1(casos: CasosDeUso): Router {
+export function createV1Router(cases: UseCases): Router {
   const router = Router();
-  mountRoutes(router, v1Routes(casos), casos.identity);
+  mountRoutes(router, v1Routes(cases), cases.identity);
   return router;
 }

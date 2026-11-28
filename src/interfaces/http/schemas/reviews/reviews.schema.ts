@@ -3,7 +3,7 @@ import { z } from 'zod';
 const tags = z.enum(['puntual', 'detallista', 'amable', 'eficiente']);
 
 /** RF-07: calificación 1–5, comentario opcional y etiquetas del enum (sin repetir). */
-export const esquemaNuevaResena = z
+export const newReviewSchema = z
   .strictObject({
     calificacion: z.number().int().min(1).max(5),
     comentario: z.string().trim().min(1).max(1000).optional(),
@@ -11,14 +11,14 @@ export const esquemaNuevaResena = z
   })
   .meta({ id: 'NuevaResena' });
 
-export const esquemaConsultaResenas = z
+export const reviewsQuerySchema = z
   .strictObject({
     pagina: z.coerce.number().int().min(1).max(10_000).optional(),
     limite: z.coerce.number().int().min(1).max(50).optional(),
   })
   .meta({ id: 'ConsultaResenas' });
 
-export const esquemaResena = z
+export const reviewSchema = z
   .object({
     idResena: z.uuid(),
     idReserva: z.uuid(),
@@ -31,6 +31,6 @@ export const esquemaResena = z
   })
   .meta({ id: 'Resena' });
 
-export const esquemaPaginaResenas = z
-  .object({ elementos: z.array(esquemaResena), pagina: z.number().int(), limite: z.number().int(), total: z.number().int() })
+export const reviewsPageSchema = z
+  .object({ elementos: z.array(reviewSchema), pagina: z.number().int(), limite: z.number().int(), total: z.number().int() })
   .meta({ id: 'PaginaResenas' });

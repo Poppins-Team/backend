@@ -2,11 +2,11 @@ import type { RequestHandler } from 'express';
 import type { AuditLogService } from '../../../../application/audit/contract.js';
 import type { AddonRecord, CatalogAdminService, CategoryRecord } from '../../../../application/catalog/contract.js';
 import { REPORT_TYPES, type IncomeRow, type ReportResult, type ReportsService, type ReportType } from '../../../../application/reports/contract.js';
-import { NoEncontrado } from '../../../../shared/errors.js';
+import { NotFound } from '../../../../shared/errors.js';
 import { resourceId } from '../../params.js';
 import { getActor } from '../../request-context.js';
 import {
-  esquemaAdicional, esquemaCambioCategoria, esquemaConsultaBitacora, esquemaConsultaReporte, esquemaNuevaCategoria,
+  addonSchema, categoryChangeSchema, auditLogQuerySchema, reportQuerySchema, newCategorySchema,
 } from '../../schemas/admin/reports.schema.js';
 import { parseBody, parseQuery } from '../../validation.js';
 
@@ -35,8 +35,8 @@ function toReport(r: ReportResult) {
 /** `:tipo` desconocido es un reporte que no existe (404). */
 export const reportController = (svc: ReportsService): RequestHandler => async (req, res) => {
   const type = req.params.tipo;
-  if (typeof type !== 'string' || !(REPORT_TYPES as readonly string[]).includes(type)) throw new NoEncontrado('Reporte no encontrado', 'reporte_no_encontrado');
-  const q = parseQuery(esquemaConsultaReporte, req);
+  if (typeof type !== 'string' || !(REPORT_TYPES as readonly string[]).includes(type)) throw new NotFound('Reporte no encontrado', 'report_not_found');
+  const q = parseQuery(reportQuerySchema, req);
   const range = { ...(q.desde ? { from: q.desde } : {}), ...(q.hasta ? { to: q.hasta } : {}) };
   if (q.formato === 'csv') {
     const csv = await svc.csv(getActor(res), type as ReportType, range);
@@ -61,7 +61,7 @@ export const getCategoryAdminController: Catalog = (svc) => async (req, res) => 
   res.json(toCategory(await svc.getCategory(getActor(res), resourceId(req))));
 };
 export const createCategoryController: Catalog = (svc) => async (req, res) => {
-  const b = parseBody(esquemaNuevaCategoria, req);
+  const b = parseBody(newCategorySchema, req);
   res.status(201).json(toCategory(await svc.createCategory(getActor(res), {
     name: b.nombre,
     ...(b.descripcion !== undefined ? { description: b.descripcion } : {}),
@@ -71,7 +71,7 @@ export const createCategoryController: Catalog = (svc) => async (req, res) => {
 };
 export const updateCategoryController: Catalog = (svc) => async (req, res) => {
   const id = resourceId(req);
-  const b = parseBody(esquemaCambioCategoria, req);
+  const b = parseBody(categoryChangeSchema, req);
   res.json(toCategory(await svc.updateCategory(getActor(res), id, {
     ...(b.nombre !== undefined ? { name: b.nombre } : {}),
     ...(b.descripcion !== undefined ? { description: b.descripcion } : {}),
@@ -91,12 +91,12 @@ export const getAddonAdminController: Catalog = (svc) => async (req, res) => {
   res.json(toAddon(await svc.getAddon(getActor(res), resourceId(req))));
 };
 export const createAddonController: Catalog = (svc) => async (req, res) => {
-  const b = parseBody(esquemaAdicional, req);
+  const b = parseBody(addonSchema, req);
   res.status(201).json(toAddon(await svc.createAddon(getActor(res), b.nombre)));
 };
 export const updateAddonController: Catalog = (svc) => async (req, res) => {
   const id = resourceId(req);
-  const b = parseBody(esquemaAdicional, req);
+  const b = parseBody(addonSchema, req);
   res.json(toAddon(await svc.updateAddon(getActor(res), id, b.nombre)));
 };
 export const deleteAddonController: Catalog = (svc) => async (req, res) => {
@@ -105,7 +105,7 @@ export const deleteAddonController: Catalog = (svc) => async (req, res) => {
 };
 
 export const auditLogController = (svc: AuditLogService): RequestHandler => async (req, res) => {
-  const q = parseQuery(esquemaConsultaBitacora, req);
+  const q = parseQuery(auditLogQuerySchema, req);
   const p = await svc.list(getActor(res), {
     ...(q.desde ? { from: q.desde } : {}), ...(q.hasta ? { to: q.hasta } : {}), ...(q.idAdministrador ? { adminId: q.idAdministrador } : {}),
     ...(q.accion ? { action: q.accion } : {}), ...(q.pagina !== undefined ? { page: q.pagina } : {}), ...(q.limite !== undefined ? { limit: q.limite } : {}),

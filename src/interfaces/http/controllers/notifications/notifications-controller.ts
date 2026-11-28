@@ -2,13 +2,13 @@ import type { RequestHandler } from 'express';
 import type { NotificationService } from '../../../../application/notifications/contract.js';
 import { resourceId } from '../../params.js';
 import { getActor } from '../../request-context.js';
-import { esquemaConsultaNotificaciones, esquemaSinCuerpo } from '../../schemas/notifications/notifications.schema.js';
+import { notificationsQuerySchema, noBodySchema } from '../../schemas/notifications/notifications.schema.js';
 import { parseBody, parseQuery } from '../../validation.js';
 
 type Handler = (svc: NotificationService) => RequestHandler;
 
 export const listNotificationsController: Handler = (svc) => async (req, res) => {
-  const q = parseQuery(esquemaConsultaNotificaciones, req);
+  const q = parseQuery(notificationsQuerySchema, req);
   const p = await svc.list(getActor(res), { ...(q.pagina !== undefined ? { page: q.pagina } : {}), ...(q.limite !== undefined ? { limit: q.limite } : {}) });
   res.json({
     elementos: p.items.map((n) => ({
@@ -20,12 +20,12 @@ export const listNotificationsController: Handler = (svc) => async (req, res) =>
 
 export const markReadController: Handler = (svc) => async (req, res) => {
   const id = resourceId(req);
-  parseBody(esquemaSinCuerpo, req);
+  parseBody(noBodySchema, req);
   await svc.markRead(getActor(res), id);
   res.status(204).end();
 };
 
 export const markAllReadController: Handler = (svc) => async (req, res) => {
-  parseBody(esquemaSinCuerpo, req);
+  parseBody(noBodySchema, req);
   res.json({ actualizadas: (await svc.markAllRead(getActor(res))).updated });
 };

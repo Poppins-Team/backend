@@ -1,9 +1,9 @@
-import type { UnidadDeTrabajo } from '../../domain/common/unit-of-work.js';
+import type { UnitOfWork } from '../../domain/common/unit-of-work.js';
 import type { AdminIncidents } from '../../domain/support/repositories/incidents.js';
 import type { AdminTickets } from '../../domain/support/repositories/tickets.js';
-import type { Reloj } from '../../shared/clock.js';
-import { Conflicto, NoEncontrado } from '../../shared/errors.js';
-import { normalizarPaginacion } from '../../shared/pagination.js';
+import type { Clock } from '../../shared/clock.js';
+import { Conflict, NotFound } from '../../shared/errors.js';
+import { normalizePagination } from '../../shared/pagination.js';
 import type { EnqueueEvent, RecordAudit } from '../audit/contract.js';
 import { SLA_WARNING_HOURS, type AdminSupportService, type AdminTicketDetail } from './contract.js';
 
@@ -12,17 +12,17 @@ export interface AdminSupportDeps {
   incidents: AdminIncidents;
   enqueue: EnqueueEvent;
   audit: RecordAudit;
-  unitOfWork: UnidadDeTrabajo;
-  clock: Reloj;
+  unitOfWork: UnitOfWork;
+  clock: Clock;
 }
 
 const paging = (q: { page?: number; limit?: number }) =>
-  normalizarPaginacion({ ...(q.page !== undefined ? { pagina: q.page } : {}), ...(q.limit !== undefined ? { limite: q.limit } : {}) });
+  normalizePagination({ ...(q.page !== undefined ? { page: q.page } : {}), ...(q.limit !== undefined ? { limit: q.limit } : {}) });
 
 /** Soporte para la administración (CP6.4). Un ticket resuelto ya no se asigna, no se responde ni se vuelve a resolver (409). */
 export function createAdminSupportService(deps: AdminSupportDeps): AdminSupportService {
-  const ticketNotFound = () => new NoEncontrado('Ticket no encontrado', 'ticket_no_encontrado');
-  const resolved = () => new Conflicto('El ticket ya está resuelto', 'ticket_resuelto');
+  const ticketNotFound = () => new NotFound('Ticket no encontrado', 'ticket_not_found');
+  const resolved = () => new Conflict('El ticket ya está resuelto', 'ticket_resolved');
 
   async function ticket(ticketId: string): Promise<AdminTicketDetail> {
     const t = await deps.tickets.getForAdmin(ticketId);
@@ -33,18 +33,18 @@ export function createAdminSupportService(deps: AdminSupportDeps): AdminSupportS
   return {
     async listTickets(_actor, q) {
       const page = paging(q);
-      const now = deps.clock.ahora();
+      const now = deps.clock.now();
       const r = await deps.tickets.listForAdmin(
         { ...(q.state ? { state: q.state } : {}), ...(q.priority ? { priority: q.priority } : {}), ...(q.sla ? { sla: q.sla } : {}) },
-        now, new Date(now.getTime() + SLA_WARNING_HOURS * 3_600_000), { limit: page.limite, offset: page.desplazamiento });
-      return { ...r, page: page.pagina, limit: page.limite };
+        now, new Date(now.getTime() + SLA_WARNING_HOURS * 3_600_000), { limit: page.limit, offset: page.offset });
+      return { ...r, page: page.page, limit: page.limit };
     },
 
     getTicket: (_actor, ticketId) => ticket(ticketId),
 
     async assignTicket(actor, ticketId, adminId) {
       const assignee = adminId ?? actor.profileId;
-      await deps.unitOfWork.ejecutar(async (tx) => {
+      await deps.unitOfWork.run(async (tx) => {
         const t = await deps.tickets.lockForAdmin(ticketId, tx);
         if (!t) throw ticketNotFound();
         if (t.state === 'resuelto') throw resolved();
@@ -55,7 +55,7 @@ export function createAdminSupportService(deps: AdminSupportDeps): AdminSupportS
     },
 
     async replyTicket(actor, ticketId, content) {
-      return deps.unitOfWork.ejecutar(async (tx) => {
+      return deps.unitOfWork.run(async (tx) => {
         const t = await deps.tickets.lockForAdmin(ticketId, tx);
         if (!t) throw ticketNotFound();
         if (t.state === 'resuelto') throw resolved();
@@ -71,7 +71,7 @@ export function createAdminSupportService(deps: AdminSupportDeps): AdminSupportS
     },
 
     async resolveTicket(actor, ticketId, resolution) {
-      await deps.unitOfWork.ejecutar(async (tx) => {
+      await deps.unitOfWork.run(async (tx) => {
         const t = await deps.tickets.lockForAdmin(ticketId, tx);
         if (!t) throw ticketNotFound();
         if (t.state === 'resuelto') throw resolved();
@@ -83,17 +83,17 @@ export function createAdminSupportService(deps: AdminSupportDeps): AdminSupportS
 
     async listIncidents(_actor, q) {
       const page = paging(q);
-      const r = await deps.incidents.listForAdmin(q.state ? { state: q.state } : {}, { limit: page.limite, offset: page.desplazamiento });
-      return { ...r, page: page.pagina, limit: page.limite };
+      const r = await deps.incidents.listForAdmin(q.state ? { state: q.state } : {}, { limit: page.limit, offset: page.offset });
+      return { ...r, page: page.page, limit: page.limit };
     },
 
     async setIncidentState(actor, incidentId, state) {
-      await deps.unitOfWork.ejecutar(async (tx) => {
-        if (!(await deps.incidents.setState(incidentId, state, tx))) throw new NoEncontrado('Incidencia no encontrada', 'incidencia_no_encontrada');
+      await deps.unitOfWork.run(async (tx) => {
+        if (!(await deps.incidents.setState(incidentId, state, tx))) throw new NotFound('Incidencia no encontrada', 'incident_not_found');
         await deps.audit({ actor, action: 'cambiar_estado_incidencia', entity: 'incidencia', entityId: incidentId, detail: { estado: state } }, tx);
       });
       const incident = await deps.incidents.getForAdmin(incidentId);
-      if (!incident) throw new NoEncontrado('Incidencia no encontrada', 'incidencia_no_encontrada');
+      if (!incident) throw new NotFound('Incidencia no encontrada', 'incident_not_found');
       return incident;
     },
   };

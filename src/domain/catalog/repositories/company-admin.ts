@@ -1,4 +1,4 @@
-import type { Transaccion } from '../../common/unit-of-work.js';
+import type { Transaction } from '../../common/unit-of-work.js';
 
 /** Estado operativo de la empresa (enum `estado_operativo_empresa`). */
 export type CompanyOperationalStatus = 'pendiente' | 'certificada' | 'suspendida';
@@ -60,25 +60,25 @@ export interface OfferedAddon {
  * empresa se comporta como inexistente (RS-07).
  */
 export interface CompanyAdmin {
-  profile(companyId: string, tx?: Transaccion): Promise<CompanyProfileAdmin | null>;
-  updateProfile(companyId: string, changes: CompanyProfileChanges, tx: Transaccion): Promise<void>;
+  profile(companyId: string, tx?: Transaction): Promise<CompanyProfileAdmin | null>;
+  updateProfile(companyId: string, changes: CompanyProfileChanges, tx: Transaction): Promise<void>;
   /** Cambia la ruta del logo y devuelve la anterior (para borrarla del almacén). */
-  setLogo(companyId: string, logoPath: string, tx: Transaccion): Promise<{ previous: string | null }>;
+  setLogo(companyId: string, logoPath: string, tx: Transaction): Promise<{ previous: string | null }>;
 
   zones(companyId: string): Promise<CompanyZone[]>;
-  addZone(companyId: string, zone: { zone: string; province: string }, tx: Transaccion): Promise<CompanyZone>;
-  updateZone(companyId: string, zoneId: string, changes: { zone?: string; province?: string }, tx: Transaccion): Promise<CompanyZone | null>;
+  addZone(companyId: string, zone: { zone: string; province: string }, tx: Transaction): Promise<CompanyZone>;
+  updateZone(companyId: string, zoneId: string, changes: { zone?: string; province?: string }, tx: Transaction): Promise<CompanyZone | null>;
   /** `has_staff` si la zona tiene personal (no se borra). */
-  deleteZone(companyId: string, zoneId: string, tx: Transaccion): Promise<'deleted' | 'not_found' | 'has_staff'>;
+  deleteZone(companyId: string, zoneId: string, tx: Transaction): Promise<'deleted' | 'not_found' | 'has_staff'>;
   /** ¿La zona es de esta empresa? (la FK solo garantiza que existe). */
-  zoneBelongs(companyId: string, zoneId: string, tx?: Transaccion): Promise<boolean>;
+  zoneBelongs(companyId: string, zoneId: string, tx?: Transaction): Promise<boolean>;
 
   services(companyId: string): Promise<OfferedService[]>;
   /** `no_category` si la categoría no existe. Un cambio de precio no toca las reservas: sus precios están congelados (RN-07). */
-  upsertService(companyId: string, categoryId: string, s: { priceCents: number; durationMinutes: number }, tx: Transaccion): Promise<'ok' | 'no_category'>;
-  deleteService(companyId: string, categoryId: string, tx: Transaccion): Promise<boolean>;
+  upsertService(companyId: string, categoryId: string, s: { priceCents: number; durationMinutes: number }, tx: Transaction): Promise<'ok' | 'no_category'>;
+  deleteService(companyId: string, categoryId: string, tx: Transaction): Promise<boolean>;
 
   addons(companyId: string): Promise<OfferedAddon[]>;
-  upsertAddon(companyId: string, addonId: string, priceCents: number, tx: Transaccion): Promise<'ok' | 'no_addon'>;
-  deleteAddon(companyId: string, addonId: string, tx: Transaccion): Promise<boolean>;
+  upsertAddon(companyId: string, addonId: string, priceCents: number, tx: Transaction): Promise<'ok' | 'no_addon'>;
+  deleteAddon(companyId: string, addonId: string, tx: Transaction): Promise<boolean>;
 }

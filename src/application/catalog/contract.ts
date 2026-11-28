@@ -6,13 +6,13 @@ import type {
   CompanyOperationalStatus, CompanyProfileAdmin, CompanyProfileChanges, CompanyZone, OfferedAddon, OfferedService,
 } from '../../domain/catalog/repositories/company-admin.js';
 import type { AddonRecord, CategoryInput, CategoryRecord } from '../../domain/catalog/repositories/catalog-admin.js';
-import type { Transaccion } from '../../domain/common/unit-of-work.js';
+import type { Transaction } from '../../domain/common/unit-of-work.js';
 import type { ActorContext } from '../../domain/identity/actor.js';
 import type { VerificationRecord } from '../administration/contract.js';
 export type { NewCompany };
 
 /** Contrato del módulo catalog: alta de una empresa `pendiente` con sus zonas (D-30), dentro de la transacción dada. */
-export type RegisterPendingCompany = (company: NewCompany, tx: Transaccion) => Promise<void>;
+export type RegisterPendingCompany = (company: NewCompany, tx: Transaction) => Promise<void>;
 
 export type { AddonView, CategoryView, CompanyCard, CompanyProfile, CompanySort, ReviewView, SlotView } from '../../domain/catalog/repositories/comparison-queries.js';
 export { COMPANY_SORTS } from '../../domain/catalog/repositories/comparison-queries.js';

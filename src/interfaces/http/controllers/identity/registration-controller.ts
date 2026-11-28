@@ -1,9 +1,9 @@
 import type { Request, RequestHandler } from 'express';
 import type { RegistrationService, RequestMeta, UploadedDocument } from '../../../../application/identity/contract.js';
-import { ErrorValidacion } from '../../../../shared/errors.js';
+import { ValidationError } from '../../../../shared/errors.js';
 import { uploadedFile } from '../../middlewares/uploads.js';
 import { getAuthentication } from '../../request-context.js';
-import { DOCUMENT_FIELDS, esquemaCompletarHogar, esquemaRegistroEmpresa, esquemaRegistroHogar } from '../../schemas/identity/registration.schema.js';
+import { DOCUMENT_FIELDS, completeHouseholdSchema, companyRegistrationSchema, householdRegistrationSchema } from '../../schemas/identity/registration.schema.js';
 import { parseBody } from '../../validation.js';
 
 export function requestMeta(req: Request): RequestMeta {
@@ -13,7 +13,7 @@ export function requestMeta(req: Request): RequestMeta {
 /** `POST /registro/hogar`. */
 export function registerHouseholdController(registration: RegistrationService): RequestHandler {
   return async (req, res) => {
-    const b = parseBody(esquemaRegistroHogar, req);
+    const b = parseBody(householdRegistrationSchema, req);
     const { profileId } = await registration.registerHousehold({
       firstNames: b.nombres, lastNames: b.apellidos, email: b.correo, password: b.contrasena,
       ...(b.telefono ? { phone: b.telefono } : {}), policyVersion: b.versionPolitica,
@@ -26,8 +26,8 @@ export function registerHouseholdController(registration: RegistrationService): 
 export function completeHouseholdController(registration: RegistrationService): RequestHandler {
   return async (req, res) => {
     const auth = getAuthentication(res);
-    if (auth.kind !== 'unregistered') throw new ErrorValidacion('El registro de esta cuenta ya está completo', undefined, 'registro_ya_completo');
-    const b = parseBody(esquemaCompletarHogar, req);
+    if (auth.kind !== 'unregistered') throw new ValidationError('El registro de esta cuenta ya está completo', undefined, 'registration_already_complete');
+    const b = parseBody(completeHouseholdSchema, req);
     const { profileId } = await registration.completeGoogleHousehold(auth.authId, {
       firstNames: b.nombres, lastNames: b.apellidos, ...(b.telefono ? { phone: b.telefono } : {}), policyVersion: b.versionPolitica,
     }, requestMeta(req));
@@ -42,9 +42,9 @@ export function registerCompanyController(registration: RegistrationService): Re
     try {
       raw = JSON.parse(typeof req.body?.datos === 'string' ? req.body.datos : '');
     } catch {
-      throw new ErrorValidacion('El campo datos debe ser JSON', undefined, 'json_invalido');
+      throw new ValidationError('El campo datos debe ser JSON', undefined, 'invalid_json');
     }
-    const b = parseBody(esquemaRegistroEmpresa, { body: raw } as Request);
+    const b = parseBody(companyRegistrationSchema, { body: raw } as Request);
     const documents: UploadedDocument[] = [];
     for (const type of DOCUMENT_FIELDS) {
       const content = uploadedFile(req, type);

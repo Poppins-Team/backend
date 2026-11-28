@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export const esquemaEstadoSalud = z
+export const healthStatusSchema = z
   .object({
     estado: z.enum(['ok', 'degradado']),
     componentes: z.record(z.string(), z.enum(['ok', 'falla'])),

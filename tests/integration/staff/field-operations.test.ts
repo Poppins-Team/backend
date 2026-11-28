@@ -1,27 +1,27 @@
 import request from 'supertest';
 import type { Express } from 'express';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { crearApp } from '../../../src/app.js';
-import { crearContenedor, type Contenedor } from '../../../src/composition/container.js';
-import { CifradorCampos } from '../../../src/infrastructure/db/field-cipher.js';
+import { createApp } from '../../../src/app.js';
+import { createContainer, type Container } from '../../../src/composition/container.js';
+import { FieldCipher } from '../../../src/infrastructure/db/field-cipher.js';
 import { STAFF_DOCUMENT_PATH_CONTEXT } from '../../../src/infrastructure/repositories/administration/staff-verifications.pg.js';
 import { EVIDENCE_PATH_CONTEXT } from '../../../src/infrastructure/repositories/bookings/staff-bookings.pg.js';
-import { loggerNulo } from '../../../src/shared/log.js';
+import { nullLogger } from '../../../src/shared/log.js';
 import type { TestBooking, TestCompany, TestStaff } from '../../support/factories.js';
 import { exifOf, jpegWithExif, minimalPdf, pngImage } from '../../support/files.js';
 import { startTestRun, type TestRunContext } from '../../support/test-run-context.js';
 
 /** Operación en campo del personal de punta a punta contra Supabase real (CP5.1, "Completo cuando"). */
 let run: TestRunContext;
-let container: Contenedor;
+let container: Container;
 let app: Express;
-let cipher: CifradorCampos;
+let cipher: FieldCipher;
 
 beforeAll(async () => {
   run = await startTestRun();
-  container = crearContenedor(run.config);
-  app = crearApp({ casos: container.casos, http: container.http, logger: loggerNulo });
-  cipher = new CifradorCampos(run.config.cifradoLlave);
+  container = createContainer(run.config);
+  app = createApp({ cases: container.cases, http: container.http, logger: nullLogger });
+  cipher = new FieldCipher(run.config.encryptionKey);
 }, 60_000);
 
 afterAll(async () => {
@@ -31,7 +31,7 @@ afterAll(async () => {
   for (const r of (await run.pool.query<{ id: string }>('select id_seguimiento as id from public.seguimiento where id_reserva = any($1::uuid[])', [bookings])).rows) run.registry.addRow('public.seguimiento', r.id);
   for (const r of (await run.pool.query<{ id: string; archivo_url: string }>('select id_evidencia as id, archivo_url from public.evidencia_reserva where id_reserva = any($1::uuid[])', [bookings])).rows) {
     run.registry.addRow('public.evidencia_reserva', r.id);
-    run.registry.addFile('evidencias', cipher.descifrar(r.archivo_url, EVIDENCE_PATH_CONTEXT));
+    run.registry.addFile('evidencias', cipher.decrypt(r.archivo_url, EVIDENCE_PATH_CONTEXT));
   }
   const incidents = (await run.pool.query<{ id: string }>('select id_incidencia as id from public.incidencia where id_reserva = any($1::uuid[])', [bookings])).rows.map((r) => r.id);
   for (const id of incidents) run.registry.addRow('public.incidencia', id);
@@ -42,11 +42,11 @@ afterAll(async () => {
   const docs = await run.pool.query<{ archivo_url: string }>(
     `select d.archivo_url from public.documento_verificacion_personal d join public.verificacion_personal v using (id_verificacion_personal)
       where v.id_personal = any($1::uuid[])`, [staffIds]);
-  for (const d of docs.rows) run.registry.addFile('documentos-verificacion', cipher.descifrar(d.archivo_url, STAFF_DOCUMENT_PATH_CONTEXT));
+  for (const d of docs.rows) run.registry.addFile('documentos-verificacion', cipher.decrypt(d.archivo_url, STAFF_DOCUMENT_PATH_CONTEXT));
   for (const r of (await run.pool.query<{ id: string }>('select id from interno.outbox where id_agregado = any($1::uuid[])', [[...bookings, ...incidents, ...staffIds]])).rows) {
     run.registry.addRow('interno.outbox', r.id);
   }
-  await container?.cerrar();
+  await container?.close();
   await run.finish();
 }, 180_000);
 
@@ -122,7 +122,7 @@ describe('operación en campo del personal contra Supabase real', () => {
     const stored = (await run.pool.query<{ archivo_url: string }>('select archivo_url from public.evidencia_reserva where id_reserva = $1', [booking.bookingId])).rows;
     expect(stored).toHaveLength(1);
     expect(stored[0]!.archivo_url.startsWith('v1:')).toBe(true);
-    const path = cipher.descifrar(stored[0]!.archivo_url, EVIDENCE_PATH_CONTEXT);
+    const path = cipher.decrypt(stored[0]!.archivo_url, EVIDENCE_PATH_CONTEXT);
     expect(path.startsWith(`empresas/${company.companyId}/reservas/${booking.bookingId}/`)).toBe(true);
 
     const url: string = res.body.evidencias[0];
@@ -138,14 +138,14 @@ describe('operación en campo del personal contra Supabase real', () => {
     await request(app).post(action(booking, 'confirmar-recepcion')).set(h);
     const early = await request(app).post(action(booking, 'completar')).set(h).attach('fotos', await pngImage(), 'foto.png');
     expect(early.status).toBe(409);
-    expect(early.body.error.codigo).toBe('transicion_no_permitida');
+    expect(early.body.error.codigo).toBe('transition_not_allowed');
     expect((await row(booking)).estado_reserva).toBe('confirmada');
 
     await run.pool.query("update public.reserva set estado_reserva = 'en_camino' where id_reserva = $1", [booking.bookingId]);
     await run.pool.query("update public.reserva set estado_reserva = 'en_ejecucion', hora_inicio_real = now() where id_reserva = $1", [booking.bookingId]);
     const pdf = await request(app).post(action(booking, 'completar')).set(h).attach('fotos', minimalPdf(), 'foto.jpg');
     expect(pdf.status).toBe(400);
-    expect(pdf.body.error.codigo).toBe('evidencia_no_imagen');
+    expect(pdf.body.error.codigo).toBe('evidence_not_image');
     const none = await request(app).post(action(booking, 'completar')).set(h).field('notasCierre', 'Sin fotos');
     expect(none.status).toBe(400);
     expect((await row(booking)).estado_reserva).toBe('en_ejecucion');
@@ -171,7 +171,7 @@ describe('operación en campo del personal contra Supabase real', () => {
     const h = await auth(staff);
     const denied = await request(app).get(api('/personal/asignaciones')).set(h);
     expect(denied.status).toBe(403);
-    expect(denied.body.error.codigo).toBe('personal_no_verificado');
+    expect(denied.body.error.codigo).toBe('staff_not_verified');
 
     const resent = await request(app).post(api('/personal/documentos')).set(h)
       .attach('cedula', await pngImage(), 'cedula.png').attach('antecedentes_penales', minimalPdf(), 'antecedentes.pdf');
@@ -185,7 +185,7 @@ describe('operación en campo del personal contra Supabase real', () => {
     const h = await auth(staff);
     const early = await request(app).post(action(booking, 'incidencias')).set(h).send({ tipo: 'acceso_denegado', descripcion: 'Portón cerrado' });
     expect(early.status).toBe(409);
-    expect(early.body.error.codigo).toBe('incidencia_no_permitida');
+    expect(early.body.error.codigo).toBe('incident_not_allowed');
 
     await request(app).post(action(booking, 'confirmar-recepcion')).set(h);
     await request(app).post(action(booking, 'iniciar-trayecto')).set(h).send({ etaMinutos: 10 });
@@ -205,7 +205,7 @@ describe('operación en campo del personal contra Supabase real', () => {
     const h = await auth(staff);
     const early = await request(app).post(action(booking, 'iniciar-trayecto')).set(h).send({ etaMinutos: 15 });
     expect(early.status).toBe(409);
-    expect(early.body.error.codigo).toBe('recepcion_no_confirmada');
+    expect(early.body.error.codigo).toBe('reception_not_confirmed');
     await request(app).post(action(booking, 'confirmar-recepcion')).set(h);
     const withPosition = await request(app).post(action(booking, 'iniciar-trayecto')).set(h).send({ etaMinutos: 15, lat: 18.47, lng: -69.9 });
     expect(withPosition.status).toBe(400);

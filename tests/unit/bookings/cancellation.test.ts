@@ -7,7 +7,7 @@ import type { ActorContext } from '../../../src/domain/identity/actor.js';
 
 /** Cancelación del hogar con dobles en memoria (CP3.5, D-28, §7.4). */
 const actor: ActorContext = { authId: 'auth-1', role: 'hogar', profileId: 'hogar-1', aal: 'aal1', accountStatus: 'active' };
-const TX = { tipo: 'transaccion' as const };
+const TX = { type: 'transaction' as const };
 
 function setup(state: BookingState, options: { owner?: string; charged?: number | null; cancelFromReturnsNull?: boolean } = {}) {
   const booking: PayableBooking = {
@@ -31,7 +31,7 @@ function setup(state: BookingState, options: { owner?: string; charged?: number 
     },
     supply: { releaseSlot: async (slotId) => { calls.released.push(slotId); } },
     enqueue: async (e: OutboxEvent) => { calls.events.push(e.eventType); },
-    unitOfWork: { ejecutar: (work) => work(TX) },
+    unitOfWork: { run: (work) => work(TX) },
     penalties: { confirmedPercent: 15, onTheWayPercent: 30 },
   });
   return { service, booking, calls };
@@ -55,8 +55,8 @@ describe('cancelar como hogar', () => {
   it('PR-35-024 · un monto aceptado desactualizado → Conflicto penalidad_cambio con la vista previa nueva y no cancela, ni libera, ni liquida [D-28]', async () => {
     const { service, booking, calls } = setup('en_camino');
     await expect(service.cancel(actor, 'r-1', { reason: 'Cambio de planes', acceptedRetainedCents: 15_000 })).rejects.toMatchObject({
-      estadoHttp: 409, codigo: 'penalidad_cambio',
-      detalles: { vistaPrevia: { estado: 'en_camino', porcentaje: 30, montoCobradoCentavos: 100_000, montoRetenidoCentavos: 30_000, montoReembolsoCentavos: 70_000 } },
+      httpStatus: 409, code: 'penalty_changed',
+      details: { vistaPrevia: { estado: 'en_camino', porcentaje: 30, montoCobradoCentavos: 100_000, montoRetenidoCentavos: 30_000, montoReembolsoCentavos: 70_000 } },
     });
     expect(booking.state).toBe('en_camino');
     expect(calls).toEqual({ cancelFrom: [], released: [], settled: [], events: [] });
@@ -64,14 +64,14 @@ describe('cancelar como hogar', () => {
 
   it('PR-35-025 · en_ejecucion → cancelacion_no_permitida; ya cancelada → reserva_cancelada; ajena → 404; si otra transición ganó → reserva_no_cancelable [§7.1, RS-07, RF-13]', async () => {
     await expect(setup('en_ejecucion').service.cancel(actor, 'r-1', { reason: 'x', acceptedRetainedCents: 0 }))
-      .rejects.toMatchObject({ estadoHttp: 409, codigo: 'cancelacion_no_permitida' });
+      .rejects.toMatchObject({ httpStatus: 409, code: 'cancellation_not_allowed' });
     await expect(setup('cancelada').service.cancel(actor, 'r-1', { reason: 'x', acceptedRetainedCents: 0 }))
-      .rejects.toMatchObject({ estadoHttp: 409, codigo: 'reserva_cancelada' });
+      .rejects.toMatchObject({ httpStatus: 409, code: 'booking_cancelled' });
     const foreign = setup('confirmada', { owner: 'hogar-2' });
-    await expect(foreign.service.cancel(actor, 'r-1', { reason: 'x', acceptedRetainedCents: 15_000 })).rejects.toMatchObject({ estadoHttp: 404, codigo: 'reserva_no_encontrada' });
-    await expect(foreign.service.preview(actor, 'r-1')).rejects.toMatchObject({ estadoHttp: 404 });
+    await expect(foreign.service.cancel(actor, 'r-1', { reason: 'x', acceptedRetainedCents: 15_000 })).rejects.toMatchObject({ httpStatus: 404, code: 'booking_not_found' });
+    await expect(foreign.service.preview(actor, 'r-1')).rejects.toMatchObject({ httpStatus: 404 });
     const raced = setup('confirmada', { cancelFromReturnsNull: true });
-    await expect(raced.service.cancel(actor, 'r-1', { reason: 'x', acceptedRetainedCents: 15_000 })).rejects.toMatchObject({ estadoHttp: 409, codigo: 'reserva_no_cancelable' });
+    await expect(raced.service.cancel(actor, 'r-1', { reason: 'x', acceptedRetainedCents: 15_000 })).rejects.toMatchObject({ httpStatus: 409, code: 'booking_not_cancellable' });
     expect(raced.calls.released).toEqual([]);
   });
 

@@ -1,45 +1,45 @@
-import type { Reloj } from '../../shared/clock.js';
-import type { SondaComponente } from '../../domain/health/ports.js';
-import { combinarEstados, type EstadoComponente } from '../../domain/health/health-status.js';
-import type { ConsultarSalud, EstadoSalud } from './contract.js';
+import type { Clock } from '../../shared/clock.js';
+import type { ComponentProbe } from '../../domain/health/ports.js';
+import { combineStatuses, type ComponentStatus } from '../../domain/health/health-status.js';
+import type { HealthQuery, EstadoSalud } from './contract.js';
 
-export interface DependenciasConsultarSalud {
-  sondas: readonly SondaComponente[];
-  reloj: Reloj;
+export interface HealthQueryDependencies {
+  probes: readonly ComponentProbe[];
+  clock: Clock;
   /** Tiempo máximo por sonda; si se supera, el componente cuenta como 'falla'. Por defecto 2000 ms. */
-  limiteMs?: number;
+  timeoutMs?: number;
 }
 
-async function comprobarConLimite(sonda: SondaComponente, limiteMs: number): Promise<boolean> {
-  let temporizador: ReturnType<typeof setTimeout> | undefined;
-  const vencida = new Promise<boolean>((resolver) => {
-    temporizador = setTimeout(() => resolver(false), limiteMs);
+async function checkWithTimeout(probe: ComponentProbe, timeoutMs: number): Promise<boolean> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const expired = new Promise<boolean>((resolve) => {
+    timer = setTimeout(() => resolve(false), timeoutMs);
   });
   try {
-    return await Promise.race([sonda.comprobar(), vencida]);
+    return await Promise.race([probe.check(), expired]);
   } finally {
-    clearTimeout(temporizador);
+    clearTimeout(timer);
   }
 }
 
 /** Nunca lanza: una sonda que devuelve false, lanza o vence cuenta como 'falla'. */
-export function crearConsultarSalud(dep: DependenciasConsultarSalud): ConsultarSalud {
-  const limiteMs = dep.limiteMs ?? 2000;
+export function createHealthQuery(dep: HealthQueryDependencies): HealthQuery {
+  const timeoutMs = dep.timeoutMs ?? 2000;
   return async (): Promise<EstadoSalud> => {
-    const resultados = await Promise.allSettled(dep.sondas.map((s) => comprobarConLimite(s, limiteMs)));
+    const results = await Promise.allSettled(dep.probes.map((s) => checkWithTimeout(s, timeoutMs)));
 
-    const componentes: Record<string, EstadoComponente> = {};
-    resultados.forEach((res, index) => {
-      const sonda = dep.sondas[index];
-      if (!sonda) return;
+    const components: Record<string, ComponentStatus> = {};
+    results.forEach((res, index) => {
+      const probe = dep.probes[index];
+      if (!probe) return;
       const ok = res.status === 'fulfilled' && res.value === true;
-      componentes[sonda.nombre] = ok ? 'ok' : 'falla';
+      components[probe.name] = ok ? 'ok' : 'falla';
     });
 
     return {
-      estado: combinarEstados(componentes),
-      componentes,
-      fecha: dep.reloj.ahora().toISOString(),
+      estado: combineStatuses(components),
+      componentes: components,
+      fecha: dep.clock.now().toISOString(),
     };
   };
 }

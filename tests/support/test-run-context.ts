@@ -1,14 +1,14 @@
 import type pg from 'pg';
-import { crearAdaptadores, type Adaptadores } from '../../src/composition/adapters.js';
-import type { Configuracion } from '../../src/config/config.js';
-import { RelojSistema } from '../../src/infrastructure/adapters/system-clock.js';
-import { crearPool } from '../../src/infrastructure/db/pool.js';
-import { loggerNulo } from '../../src/shared/log.js';
+import { createAdapters, type Adapters } from '../../src/composition/adapters.js';
+import type { Config } from '../../src/config/config.js';
+import { SystemClock } from '../../src/infrastructure/adapters/system-clock.js';
+import { createPool } from '../../src/infrastructure/db/pool.js';
+import { nullLogger } from '../../src/shared/log.js';
 import { cleanupRun, type CleanupReport } from './cleanup.js';
 import { TestDataFactory } from './factories.js';
-import { configuracionReal } from './real-env.js';
+import { realConfig } from './real-env.js';
 import { RunRegistry } from './run-registry.js';
-import { idCorrida } from './test-run.js';
+import { newRunId } from './test-run.js';
 
 /**
  * Todo lo que necesita una prueba que crea datos en el proyecto real (§8.1): la configuración, el pool como
@@ -19,9 +19,9 @@ import { idCorrida } from './test-run.js';
  */
 export interface TestRunContext {
   runId: string;
-  config: Configuracion;
+  config: Config;
   pool: pg.Pool;
-  adapters: Adaptadores;
+  adapters: Adapters;
   registry: RunRegistry;
   factory: TestDataFactory;
   /** Limpia lo registrado y cierra el pool. Se puede llamar una sola vez. */
@@ -29,18 +29,18 @@ export interface TestRunContext {
 }
 
 export async function startTestRun(): Promise<TestRunContext> {
-  const config = configuracionReal();
-  const pool = crearPool({
-    url: config.bd.url, caRuta: config.bd.caRuta, tamano: 3, statementTimeoutMs: config.bd.statementTimeoutMs, logger: loggerNulo,
+  const config = realConfig();
+  const pool = createPool({
+    url: config.db.url, pathCa: config.db.pathCa, size: 3, statementTimeoutMs: config.db.statementTimeoutMs, logger: nullLogger,
   });
-  const adapters = crearAdaptadores(config, loggerNulo, new RelojSistema());
-  const runId = idCorrida();
+  const adapters = createAdapters(config, nullLogger, new SystemClock());
+  const runId = newRunId();
   const registry = new RunRegistry(runId);
   const factory = new TestDataFactory({
     db: pool,
-    auth: adapters.administradorAuth,
+    auth: adapters.authAdmin,
     registry,
-    sessions: { supabaseUrl: config.supabase.url, anonKey: config.supabase.llaveAnonima },
+    sessions: { supabaseUrl: config.supabase.url, anonKey: config.supabase.anonKey },
   });
 
   let finished = false;
@@ -51,7 +51,7 @@ export async function startTestRun(): Promise<TestRunContext> {
       finished = true;
       try {
         return await cleanupRun(registry, {
-          db: pool, auth: adapters.administradorAuth, storage: adapters.almacen, nodeEnv: process.env.NODE_ENV,
+          db: pool, auth: adapters.authAdmin, storage: adapters.storage, nodeEnv: process.env.NODE_ENV,
         });
       } finally {
         await pool.end();

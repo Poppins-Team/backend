@@ -109,7 +109,7 @@ class Analyzer {
 
   private callIsFixed(node: ts.CallExpression, trusted: Scope): boolean {
     const callee = node.expression;
-    // `lista.map((k, i) => …).join(', ')`: el callback debe devolver texto fijo (sus parámetros no son de confianza,
+    // `list.map((k, i) => …).join(', ')`: el callback debe devolver texto fijo (sus parámetros no son de confianza,
     // salvo como llave de un mapa constante o como número de marcador).
     if (ts.isPropertyAccessExpression(callee) && callee.name.text === 'join'
       && ts.isCallExpression(callee.expression) && ts.isPropertyAccessExpression(callee.expression.expression)

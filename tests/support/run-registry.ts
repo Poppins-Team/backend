@@ -6,7 +6,7 @@ import type { Bucket } from '../../src/domain/common/file-storage.js';
 /**
  * Registro de todo lo que crea una corrida de pruebas (§8.1, punto 2). La limpieza borra solo lo que está aquí.
  * Se guarda en `tmp/test-runs/<ID_CORRIDA>/<parte>.json` después de cada alta: si el proceso se corta, se limpia
- * luego con `npm run limpiar-pruebas -- <ID_CORRIDA>`.
+ * luego con `npm run clean-tests -- <ID_CORRIDA>`.
  */
 
 /**
@@ -81,7 +81,7 @@ export class RunRegistry {
     this.record = existing ?? { runId, createdAt: new Date().toISOString(), rows: {}, authUsers: [], files: [] };
   }
 
-  /** Lee los registros que dejó una corrida (para `limpiar-pruebas`). */
+  /** Lee los registros que dejó una corrida (para `clean-tests`). */
   static loadAll(runId: string, dir?: string): RunRegistry[] {
     const folder = runDir(runId, dir);
     if (!fs.existsSync(folder)) return [];

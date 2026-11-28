@@ -4,18 +4,18 @@ import type { StaffVerificationDocument } from '../../../src/application/adminis
 import { createTeamService } from '../../../src/application/company_operations/team.js';
 import type { AccountService, CreateAccountInput } from '../../../src/application/identity/contract.js';
 import { scheduleProblem, type WeeklySlot } from '../../../src/domain/catalog/repositories/staff-skills.js';
-import type { Transaccion } from '../../../src/domain/common/unit-of-work.js';
+import type { Transaction } from '../../../src/domain/common/unit-of-work.js';
 import type { ActorContext } from '../../../src/domain/identity/actor.js';
 import type { CompanyPeople, StaffMember } from '../../../src/domain/identity/repositories/company-people.js';
 import { FileInspectorSharp } from '../../../src/infrastructure/adapters/file-inspector.js';
-import { AlmacenMemoria } from '../../support/doubles/other-doubles.js';
+import { InMemoryStorage } from '../../support/doubles/other-doubles.js';
 import { minimalPdf, pngImage } from '../../support/files.js';
 
 /** Equipo de la empresa (CP4.2) con dobles: cuentas, personal, categorías y verificaciones en memoria. */
-const TX: Transaccion = { tipo: 'transaccion' } as unknown as Transaccion;
+const TX: Transaction = { type: 'transaction' } as unknown as Transaction;
 const actor: ActorContext = { authId: 'a-1', role: 'responsable', profileId: 'r-1', aal: 'aal1', accountStatus: 'active', companyId: 'e-1', companyStatus: 'certified' };
 
-let storage: AlmacenMemoria;
+let storage: InMemoryStorage;
 let staff: Map<string, StaffMember & { companyId: string }>;
 let categories: Map<string, string[]>;
 let schedules: Map<string, WeeklySlot[]>;
@@ -33,7 +33,7 @@ function accounts(): AccountService {
     create: async (_actor, input: CreateAccountInput) => {
       accountCalls.push(`create:${input.role}`);
       const id = `p-${staff.size + 1}`;
-      if (input.zoneId === 'z-ajena') throw Object.assign(new Error('La zona no pertenece a la empresa'), { estadoHttp: 400, codigo: 'zona_invalida' });
+      if (input.zoneId === 'z-ajena') throw Object.assign(new Error('La zona no pertenece a la empresa'), { httpStatus: 400, code: 'invalid_zone' });
       // Igual que el servicio real: el perfil y el trabajo de los otros módulos van en una transacción; si falla, nada queda.
       const snapshot = new Map(staff);
       staff.set(id, member(id, 'e-1', { firstNames: input.firstNames, zoneId: input.zoneId ?? 'z-1' }));
@@ -91,7 +91,7 @@ function service() {
     })),
     storage, fileInspector: new FileInspectorSharp(),
     enqueue: async (e) => { events.push(e); },
-    unitOfWork: { ejecutar: (work) => work(TX) },
+    unitOfWork: { run: (work) => work(TX) },
   });
 }
 
@@ -99,7 +99,7 @@ const docs = async () => [{ type: 'cedula', content: await pngImage() }, { type:
 const newStaff = { firstNames: 'Ana', lastNames: 'Gómez', email: 'ana@x.do', password: 'Ejemplo2026', policyVersion: '1.0', zoneId: 'z-1', categoryIds: ['cat-1'], schedule: [{ day: 1, start: '08:00', end: '17:00' }] };
 
 beforeEach(() => {
-  storage = new AlmacenMemoria();
+  storage = new InMemoryStorage();
   staff = new Map([['s-ajeno', member('s-ajeno', 'e-2')], ['s-verificado', member('s-verificado', 'e-1', { verificationStatus: 'aprobada' })]]);
   categories = new Map();
   schedules = new Map();
@@ -123,25 +123,25 @@ describe('equipo de la empresa', () => {
     expect(created).toMatchObject({ verificationStatus: 'pendiente', assignable: false, categoryIds: ['cat-1'], schedule: newStaff.schedule });
     expect(verifications).toHaveLength(1);
     expect(verifications[0]!.documents.map((d) => d.type).sort()).toEqual(['antecedentes_penales', 'cedula']);
-    expect([...storage.archivos.keys()].every((k) => k.startsWith('documentos-verificacion/empresas/e-1/personal/'))).toBe(true);
-    expect(storage.archivos.size).toBe(2);
+    expect([...storage.files.keys()].every((k) => k.startsWith('documentos-verificacion/empresas/e-1/personal/'))).toBe(true);
+    expect(storage.files.size).toBe(2);
     expect(events).toEqual([{ eventType: 'verificacion_pendiente', aggregate: 'personal', aggregateId: created.staffId }]);
   });
 
   it('PR-42-003 · si algo falla (categoría inexistente o zona de otra empresa) no queda personal ni archivos (compensación) [§6.3, D-10]', async () => {
-    await expect(service().createStaff(actor, { ...newStaff, categoryIds: ['otra'] }, await docs())).rejects.toMatchObject({ estadoHttp: 400, codigo: 'categoria_invalida' });
-    expect(storage.archivos.size).toBe(0);
+    await expect(service().createStaff(actor, { ...newStaff, categoryIds: ['otra'] }, await docs())).rejects.toMatchObject({ httpStatus: 400, code: 'invalid_category' });
+    expect(storage.files.size).toBe(0);
     expect(verifications).toHaveLength(0);
-    await expect(service().createStaff(actor, { ...newStaff, zoneId: 'z-ajena' }, await docs())).rejects.toMatchObject({ codigo: 'zona_invalida' });
-    expect(storage.archivos.size).toBe(0);
+    await expect(service().createStaff(actor, { ...newStaff, zoneId: 'z-ajena' }, await docs())).rejects.toMatchObject({ code: 'invalid_zone' });
+    expect(storage.files.size).toBe(0);
     expect([...staff.keys()].sort()).toEqual(['s-ajeno', 's-verificado']);
   });
 
   it('PR-42-004 · sin los dos documentos o con un horario inválido es 400 antes de crear la cuenta o subir archivos [D-31, S5]', async () => {
-    await expect(service().createStaff(actor, newStaff, [(await docs())[0]!])).rejects.toMatchObject({ estadoHttp: 400, codigo: 'documentos_incompletos' });
-    await expect(service().createStaff(actor, { ...newStaff, schedule: [{ day: 1, start: '10:00', end: '09:00' }] }, await docs())).rejects.toMatchObject({ estadoHttp: 400, codigo: 'horario_invalido' });
+    await expect(service().createStaff(actor, newStaff, [(await docs())[0]!])).rejects.toMatchObject({ httpStatus: 400, code: 'incomplete_documents' });
+    await expect(service().createStaff(actor, { ...newStaff, schedule: [{ day: 1, start: '10:00', end: '09:00' }] }, await docs())).rejects.toMatchObject({ httpStatus: 400, code: 'invalid_schedule' });
     expect(accountCalls).toEqual([]);
-    expect(storage.archivos.size).toBe(0);
+    expect(storage.files.size).toBe(0);
   });
 
   it('PR-42-005 · personal de otra empresa es 404 en todas las operaciones sin llamar al servicio de cuentas ni subir archivos; una zona ajena al editar es 400 zona_invalida [RS-07, CP4.2]', async () => {
@@ -151,15 +151,15 @@ describe('equipo de la empresa', () => {
       () => svc.editStaffCredentials(actor, 's-ajeno', { password: 'Nueva2026x' }), () => svc.suspendStaff(actor, 's-ajeno'),
       () => svc.reactivateStaff(actor, 's-ajeno'), () => svc.removeStaff(actor, 's-ajeno'),
       async () => svc.resubmitStaffDocuments(actor, 's-ajeno', await docs()),
-    ]) await expect(op()).rejects.toMatchObject({ estadoHttp: 404 });
+    ]) await expect(op()).rejects.toMatchObject({ httpStatus: 404 });
     expect(accountCalls).toEqual([]);
-    expect(storage.archivos.size).toBe(0);
-    await expect(svc.updateStaff(actor, 's-verificado', { zoneId: 'z-ajena' })).rejects.toMatchObject({ estadoHttp: 400, codigo: 'zona_invalida' });
+    expect(storage.files.size).toBe(0);
+    await expect(svc.updateStaff(actor, 's-verificado', { zoneId: 'z-ajena' })).rejects.toMatchObject({ httpStatus: 400, code: 'invalid_zone' });
   });
 
   it('PR-42-006 · un personal verificado no reemplaza documentos (409); uno rechazado reenvía, abre una verificación nueva y vuelve a pendiente [D-31, RF-12]', async () => {
     const svc = service();
-    await expect(svc.resubmitStaffDocuments(actor, 's-verificado', await docs())).rejects.toMatchObject({ estadoHttp: 409, codigo: 'personal_verificado' });
+    await expect(svc.resubmitStaffDocuments(actor, 's-verificado', await docs())).rejects.toMatchObject({ httpStatus: 409, code: 'staff_verified' });
     staff.set('s-rechazado', member('s-rechazado', 'e-1', { verificationStatus: 'rechazada' }));
     const result = await svc.resubmitStaffDocuments(actor, 's-rechazado', await docs());
     expect(result.verificationStatus).toBe('pendiente');
@@ -174,12 +174,12 @@ describe('equipo de la empresa', () => {
     const result = await svc.resubmitOwnDocuments(self, await docs());
     expect(result).toMatchObject({ staffId: 's-pendiente', verificationStatus: 'pendiente' });
     expect(verifications.map((v) => v.staffId)).toEqual(['s-pendiente']);
-    expect([...storage.archivos.keys()].every((k) => k.startsWith('documentos-verificacion/empresas/e-1/personal/'))).toBe(true);
+    expect([...storage.files.keys()].every((k) => k.startsWith('documentos-verificacion/empresas/e-1/personal/'))).toBe(true);
 
     await expect(svc.resubmitOwnDocuments({ ...self, profileId: 's-verificado', verificationStatus: 'verified' }, await docs()))
-      .rejects.toMatchObject({ estadoHttp: 409, codigo: 'personal_verificado' });
-    const before = storage.archivos.size;
-    await expect(svc.resubmitOwnDocuments(actor, await docs())).rejects.toMatchObject({ estadoHttp: 404 });
-    expect(storage.archivos.size).toBe(before);
+      .rejects.toMatchObject({ httpStatus: 409, code: 'staff_verified' });
+    const before = storage.files.size;
+    await expect(svc.resubmitOwnDocuments(actor, await docs())).rejects.toMatchObject({ httpStatus: 404 });
+    expect(storage.files.size).toBe(before);
   });
 });

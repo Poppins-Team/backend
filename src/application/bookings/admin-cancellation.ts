@@ -1,6 +1,6 @@
 import type { BookingTransitions } from '../../domain/bookings/repositories/bookings.js';
-import type { UnidadDeTrabajo } from '../../domain/common/unit-of-work.js';
-import { Conflicto, NoEncontrado } from '../../shared/errors.js';
+import type { UnitOfWork } from '../../domain/common/unit-of-work.js';
+import { Conflict, NotFound } from '../../shared/errors.js';
 import type { EnqueueEvent, RecordAudit } from '../audit/contract.js';
 import type { CatalogBookingSupply } from '../catalog/contract.js';
 import type { CancellationSettlement } from '../payments/contract.js';
@@ -12,7 +12,7 @@ export interface AdminBookingDeps {
   settlement: CancellationSettlement;
   enqueue: EnqueueEvent;
   audit: RecordAudit;
-  unitOfWork: UnidadDeTrabajo;
+  unitOfWork: UnitOfWork;
 }
 
 /** Estados desde los que un administrador cancela por intervención (§7.1). */
@@ -22,14 +22,14 @@ const CANCELLABLE = ['confirmada', 'en_camino'] as const;
 export function createAdminBookingService(deps: AdminBookingDeps): AdminBookingService {
   return {
     async cancel(actor, bookingId, reason) {
-      return deps.unitOfWork.ejecutar(async (tx) => {
+      return deps.unitOfWork.run(async (tx) => {
         const b = await deps.bookings.payable(bookingId, tx);
-        if (!b) throw new NoEncontrado('Reserva no encontrada', 'reserva_no_encontrada');
+        if (!b) throw new NotFound('Reserva no encontrada', 'booking_not_found');
         if (!(CANCELLABLE as readonly string[]).includes(b.state)) {
-          throw new Conflicto('Solo se cancela por intervención una reserva confirmada o en camino; después, la vía es el ticket', 'cancelacion_no_permitida');
+          throw new Conflict('Solo se cancela por intervención una reserva confirmada o en camino; después, la vía es el ticket', 'cancellation_not_allowed');
         }
         const done = await deps.bookings.cancelFrom(bookingId, CANCELLABLE, reason, tx);
-        if (!done) throw new Conflicto('La reserva cambió de estado; intente de nuevo', 'cancelacion_no_permitida');
+        if (!done) throw new Conflict('La reserva cambió de estado; intente de nuevo', 'cancellation_not_allowed');
         await deps.supply.releaseSlot(done.slotId, tx);
         // §7.4: intervención → nada retenido, reembolso del 100 %.
         const { refundCents } = await deps.settlement.settle(bookingId, 0, tx);

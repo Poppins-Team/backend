@@ -1,10 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import type { CompanyAdmin, CompanyProfileAdmin } from '../../domain/catalog/repositories/company-admin.js';
 import type { FileInspector } from '../../domain/common/file-inspector.js';
-import type { AlmacenArchivos } from '../../domain/common/file-storage.js';
-import type { UnidadDeTrabajo } from '../../domain/common/unit-of-work.js';
+import type { FileStorage } from '../../domain/common/file-storage.js';
+import type { UnitOfWork } from '../../domain/common/unit-of-work.js';
 import type { ActorContext } from '../../domain/identity/actor.js';
-import { Conflicto, ErrorValidacion, NoEncontrado } from '../../shared/errors.js';
+import { Conflict, ValidationError, NotFound } from '../../shared/errors.js';
 import {
   COMPANY_DOCUMENT_TYPES, type CompanyDocumentType, type CompanyVerificationHistory, type OpenCompanyVerification, type VerificationDocument,
 } from '../administration/contract.js';
@@ -15,10 +15,10 @@ export interface CompanyManagementDeps {
   companies: CompanyAdmin;
   verificationHistory: CompanyVerificationHistory;
   openVerification: OpenCompanyVerification;
-  storage: Pick<AlmacenArchivos, 'subir' | 'eliminar' | 'urlFirmada'>;
+  storage: Pick<FileStorage, 'upload' | 'delete' | 'signedUrl'>;
   fileInspector: FileInspector;
   enqueue: EnqueueEvent;
-  unitOfWork: UnidadDeTrabajo;
+  unitOfWork: UnitOfWork;
   newId?: () => string;
 }
 
@@ -31,23 +31,23 @@ const DOCUMENTS_BUCKET = 'documentos-verificacion' as const;
  */
 export function createCompanyManagementService(deps: CompanyManagementDeps): CompanyManagementService {
   const newId = deps.newId ?? randomUUID;
-  const notFound = (what: string, code: string) => new NoEncontrado(`${what} no encontrado`, code);
+  const notFound = (what: string, code: string) => new NotFound(`${what} no encontrado`, code);
 
   /** La empresa del responsable. Sin empresa en el contexto (no debería pasar tras autorizar) es 404. */
   function companyOf(actor: ActorContext): string {
-    if (!actor.companyId) throw notFound('Recurso', 'no_encontrado');
+    if (!actor.companyId) throw notFound('Recurso', 'not_found');
     return actor.companyId;
   }
 
   async function view(p: CompanyProfileAdmin | null): Promise<CompanyProfileView> {
-    if (!p) throw notFound('Empresa', 'empresa_no_encontrada');
+    if (!p) throw notFound('Empresa', 'company_not_found');
     const { logoPath, ...rest } = p;
-    return { ...rest, logoUrl: logoPath ? await deps.storage.urlFirmada(LOGO_BUCKET, logoPath) : null };
+    return { ...rest, logoUrl: logoPath ? await deps.storage.signedUrl(LOGO_BUCKET, logoPath) : null };
   }
 
   async function verificationView(companyId: string) {
     const profile = await deps.companies.profile(companyId);
-    if (!profile) throw notFound('Empresa', 'empresa_no_encontrada');
+    if (!profile) throw notFound('Empresa', 'company_not_found');
     return { status: profile.status, history: await deps.verificationHistory(companyId) };
   }
 
@@ -58,25 +58,25 @@ export function createCompanyManagementService(deps: CompanyManagementDeps): Com
 
     async updateProfile(actor, changes) {
       const companyId = companyOf(actor);
-      await deps.unitOfWork.ejecutar((tx) => deps.companies.updateProfile(companyId, changes, tx));
+      await deps.unitOfWork.run((tx) => deps.companies.updateProfile(companyId, changes, tx));
       return view(await deps.companies.profile(companyId));
     },
 
     async setLogo(actor, content) {
       const companyId = companyOf(actor);
       const file = await deps.fileInspector.inspectDocument(content);
-      if (file.mime === 'application/pdf') throw new ErrorValidacion('El logo debe ser una imagen JPG o PNG', undefined, 'logo_no_imagen');
+      if (file.mime === 'application/pdf') throw new ValidationError('El logo debe ser una imagen JPG o PNG', undefined, 'logo_not_image');
       const path = `empresas/${companyId}/logo-${newId()}.${file.extension}`;
-      await deps.storage.subir(LOGO_BUCKET, path, file.content, file.mime);
+      await deps.storage.upload(LOGO_BUCKET, path, file.content, file.mime);
       let previous: string | null;
       try {
-        ({ previous } = await deps.unitOfWork.ejecutar((tx) => deps.companies.setLogo(companyId, path, tx)));
+        ({ previous } = await deps.unitOfWork.run((tx) => deps.companies.setLogo(companyId, path, tx)));
       } catch (e) {
-        await deps.storage.eliminar(LOGO_BUCKET, [path]).catch(() => undefined);
+        await deps.storage.delete(LOGO_BUCKET, [path]).catch(() => undefined);
         throw e;
       }
       // El logo anterior ya no se usa; si no se puede borrar, queda huérfano pero inaccesible (bucket privado).
-      if (previous && previous !== path) await deps.storage.eliminar(LOGO_BUCKET, [previous]).catch(() => undefined);
+      if (previous && previous !== path) await deps.storage.delete(LOGO_BUCKET, [previous]).catch(() => undefined);
       return view(await deps.companies.profile(companyId));
     },
 
@@ -84,38 +84,38 @@ export function createCompanyManagementService(deps: CompanyManagementDeps): Com
 
     async addZone(actor, zone) {
       const companyId = companyOf(actor);
-      return deps.unitOfWork.ejecutar((tx) => deps.companies.addZone(companyId, zone, tx));
+      return deps.unitOfWork.run((tx) => deps.companies.addZone(companyId, zone, tx));
     },
 
     async updateZone(actor, zoneId, changes) {
       const companyId = companyOf(actor);
-      const zone = await deps.unitOfWork.ejecutar((tx) => deps.companies.updateZone(companyId, zoneId, changes, tx));
-      if (!zone) throw notFound('Zona', 'zona_no_encontrada');
+      const zone = await deps.unitOfWork.run((tx) => deps.companies.updateZone(companyId, zoneId, changes, tx));
+      if (!zone) throw notFound('Zona', 'zone_not_found');
       return zone;
     },
 
     async deleteZone(actor, zoneId) {
       const companyId = companyOf(actor);
-      const result = await deps.unitOfWork.ejecutar((tx) => deps.companies.deleteZone(companyId, zoneId, tx));
-      if (result === 'not_found') throw notFound('Zona', 'zona_no_encontrada');
-      if (result === 'has_staff') throw new Conflicto('La zona tiene personal asignado: muévalo a otra zona antes de borrarla', 'zona_con_personal');
+      const result = await deps.unitOfWork.run((tx) => deps.companies.deleteZone(companyId, zoneId, tx));
+      if (result === 'not_found') throw notFound('Zona', 'zone_not_found');
+      if (result === 'has_staff') throw new Conflict('La zona tiene personal asignado: muévalo a otra zona antes de borrarla', 'zone_has_staff');
     },
 
     listServices: (actor) => deps.companies.services(companyOf(actor)),
 
     async putService(actor, categoryId, s) {
       const companyId = companyOf(actor);
-      const result = await deps.unitOfWork.ejecutar((tx) => deps.companies.upsertService(companyId, categoryId, s, tx));
-      if (result === 'no_category') throw new NoEncontrado('Categoría no encontrada', 'categoria_no_encontrada');
+      const result = await deps.unitOfWork.run((tx) => deps.companies.upsertService(companyId, categoryId, s, tx));
+      if (result === 'no_category') throw new NotFound('Categoría no encontrada', 'category_not_found');
       const saved = (await deps.companies.services(companyId)).find((x) => x.categoryId === categoryId);
-      if (!saved) throw new NoEncontrado('Categoría no encontrada', 'categoria_no_encontrada');
+      if (!saved) throw new NotFound('Categoría no encontrada', 'category_not_found');
       return saved;
     },
 
     async deleteService(actor, categoryId) {
       const companyId = companyOf(actor);
-      if (!(await deps.unitOfWork.ejecutar((tx) => deps.companies.deleteService(companyId, categoryId, tx)))) {
-        throw new NoEncontrado('La empresa no ofrece esa categoría', 'servicio_no_encontrado');
+      if (!(await deps.unitOfWork.run((tx) => deps.companies.deleteService(companyId, categoryId, tx)))) {
+        throw new NotFound('La empresa no ofrece esa categoría', 'service_not_found');
       }
     },
 
@@ -123,17 +123,17 @@ export function createCompanyManagementService(deps: CompanyManagementDeps): Com
 
     async putAddon(actor, addonId, priceCents) {
       const companyId = companyOf(actor);
-      const result = await deps.unitOfWork.ejecutar((tx) => deps.companies.upsertAddon(companyId, addonId, priceCents, tx));
-      if (result === 'no_addon') throw new NoEncontrado('Servicio adicional no encontrado', 'adicional_no_encontrado');
+      const result = await deps.unitOfWork.run((tx) => deps.companies.upsertAddon(companyId, addonId, priceCents, tx));
+      if (result === 'no_addon') throw new NotFound('Servicio adicional no encontrado', 'addon_not_found');
       const saved = (await deps.companies.addons(companyId)).find((x) => x.addonId === addonId);
-      if (!saved) throw new NoEncontrado('Servicio adicional no encontrado', 'adicional_no_encontrado');
+      if (!saved) throw new NotFound('Servicio adicional no encontrado', 'addon_not_found');
       return saved;
     },
 
     async deleteAddon(actor, addonId) {
       const companyId = companyOf(actor);
-      if (!(await deps.unitOfWork.ejecutar((tx) => deps.companies.deleteAddon(companyId, addonId, tx)))) {
-        throw new NoEncontrado('La empresa no ofrece ese servicio adicional', 'adicional_no_encontrado');
+      if (!(await deps.unitOfWork.run((tx) => deps.companies.deleteAddon(companyId, addonId, tx)))) {
+        throw new NotFound('La empresa no ofrece ese servicio adicional', 'addon_not_found');
       }
     },
 
@@ -142,13 +142,13 @@ export function createCompanyManagementService(deps: CompanyManagementDeps): Com
     async resubmitDocuments(actor, documents) {
       const companyId = companyOf(actor);
       const profile = await deps.companies.profile(companyId);
-      if (!profile) throw notFound('Empresa', 'empresa_no_encontrada');
+      if (!profile) throw notFound('Empresa', 'company_not_found');
       if (profile.status !== 'pendiente') {
-        throw new Conflicto('Solo una empresa pendiente de certificación reenvía documentos', 'empresa_no_pendiente');
+        throw new Conflict('Solo una empresa pendiente de certificación reenvía documentos', 'company_not_pending');
       }
       const types = documents.map((d) => d.type).sort();
       if (types.join() !== [...COMPANY_DOCUMENT_TYPES].sort().join()) {
-        throw new ErrorValidacion('Adjunte un documento de cada tipo: rnc, poliza y representante_legal', undefined, 'documentos_incompletos');
+        throw new ValidationError('Adjunte un documento de cada tipo: rnc, poliza y representante_legal', undefined, 'incomplete_documents');
       }
       const inspected = await Promise.all(documents.map(async (d) => ({ type: d.type as CompanyDocumentType, file: await deps.fileInspector.inspectDocument(d.content) })));
 
@@ -157,17 +157,17 @@ export function createCompanyManagementService(deps: CompanyManagementDeps): Com
         const docs: VerificationDocument[] = [];
         for (const { type, file } of inspected) {
           const storagePath = `empresas/${companyId}/${newId()}.${file.extension}`;
-          await deps.storage.subir(DOCUMENTS_BUCKET, storagePath, file.content, file.mime);
+          await deps.storage.upload(DOCUMENTS_BUCKET, storagePath, file.content, file.mime);
           uploaded.push(storagePath);
           docs.push({ type, storagePath });
         }
         // Cada envío es una fila nueva de verificación (como D-31 para el personal) y avisa a operaciones.
-        await deps.unitOfWork.ejecutar(async (tx) => {
+        await deps.unitOfWork.run(async (tx) => {
           await deps.openVerification(companyId, docs, tx);
           await deps.enqueue({ eventType: 'verificacion_pendiente', aggregate: 'empresa', aggregateId: companyId }, tx);
         });
       } catch (e) {
-        if (uploaded.length > 0) await deps.storage.eliminar(DOCUMENTS_BUCKET, uploaded).catch(() => undefined);
+        if (uploaded.length > 0) await deps.storage.delete(DOCUMENTS_BUCKET, uploaded).catch(() => undefined);
         throw e;
       }
       return verificationView(companyId);

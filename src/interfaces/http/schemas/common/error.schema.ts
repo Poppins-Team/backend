@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 /** Respuesta uniforme de error (Q6). */
-export const esquemaError = z
+export const errorSchema = z
   .object({
     error: z.object({
       codigo: z.string().describe('Código estable para el cliente, por ejemplo `no_encontrado`'),

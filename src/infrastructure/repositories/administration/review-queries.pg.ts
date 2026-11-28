@@ -4,11 +4,11 @@ import type {
   AdminCompanyDetail, AdminCompanySummary, AdminReviewQueries, AdminStaffVerificationDetail, AdminVerificationSummary, CompanyOperationalState,
   DocumentRef, VerificationSubject, VerificationWithDocuments,
 } from '../../../domain/administration/repositories/review-queries.js';
-import type { Mandato } from '../../../shared/mandate.js';
-import { RepositorioPg } from '../pg-repository.js';
+import type { Mandate } from '../../../shared/mandate.js';
+import { PgRepository } from '../pg-repository.js';
 
 /** Certificación y verificación vistas por el administrador (módulo administration, §5.3): solo lectura. */
-export const MANDATO: Mandato = 'L';
+export const MANDATE: Mandate = 'L';
 
 const COMPANY_SELECT = `
   select e.id_empresa, e.razon_social, e.nombre_comercial, e.rnc, e.estado_operativo, e.fecha_certificacion, e.fecha_creacion,
@@ -41,7 +41,7 @@ const toVerification = (v: VerificationRow): VerificationWithDocuments => {
   };
 };
 
-export class AdminReviewQueriesPg extends RepositorioPg implements AdminReviewQueries {
+export class AdminReviewQueriesPg extends PgRepository implements AdminReviewQueries {
   constructor(pool: Pool) {
     super(pool);
   }
@@ -49,29 +49,29 @@ export class AdminReviewQueriesPg extends RepositorioPg implements AdminReviewQu
   async listCompanies(filter: { state?: CompanyOperationalState }, page: { limit: number; offset: number }): Promise<{ items: AdminCompanySummary[]; total: number }> {
     const where = 'where ($1::public.estado_operativo_empresa is null or e.estado_operativo = $1::public.estado_operativo_empresa)';
     const [rows, count] = await Promise.all([
-      this.consultar<CompanyRow>(undefined, `${COMPANY_SELECT} ${where} order by e.fecha_creacion desc, e.id_empresa limit $2 offset $3`,
+      this.query<CompanyRow>(undefined, `${COMPANY_SELECT} ${where} order by e.fecha_creacion desc, e.id_empresa limit $2 offset $3`,
         [filter.state ?? null, page.limit, page.offset]),
-      this.consultar<{ n: number }>(undefined, `select count(*)::int as n from public.empresa e ${where}`, [filter.state ?? null]),
+      this.query<{ n: number }>(undefined, `select count(*)::int as n from public.empresa e ${where}`, [filter.state ?? null]),
     ]);
     return { items: rows.rows.map(toCompany), total: count.rows[0]?.n ?? 0 };
   }
 
   async companyDetail(companyId: string): Promise<AdminCompanyDetail | null> {
-    const row = (await this.consultar<CompanyRow & {
+    const row = (await this.query<CompanyRow & {
       correo_empresarial: string; telefono_contacto: string; direccion_fiscal: string; descripcion: string | null; tasa_comision: string | null;
     }>(undefined,
       `select x.*, e.correo_empresarial, e.telefono_contacto, e.direccion_fiscal, e.descripcion, e.tasa_comision
          from (${COMPANY_SELECT} where e.id_empresa = $1) x join public.empresa e on e.id_empresa = x.id_empresa`, [companyId])).rows[0];
     if (!row) return null;
     const [zones, managers, staff, verifications] = await Promise.all([
-      this.consultar<{ id_zona_empresa: string; zona: string; provincia: string }>(undefined,
+      this.query<{ id_zona_empresa: string; zona: string; provincia: string }>(undefined,
         'select id_zona_empresa, zona, provincia from public.zona_empresa where id_empresa = $1 order by zona, id_zona_empresa', [companyId]),
-      this.consultar<{ id_responsable: string; nombres: string; apellidos: string; correo: string; estado_cuenta: string }>(undefined,
+      this.query<{ id_responsable: string; nombres: string; apellidos: string; correo: string; estado_cuenta: string }>(undefined,
         `select id_responsable, nombres, apellidos, correo, estado_cuenta from public.responsable_empresa
           where id_empresa = $1 order by fecha_invitacion, id_responsable`, [companyId]),
-      this.consultar<{ n: number }>(undefined,
+      this.query<{ n: number }>(undefined,
         'select count(*)::int as n from public.personal p join public.zona_empresa z using (id_zona_empresa) where z.id_empresa = $1', [companyId]),
-      this.consultar<VerificationRow>(undefined,
+      this.query<VerificationRow>(undefined,
         `select v.id_verificacion_empresa as id, v.estado_verificacion, v.observaciones, v.fecha_envio, v.fecha_decision,
                 (select json_agg(json_build_object('id', d.id_documento_empresa, 'tipo', d.tipo) order by d.tipo::text, d.id_documento_empresa)
                    from public.documento_verificacion_empresa d where d.id_verificacion_empresa = v.id_verificacion_empresa) as documentos
@@ -105,12 +105,12 @@ export class AdminReviewQueriesPg extends RepositorioPg implements AdminReviewQu
     const where = `where ($1::text is null or u.sujeto = $1::text)
                      and ($2::public.estado_verificacion is null or u.estado_verificacion = $2::public.estado_verificacion)`;
     const [rows, count] = await Promise.all([
-      this.consultar<{
+      this.query<{
         sujeto: VerificationSubject; id: string; id_sujeto: string; nombre_sujeto: string; id_empresa: string; nombre_comercial: string;
         estado_verificacion: VerificationState; fecha_envio: Date; fecha_decision: Date | null;
       }>(undefined, `select u.* from (${union}) u ${where} order by u.fecha_envio, u.id limit $3 offset $4`,
         [filter.subject ?? null, filter.state ?? null, page.limit, page.offset]),
-      this.consultar<{ n: number }>(undefined, `select count(*)::int as n from (${union}) u ${where}`, [filter.subject ?? null, filter.state ?? null]),
+      this.query<{ n: number }>(undefined, `select count(*)::int as n from (${union}) u ${where}`, [filter.subject ?? null, filter.state ?? null]),
     ]);
     return {
       total: count.rows[0]?.n ?? 0,
@@ -122,7 +122,7 @@ export class AdminReviewQueriesPg extends RepositorioPg implements AdminReviewQu
   }
 
   async staffVerification(verificationId: string): Promise<AdminStaffVerificationDetail | null> {
-    const row = (await this.consultar<VerificationRow & {
+    const row = (await this.query<VerificationRow & {
       id_personal: string; nombres: string; apellidos: string; correo: string; estado_verificacion: string; estado_cuenta: string;
       id_empresa: string; nombre_comercial: string; estado_operativo: CompanyOperationalState; vigente: boolean;
     }>(undefined,
@@ -139,7 +139,7 @@ export class AdminReviewQueriesPg extends RepositorioPg implements AdminReviewQu
          join public.empresa e on e.id_empresa = z.id_empresa
         where v.id_verificacion_personal = $1`, [verificationId])).rows[0];
     if (!row) return null;
-    const history = await this.consultar<VerificationRow>(undefined,
+    const history = await this.query<VerificationRow>(undefined,
       `select v.id_verificacion_personal as id, v.estado_verificacion, v.observaciones, v.fecha_envio, v.fecha_decision,
               (select json_agg(json_build_object('id', d.id_documento_personal, 'tipo', d.tipo) order by d.tipo::text)
                  from public.documento_verificacion_personal d where d.id_verificacion_personal = v.id_verificacion_personal) as documentos

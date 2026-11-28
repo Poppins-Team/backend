@@ -1,7 +1,7 @@
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import type { CatalogService, CompareInput } from '../../src/application/catalog/contract.js';
-import { crearAppPrueba } from '../support/http/test-app.js';
+import { createTestApp } from '../support/http/test-app.js';
 
 /** Catálogo y comparación por HTTP con un servicio falso (sin red). */
 const HOUSEHOLD_ID = '00000000-0000-4000-8000-000000000001';
@@ -20,7 +20,7 @@ function app() {
     companyProfile: async () => { throw new Error('no se usa'); },
     freeSlots: async () => [],
   };
-  const { app: express } = crearAppPrueba({
+  const { app: express } = createTestApp({
     catalog,
     identity: { authenticate: async () => ({ kind: 'actor', actor: { authId: 'a', role: 'hogar', profileId: HOUSEHOLD_ID, aal: 'aal1', accountStatus: 'active' } }) },
   });
@@ -41,7 +41,7 @@ describe('catálogo por HTTP', () => {
     for (const attack of attacks) {
       const res = await compare(express, attack);
       expect(res.status, JSON.stringify(attack)).toBe(400);
-      expect(res.body.error.codigo).toBe('validacion');
+      expect(res.body.error.codigo).toBe('validation_error');
     }
     expect(compareCalls).toEqual([]);
   });

@@ -1,24 +1,24 @@
 import request from 'supertest';
 import type { Express } from 'express';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { crearApp } from '../../../src/app.js';
-import { crearContenedor, type Contenedor } from '../../../src/composition/container.js';
-import { CifradorCampos } from '../../../src/infrastructure/db/field-cipher.js';
+import { createApp } from '../../../src/app.js';
+import { createContainer, type Container } from '../../../src/composition/container.js';
+import { FieldCipher } from '../../../src/infrastructure/db/field-cipher.js';
 import { DOCUMENT_PATH_CONTEXT } from '../../../src/infrastructure/repositories/administration/company-verifications.pg.js';
-import { loggerNulo } from '../../../src/shared/log.js';
+import { nullLogger } from '../../../src/shared/log.js';
 import type { TestCompany } from '../../support/factories.js';
 import { minimalPdf, pngImage } from '../../support/files.js';
 import { startTestRun, type TestRunContext } from '../../support/test-run-context.js';
 
 /** Empresa: perfil, cobertura, servicios y verificación de punta a punta (CP4.1, "Completo cuando"). */
 let run: TestRunContext;
-let container: Contenedor;
+let container: Container;
 let app: Express;
 
 beforeAll(async () => {
   run = await startTestRun();
-  container = crearContenedor(run.config);
-  app = crearApp({ casos: container.casos, http: container.http, logger: loggerNulo });
+  container = createContainer(run.config);
+  app = createApp({ cases: container.cases, http: container.http, logger: nullLogger });
 }, 60_000);
 
 afterAll(async () => {
@@ -28,15 +28,15 @@ afterAll(async () => {
   for (const id of await ids('select id_zona_empresa as id from public.zona_empresa where id_empresa = any($1::uuid[])')) run.registry.addRow('public.zona_empresa', id);
   for (const id of await ids('select id_verificacion_empresa as id from public.verificacion_empresa where id_empresa = any($1::uuid[])')) run.registry.addRow('public.verificacion_empresa', id);
   for (const id of await ids('select id from interno.outbox where id_agregado = any($1::uuid[])')) run.registry.addRow('interno.outbox', id);
-  const cipher = new CifradorCampos(run.config.cifradoLlave);
+  const cipher = new FieldCipher(run.config.encryptionKey);
   const docs = await run.pool.query<{ archivo_url: string }>(
     `select d.archivo_url from public.documento_verificacion_empresa d join public.verificacion_empresa v using (id_verificacion_empresa)
       where v.id_empresa = any($1::uuid[])`, [companies]);
-  for (const d of docs.rows) run.registry.addFile('documentos-verificacion', cipher.descifrar(d.archivo_url, DOCUMENT_PATH_CONTEXT));
+  for (const d of docs.rows) run.registry.addFile('documentos-verificacion', cipher.decrypt(d.archivo_url, DOCUMENT_PATH_CONTEXT));
   for (const r of (await run.pool.query<{ logo_url: string }>('select logo_url from public.empresa where id_empresa = any($1::uuid[]) and logo_url is not null', [companies])).rows) {
     run.registry.addFile('perfiles', r.logo_url);
   }
-  await container?.cerrar();
+  await container?.close();
   await run.finish();
 }, 180_000);
 
@@ -52,7 +52,7 @@ describe('empresa: perfil, cobertura, servicios y verificación contra Supabase 
     expect((await request(app).get(api('/empresa/verificacion')).set(h)).status).toBe(200);
     const patch = await request(app).patch(api('/empresa/perfil')).set(h).send({ nombreComercial: 'No debe cambiar' });
     expect(patch.status).toBe(403);
-    expect(patch.body.error.codigo).toBe('empresa_no_certificada');
+    expect(patch.body.error.codigo).toBe('company_not_certified');
     expect((await request(app).get(api('/empresa/zonas')).set(h)).status).toBe(403);
 
     const resubmit = await request(app).post(api('/empresa/verificacion/documentos')).set(h)
@@ -67,7 +67,7 @@ describe('empresa: perfil, cobertura, servicios y verificación contra Supabase 
     expect((await request(app).get(api('/empresa/perfil')).set(h)).status).toBe(200);
     const blocked = await request(app).post(api('/empresa/zonas')).set(h).send({ zona: 'Naco', provincia: 'Distrito Nacional' });
     expect(blocked.status).toBe(403);
-    expect(blocked.body.error.codigo).toBe('empresa_suspendida');
+    expect(blocked.body.error.codigo).toBe('company_suspended');
   }, 120_000);
 
   it('PR-41-011 · perfil: se editan nombre comercial, teléfono, banco y cuenta; la razón social y el RNC no (400); una certificada no reenvía documentos (409) [RF-08, S5]', async () => {
@@ -92,7 +92,7 @@ describe('empresa: perfil, cobertura, servicios y verificación contra Supabase 
     expect(res.body.logoUrl).toMatch(/token=/);
     const stored = (await run.pool.query<{ logo_url: string }>('select logo_url from public.empresa where id_empresa = $1', [company.companyId])).rows[0]!.logo_url;
     expect(stored).toMatch(new RegExp(`^empresas/${company.companyId}/logo-`));
-    expect(await run.adapters.almacen.existe('perfiles', stored)).toBe(true);
+    expect(await run.adapters.storage.exists('perfiles', stored)).toBe(true);
     expect((await request(app).put(api('/empresa/perfil/logo')).set(h).attach('logo', minimalPdf(), 'logo.pdf')).status).toBe(400);
   }, 120_000);
 
@@ -113,7 +113,7 @@ describe('empresa: perfil, cobertura, servicios y verificación contra Supabase 
     await run.factory.verifiedStaff(company);
     const withStaff = await request(app).delete(api(`/empresa/zonas/${company.zoneId}`)).set(h);
     expect(withStaff.status).toBe(409);
-    expect(withStaff.body.error.codigo).toBe('zona_con_personal');
+    expect(withStaff.body.error.codigo).toBe('zone_has_staff');
 
     expect((await request(app).delete(api(`/empresa/zonas/${zoneId}`)).set(h)).status).toBe(204);
     expect((await request(app).get(api('/empresa/zonas')).set(h)).body.map((z: { idZona: string }) => z.idZona)).not.toContain(zoneId);

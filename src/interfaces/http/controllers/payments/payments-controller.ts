@@ -1,10 +1,10 @@
 import type { RequestHandler } from 'express';
 import type { CheckoutService, GatewaySimulator } from '../../../../application/payments/contract.js';
-import { ErrorValidacion, NoEncontrado } from '../../../../shared/errors.js';
+import { ValidationError, NotFound } from '../../../../shared/errors.js';
 import { resourceId } from '../../params.js';
 import { getActor } from '../../request-context.js';
 import {
-  esquemaConsultaPaginaPago, esquemaIniciarPago,
+  paymentPageQuerySchema, startPaymentSchema,
 } from '../../schemas/payments/payments.schema.js';
 import { parseBody, parseQuery } from '../../validation.js';
 import { IDEMPOTENCY_KEY } from '../../schemas/bookings/bookings.schema.js';
@@ -14,9 +14,9 @@ export function startPaymentController(checkout: CheckoutService): RequestHandle
   return async (req, res) => {
     const key = req.get('idempotency-key');
     if (!key || !IDEMPOTENCY_KEY.test(key)) {
-      throw new ErrorValidacion('Falta la cabecera Idempotency-Key (8 a 100 caracteres: letras, números, - o _)', undefined, 'idempotency_key_requerida');
+      throw new ValidationError('Falta la cabecera Idempotency-Key (8 a 100 caracteres: letras, números, - o _)', undefined, 'idempotency_key_required');
     }
-    const b = parseBody(esquemaIniciarPago, req);
+    const b = parseBody(startPaymentSchema, req);
     const id = resourceId(req, 'id');
     const result = await checkout.start(getActor(res), id, {
       paymentMethodId: b.idMetodoPago,
@@ -56,8 +56,8 @@ export function paymentStatusController(checkout: CheckoutService): RequestHandl
 export function notificationController(checkout: CheckoutService): RequestHandler {
   return async (req, res) => {
     const raw = (req as { rawBody?: string }).rawBody ?? '';
-    const firma = req.get('x-pasarela-firma');
-    const result = await checkout.handleNotification(raw, firma);
+    const signature = req.get('x-pasarela-firma');
+    const result = await checkout.handleNotification(raw, signature);
     res.status(200).json({
       recibido: true,
       referencia: result.reference,
@@ -69,11 +69,11 @@ export function notificationController(checkout: CheckoutService): RequestHandle
 /** `GET /pasarela-simulada/pagar/:ref`: página del simulador. */
 export function simulatedPayPageController(simulator: GatewaySimulator, checkout: CheckoutService): RequestHandler {
   return async (req, res) => {
-    if (!simulator.enabled) throw new NoEncontrado('Ruta no encontrada', 'ruta_no_encontrada');
-    const q = parseQuery(esquemaConsultaPaginaPago, req);
+    if (!simulator.enabled) throw new NotFound('Ruta no encontrada', 'route_not_found');
+    const q = parseQuery(paymentPageQuerySchema, req);
     const ref = req.params.ref;
     if (typeof ref !== 'string' || !/^[A-Za-z0-9_-]{1,100}$/.test(ref)) {
-      throw new NoEncontrado('Ruta no encontrada', 'ruta_no_encontrada');
+      throw new NotFound('Ruta no encontrada', 'route_not_found');
     }
     const { body, signature } = simulator.pay(ref, q.resultado);
     // El mismo camino que la notificación real: firma, consulta S2S y aplicación del resultado.

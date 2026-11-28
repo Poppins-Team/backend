@@ -36,7 +36,7 @@ describe('ninguna ruta recibe ubicaciones', () => {
       for (const field of LOCATION_FIELDS) {
         const res = await call(r, { [field]: 18.47 }, {});
         expect(res.status, `${label(r)} con ${field}`).toBe(400);
-        expect(res.body.error.codigo, label(r)).toBe('validacion');
+        expect(res.body.error.codigo, label(r)).toBe('validation_error');
       }
       const nested = await call(r, { datosExtra: { ubicacion: { lat: 18.47, lng: -69.9 } } }, {});
       expect(nested.status, `${label(r)} anidado`).toBe(400);

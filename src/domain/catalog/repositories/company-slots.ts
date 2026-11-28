@@ -1,4 +1,4 @@
-import type { Transaccion } from '../../common/unit-of-work.js';
+import type { Transaction } from '../../common/unit-of-work.js';
 
 export interface CompanySlot {
   slotId: string;
@@ -18,10 +18,10 @@ export type SlotUpdateResult = CompanySlot | 'not_found' | 'past' | 'below_occup
  */
 export interface CompanySlots {
   list(companyId: string, range: { from: Date; to: Date }, page: { limit: number; offset: number }): Promise<{ items: CompanySlot[]; total: number }>;
-  get(companyId: string, slotId: string, tx?: Transaccion): Promise<CompanySlot | null>;
+  get(companyId: string, slotId: string, tx?: Transaction): Promise<CompanySlot | null>;
   /** `duplicate` si la empresa ya tiene un cupo en esa franja exacta. */
-  create(companyId: string, slot: { startsAt: Date; endsAt: Date; capacity: number }, tx: Transaccion): Promise<CompanySlot | 'duplicate'>;
+  create(companyId: string, slot: { startsAt: Date; endsAt: Date; capacity: number }, tx: Transaction): Promise<CompanySlot | 'duplicate'>;
   /** Reglas: un cupo pasado no se edita; la capacidad no baja de los ocupados; con reservas no cambia de horario. */
-  update(companyId: string, slotId: string, changes: { startsAt?: Date; endsAt?: Date; capacity?: number }, now: Date, tx: Transaccion): Promise<SlotUpdateResult>;
-  delete(companyId: string, slotId: string, tx: Transaccion): Promise<'deleted' | 'not_found' | 'has_bookings'>;
+  update(companyId: string, slotId: string, changes: { startsAt?: Date; endsAt?: Date; capacity?: number }, now: Date, tx: Transaction): Promise<SlotUpdateResult>;
+  delete(companyId: string, slotId: string, tx: Transaction): Promise<'deleted' | 'not_found' | 'has_bookings'>;
 }

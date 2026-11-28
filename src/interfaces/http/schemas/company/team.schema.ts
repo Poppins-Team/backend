@@ -12,11 +12,11 @@ const slot = z.strictObject({ dia: z.number().int().min(1).max(7).describe('1 = 
 const categories = z.array(z.uuid()).min(1, 'Al menos una categoría').max(20).refine((a) => new Set(a).size === a.length, { message: 'Categoría repetida' });
 const schedule = z.array(slot).max(21);
 
-export const esquemaInvitarResponsable = z
+export const inviteManagerSchema = z
   .strictObject({ nombres: name, apellidos: name, correo: email, contrasena: password, versionPolitica: policyVersion })
   .meta({ id: 'InvitarResponsable' });
 
-export const esquemaResponsable = z
+export const managerSchema = z
   .object({
     idResponsable: z.uuid(), nombres: z.string(), apellidos: z.string(), correo: z.string(), telefono: z.string().nullable(),
     estado: z.enum(['invitado', 'activo', 'suspendido']), fechaInvitacion: iso, fechaActivacion: iso.nullable(),
@@ -24,14 +24,14 @@ export const esquemaResponsable = z
   .meta({ id: 'Responsable' });
 
 /** Campo `datos` (JSON) del alta de personal; los documentos van como archivos `cedula` y `antecedentes_penales` (D-31). */
-export const esquemaNuevoPersonal = z
+export const newStaffSchema = z
   .strictObject({
     nombres: name, apellidos: name, correo: email, contrasena: password, versionPolitica: policyVersion,
     idZona: z.uuid(), categorias: categories, horarios: schedule.default([]),
   })
   .meta({ id: 'NuevoPersonal' });
 
-export const esquemaCambioPersonal = z
+export const staffChangeSchema = z
   .strictObject({
     nombres: name.optional(), apellidos: name.optional(), idZona: z.uuid().optional(), estadoDisponibilidad: availability.optional(),
     categorias: categories.optional(), horarios: schedule.optional(),
@@ -39,7 +39,7 @@ export const esquemaCambioPersonal = z
   .refine((b) => Object.keys(b).length > 0, { message: 'Indique al menos un campo' })
   .meta({ id: 'CambioPersonal' });
 
-export const esquemaCredencialesPersonal = z
+export const staffCredentialsSchema = z
   .strictObject({ correo: email.optional(), contrasena: password.optional() })
   .refine((b) => b.correo !== undefined || b.contrasena !== undefined, { message: 'Indique el correo o la contraseña nuevos' })
   .meta({ id: 'CredencialesPersonal' });
@@ -52,9 +52,9 @@ const staffSummary = {
   estadoDisponibilidad: availability, asignable: z.boolean().describe('Verificado, activo y disponible'), fechaCreacion: iso,
 };
 
-export const esquemaPersonal = z.object(staffSummary).meta({ id: 'Personal' });
+export const staffSchema = z.object(staffSummary).meta({ id: 'Personal' });
 
-export const esquemaDetallePersonal = z
+export const staffDetailSchema = z
   .object({
     ...staffSummary,
     categorias: z.array(z.uuid()),
@@ -66,7 +66,7 @@ export const esquemaDetallePersonal = z
   })
   .meta({ id: 'DetallePersonal' });
 
-export const esquemaResultadoEliminacion = z
+export const deletionResultSchema = z
   .object({ resultado: z.enum(['eliminado', 'anonimizado']).describe('D-22: con historial se anonimiza') })
   .meta({ id: 'ResultadoEliminacion' });
 

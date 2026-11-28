@@ -26,14 +26,14 @@ const res = await fetch(`${API}/api/v1/yo`, { headers: { Authorization: `Bearer 
   empresa; los administradores, el superadmin. Después del registro, la app inicia sesión con Supabase.
 - **Google (solo hogares):** tras iniciar sesión con Google, la cuenta no tiene rol. La app llama a
   `POST /api/v1/registro/hogar/completar` con nombres, apellidos y la versión de la política. Hasta entonces, toda
-  otra ruta responde 403 `registro_incompleto`.
+  otra ruta responde 403 `registration_incomplete`.
 - **Administradores:** necesitan sesión `aal2` (segundo factor TOTP enrolado y verificado con
-  `supabase.auth.mfa`). Con `aal1`, todo `/admin/*` responde 403 `aal2_requerido`.
+  `supabase.auth.mfa`). Con `aal1`, todo `/admin/*` responde 403 `aal2_required`.
 - **Token vencido o revocado:** 401 con la cabecera `WWW-Authenticate: Bearer`. La app renueva la sesión con
   Supabase (`refreshSession`) y reintenta una vez; si vuelve a dar 401, cierra la sesión.
-- **Cuenta suspendida:** 403 `cuenta_suspendida`. Las rutas sensibles (pagar, métodos de pago, credenciales y todo
+- **Cuenta suspendida:** 403 `account_suspended`. Las rutas sensibles (pagar, métodos de pago, credenciales y todo
   `/admin/*`) consultan además la sesión real en Auth: si se suspendió o se cambió la contraseña, 401
-  `sesion_revocada`.
+  `session_revoked`.
 - **Empresa pendiente o suspendida (D-30):** su responsable solo lee su perfil y su verificación (pendiente) o solo
   lee (suspendida); lo demás responde 403 con el motivo.
 
@@ -42,7 +42,7 @@ const res = await fetch(`${API}/api/v1/yo`, { headers: { Authorization: `Bearer 
 | Cabecera | Cuándo | Qué hace |
 |---|---|---|
 | `Authorization: Bearer <token>` | En toda ruta salvo las públicas: `/catalogo/*`, `/registro/hogar`, `/registro/empresa`, `/salud*`, `/pagos/notificacion` y `/pasarela-simulada/*` | Identifica al usuario |
-| `Idempotency-Key` | **Obligatoria** al agendar (`POST /hogar/reservas`) y al iniciar un pago (`POST /hogar/reservas/{id}/pago`) | 8 a 100 caracteres (letras, números, `-` o `_`). Un reenvío con la misma clave y el mismo cuerpo devuelve el mismo resultado con `Idempotent-Replayed: true`; con otro cuerpo, 409 `idempotencia_distinta`. Generar una clave nueva (UUID) por cada intento del usuario y reutilizarla solo para reintentar ese mismo intento |
+| `Idempotency-Key` | **Obligatoria** al agendar (`POST /hogar/reservas`) y al iniciar un pago (`POST /hogar/reservas/{id}/pago`) | 8 a 100 caracteres (letras, números, `-` o `_`). Un reenvío con la misma clave y el mismo cuerpo devuelve el mismo resultado con `Idempotent-Replayed: true`; con otro cuerpo, 409 `idempotency_mismatch`. Generar una clave nueva (UUID) por cada intento del usuario y reutilizarla solo para reintentar ese mismo intento |
 | `X-Correlation-Id` | Opcional en la petición; siempre en la respuesta | 8 a 64 caracteres (letras, números, `.`, `_` o `-`). Si la app lo manda, la API lo usa; si no, genera uno. Es la `referencia` de los errores: pedirla al usuario al reportar un problema |
 | `Content-Type: application/json` | En los cuerpos JSON | Las subidas de archivos van como `multipart/form-data` |
 
@@ -54,23 +54,25 @@ La API rechaza cualquier campo de ubicación (`lat`, `lng`, `ubicacion`, `posici
 Todos los errores tienen la misma forma:
 
 ```json
-{ "error": { "codigo": "cupo_no_disponible", "mensaje": "El cupo ya no está disponible", "referencia": "5f0c…" } }
+{ "error": { "codigo": "slot_unavailable", "mensaje": "El cupo ya no está disponible", "referencia": "5f0c…" } }
 ```
 
 - `codigo` es estable: la app decide con él. `mensaje` está en español y se puede mostrar.
+- Desde el 2026-11-27 los valores de `codigo` están en inglés (antes `cupo_no_disponible`, ahora
+  `slot_unavailable`). La tabla de equivalencias está en `docs/error-code-renames.md`.
 - `referencia` es el `X-Correlation-Id` de la petición.
 - Un 400 de validación puede traer `detalles` con el campo que falló.
 - Un 500 nunca trae detalles internos.
 
 | Estado | Significado habitual |
 |---|---|
-| 400 | Cuerpo o consulta inválidos (`validacion`), campo no previsto, JSON mal formado (`json_invalido`) |
+| 400 | Cuerpo o consulta inválidos (`validation_error`), campo no previsto, JSON mal formado (`invalid_json`) |
 | 401 | Sin token, token inválido o vencido, sesión revocada |
-| 403 | Rol o nivel no permitido (`prohibido`), `aal2_requerido`, `cuenta_suspendida`, `registro_incompleto`, empresa no certificada |
+| 403 | Rol o nivel no permitido (`forbidden`), `aal2_required`, `account_suspended`, `registration_incomplete`, empresa no certificada |
 | 404 | No existe **o no es suyo** (RS-07: la API no distingue) |
 | 409 | Conflicto de estado: transición no permitida, cupo lleno, idempotencia distinta, monto de cancelación que cambió |
 | 413 | Cuerpo de más de 100 KB o archivo de más de 5 MB |
-| 429 | Límite de uso (`limite_excedido`) o de intentos de pago (`intentos_reserva`, `intentos_cuenta`) |
+| 429 | Límite de uso (`rate_limit_exceeded`) o de intentos de pago (`booking_attempts_exceeded`, `account_attempts_exceeded`) |
 | 503 | Un servicio externo no respondió (Auth, la pasarela, la base): reintentar más tarde |
 
 ## Paginación
@@ -105,9 +107,9 @@ flujo). La app nunca recibe ni envía números de tarjeta.
 
 Reglas:
 
-- **3 intentos por reserva.** El tercer rechazo cancela la reserva; un 4.º intento responde 429 `intentos_reserva`
-  sin llegar a la pasarela. Además, 5 intentos por hora y cuenta (`intentos_cuenta`).
-- **Pasarela caída:** 503 `pasarela_no_disponible`; la reserva sigue `agendada` y se puede reintentar.
+- **3 intentos por reserva.** El tercer rechazo cancela la reserva; un 4.º intento responde 429 `booking_attempts_exceeded`
+  sin llegar a la pasarela. Además, 5 intentos por hora y cuenta (`account_attempts_exceeded`).
+- **Pasarela caída:** 503 `gateway_unavailable`; la reserva sigue `agendada` y se puede reintentar.
 - **Métodos guardados:** se dan de alta con un token de la pasarela (en el simulador,
   `GET /api/v1/pasarela-simulada/tokenizar`). La API guarda solo el token y los últimos 4 dígitos, cifrados.
 - **Cancelar:** `GET /api/v1/hogar/reservas/{id}/cancelacion` muestra cuánto se retiene y cuánto se reembolsa;

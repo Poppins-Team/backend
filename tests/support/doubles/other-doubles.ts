@@ -1,89 +1,89 @@
-import { NoAutenticado, ServicioExternoNoDisponible } from '../../../src/shared/errors.js';
-import type { AlmacenArchivos, Bucket } from '../../../src/domain/common/file-storage.js';
-import type { TokenVerificado, VerificadorToken } from '../../../src/domain/identity/ports.js';
+import { Unauthenticated, ExternalServiceUnavailable } from '../../../src/shared/errors.js';
+import type { FileStorage, Bucket } from '../../../src/domain/common/file-storage.js';
+import type { VerifiedToken, TokenVerifier } from '../../../src/domain/identity/ports.js';
 import type {
-  EstadoEnvio,
-  MensajeCorreo,
-  MensajePush,
-  ServicioCorreo,
-  ServicioPush,
+  DeliveryStatus,
+  EmailMessage,
+  PushMessage,
+  EmailService,
+  PushService,
 } from '../../../src/domain/notifications/ports.js';
-import type { EventoTiempoReal, PublicadorTiempoReal } from '../../../src/domain/tracking/ports.js';
+import type { RealtimeEvent, RealtimePublisher } from '../../../src/domain/tracking/ports.js';
 
 /** Verificador falso: cada token de prueba se registra con el resultado que debe dar. */
-export class VerificadorTokenFalso implements VerificadorToken {
-  private readonly tokens = new Map<string, TokenVerificado>();
-  disponible = true;
+export class FakeTokenVerifier implements TokenVerifier {
+  private readonly tokens = new Map<string, VerifiedToken>();
+  available = true;
 
-  registrar(token: string, datos: TokenVerificado): void {
-    this.tokens.set(token, datos);
+  record(token: string, data: VerifiedToken): void {
+    this.tokens.set(token, data);
   }
 
-  async verificar(token: string): Promise<TokenVerificado> {
-    if (!this.disponible) throw new ServicioExternoNoDisponible('No se pudieron obtener las llaves de verificación', 'jwks_no_disponible');
-    const datos = this.tokens.get(token);
-    if (!datos || datos.expira.getTime() <= Date.now()) throw new NoAutenticado('Token inválido o vencido', 'token_invalido');
-    return datos;
+  async verify(token: string): Promise<VerifiedToken> {
+    if (!this.available) throw new ExternalServiceUnavailable('No se pudieron obtener las llaves de verificación', 'jwks_unavailable');
+    const data = this.tokens.get(token);
+    if (!data || data.expiresAt.getTime() <= Date.now()) throw new Unauthenticated('Token inválido o vencido', 'invalid_token');
+    return data;
   }
 }
 
 /** Almacén en memoria. Sus URL firmadas tienen la forma `memoria://<bucket>/<ruta>?expira=<ms>`. */
-export class AlmacenMemoria implements AlmacenArchivos {
-  readonly archivos = new Map<string, { contenido: Buffer; tipo: string }>();
+export class InMemoryStorage implements FileStorage {
+  readonly files = new Map<string, { contenido: Buffer; tipo: string }>();
 
-  async subir(bucket: Bucket, ruta: string, contenido: Buffer, tipoContenido: string): Promise<void> {
-    const clave = `${bucket}/${ruta}`;
-    if (this.archivos.has(clave)) throw new Error('ya existe');
-    this.archivos.set(clave, { contenido: Buffer.from(contenido), tipo: tipoContenido });
+  async upload(bucket: Bucket, path: string, content: Buffer, contentType: string): Promise<void> {
+    const key = `${bucket}/${path}`;
+    if (this.files.has(key)) throw new Error('ya existe');
+    this.files.set(key, { contenido: Buffer.from(content), tipo: contentType });
   }
 
-  async eliminar(bucket: Bucket, rutas: readonly string[]): Promise<void> {
-    for (const r of rutas) this.archivos.delete(`${bucket}/${r}`);
+  async delete(bucket: Bucket, routes: readonly string[]): Promise<void> {
+    for (const r of routes) this.files.delete(`${bucket}/${r}`);
   }
 
-  async urlFirmada(bucket: Bucket, ruta: string, segundos = 300): Promise<string> {
-    if (!this.archivos.has(`${bucket}/${ruta}`)) throw new Error('no existe');
-    return `memoria://${bucket}/${ruta}?expira=${Date.now() + segundos * 1000}`;
+  async signedUrl(bucket: Bucket, path: string, seconds = 300): Promise<string> {
+    if (!this.files.has(`${bucket}/${path}`)) throw new Error('no existe');
+    return `memoria://${bucket}/${path}?expira=${Date.now() + seconds * 1000}`;
   }
 
-  async existe(bucket: Bucket, ruta: string): Promise<boolean> {
-    return this.archivos.has(`${bucket}/${ruta}`);
+  async exists(bucket: Bucket, path: string): Promise<boolean> {
+    return this.files.has(`${bucket}/${path}`);
   }
 
   /** Lee una URL firmada del doble: null si venció o el archivo ya no existe. */
-  leer(url: string): Buffer | null {
+  read(url: string): Buffer | null {
     const m = /^memoria:\/\/([^?]+)\?expira=(\d+)$/.exec(url);
     if (!m || Number(m[2]) < Date.now()) return null;
-    return this.archivos.get(m[1] ?? '')?.contenido ?? null;
+    return this.files.get(m[1] ?? '')?.contenido ?? null;
   }
 }
 
 /** Publicador en memoria: guarda lo publicado; `fallar` simula Realtime caído. */
-export class PublicadorMemoria implements PublicadorTiempoReal {
-  readonly publicados: { idReserva: string; evento: EventoTiempoReal }[] = [];
-  fallar = false;
+export class InMemoryPublisher implements RealtimePublisher {
+  readonly published: { idReserva: string; evento: RealtimeEvent }[] = [];
+  fail = false;
 
-  async publicar(idReserva: string, evento: EventoTiempoReal): Promise<void> {
-    if (this.fallar) throw new ServicioExternoNoDisponible('Realtime no está disponible', 'realtime_no_disponible');
-    this.publicados.push({ idReserva, evento });
+  async publish(bookingId: string, event: RealtimeEvent): Promise<void> {
+    if (this.fail) throw new ExternalServiceUnavailable('Realtime no está disponible', 'realtime_unavailable');
+    this.published.push({ idReserva: bookingId, evento: event });
   }
 }
 
-export class PushMemoria implements ServicioPush {
-  readonly enviados: MensajePush[] = [];
-  respuesta: EstadoEnvio = 'enviado';
+export class InMemoryPush implements PushService {
+  readonly sent: PushMessage[] = [];
+  response: DeliveryStatus = 'enviado';
 
-  async enviar(mensaje: MensajePush): Promise<EstadoEnvio> {
-    this.enviados.push(mensaje);
-    return this.respuesta;
+  async send(message: PushMessage): Promise<DeliveryStatus> {
+    this.sent.push(message);
+    return this.response;
   }
 }
 
-export class CorreoMemoria implements ServicioCorreo {
-  readonly enviados: MensajeCorreo[] = [];
+export class InMemoryEmail implements EmailService {
+  readonly sent: EmailMessage[] = [];
 
-  async enviar(mensaje: MensajeCorreo): Promise<EstadoEnvio> {
-    this.enviados.push(mensaje);
+  async send(message: EmailMessage): Promise<DeliveryStatus> {
+    this.sent.push(message);
     return 'sin_canal';
   }
 }

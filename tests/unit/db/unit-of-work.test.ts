@@ -1,82 +1,82 @@
 import type { Pool, PoolClient } from 'pg';
 import { describe, expect, it } from 'vitest';
-import { Conflicto, ErrorValidacion } from '../../../src/shared/errors.js';
-import { clienteDe, UnidadDeTrabajoPg } from '../../../src/infrastructure/db/unit-of-work.pg.js';
+import { Conflict, ValidationError } from '../../../src/shared/errors.js';
+import { clientOf, PgUnitOfWork } from '../../../src/infrastructure/db/unit-of-work.pg.js';
 
 /** Pool falso que registra las sentencias de control y cuántas conexiones se pidieron. */
-function poolFalso() {
-  const sentencias: string[] = [];
-  let conexiones = 0;
-  let liberadas = 0;
-  const cliente = {
+function fakePool() {
+  const statements: string[] = [];
+  let connections = 0;
+  let released = 0;
+  const client = {
     query: async (sql: string) => {
-      sentencias.push(sql);
+      statements.push(sql);
       return { rows: [] };
     },
     release: () => {
-      liberadas++;
+      released++;
     },
   } as unknown as PoolClient;
   const pool = {
     connect: async () => {
-      conexiones++;
-      return cliente;
+      connections++;
+      return client;
     },
   } as unknown as Pick<Pool, 'connect'>;
-  return { pool, sentencias, conexiones: () => conexiones, liberadas: () => liberadas };
+  return { pool, sentencias: statements, conexiones: () => connections, liberadas: () => released };
 }
 
-const errorSerializacion = () => Object.assign(new Error('could not serialize access'), { code: '40001' });
+const serializationError = () => Object.assign(new Error('could not serialize access'), { code: '40001' });
 
 describe('unidad de trabajo', () => {
   it('PR-13-005 · un trabajo exitoso hace begin y commit con el nivel pedido y libera la conexión [RS-13]', async () => {
-    const f = poolFalso();
-    const uow = new UnidadDeTrabajoPg(f.pool);
-    const r = await uow.ejecutar(async (tx) => {
-      expect(clienteDe(tx)).toBeDefined();
+    const f = fakePool();
+    const uow = new PgUnitOfWork(f.pool);
+    const r = await uow.run(async (tx) => {
+      expect(clientOf(tx)).toBeDefined();
       return 42;
-    }, { aislamiento: 'serializable' });
+    }, { isolation: 'serializable' });
     expect(r).toBe(42);
     expect(f.sentencias).toEqual(['begin isolation level serializable', 'commit']);
     expect(f.liberadas()).toBe(1);
   });
 
   it('PR-13-006 · un error hace rollback, no se reintenta y llega traducido [RS-13]', async () => {
-    const f = poolFalso();
-    const uow = new UnidadDeTrabajoPg(f.pool);
+    const f = fakePool();
+    const uow = new PgUnitOfWork(f.pool);
     await expect(
-      uow.ejecutar(async () => {
+      uow.run(async () => {
         throw Object.assign(new Error('null value'), { code: '23502' });
       }),
-    ).rejects.toBeInstanceOf(ErrorValidacion);
+    ).rejects.toBeInstanceOf(ValidationError);
     expect(f.sentencias).toEqual(['begin isolation level read committed', 'rollback']);
     expect(f.conexiones()).toBe(1);
   });
 
   it('PR-13-007 · ante serialización o interbloqueo reintenta como máximo 2 veces y después responde 409 [RS-13]', async () => {
-    const f = poolFalso();
-    const uow = new UnidadDeTrabajoPg(f.pool);
-    let intentos = 0;
-    const ok = await uow.ejecutar(async () => {
-      intentos++;
-      if (intentos < 3) throw intentos === 1 ? errorSerializacion() : Object.assign(new Error('deadlock'), { code: '40P01' });
+    const f = fakePool();
+    const uow = new PgUnitOfWork(f.pool);
+    let attempts = 0;
+    const ok = await uow.run(async () => {
+      attempts++;
+      if (attempts < 3) throw attempts === 1 ? serializationError() : Object.assign(new Error('deadlock'), { code: '40P01' });
       return 'listo';
     });
     expect(ok).toBe('listo');
-    expect(intentos).toBe(3);
+    expect(attempts).toBe(3);
 
-    let siempre = 0;
+    let always = 0;
     await expect(
-      uow.ejecutar(async () => {
-        siempre++;
-        throw errorSerializacion();
+      uow.run(async () => {
+        always++;
+        throw serializationError();
       }),
-    ).rejects.toBeInstanceOf(Conflicto);
-    expect(siempre).toBe(3);
+    ).rejects.toBeInstanceOf(Conflict);
+    expect(always).toBe(3);
     expect(f.liberadas()).toBe(f.conexiones());
   });
 
   it('PR-13-008 · una transacción ajena a la unidad es rechazada por clienteDe [A1]', () => {
-    expect(() => clienteDe({ tipo: 'transaccion' })).toThrow(/Transacción desconocida/);
+    expect(() => clientOf({ type: 'transaction' })).toThrow(/Transacción desconocida/);
   });
 });

@@ -1,4 +1,4 @@
-import type { DestinatarioPush, EstadoEnvio, ServicioPush } from '../../domain/notifications/ports.js';
+import type { PushRecipient, DeliveryStatus, PushService } from '../../domain/notifications/ports.js';
 import type { NotificationRecipients, Notifications, Recipient } from '../../domain/notifications/repositories/notifications.js';
 import type { NotificationEvent, NotificationPreferences } from '../../domain/notifications/repositories/preferences.js';
 import type { Logger } from '../../shared/log.js';
@@ -8,7 +8,7 @@ export interface NotifyDeps {
   notifications: Notifications;
   recipients: NotificationRecipients;
   preferences: Pick<NotificationPreferences, 'stored'>;
-  push: ServicioPush;
+  push: PushService;
   logger: Logger;
 }
 
@@ -22,7 +22,7 @@ interface Message {
 const household = (id: string): Recipient => ({ type: 'usuario', id });
 const managers = (ids: readonly string[]): Recipient[] => ids.map((id) => ({ type: 'responsable', id }));
 const admins = (ids: readonly string[]): Recipient[] => ids.map((id) => ({ type: 'administrador', id }));
-const PUSH_TYPE: Readonly<Record<Recipient['type'], DestinatarioPush['tipo']>> = {
+const PUSH_TYPE: Readonly<Record<Recipient['type'], PushRecipient['type']>> = {
   usuario: 'usuario', responsable: 'responsable', personal: 'personal', administrador: 'administrador',
 };
 
@@ -127,14 +127,14 @@ export function createNotify(deps: NotifyDeps): Notify {
     }
     for (const m of plan.messages) {
       const id = await deps.notifications.insert({ recipient: m.to, event: plan.event, message: m.body });
-      let state: EstadoEnvio;
+      let state: DeliveryStatus;
       if (m.to.type === 'usuario' && muted.has(m.to.id)) state = 'silenciado';
       else {
         try {
-          state = await deps.push.enviar({ destinatario: { tipo: PUSH_TYPE[m.to.type], id: m.to.id }, titulo: m.title, cuerpo: m.body, datos: { tipo: plan.event, idNotificacion: id } });
+          state = await deps.push.send({ recipient: { type: PUSH_TYPE[m.to.type], id: m.to.id }, title: m.title, body: m.body, data: { tipo: plan.event, idNotificacion: id } });
         } catch (err) {
           // El puerto no debería lanzar; si lo hace, la notificación queda guardada con el error (nunca bloquea).
-          deps.logger.warn({ err, tipo: plan.event }, 'el push falló');
+          deps.logger.warn({ err, eventType: plan.event }, 'push failed');
           state = 'error';
         }
       }

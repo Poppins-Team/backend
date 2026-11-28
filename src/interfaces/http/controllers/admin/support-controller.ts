@@ -7,10 +7,10 @@ import type {
 import { resourceId } from '../../params.js';
 import { getActor } from '../../request-context.js';
 import {
-  esquemaAsignarTicket, esquemaCancelarReservaAdmin, esquemaConsultaIncidenciasAdmin, esquemaConsultaResenasAdmin, esquemaConsultaTicketsAdmin,
-  esquemaEstadoIncidencia, esquemaModerarResena, esquemaResolverTicket,
+  assignTicketSchema, adminCancelBookingSchema, adminIncidentsQuerySchema, adminReviewsQuerySchema, adminTicketsQuerySchema,
+  incidentStatusSchema, moderateReviewSchema, resolveTicketSchema,
 } from '../../schemas/admin/support.schema.js';
-import { esquemaNuevoMensaje } from '../../schemas/support/tickets.schema.js';
+import { newMessageSchema } from '../../schemas/support/tickets.schema.js';
 import { parseBody, parseQuery } from '../../validation.js';
 
 const iso = (d: Date | null) => d?.toISOString() ?? null;
@@ -40,7 +40,7 @@ const toIncident = (i: AdminIncident) => ({
 type Support = (svc: AdminSupportService) => RequestHandler;
 
 export const listTicketsAdminController: Support = (svc) => async (req, res) => {
-  const q = parseQuery(esquemaConsultaTicketsAdmin, req);
+  const q = parseQuery(adminTicketsQuerySchema, req);
   const p = await svc.listTickets(getActor(res), {
     ...(q.estado ? { state: q.estado } : {}), ...(q.prioridad ? { priority: q.prioridad } : {}), ...(q.sla ? { sla: q.sla } : {}), ...paging(q),
   });
@@ -53,51 +53,51 @@ export const getTicketAdminController: Support = (svc) => async (req, res) => {
 
 export const assignTicketController: Support = (svc) => async (req, res) => {
   const id = resourceId(req);
-  const b = parseBody(esquemaAsignarTicket, req);
+  const b = parseBody(assignTicketSchema, req);
   res.json(toTicket(await svc.assignTicket(getActor(res), id, b.idAdministrador)));
 };
 
 export const replyTicketAdminController: Support = (svc) => async (req, res) => {
   const id = resourceId(req);
-  const b = parseBody(esquemaNuevoMensaje, req);
+  const b = parseBody(newMessageSchema, req);
   res.status(201).json(toMessage(await svc.replyTicket(getActor(res), id, b.contenido)));
 };
 
 export const resolveTicketController: Support = (svc) => async (req, res) => {
   const id = resourceId(req);
-  const b = parseBody(esquemaResolverTicket, req);
+  const b = parseBody(resolveTicketSchema, req);
   res.json(toTicket(await svc.resolveTicket(getActor(res), id, b.resolucion)));
 };
 
 export const listIncidentsAdminController: Support = (svc) => async (req, res) => {
-  const q = parseQuery(esquemaConsultaIncidenciasAdmin, req);
+  const q = parseQuery(adminIncidentsQuerySchema, req);
   const p = await svc.listIncidents(getActor(res), { ...(q.estado ? { state: q.estado } : {}), ...paging(q) });
   res.json({ elementos: p.items.map(toIncident), pagina: p.page, limite: p.limit, total: p.total });
 };
 
 export const setIncidentStateController: Support = (svc) => async (req, res) => {
   const id = resourceId(req);
-  const b = parseBody(esquemaEstadoIncidencia, req);
+  const b = parseBody(incidentStatusSchema, req);
   res.json(toIncident(await svc.setIncidentState(getActor(res), id, b.estado)));
 };
 
 type Moderation = (svc: ReviewModerationService) => RequestHandler;
 
 export const listReviewsAdminController: Moderation = (svc) => async (req, res) => {
-  const q = parseQuery(esquemaConsultaResenasAdmin, req);
+  const q = parseQuery(adminReviewsQuerySchema, req);
   const p = await svc.list(getActor(res), { ...(q.estadoModeracion ? { moderation: q.estadoModeracion } : {}), ...paging(q) });
   res.json({ elementos: p.items.map(toReview), pagina: p.page, limite: p.limit, total: p.total });
 };
 
 export const moderateReviewController: Moderation = (svc) => async (req, res) => {
   const id = resourceId(req);
-  const b = parseBody(esquemaModerarResena, req);
+  const b = parseBody(moderateReviewSchema, req);
   res.json(toReview(await svc.moderate(getActor(res), id, b.estado)));
 };
 
 export const cancelBookingAdminController = (svc: AdminBookingService): RequestHandler => async (req, res) => {
   const id = resourceId(req);
-  const b = parseBody(esquemaCancelarReservaAdmin, req);
+  const b = parseBody(adminCancelBookingSchema, req);
   const r = await svc.cancel(getActor(res), id, b.motivo);
   res.json({ idReserva: r.bookingId, estado: r.state, reembolsoCentavos: r.refundCents });
 };

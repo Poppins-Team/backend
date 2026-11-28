@@ -10,16 +10,16 @@ const email = z.email('Correo inválido').max(254);
 const password = z.string().min(8, 'Mínimo 8 caracteres').max(72, 'Máximo 72 caracteres');
 const policyVersion = z.string().trim().min(1, 'Obligatoria').max(50);
 
-export const esquemaRegistroHogar = z
+export const householdRegistrationSchema = z
   .strictObject({ nombres: name, apellidos: name, correo: email, contrasena: password, telefono: phone.optional(), versionPolitica: policyVersion })
   .meta({ id: 'RegistroHogar' });
 
-export const esquemaCompletarHogar = z
+export const completeHouseholdSchema = z
   .strictObject({ nombres: name, apellidos: name, telefono: phone.optional(), versionPolitica: policyVersion })
   .meta({ id: 'CompletarRegistroHogar' });
 
 /** Campo `datos` (JSON) del multipart de `POST /registro/empresa`; los documentos van en los campos de archivo. */
-export const esquemaRegistroEmpresa = z
+export const companyRegistrationSchema = z
   .strictObject({
     empresa: z.strictObject({
       razonSocial: z.string().trim().min(1).max(200),
@@ -37,7 +37,7 @@ export const esquemaRegistroEmpresa = z
   })
   .meta({ id: 'RegistroEmpresa' });
 
-export const esquemaPerfilCreado = z.object({ idPerfil: z.uuid() }).meta({ id: 'PerfilCreado' });
-export const esquemaEmpresaRegistrada = z.object({ idEmpresa: z.uuid(), idResponsable: z.uuid() }).meta({ id: 'EmpresaRegistrada' });
+export const createdProfileSchema = z.object({ idPerfil: z.uuid() }).meta({ id: 'PerfilCreado' });
+export const registeredCompanySchema = z.object({ idEmpresa: z.uuid(), idResponsable: z.uuid() }).meta({ id: 'EmpresaRegistrada' });
 
 export const DOCUMENT_FIELDS = ['rnc', 'poliza', 'representante_legal'] as const;

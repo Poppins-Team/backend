@@ -2,12 +2,12 @@ import type { RequestHandler } from 'express';
 import type { Address, HouseholdDataService, Phone } from '../../../../application/identity/contract.js';
 import type { PreferencesService } from '../../../../application/notifications/contract.js';
 import type { GatewaySimulator, PaymentMethod, PaymentMethodService } from '../../../../application/payments/contract.js';
-import { NoEncontrado } from '../../../../shared/errors.js';
+import { NotFound } from '../../../../shared/errors.js';
 import { resourceId } from '../../params.js';
 import { getActor } from '../../request-context.js';
 import {
-  esquemaCambioDireccion, esquemaCambioMetodoPago, esquemaCambioPreferencias, esquemaCambioTelefono, esquemaConsultaTokenizar,
-  esquemaNuevaDireccion, esquemaNuevoMetodoPago, esquemaNuevoTelefono,
+  addressChangeSchema, paymentMethodChangeSchema, preferencesChangeSchema, phoneChangeSchema, tokenizeQuerySchema,
+  newAddressSchema, newPaymentMethodSchema, newPhoneSchema,
 } from '../../schemas/household/household.schema.js';
 import { parseBody, parseQuery } from '../../validation.js';
 
@@ -23,7 +23,7 @@ export function addressesController(data: HouseholdDataService) {
   const list: RequestHandler = async (_req, res) => { res.json({ elementos: (await data.listAddresses(getActor(res))).map(toAddress) }); };
   const get: RequestHandler = async (req, res) => { res.json(toAddress(await data.getAddress(getActor(res), resourceId(req)))); };
   const create: RequestHandler = async (req, res) => {
-    const b = parseBody(esquemaNuevaDireccion, req);
+    const b = parseBody(newAddressSchema, req);
     const created = await data.addAddress(getActor(res), {
       street: b.calle, sector: b.sector, city: b.ciudad,
       ...(b.alias !== undefined ? { alias: b.alias } : {}), ...(b.principal !== undefined ? { isPrimary: b.principal } : {}),
@@ -32,7 +32,7 @@ export function addressesController(data: HouseholdDataService) {
   };
   const update: RequestHandler = async (req, res) => {
     const id = resourceId(req);
-    const b = parseBody(esquemaCambioDireccion, req);
+    const b = parseBody(addressChangeSchema, req);
     res.json(toAddress(await data.updateAddress(getActor(res), id, {
       ...(b.alias !== undefined ? { alias: b.alias } : {}), ...(b.calle !== undefined ? { street: b.calle } : {}),
       ...(b.sector !== undefined ? { sector: b.sector } : {}), ...(b.ciudad !== undefined ? { city: b.ciudad } : {}),
@@ -47,12 +47,12 @@ export function phonesController(data: HouseholdDataService) {
   const list: RequestHandler = async (_req, res) => { res.json({ elementos: (await data.listPhones(getActor(res))).map(toPhone) }); };
   const get: RequestHandler = async (req, res) => { res.json(toPhone(await data.getPhone(getActor(res), resourceId(req)))); };
   const create: RequestHandler = async (req, res) => {
-    const b = parseBody(esquemaNuevoTelefono, req);
+    const b = parseBody(newPhoneSchema, req);
     res.status(201).json(toPhone(await data.addPhone(getActor(res), { number: b.numero, type: b.tipo, ...(b.principal !== undefined ? { isPrimary: b.principal } : {}) })));
   };
   const update: RequestHandler = async (req, res) => {
     const id = resourceId(req);
-    const b = parseBody(esquemaCambioTelefono, req);
+    const b = parseBody(phoneChangeSchema, req);
     res.json(toPhone(await data.updatePhone(getActor(res), id, {
       ...(b.numero !== undefined ? { number: b.numero } : {}), ...(b.tipo !== undefined ? { type: b.tipo } : {}), ...(b.principal ? { isPrimary: true } : {}),
     })));
@@ -65,7 +65,7 @@ export function paymentMethodsController(methods: PaymentMethodService) {
   const list: RequestHandler = async (_req, res) => { res.json({ elementos: (await methods.list(getActor(res))).map(toMethod) }); };
   const get: RequestHandler = async (req, res) => { res.json(toMethod(await methods.get(getActor(res), resourceId(req)))); };
   const create: RequestHandler = async (req, res) => {
-    const b = parseBody(esquemaNuevoMetodoPago, req);
+    const b = parseBody(newPaymentMethodSchema, req);
     res.status(201).json(toMethod(await methods.add(getActor(res), {
       type: b.tipo, gatewayToken: b.token, lastDigits: b.ultimosDigitos,
       ...(b.vencimiento !== undefined ? { expiry: b.vencimiento } : {}), ...(b.predeterminado !== undefined ? { isDefault: b.predeterminado } : {}),
@@ -73,7 +73,7 @@ export function paymentMethodsController(methods: PaymentMethodService) {
   };
   const update: RequestHandler = async (req, res) => {
     const id = resourceId(req);
-    parseBody(esquemaCambioMetodoPago, req);
+    parseBody(paymentMethodChangeSchema, req);
     res.json(toMethod(await methods.setDefault(getActor(res), id)));
   };
   const remove: RequestHandler = async (req, res) => { await methods.remove(getActor(res), resourceId(req)); res.status(204).end(); };
@@ -84,7 +84,7 @@ export function preferencesController(preferences: PreferencesService) {
   const toList = (items: { event: string; active: boolean }[]) => ({ elementos: items.map((p) => ({ tipo: p.event, activo: p.active })) });
   const list: RequestHandler = async (_req, res) => { res.json(toList(await preferences.list(getActor(res)))); };
   const update: RequestHandler = async (req, res) => {
-    const b = parseBody(esquemaCambioPreferencias, req);
+    const b = parseBody(preferencesChangeSchema, req);
     res.json(toList(await preferences.update(getActor(res), b.preferencias.map((p) => ({ event: p.tipo, active: p.activo })))));
   };
   return { list, update };
@@ -93,8 +93,8 @@ export function preferencesController(preferences: PreferencesService) {
 /** `GET /pasarela-simulada/tokenizar`: existe solo con el simulador activo y fuera de producción (D-13). */
 export function tokenizeController(simulator: GatewaySimulator): RequestHandler {
   return async (req, res) => {
-    if (!simulator.enabled) throw new NoEncontrado('Ruta no encontrada', 'ruta_no_encontrada');
-    const q = parseQuery(esquemaConsultaTokenizar, req);
+    if (!simulator.enabled) throw new NotFound('Ruta no encontrada', 'route_not_found');
+    const q = parseQuery(tokenizeQuerySchema, req);
     res.json({ token: simulator.tokenize(q.ultimos), ultimosDigitos: q.ultimos });
   };
 }
