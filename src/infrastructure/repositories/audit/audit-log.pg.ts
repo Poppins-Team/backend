@@ -1,19 +1,19 @@
 import type { Pool } from 'pg';
 import type { AuditLog, AuditLogEntry } from '../../../domain/audit/repositories/audit-log.js';
-import type { Transaccion } from '../../../domain/common/unit-of-work.js';
-import type { Mandato } from '../../../shared/mandate.js';
-import { RepositorioPg } from '../pg-repository.js';
+import type { Transaction } from '../../../domain/common/unit-of-work.js';
+import type { Mandate } from '../../../shared/mandate.js';
+import { PgRepository } from '../pg-repository.js';
 
 /** Bitácora: solo inserción (RS-21). poppins_api no tiene UPDATE ni DELETE sobre la tabla. */
-export const MANDATO: Mandato = 'I';
+export const MANDATE: Mandate = 'I';
 
-export class AuditLogPg extends RepositorioPg implements AuditLog {
+export class AuditLogPg extends PgRepository implements AuditLog {
   constructor(pool: Pool) {
     super(pool);
   }
 
-  async insert(entry: AuditLogEntry, tx?: Transaccion): Promise<void> {
-    await this.consultar(tx,
+  async insert(entry: AuditLogEntry, tx?: Transaction): Promise<void> {
+    await this.query(tx,
       `insert into public.bitacora_auditoria (id_administrador, accion, entidad_afectada, id_entidad_afectada)
        values ($1, $2, $3, $4)`,
       [entry.adminId, entry.action, entry.entity, entry.entityId ?? null]);

@@ -3,12 +3,12 @@ import type {
   AdminPaymentDetail, AdminPaymentQueries, AdminPaymentSummary, PaymentState, PendingRefund, ReconciliationRow, SettlementState,
 } from '../../../domain/payments/repositories/admin-payments.js';
 import type { PaymentMethodType } from '../../../domain/payments/repositories/payment-methods.js';
-import type { Mandato } from '../../../shared/mandate.js';
-import { numericACentavos } from '../../db/money-pg.js';
-import { RepositorioPg } from '../pg-repository.js';
+import type { Mandate } from '../../../shared/mandate.js';
+import { numericToCents } from '../../db/money-pg.js';
+import { PgRepository } from '../pg-repository.js';
 
 /** Pagos, intentos y reembolsos pendientes para el administrador (módulo payments, §5.3): solo lectura. */
-export const MANDATO: Mandato = 'L';
+export const MANDATE: Mandate = 'L';
 
 const SUMMARY = `
   select p.id_pago, p.id_reserva, r.codigo_reserva, e.id_empresa, e.nombre_comercial, p.estado, p.estado_liquidacion, p.metodo_pago,
@@ -25,12 +25,12 @@ interface Row {
 
 const toSummary = (r: Row): AdminPaymentSummary => ({
   paymentId: r.id_pago, bookingId: r.id_reserva, bookingCode: r.codigo_reserva, companyId: r.id_empresa, companyName: r.nombre_comercial,
-  state: r.estado, settlementState: r.estado_liquidacion, methodType: r.metodo_pago, chargedCents: numericACentavos(r.monto_cobrado),
-  commissionCents: numericACentavos(r.comision_poppins), netCents: numericACentavos(r.monto_neto), refundedCents: numericACentavos(r.monto_reembolsado),
+  state: r.estado, settlementState: r.estado_liquidacion, methodType: r.metodo_pago, chargedCents: numericToCents(r.monto_cobrado),
+  commissionCents: numericToCents(r.comision_poppins), netCents: numericToCents(r.monto_neto), refundedCents: numericToCents(r.monto_reembolsado),
   transactionDate: r.fecha_transaccion, createdAt: r.fecha_creacion,
 });
 
-export class AdminPaymentQueriesPg extends RepositorioPg implements AdminPaymentQueries {
+export class AdminPaymentQueriesPg extends PgRepository implements AdminPaymentQueries {
   constructor(pool: Pool) {
     super(pool);
   }
@@ -42,20 +42,20 @@ export class AdminPaymentQueriesPg extends RepositorioPg implements AdminPayment
                      and ($3::timestamptz is null or p.fecha_creacion < $3::timestamptz)`;
     const params = [filter.state ?? null, filter.from ?? null, filter.to ?? null];
     const [rows, count] = await Promise.all([
-      this.consultar<Row>(undefined, `${SUMMARY} ${where} order by p.fecha_creacion desc, p.id_pago limit $4 offset $5`, [...params, page.limit, page.offset]),
-      this.consultar<{ n: number }>(undefined, `select count(*)::int as n from public.pago p ${where}`, params),
+      this.query<Row>(undefined, `${SUMMARY} ${where} order by p.fecha_creacion desc, p.id_pago limit $4 offset $5`, [...params, page.limit, page.offset]),
+      this.query<{ n: number }>(undefined, `select count(*)::int as n from public.pago p ${where}`, params),
     ]);
     return { items: rows.rows.map(toSummary), total: count.rows[0]?.n ?? 0 };
   }
 
   async detail(paymentId: string): Promise<AdminPaymentDetail | null> {
-    const row = (await this.consultar<Row & { referencia_transaccion: string | null; estado_reserva: string; fecha_liquidacion: Date | null }>(undefined,
+    const row = (await this.query<Row & { referencia_transaccion: string | null; estado_reserva: string; fecha_liquidacion: Date | null }>(undefined,
       `select x.*, p.referencia_transaccion, r.estado_reserva::text as estado_reserva, p.fecha_liquidacion
          from (${SUMMARY} where p.id_pago = $1) x
          join public.pago p on p.id_pago = x.id_pago
          join public.reserva r on r.id_reserva = x.id_reserva`, [paymentId])).rows[0];
     if (!row) return null;
-    const attempts = await this.consultar<{ referencia_transaccion: string | null; resultado: string; motivo: string | null; fecha_creacion: Date }>(undefined,
+    const attempts = await this.query<{ referencia_transaccion: string | null; resultado: string; motivo: string | null; fecha_creacion: Date }>(undefined,
       `select referencia_transaccion, resultado, motivo, fecha_creacion from interno.intento_pago
         where id_reserva = $1 order by fecha_creacion, id`, [row.id_reserva]);
     return {
@@ -67,7 +67,7 @@ export class AdminPaymentQueriesPg extends RepositorioPg implements AdminPayment
   async pendingRefunds(page: { limit: number; offset: number }): Promise<{ items: PendingRefund[]; total: number }> {
     const where = "where o.tipo_evento = 'reembolso_requerido' and o.estado <> 'publicado'";
     const [rows, count] = await Promise.all([
-      this.consultar<{
+      this.query<{
         id: string; id_agregado: string; codigo_reserva: string | null; id_pago: string | null; monto: string | null; estado: string; intentos: number;
         ultimo_error: string | null; fecha_creacion: Date;
       }>(undefined,
@@ -77,7 +77,7 @@ export class AdminPaymentQueriesPg extends RepositorioPg implements AdminPayment
            left join public.pago p on p.id_reserva = o.id_agregado
           ${where}
           order by o.fecha_creacion, o.id limit $1 offset $2`, [page.limit, page.offset]),
-      this.consultar<{ n: number }>(undefined, `select count(*)::int as n from interno.outbox o ${where}`, []),
+      this.query<{ n: number }>(undefined, `select count(*)::int as n from interno.outbox o ${where}`, []),
     ]);
     return {
       total: count.rows[0]?.n ?? 0,
@@ -89,7 +89,7 @@ export class AdminPaymentQueriesPg extends RepositorioPg implements AdminPayment
   }
 
   async forReconciliation(day: string, timeZone: string, limit: number): Promise<ReconciliationRow[]> {
-    const r = await this.consultar<{ id_pago: string; codigo_reserva: string; referencia_transaccion: string | null; estado: PaymentState; monto_cobrado: string }>(undefined,
+    const r = await this.query<{ id_pago: string; codigo_reserva: string; referencia_transaccion: string | null; estado: PaymentState; monto_cobrado: string }>(undefined,
       `select p.id_pago, r.codigo_reserva, p.referencia_transaccion, p.estado, p.monto_cobrado
          from public.pago p join public.reserva r on r.id_reserva = p.id_reserva
         where p.estado in ('aprobado', 'reembolsado')
@@ -97,7 +97,7 @@ export class AdminPaymentQueriesPg extends RepositorioPg implements AdminPayment
         order by p.fecha_transaccion, p.id_pago
         limit $3`, [day, timeZone, limit]);
     return r.rows.map((x) => ({
-      paymentId: x.id_pago, bookingCode: x.codigo_reserva, reference: x.referencia_transaccion, state: x.estado, chargedCents: numericACentavos(x.monto_cobrado),
+      paymentId: x.id_pago, bookingCode: x.codigo_reserva, reference: x.referencia_transaccion, state: x.estado, chargedCents: numericToCents(x.monto_cobrado),
     }));
   }
 }

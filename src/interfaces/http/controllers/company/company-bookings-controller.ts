@@ -3,7 +3,7 @@ import type { CompanyBookingService, CompanyBookingSummary, CompanyBookingView }
 import { resourceId } from '../../params.js';
 import { getActor } from '../../request-context.js';
 import {
-  esquemaAsignar, esquemaCancelarEmpresa, esquemaConsultaReservasEmpresa, esquemaReasignar,
+  assignSchema, cancelCompanySchema, companyBookingsQuerySchema, reassignSchema,
 } from '../../schemas/company/company-bookings.schema.js';
 import { parseBody, parseQuery } from '../../validation.js';
 
@@ -39,7 +39,7 @@ const toView = (b: CompanyBookingView) => ({
 type Handler = (svc: CompanyBookingService) => RequestHandler;
 
 export const listCompanyBookingsController: Handler = (svc) => async (req, res) => {
-  const q = parseQuery(esquemaConsultaReservasEmpresa, req);
+  const q = parseQuery(companyBookingsQuerySchema, req);
   const page = await svc.list(getActor(res), {
     ...(q.estado ? { state: q.estado } : {}), ...(q.pagina !== undefined ? { page: q.pagina } : {}), ...(q.limite !== undefined ? { limit: q.limite } : {}),
   });
@@ -52,18 +52,18 @@ export const getCompanyBookingController: Handler = (svc) => async (req, res) =>
 
 export const assignStaffController: Handler = (svc) => async (req, res) => {
   const id = resourceId(req);
-  const b = parseBody(esquemaAsignar, req);
+  const b = parseBody(assignSchema, req);
   res.json(toView(await svc.assign(getActor(res), id, b.idPersonal)));
 };
 
 export const reassignStaffController: Handler = (svc) => async (req, res) => {
   const id = resourceId(req);
-  const b = parseBody(esquemaReasignar, req);
+  const b = parseBody(reassignSchema, req);
   res.json(toView(await svc.reassign(getActor(res), id, b.idPersonal, b.motivo)));
 };
 
 export const cancelCompanyBookingController: Handler = (svc) => async (req, res) => {
   const id = resourceId(req);
-  const b = parseBody(esquemaCancelarEmpresa, req);
+  const b = parseBody(cancelCompanySchema, req);
   res.json(toView(await svc.cancel(getActor(res), id, b.motivo)));
 };

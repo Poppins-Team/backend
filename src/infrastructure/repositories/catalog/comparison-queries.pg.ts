@@ -2,12 +2,12 @@ import type { Pool } from 'pg';
 import type {
   AddonView, CategoryView, CompanyCard, CompanyProfile, CompanySort, CompareCompaniesQuery, ComparisonQueries, ReviewView, SlotView,
 } from '../../../domain/catalog/repositories/comparison-queries.js';
-import type { Mandato } from '../../../shared/mandate.js';
-import { centavosANumeric, numericACentavos } from '../../db/money-pg.js';
-import { RepositorioPg } from '../pg-repository.js';
+import type { Mandate } from '../../../shared/mandate.js';
+import { centsToNumeric, numericToCents } from '../../db/money-pg.js';
+import { PgRepository } from '../pg-repository.js';
 
 /** Solo lectura (§5.3): consultas que cruzan catálogo, reservas y reseñas. */
-export const MANDATO: Mandato = 'L';
+export const MANDATE: Mandate = 'L';
 
 /** D-36: la cobertura se compara sin mayúsculas ni acentos (sin depender de la extensión unaccent). */
 const norm = (column: string) => `translate(lower(${column}), 'áéíóúüñ', 'aeiouun')`;
@@ -57,40 +57,40 @@ interface CardRow {
   total: string;
 }
 
-export class ComparisonQueriesPg extends RepositorioPg implements ComparisonQueries {
+export class ComparisonQueriesPg extends PgRepository implements ComparisonQueries {
   constructor(pool: Pool) {
     super(pool);
   }
 
   async categories(): Promise<CategoryView[]> {
-    const r = await this.consultar<{ id_categoria: string; nombre: string; descripcion: string | null; precio_referencial: string | null; duracion_referencial: number | null }>(
+    const r = await this.query<{ id_categoria: string; nombre: string; descripcion: string | null; precio_referencial: string | null; duracion_referencial: number | null }>(
       undefined,
       'select id_categoria, nombre, descripcion, precio_referencial, duracion_referencial from public.categoria_servicio order by nombre, id_categoria');
     return r.rows.map((c) => ({
       categoryId: c.id_categoria, name: c.nombre, description: c.descripcion,
-      referencePriceCents: numericACentavos(c.precio_referencial), referenceDurationMinutes: c.duracion_referencial,
+      referencePriceCents: numericToCents(c.precio_referencial), referenceDurationMinutes: c.duracion_referencial,
     }));
   }
 
   async addons(): Promise<AddonView[]> {
-    const r = await this.consultar<{ id_servicio_adicional: string; nombre: string }>(undefined,
+    const r = await this.query<{ id_servicio_adicional: string; nombre: string }>(undefined,
       'select id_servicio_adicional, nombre from public.servicio_adicional order by nombre, id_servicio_adicional');
     return r.rows.map((a) => ({ addonId: a.id_servicio_adicional, name: a.nombre }));
   }
 
   async compareCompanies(q: CompareCompaniesQuery): Promise<{ items: CompanyCard[]; total: number } | null> {
-    const owned = await this.consultar(undefined, 'select 1 from public.direccion where id_direccion = $1 and id_usuario = $2', [q.addressId, q.householdId]);
+    const owned = await this.query(undefined, 'select 1 from public.direccion where id_direccion = $1 and id_usuario = $2', [q.addressId, q.householdId]);
     if ((owned.rowCount ?? 0) === 0) return null;
     const orderBy = ORDER_BY[q.sort];
     if (!orderBy) throw new Error('orden no permitido');
 
     const filters = [
       q.addressId, q.householdId, q.categoryId, q.from, q.to,
-      q.maxPriceCents === undefined ? null : centavosANumeric(q.maxPriceCents),
+      q.maxPriceCents === undefined ? null : centsToNumeric(q.maxPriceCents),
       q.minRating === undefined ? null : q.minRating,
       q.onlyAvailable,
     ];
-    const rows = (await this.consultar<CardRow>(undefined,
+    const rows = (await this.query<CardRow>(undefined,
       `${CANDIDATES}
        select *, count(*) over () as total from candidates
         where (not $8::boolean or next_in_range is not null)
@@ -100,7 +100,7 @@ export class ComparisonQueriesPg extends RepositorioPg implements ComparisonQuer
 
     let total = rows[0] ? Number(rows[0].total) : 0;
     if (!rows[0] && q.offset > 0) {
-      const count = await this.consultar<{ n: string }>(undefined,
+      const count = await this.query<{ n: string }>(undefined,
         `${CANDIDATES} select count(*) as n from candidates where (not $8::boolean or next_in_range is not null)`, filters);
       total = Number(count.rows[0]?.n ?? 0);
     }
@@ -108,7 +108,7 @@ export class ComparisonQueriesPg extends RepositorioPg implements ComparisonQuer
       total,
       items: rows.map((c) => ({
         companyId: c.id_empresa, tradeName: c.nombre_comercial, description: c.descripcion, logoUrl: c.logo_url,
-        priceCents: numericACentavos(c.precio), durationMinutes: c.duracion_estimada,
+        priceCents: numericToCents(c.precio), durationMinutes: c.duracion_estimada,
         rating: Number(c.calificacion_promedio), reviewCount: c.total_resenas,
         hasAvailability: c.next_in_range !== null, nextSlotAt: c.next_slot,
       })),
@@ -120,7 +120,7 @@ export class ComparisonQueriesPg extends RepositorioPg implements ComparisonQuer
    * Los precios viajan como texto (`numeric::text`) para no perder decimales en el JSON.
    */
   async companyProfile(companyId: string): Promise<CompanyProfile | null> {
-    const company = (await this.consultar<{
+    const company = (await this.query<{
       id_empresa: string; nombre_comercial: string; descripcion: string | null; logo_url: string | null; calificacion_promedio: string; total_resenas: number;
       servicios: { id_categoria: string; nombre: string; precio: string; duracion_estimada: number }[];
       adicionales: { id_servicio_adicional: string; nombre: string; precio: string }[];
@@ -154,15 +154,15 @@ export class ComparisonQueriesPg extends RepositorioPg implements ComparisonQuer
     return {
       companyId: company.id_empresa, tradeName: company.nombre_comercial, description: company.descripcion, logoUrl: company.logo_url,
       rating: Number(company.calificacion_promedio), reviewCount: company.total_resenas,
-      services: company.servicios.map((s) => ({ categoryId: s.id_categoria, categoryName: s.nombre, priceCents: numericACentavos(s.precio), durationMinutes: s.duracion_estimada })),
-      addons: company.adicionales.map((a) => ({ addonId: a.id_servicio_adicional, name: a.nombre, priceCents: numericACentavos(a.precio) })),
+      services: company.servicios.map((s) => ({ categoryId: s.id_categoria, categoryName: s.nombre, priceCents: numericToCents(s.precio), durationMinutes: s.duracion_estimada })),
+      addons: company.adicionales.map((a) => ({ addonId: a.id_servicio_adicional, name: a.nombre, priceCents: numericToCents(a.precio) })),
       zones: company.zonas.map((z) => ({ zone: z.zona, province: z.provincia })),
       ratingDistribution,
     };
   }
 
   async companyReviews(companyId: string, limit: number, offset: number): Promise<{ items: ReviewView[]; total: number }> {
-    const rows = (await this.consultar<{ id_resena: string; calificacion: number; comentario: string | null; fecha_creacion: Date; etiquetas: string[]; total: string }>(
+    const rows = (await this.query<{ id_resena: string; calificacion: number; comentario: string | null; fecha_creacion: Date; etiquetas: string[]; total: string }>(
       undefined,
       `select r.id_resena, r.calificacion, r.comentario, r.fecha_creacion,
               coalesce(array_agg(t.etiqueta::text order by t.etiqueta::text) filter (where t.etiqueta is not null), '{}') as etiquetas,
@@ -176,7 +176,7 @@ export class ComparisonQueriesPg extends RepositorioPg implements ComparisonQuer
         limit $2 offset $3`, [companyId, limit, offset])).rows;
     let total = rows[0] ? Number(rows[0].total) : 0;
     if (!rows[0] && offset > 0) {
-      const count = await this.consultar<{ n: string }>(undefined,
+      const count = await this.query<{ n: string }>(undefined,
         `select count(*) as n from public.resena r join public.reserva rv on rv.id_reserva = r.id_reserva
           where rv.id_empresa = $1 and r.estado_moderacion <> 'oculta'`, [companyId]);
       total = Number(count.rows[0]?.n ?? 0);
@@ -188,11 +188,11 @@ export class ComparisonQueriesPg extends RepositorioPg implements ComparisonQuer
   }
 
   async freeSlots(companyId: string, categoryId: string, from: Date, to: Date): Promise<SlotView[] | null> {
-    const offers = await this.consultar(undefined,
+    const offers = await this.query(undefined,
       `select 1 from public.empresa e join public.servicio_empresa se on se.id_empresa = e.id_empresa and se.id_categoria = $2
         where e.id_empresa = $1 and e.estado_operativo = 'certificada'`, [companyId, categoryId]);
     if ((offers.rowCount ?? 0) === 0) return null;
-    const r = await this.consultar<{ id_cupo: string; fecha_hora_inicio: Date; fecha_hora_fin: Date; libres: number }>(undefined,
+    const r = await this.query<{ id_cupo: string; fecha_hora_inicio: Date; fecha_hora_fin: Date; libres: number }>(undefined,
       `select id_cupo, fecha_hora_inicio, fecha_hora_fin, capacidad - cupos_ocupados as libres
          from public.cupo
         where id_empresa = $1 and cupos_ocupados < capacidad and fecha_hora_inicio > now()

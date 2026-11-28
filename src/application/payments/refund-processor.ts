@@ -1,6 +1,6 @@
-import type { PasarelaPago } from '../../domain/payments/payment-gateway.js';
+import type { PaymentGateway } from '../../domain/payments/payment-gateway.js';
 import type { RefundTargets } from '../../domain/payments/repositories/payments.js';
-import { Conflicto } from '../../shared/errors.js';
+import { Conflict } from '../../shared/errors.js';
 import type { EventHandler } from '../audit/contract.js';
 
 /**
@@ -10,7 +10,7 @@ import type { EventHandler } from '../audit/contract.js';
  * rechaza o no responde, lanza: el evento se reintenta y, agotado, aparece en `GET /admin/reembolsos/pendientes`.
  * `monto_reembolsado` ya quedó asentado al cancelar (§7.4); aquí solo se mueve el dinero.
  */
-export function createRefundProcessor(deps: { payments: RefundTargets; gateway: Pick<PasarelaPago, 'reembolsar'> }): EventHandler {
+export function createRefundProcessor(deps: { payments: RefundTargets; gateway: Pick<PaymentGateway, 'refund'> }): EventHandler {
   return async (e) => {
     if (e.eventType !== 'reembolso_requerido' || e.aggregate !== 'reserva') return;
     const charge = await deps.payments.chargeOf(e.aggregateId);
@@ -18,7 +18,7 @@ export function createRefundProcessor(deps: { payments: RefundTargets; gateway: 
     const requested = typeof e.payload.montoCentavos === 'number' ? e.payload.montoCentavos : charge.chargedCents;
     const amount = Math.min(requested, charge.chargedCents);
     if (amount <= 0) return;
-    const r = await deps.gateway.reembolsar({ referencia: charge.reference, referenciaReembolso: `RQ-${e.eventId}`, monto: amount });
-    if (r.resultado !== 'aprobado') throw new Conflicto('La pasarela rechazó el reembolso', 'reembolso_rechazado');
+    const r = await deps.gateway.refund({ reference: charge.reference, refundReference: `RQ-${e.eventId}`, amount: amount });
+    if (r.result !== 'aprobado') throw new Conflict('La pasarela rechazó el reembolso', 'refund_rejected');
   };
 }

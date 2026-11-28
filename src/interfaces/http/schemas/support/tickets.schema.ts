@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export const esquemaNuevoTicket = z
+export const newTicketSchema = z
   .strictObject({
     tipo: z.enum(['problema_servicio', 'cobro_incorrecto', 'cancelacion', 'calidad', 'otro']),
     idReserva: z.uuid().optional(),
@@ -8,13 +8,13 @@ export const esquemaNuevoTicket = z
   })
   .meta({ id: 'NuevoTicket' });
 
-export const esquemaNuevoMensaje = z
+export const newMessageSchema = z
   .strictObject({
     contenido: z.string().trim().min(1).max(4000),
   })
   .meta({ id: 'NuevoMensajeTicket' });
 
-export const esquemaConsultaTickets = z
+export const ticketsQuerySchema = z
   .strictObject({
     pagina: z.coerce.number().int().min(1).max(10_000).optional(),
     limite: z.coerce.number().int().min(1).max(50).optional(),
@@ -23,7 +23,7 @@ export const esquemaConsultaTickets = z
 
 const iso = z.string().describe('Fecha ISO 8601');
 
-export const esquemaTicketResumen = z.object({
+export const ticketSummarySchema = z.object({
   idTicket: z.uuid(),
   codigo: z.string(),
   tipo: z.enum(['problema_servicio', 'cobro_incorrecto', 'cancelacion', 'calidad', 'otro']),
@@ -35,14 +35,14 @@ export const esquemaTicketResumen = z.object({
   fechaActualizacion: iso,
 }).meta({ id: 'TicketResumen' });
 
-export const esquemaMensajeTicket = z.object({
+export const ticketMessageSchema = z.object({
   idMensaje: z.uuid(),
   autor: z.enum(['hogar', 'empresa', 'soporte']),
   contenido: z.string(),
   fecha: iso,
 }).meta({ id: 'MensajeTicket' });
 
-export const esquemaTicket = z.object({
+export const ticketSchema = z.object({
   idTicket: z.uuid(),
   codigo: z.string(),
   tipo: z.enum(['problema_servicio', 'cobro_incorrecto', 'cancelacion', 'calidad', 'otro']),
@@ -54,11 +54,11 @@ export const esquemaTicket = z.object({
   fechaActualizacion: iso,
   resolucion: z.string().nullable(),
   fechaResolucion: iso.nullable(),
-  mensajes: z.array(esquemaMensajeTicket),
+  mensajes: z.array(ticketMessageSchema),
 }).meta({ id: 'Ticket' });
 
-export const esquemaPaginaTickets = z.object({
-  elementos: z.array(esquemaTicketResumen),
+export const ticketsPageSchema = z.object({
+  elementos: z.array(ticketSummarySchema),
   pagina: z.number().int(),
   limite: z.number().int(),
   total: z.number().int(),

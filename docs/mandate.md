@@ -56,22 +56,22 @@ Sin esa línea, la prueba PR-11-006 falla.
 
 | Regla de `.dependency-cruiser.cjs` | Métrica | Qué impide |
 |---|---|---|
-| `no-sin-resolver` | A1 | imports que no se resuelven (sin esto, las demás reglas no se pueden evaluar) |
+| `no-unresolved` | A1 | imports que no se resuelven (sin esto, las demás reglas no se pueden evaluar) |
 | `no-circular` | A1 | dependencias circulares |
-| `A1-interfaces-sin-infraestructura` | A1 | `interfaces` → `infrastructure` o `composition` |
-| `A1-interfaces-dominio-solo-tipos` | A1 | `interfaces` → `domain` salvo `import type` |
-| `A1-interfaces-aplicacion-solo-contratos` | A1 | `interfaces` → `application` salvo `contract.ts` y `use-cases.ts` |
-| `A1-aplicacion-capas` | A1 | `application` → `infrastructure`, `interfaces`, `composition`, `config` |
-| `A1-aplicacion-sin-frameworks` | A1 | `application` → `express`, `pg`, `@supabase/*` |
-| `A1-dominio-puro` | A1 | `domain` → cualquier cosa fuera de `domain` y `shared` (incluidos paquetes npm y módulos `node:`) |
-| `A1-compartido-puro` | A1 | `shared` → cualquier cosa salvo `shared` y módulos `node:` |
-| `A1-infraestructura-capas` | A1 | `infrastructure` → `application`, `interfaces`, `composition` |
-| `A1-configuracion-capas` | A1 | `config` → otras capas de `src/` salvo `shared` |
-| `A1-worker-sin-infraestructura` | A1 | `worker.ts` → `infrastructure` o `interfaces` |
-| `A2-pg-supabase-solo-infraestructura` | A2 | `pg` / `@supabase/*` fuera de `infrastructure` |
-| `A6-aplicacion-contratos-entre-modulos` | A6 | `application/<m>` → otro módulo de aplicación salvo su `contract.ts` |
-| `A6-casos-de-uso-solo-contratos` | A6 | `application/use-cases.ts` → algo que no sea un `contract.ts` |
-| `A6-sin-repositorios-ajenos` | A6 | `application/<m>` → `domain/<otro>/repositories/` |
+| `A1-interfaces-no-infrastructure` | A1 | `interfaces` → `infrastructure` o `composition` |
+| `A1-interfaces-domain-types-only` | A1 | `interfaces` → `domain` salvo `import type` |
+| `A1-interfaces-application-contracts-only` | A1 | `interfaces` → `application` salvo `contract.ts` y `use-cases.ts` |
+| `A1-application-layers` | A1 | `application` → `infrastructure`, `interfaces`, `composition`, `config` |
+| `A1-application-no-frameworks` | A1 | `application` → `express`, `pg`, `@supabase/*` |
+| `A1-pure-domain` | A1 | `domain` → cualquier cosa fuera de `domain` y `shared` (incluidos paquetes npm y módulos `node:`) |
+| `A1-pure-shared` | A1 | `shared` → cualquier cosa salvo `shared` y módulos `node:` |
+| `A1-infrastructure-layers` | A1 | `infrastructure` → `application`, `interfaces`, `composition` |
+| `A1-config-layers` | A1 | `config` → otras capas de `src/` salvo `shared` |
+| `A1-worker-no-infrastructure` | A1 | `worker.ts` → `infrastructure` o `interfaces` |
+| `A2-pg-supabase-infrastructure-only` | A2 | `pg` / `@supabase/*` fuera de `infrastructure` |
+| `A6-application-contracts-between-modules` | A6 | `application/<m>` → otro módulo de aplicación salvo su `contract.ts` |
+| `A6-use-cases-contracts-only` | A6 | `application/use-cases.ts` → algo que no sea un `contract.ts` |
+| `A6-no-foreign-repositories` | A6 | `application/<m>` → `domain/<otro>/repositories/` |
 
 Las pruebas PR-11-001 a PR-11-003 (`tests/architecture/layers.test.ts`) corren estas reglas sobre `src/` y plantan
 violaciones a propósito para demostrar que se detectan.

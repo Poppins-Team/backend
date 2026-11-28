@@ -1,30 +1,30 @@
-import type { Transaccion } from '../../common/unit-of-work.js';
+import type { Transaction } from '../../common/unit-of-work.js';
 import type { AccountStatus, CompanyStatus } from '../actor.js';
-import type { NivelAdmin, Rol } from '../roles.js';
-export type { NivelAdmin };
+import type { AdminLevel, Role } from '../roles.js';
+export type { AdminLevel };
 
 /** Cuenta tal como está en su tabla de perfil (CP2.3). */
 export interface AccountRecord {
-  role: Rol;
+  role: Role;
   profileId: string;
   /** null si la credencial de Auth ya se borró. */
   authId: string | null;
   email: string;
   accountStatus: AccountStatus;
-  level?: NivelAdmin;
+  level?: AdminLevel;
   companyId?: string;
   companyStatus?: CompanyStatus;
 }
 
 export interface NewProfile {
-  role: Rol;
+  role: Role;
   profileId: string;
   authId: string;
   email: string;
   firstNames: string;
   lastNames: string;
   /** Administrador. */
-  level?: NivelAdmin;
+  level?: AdminLevel;
   /** Responsable: su empresa. */
   companyId?: string;
   /** Personal: su zona de cobertura (debe ser de `companyId`). */
@@ -35,7 +35,7 @@ export interface NewProfile {
 
 export interface ConsentRecord {
   authId: string;
-  role: Rol;
+  role: Role;
   policyVersion: string;
   /** Por dónde se aceptó: `app`, `web`, `alta_por_administrador`, `alta_por_empresa`, `script`… */
   channel: string;
@@ -47,25 +47,25 @@ export interface ConsentRecord {
  * `administrador` e `interno.consentimiento`. Toda escritura va dentro de la unidad de trabajo.
  */
 export interface Accounts {
-  find(role: Rol, profileId: string, tx?: Transaccion): Promise<AccountRecord | null>;
+  find(role: Role, profileId: string, tx?: Transaction): Promise<AccountRecord | null>;
   /** Lanza ErrorValidacion `zona_invalida` si la zona del personal no es de su empresa. */
-  insertProfile(profile: NewProfile, tx: Transaccion): Promise<void>;
-  updateEmail(role: Rol, profileId: string, email: string, tx: Transaccion): Promise<void>;
+  insertProfile(profile: NewProfile, tx: Transaction): Promise<void>;
+  updateEmail(role: Role, profileId: string, email: string, tx: Transaction): Promise<void>;
   /** Hogar, responsable y personal. El administrador no tiene estado en la base (su suspensión es el ban de Auth). */
-  setAccountStatus(role: Exclude<Rol, 'administrador'>, profileId: string, status: 'active' | 'suspended', tx: Transaccion): Promise<void>;
+  setAccountStatus(role: Exclude<Role, 'administrador'>, profileId: string, status: 'active' | 'suspended', tx: Transaction): Promise<void>;
   /** Responsables activos de la empresa, sin contar a `exceptManagerId`. */
-  countOtherActiveManagers(companyId: string, exceptManagerId: string, tx?: Transaccion): Promise<number>;
-  delete(role: Rol, profileId: string, tx: Transaccion): Promise<void>;
+  countOtherActiveManagers(companyId: string, exceptManagerId: string, tx?: Transaction): Promise<number>;
+  delete(role: Role, profileId: string, tx: Transaction): Promise<void>;
   /** D-22: nombres "Usuario eliminado", correo `eliminado+<id>@poppins.invalid`, datos personales borrados y cuenta suspendida. */
-  anonymize(role: Rol, profileId: string, tx: Transaccion): Promise<void>;
-  recordConsent(consent: ConsentRecord, tx: Transaccion): Promise<void>;
+  anonymize(role: Role, profileId: string, tx: Transaction): Promise<void>;
+  recordConsent(consent: ConsentRecord, tx: Transaction): Promise<void>;
   /** Cambia el nivel de un administrador (CP6.2). */
-  setAdminLevel(adminId: string, level: NivelAdmin, tx: Transaccion): Promise<void>;
+  setAdminLevel(adminId: string, level: AdminLevel, tx: Transaction): Promise<void>;
   /**
    * Superadmins distintos de `exceptAdminId`. Bloquea las filas de los superadmins (`for update`): dos degradaciones
    * simultáneas no pueden dejar el sistema sin ninguno (§6.2).
    */
-  countOtherSuperadmins(exceptAdminId: string, tx: Transaccion): Promise<number>;
+  countOtherSuperadmins(exceptAdminId: string, tx: Transaction): Promise<number>;
 }
 
 /**
@@ -74,5 +74,5 @@ export interface Accounts {
  * datos propios que se borran en cascada con el perfil.
  */
 export interface AccountHistory {
-  hasHistory(role: Rol, profileId: string, tx?: Transaccion): Promise<boolean>;
+  hasHistory(role: Role, profileId: string, tx?: Transaction): Promise<boolean>;
 }

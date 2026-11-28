@@ -1,4 +1,4 @@
-import type { Transaccion } from '../../common/unit-of-work.js';
+import type { Transaction } from '../../common/unit-of-work.js';
 
 export interface NewCompany {
   companyId: string;
@@ -16,5 +16,5 @@ export interface NewCompany {
 /** Empresas y zonas (módulo catalog, mandato **LE**). */
 export interface Companies {
   /** Crea la empresa `pendiente` con sus zonas. Lanza Conflicto `empresa_duplicada` si el RNC o el correo ya existen. */
-  insertPending(company: NewCompany, tx: Transaccion): Promise<void>;
+  insertPending(company: NewCompany, tx: Transaction): Promise<void>;
 }

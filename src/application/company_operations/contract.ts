@@ -1,6 +1,6 @@
 import type { ActorContext } from '../../domain/identity/actor.js';
 import type { VerificationRecord } from '../administration/contract.js';
-import type { AgendaBooking, AgendaSlot } from '../../domain/company_operations/repositories/agenda-queries.js';
+import type { ScheduleBooking, ScheduleSlot } from '../../domain/company_operations/repositories/agenda-queries.js';
 import type { CompanyMetrics, CompanyPayment, CompanyReview } from '../../domain/company_operations/repositories/company-insights.js';
 import type {
   CompanyBookingDetail, CompanyBookingSummary, CompanyVisibleState,
@@ -51,10 +51,10 @@ export interface StaffDocumentUpload {
   content: Buffer;
 }
 
-export type { AgendaBooking, AgendaSlot } from '../../domain/company_operations/repositories/agenda-queries.js';
+export type { ScheduleBooking as AgendaBooking, ScheduleSlot as AgendaSlot } from '../../domain/company_operations/repositories/agenda-queries.js';
 export type { CompanySlot };
 
-export type AgendaView = 'dia' | 'semana' | 'mes';
+export type ScheduleView = 'dia' | 'semana' | 'mes';
 
 export type { CompanyMetrics, CompanyPayment, CompanyReview } from '../../domain/company_operations/repositories/company-insights.js';
 
@@ -104,7 +104,7 @@ export interface ScheduleService {
   createSlot(actor: ActorContext, slot: { startsAt: Date; endsAt: Date; capacity: number }): Promise<CompanySlot>;
   updateSlot(actor: ActorContext, slotId: string, changes: { startsAt?: Date; endsAt?: Date; capacity?: number }): Promise<CompanySlot>;
   deleteSlot(actor: ActorContext, slotId: string): Promise<void>;
-  agenda(actor: ActorContext, q: { from?: Date; to?: Date; view?: AgendaView }): Promise<{ from: Date; to: Date; view: AgendaView; slots: AgendaSlot[]; unassigned: AgendaBooking[] }>;
+  schedule(actor: ActorContext, q: { from?: Date; to?: Date; view?: ScheduleView }): Promise<{ from: Date; to: Date; view: ScheduleView; slots: ScheduleSlot[]; unassigned: ScheduleBooking[] }>;
 }
 
 /**

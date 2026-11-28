@@ -2,25 +2,25 @@ import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import type { Express } from 'express';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { crearApp } from '../../../src/app.js';
-import { crearContenedor, type Contenedor } from '../../../src/composition/container.js';
-import { loggerNulo } from '../../../src/shared/log.js';
+import { createApp } from '../../../src/app.js';
+import { createContainer, type Container } from '../../../src/composition/container.js';
+import { nullLogger } from '../../../src/shared/log.js';
 import type { TestCompany, TestHousehold, TestSlot } from '../../support/factories.js';
 import { startTestRun, type TestRunContext } from '../../support/test-run-context.js';
 
 /** Agendar de punta a punta con la app real (CP3.3, "Completo cuando"). */
 let run: TestRunContext;
-let container: Contenedor;
+let container: Container;
 let app: Express;
 
 beforeAll(async () => {
   run = await startTestRun();
-  container = crearContenedor(run.config);
-  app = crearApp({ casos: container.casos, http: container.http, logger: loggerNulo });
+  container = createContainer(run.config);
+  app = createApp({ cases: container.cases, http: container.http, logger: nullLogger });
 }, 60_000);
 
 afterAll(async () => {
-  await container?.cerrar();
+  await container?.close();
   await run.finish();
 }, 180_000);
 
@@ -77,7 +77,7 @@ describe('agendar contra Supabase real', () => {
     const results = await Promise.all(households.map((h) => book(h, o)));
     const statuses = results.map((r) => r.status).sort();
     expect(statuses).toEqual([201, 409, 409, 409, 409, 409, 409, 409]);
-    for (const r of results.filter((x) => x.status === 409)) expect(r.body.error.codigo).toBe('cupo_no_disponible');
+    for (const r of results.filter((x) => x.status === 409)) expect(r.body.error.codigo).toBe('slot_unavailable');
     expect(await occupied(o.slot.slotId)).toBe(1);
   }, 180_000);
 
@@ -93,7 +93,7 @@ describe('agendar contra Supabase real', () => {
     expect(again.body.idReserva).toBe(a.body.idReserva);
     expect((await run.pool.query('select count(*)::int as n from public.reserva where id_usuario = $1', [household.profileId])).rows[0]).toEqual({ n: 1 });
     expect(await occupied(o.slot.slotId)).toBe(1);
-    expect((await book(household, o, { notas: 'distinto' }, key)).body.error.codigo).toBe('idempotencia_distinta');
+    expect((await book(household, o, { notas: 'distinto' }, key)).body.error.codigo).toBe('idempotency_mismatch');
   }, 120_000);
 
   it('PR-33-008 · un precio mandado por el cliente → 400; sin Idempotency-Key → 400; dirección ajena → 404; empresa suspendida → 409; otro hogar no ve la reserva [S5, RN-07, RS-07, S3]', async () => {
@@ -105,7 +105,7 @@ describe('agendar contra Supabase real', () => {
     const token = (await run.factory.session(household)).accessToken;
     const noKey = await request(app).post('/api/v1/hogar/reservas').set('Authorization', `Bearer ${token}`)
       .send({ idEmpresa: o.company.companyId, idCategoria: o.category, idCupo: o.slot.slotId, idDireccion: household.addressId });
-    expect(noKey.body.error.codigo).toBe('idempotency_key_requerida');
+    expect(noKey.body.error.codigo).toBe('idempotency_key_required');
     expect((await book(household, o, { idDireccion: intruder.addressId })).status).toBe(404);
 
     const created = await book(household, o);
@@ -117,6 +117,6 @@ describe('agendar contra Supabase real', () => {
     expect(mine.body.elementos.map((b: { idReserva: string }) => b.idReserva)).toEqual([created.body.idReserva]);
 
     await run.factory.setCompanyStatus(o.company, 'suspendida');
-    expect((await book(household, o)).body.error.codigo).toBe('servicio_no_disponible');
+    expect((await book(household, o)).body.error.codigo).toBe('service_unavailable');
   }, 120_000);
 });

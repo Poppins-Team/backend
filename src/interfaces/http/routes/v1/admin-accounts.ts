@@ -1,4 +1,4 @@
-import type { CasosDeUso } from '../../../../application/use-cases.js';
+import type { UseCases } from '../../../../application/use-cases.js';
 import { levelsFor } from '../../../../application/identity/contract.js';
 import {
   accountCredentialsController, changeAdminLevelController, createAdminController, getAccountController, listAccountsController,
@@ -11,8 +11,8 @@ import { route, type RouteDefinition } from '../route.js';
  * operaciones; crear administradores y cambiar su nivel, solo superadmin. Credenciales, eliminación y administradores
  * son sensibles: se consulta Auth antes de atender (RS-04).
  */
-export function adminAccountRoutes(casos: CasosDeUso): RouteDefinition[] {
-  const svc = casos.admin.accounts;
+export function adminAccountRoutes(cases: UseCases): RouteDefinition[] {
+  const svc = cases.admin.accounts;
   const roles = ['administrador'] as const;
   const view = levelsFor('view_accounts');
   const manage = levelsFor('manage_accounts');

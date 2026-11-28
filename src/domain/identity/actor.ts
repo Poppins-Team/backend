@@ -1,5 +1,5 @@
-import type { NivelAutenticacion } from './ports.js';
-import type { NivelAdmin, Rol } from './roles.js';
+import type { AuthLevel } from './ports.js';
+import type { AdminLevel, Role } from './roles.js';
 
 /**
  * Contexto del actor de una petición autenticada (CP2.1). Lo arma el caso de uso `authenticate` a partir del JWT
@@ -14,10 +14,10 @@ export type StaffVerificationStatus = 'pending' | 'verified' | 'rejected';
 
 export interface ActorContext {
   authId: string;
-  role: Rol;
+  role: Role;
   /** id de la fila de perfil: id_usuario, id_responsable, id_personal o id_administrador. */
   profileId: string;
-  aal: NivelAutenticacion;
+  aal: AuthLevel;
   /** Los administradores no tienen estado en la base: siempre `active` (su suspensión es el ban de Auth). */
   accountStatus: AccountStatus;
   /** Solo `responsable` y `personal`: la empresa (para el personal, la de su zona). */
@@ -26,5 +26,5 @@ export interface ActorContext {
   /** Solo `personal`. */
   verificationStatus?: StaffVerificationStatus;
   /** Solo `administrador`. */
-  level?: NivelAdmin;
+  level?: AdminLevel;
 }

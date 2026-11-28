@@ -1,4 +1,4 @@
-import type { Transaccion } from '../../domain/common/unit-of-work.js';
+import type { Transaction } from '../../domain/common/unit-of-work.js';
 import type { ActorContext } from '../../domain/identity/actor.js';
 import type { PaymentMethod, PaymentMethodType } from '../../domain/payments/repositories/payment-methods.js';
 import type { AttemptResult, PaymentView } from '../../domain/payments/repositories/payments.js';
@@ -52,9 +52,9 @@ export type NotificationOutcome = 'confirmada' | 'rechazado' | 'cancelada' | 'pe
 
 /** Lo que la cancelación necesita de pagos (CP3.5, §7.4). */
 export interface CancellationSettlement {
-  approvedCharge(bookingId: string, tx?: Transaccion): Promise<{ chargedCents: number } | null>;
+  approvedCharge(bookingId: string, tx?: Transaction): Promise<{ chargedCents: number } | null>;
   /** Retiene `retainedCents`, recalcula comisión y neto sobre lo retenido y encola el reembolso del resto. */
-  settle(bookingId: string, retainedCents: number, tx: Transaccion): Promise<{ refundCents: number }>;
+  settle(bookingId: string, retainedCents: number, tx: Transaction): Promise<{ refundCents: number }>;
 }
 
 /** Pagar (CP3.4, RF-05, RS-20). La app nunca confirma un pago: solo la notificación firmada + la consulta S2S. */

@@ -1,10 +1,10 @@
 import type { CompanyInsightsQueries, CompanyMetrics } from '../../domain/company_operations/repositories/company-insights.js';
-import type { UnidadDeTrabajo } from '../../domain/common/unit-of-work.js';
+import type { UnitOfWork } from '../../domain/common/unit-of-work.js';
 import type { ActorContext } from '../../domain/identity/actor.js';
-import type { Reloj } from '../../shared/clock.js';
+import type { Clock } from '../../shared/clock.js';
 import { toCsv, type CsvValue } from '../../shared/csv.js';
-import { Conflicto, ErrorValidacion, NoEncontrado } from '../../shared/errors.js';
-import { normalizarPaginacion } from '../../shared/pagination.js';
+import { Conflict, ValidationError, NotFound } from '../../shared/errors.js';
+import { normalizePagination } from '../../shared/pagination.js';
 import type { RecordAudit } from '../audit/contract.js';
 import type { ReportReview } from '../reviews/contract.js';
 import type { CompanyInsightsService } from './contract.js';
@@ -13,8 +13,8 @@ export interface CompanyInsightsDeps {
   queries: CompanyInsightsQueries;
   reportReview: ReportReview;
   audit: RecordAudit;
-  unitOfWork: UnidadDeTrabajo;
-  clock: Reloj;
+  unitOfWork: UnitOfWork;
+  clock: Clock;
   /** Minutos de gracia para contar una llegada como puntual (`PUNCTUALITY_TOLERANCE_MINUTES`). */
   toleranceMinutes: number;
 }
@@ -50,15 +50,15 @@ function metricsToCsv(from: Date, to: Date, toleranceMinutes: number, m: Company
 /** Métricas, pagos y reseñas de la empresa (CP4.5). */
 export function createCompanyInsightsService(deps: CompanyInsightsDeps): CompanyInsightsService {
   function companyOf(actor: ActorContext): string {
-    if (!actor.companyId) throw new NoEncontrado('Recurso no encontrado');
+    if (!actor.companyId) throw new NotFound('Recurso no encontrado');
     return actor.companyId;
   }
 
   function range(q: { from?: Date; to?: Date }): { from: Date; to: Date } {
-    const to = q.to ?? deps.clock.ahora();
+    const to = q.to ?? deps.clock.now();
     const from = q.from ?? new Date(to.getTime() - DEFAULT_DAYS * DAY_MS);
     if (to.getTime() <= from.getTime() || to.getTime() - from.getTime() > MAX_DAYS * DAY_MS) {
-      throw new ErrorValidacion(`Rango de fechas inválido (máximo ${MAX_DAYS} días)`, undefined, 'rango_invalido');
+      throw new ValidationError(`Rango de fechas inválido (máximo ${MAX_DAYS} días)`, undefined, 'invalid_range');
     }
     return { from, to };
   }
@@ -69,7 +69,7 @@ export function createCompanyInsightsService(deps: CompanyInsightsDeps): Company
   }
 
   const page = (q: { page?: number; limit?: number }) =>
-    normalizarPaginacion({ ...(q.page !== undefined ? { pagina: q.page } : {}), ...(q.limit !== undefined ? { limite: q.limit } : {}) });
+    normalizePagination({ ...(q.page !== undefined ? { page: q.page } : {}), ...(q.limit !== undefined ? { limit: q.limit } : {}) });
 
   return {
     metrics,
@@ -81,25 +81,25 @@ export function createCompanyInsightsService(deps: CompanyInsightsDeps): Company
 
     async payments(actor, q) {
       const p = page(q);
-      const result = await deps.queries.payments(companyOf(actor), q.settlementState ? { settlementState: q.settlementState } : {}, { limit: p.limite, offset: p.desplazamiento });
-      return { ...result, page: p.pagina, limit: p.limite };
+      const result = await deps.queries.payments(companyOf(actor), q.settlementState ? { settlementState: q.settlementState } : {}, { limit: p.limit, offset: p.offset });
+      return { ...result, page: p.page, limit: p.limit };
     },
 
     async reviews(actor, q) {
       const p = page(q);
-      const result = await deps.queries.reviews(companyOf(actor), { limit: p.limite, offset: p.desplazamiento });
-      return { ...result, page: p.pagina, limit: p.limite };
+      const result = await deps.queries.reviews(companyOf(actor), { limit: p.limit, offset: p.offset });
+      return { ...result, page: p.page, limit: p.limit };
     },
 
     async reportReview(actor, reviewId) {
       const companyId = companyOf(actor);
-      const result = await deps.unitOfWork.ejecutar(async (tx) => {
+      const result = await deps.unitOfWork.run(async (tx) => {
         const outcome = await deps.reportReview(companyId, reviewId, tx);
         if (outcome === 'reported') await deps.audit({ actor, action: 'reportar_resena', entity: 'resena', entityId: reviewId }, tx);
         return outcome;
       });
-      if (result === 'not_found') throw new NoEncontrado('Reseña no encontrada', 'resena_no_encontrada');
-      if (result === 'not_visible') throw new Conflicto('La reseña ya fue reportada o está oculta', 'resena_no_reportable');
+      if (result === 'not_found') throw new NotFound('Reseña no encontrada', 'review_not_found');
+      if (result === 'not_visible') throw new Conflict('La reseña ya fue reportada o está oculta', 'review_not_reportable');
     },
   };
 }

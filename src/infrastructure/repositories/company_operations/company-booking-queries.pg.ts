@@ -1,14 +1,14 @@
 import type { Pool } from 'pg';
-import type { Transaccion } from '../../../domain/common/unit-of-work.js';
+import type { Transaction } from '../../../domain/common/unit-of-work.js';
 import type {
   CompanyBookingDetail, CompanyBookingQueries, CompanyBookingSummary, CompanyVisibleState, StaffCandidate,
 } from '../../../domain/company_operations/repositories/company-booking-queries.js';
-import type { Mandato } from '../../../shared/mandate.js';
-import { numericACentavos } from '../../db/money-pg.js';
-import { RepositorioPg } from '../pg-repository.js';
+import type { Mandate } from '../../../shared/mandate.js';
+import { numericToCents } from '../../db/money-pg.js';
+import { PgRepository } from '../pg-repository.js';
 
 /** Reservas de la empresa (módulo company_operations, §5.3): vista cruzada de solo lectura. */
-export const MANDATO: Mandato = 'L';
+export const MANDATE: Mandate = 'L';
 
 /** Visibles para la empresa: nunca `agendada`; una `cancelada` solo si llegó a tener un pago aprobado (fue confirmada). */
 const VISIBLE = `(r.estado_reserva in ('confirmada', 'en_camino', 'en_ejecucion', 'completada')
@@ -28,11 +28,11 @@ interface SummaryRow {
 
 const toSummary = (r: SummaryRow): CompanyBookingSummary => ({
   bookingId: r.id_reserva, code: r.codigo_reserva, state: r.estado_reserva, startsAt: r.fecha_hora, categoryName: r.categoria,
-  sector: r.direccion_sector, totalCents: numericACentavos(r.precio_total),
+  sector: r.direccion_sector, totalCents: numericToCents(r.precio_total),
   staff: r.id_personal ? { staffId: r.id_personal, firstNames: r.nombres ?? '', lastNames: r.apellidos ?? '' } : null,
 });
 
-export class CompanyBookingQueriesPg extends RepositorioPg implements CompanyBookingQueries {
+export class CompanyBookingQueriesPg extends PgRepository implements CompanyBookingQueries {
   constructor(pool: Pool) {
     super(pool);
   }
@@ -40,15 +40,15 @@ export class CompanyBookingQueriesPg extends RepositorioPg implements CompanyBoo
   async list(companyId: string, filter: { state?: CompanyVisibleState }, page: { limit: number; offset: number }): Promise<{ items: CompanyBookingSummary[]; total: number }> {
     const where = `where r.id_empresa = $1 and ${VISIBLE} and ($2::public.estado_reserva is null or r.estado_reserva = $2)`;
     const [rows, count] = await Promise.all([
-      this.consultar<SummaryRow>(undefined, `${SUMMARY_SELECT} ${where} order by r.fecha_hora desc, r.id_reserva limit $3 offset $4`,
+      this.query<SummaryRow>(undefined, `${SUMMARY_SELECT} ${where} order by r.fecha_hora desc, r.id_reserva limit $3 offset $4`,
         [companyId, filter.state ?? null, page.limit, page.offset]),
-      this.consultar<{ n: number }>(undefined, `select count(*)::int as n from public.reserva r ${where}`, [companyId, filter.state ?? null]),
+      this.query<{ n: number }>(undefined, `select count(*)::int as n from public.reserva r ${where}`, [companyId, filter.state ?? null]),
     ]);
     return { items: rows.rows.map(toSummary), total: count.rows[0]?.n ?? 0 };
   }
 
-  async detail(companyId: string, bookingId: string, tx?: Transaccion): Promise<CompanyBookingDetail | null> {
-    const row = (await this.consultar<SummaryRow & {
+  async detail(companyId: string, bookingId: string, tx?: Transaction): Promise<CompanyBookingDetail | null> {
+    const row = (await this.query<SummaryRow & {
       id_categoria: string; id_cupo: string; cupo_inicio: Date; cupo_fin: Date; direccion_alias: string | null; direccion_calle: string;
       direccion_ciudad: string; cantidad_habitaciones: number | null; notas: string | null; precio_categoria: string; subtotal: string; itbis: string;
       fecha_asignacion: Date | null; fecha_confirmacion_recepcion: Date | null; motivo_cancelacion: string | null;
@@ -66,7 +66,7 @@ export class CompanyBookingQueriesPg extends RepositorioPg implements CompanyBoo
          left join public.pago pg on pg.id_reserva = r.id_reserva
         where r.id_empresa = $1 and r.id_reserva = $2 and ${VISIBLE}`, [companyId, bookingId])).rows[0];
     if (!row) return null;
-    const addons = await this.consultar<{ nombre: string; precio_congelado: string }>(tx,
+    const addons = await this.query<{ nombre: string; precio_congelado: string }>(tx,
       `select sa.nombre, rsa.precio_congelado from public.reserva_servicio_adicional rsa
          join public.servicio_adicional sa using (id_servicio_adicional)
         where rsa.id_reserva = $1 order by sa.nombre`, [bookingId]);
@@ -77,21 +77,21 @@ export class CompanyBookingQueriesPg extends RepositorioPg implements CompanyBoo
       address: { alias: row.direccion_alias, street: row.direccion_calle, sector: row.direccion_sector, city: row.direccion_ciudad },
       rooms: row.cantidad_habitaciones, notes: row.notas,
       breakdown: {
-        categoryPriceCents: numericACentavos(row.precio_categoria),
-        addons: addons.rows.map((a) => ({ name: a.nombre, priceCents: numericACentavos(a.precio_congelado) })),
-        subtotalCents: numericACentavos(row.subtotal), itbisCents: numericACentavos(row.itbis), totalCents: numericACentavos(row.precio_total),
+        categoryPriceCents: numericToCents(row.precio_categoria),
+        addons: addons.rows.map((a) => ({ name: a.nombre, priceCents: numericToCents(a.precio_congelado) })),
+        subtotalCents: numericToCents(row.subtotal), itbisCents: numericToCents(row.itbis), totalCents: numericToCents(row.precio_total),
       },
       payment: row.pago_estado === null ? null : {
-        state: row.pago_estado, chargedCents: numericACentavos(row.monto_cobrado!), commissionCents: numericACentavos(row.comision_poppins!),
-        netCents: numericACentavos(row.monto_neto!), refundedCents: numericACentavos(row.monto_reembolsado!),
+        state: row.pago_estado, chargedCents: numericToCents(row.monto_cobrado!), commissionCents: numericToCents(row.comision_poppins!),
+        netCents: numericToCents(row.monto_neto!), refundedCents: numericToCents(row.monto_reembolsado!),
       },
       assignedAt: row.fecha_asignacion, receptionConfirmedAt: row.fecha_confirmacion_recepcion, cancellationReason: row.motivo_cancelacion,
     };
   }
 
-  async candidates(companyId: string, bookingId: string, timeZone: string, staffId?: string, tx?: Transaccion): Promise<StaffCandidate[]> {
+  async candidates(companyId: string, bookingId: string, timeZone: string, staffId?: string, tx?: Transaction): Promise<StaffCandidate[]> {
     // El horario semanal está en horas locales: la franja del cupo se convierte a la zona del negocio.
-    const r = await this.consultar<{
+    const r = await this.query<{
       id_personal: string; nombres: string; apellidos: string; estado_verificacion: string; estado_cuenta: string; estado_disponibilidad: string;
       tiene_categoria: boolean; horario_compatible: boolean; ocupado: boolean;
     }>(tx,
@@ -124,11 +124,11 @@ export class CompanyBookingQueriesPg extends RepositorioPg implements CompanyBoo
   }
 
   async belongs(companyId: string, bookingId: string): Promise<boolean> {
-    const r = await this.consultar(undefined, 'select 1 from public.reserva where id_reserva = $1 and id_empresa = $2', [bookingId, companyId]);
+    const r = await this.query(undefined, 'select 1 from public.reserva where id_reserva = $1 and id_empresa = $2', [bookingId, companyId]);
     return (r.rowCount ?? 0) > 0;
   }
 
-  async lockStaff(staffId: string, tx: Transaccion): Promise<void> {
-    await this.consultar(tx, "select pg_advisory_xact_lock(hashtext('personal:' || $1))", [staffId]);
+  async lockStaff(staffId: string, tx: Transaction): Promise<void> {
+    await this.query(tx, "select pg_advisory_xact_lock(hashtext('personal:' || $1))", [staffId]);
   }
 }

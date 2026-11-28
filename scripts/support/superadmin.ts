@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import type { AdministradorAuth } from '../../src/domain/identity/ports.js';
+import type { AuthAdmin } from '../../src/domain/identity/ports.js';
 
 /**
  * Creación del primer superadmin (§6.1, CP1.5). No hay ruta HTTP para esto: solo este script, que corre Randy.
@@ -60,7 +60,7 @@ export function validateSuperadminInput(input: SuperadminInput): string[] {
 
 export async function createSuperadmin(
   input: SuperadminInput,
-  deps: { auth: AdministradorAuth; store: SuperadminStore; newId?: () => string },
+  deps: { auth: AuthAdmin; store: SuperadminStore; newId?: () => string },
 ): Promise<{ adminId: string; authId: string }> {
   const problems = validateSuperadminInput(input);
   if (problems.length > 0) throw new InvalidSuperadminInputError(problems.join(' '));
@@ -73,10 +73,10 @@ export async function createSuperadmin(
 
   const adminId = (deps.newId ?? randomUUID)();
   const email = input.email.trim().toLowerCase();
-  const { idAuth } = await deps.auth.crear({
-    correo: email,
-    contrasena: input.password,
-    correoConfirmado: true,
+  const { idAuth } = await deps.auth.create({
+    email: email,
+    password: input.password,
+    confirmedEmail: true,
     appMetadata: { rol: 'administrador', id_perfil: adminId },
   });
 
@@ -86,7 +86,7 @@ export async function createSuperadmin(
       firstNames: input.firstNames.trim(), lastNames: input.lastNames.trim(), policyVersion: input.policyVersion.trim(),
     });
   } catch (e) {
-    await deps.auth.eliminar(idAuth);
+    await deps.auth.delete(idAuth);
     throw e;
   }
   return { adminId, authId: idAuth };

@@ -1,12 +1,12 @@
-import type { AdministradorAuth } from '../../domain/identity/ports.js';
-import { NoAutenticado } from '../../shared/errors.js';
+import type { AuthAdmin } from '../../domain/identity/ports.js';
+import { Unauthenticated } from '../../shared/errors.js';
 import type { CheckActiveSession } from './contract.js';
 
-export function createCheckActiveSession(deps: { authAdmin: Pick<AdministradorAuth, 'sesionActiva'> }): CheckActiveSession {
+export function createCheckActiveSession(deps: { authAdmin: Pick<AuthAdmin, 'activeSession'> }): CheckActiveSession {
   return async (token: string): Promise<void> => {
-    const activa = await deps.authAdmin.sesionActiva(token);
-    if (!activa) {
-      throw new NoAutenticado('La sesión ya no es válida', 'sesion_revocada');
+    const active = await deps.authAdmin.activeSession(token);
+    if (!active) {
+      throw new Unauthenticated('La sesión ya no es válida', 'session_revoked');
     }
   };
 }

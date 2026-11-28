@@ -1,119 +1,119 @@
 import { randomUUID } from 'node:crypto';
-import { Conflicto, ErrorValidacion } from '../../../src/shared/errors.js';
+import { Conflict, ValidationError } from '../../../src/shared/errors.js';
 import type {
-  AdministradorAuth,
-  CambiosCredencial,
-  CredencialAuth,
-  DatosNuevaCredencial,
+  AuthAdmin,
+  CredentialChanges,
+  AuthCredential,
+  NewCredentialData,
 } from '../../../src/domain/identity/ports.js';
 
-interface Cuenta {
-  credencial: CredencialAuth;
-  contrasena: string;
-  sesiones: Set<string>;
+interface Account {
+  credential: AuthCredential;
+  password: string;
+  sessions: Set<string>;
 }
 
-/** Doble en memoria de `AdministradorAuth` con la misma semántica que el adaptador de Supabase. */
-export class AdministradorAuthMemoria implements AdministradorAuth {
-  private readonly cuentas = new Map<string, Cuenta>();
+/** Doble en memoria de `AuthAdmin` con la misma semántica que el adaptador de Supabase. */
+export class InMemoryAuthAdmin implements AuthAdmin {
+  private readonly accounts = new Map<string, Account>();
   /** Llamadas por operación, para verificar compensaciones en las pruebas. */
-  readonly llamadas: string[] = [];
+  readonly calls: string[] = [];
   /** Si se fija, la próxima operación con ese nombre lanza este error (para simular caídas). */
-  fallarEn: { operacion: string; error: Error } | null = null;
+  failIn: { operation: string; error: Error } | null = null;
 
-  async crear(datos: DatosNuevaCredencial): Promise<{ idAuth: string }> {
-    this.registrar('crear');
-    const correo = datos.correo.toLowerCase();
-    if ([...this.cuentas.values()].some((c) => c.credencial.correo === correo)) {
-      throw new Conflicto('El correo ya está en uso', 'correo_en_uso');
+  async create(data: NewCredentialData): Promise<{ idAuth: string }> {
+    this.record('create');
+    const email = data.email.toLowerCase();
+    if ([...this.accounts.values()].some((c) => c.credential.email === email)) {
+      throw new Conflict('El correo ya está en uso', 'email_in_use');
     }
-    if (datos.contrasena.length < 8) throw new ErrorValidacion('La contraseña no cumple la política', undefined, 'contrasena_debil');
+    if (data.password.length < 8) throw new ValidationError('La contraseña no cumple la política', undefined, 'weak_password');
     const idAuth = randomUUID();
-    this.cuentas.set(idAuth, {
-      credencial: {
-        idAuth, correo, correoConfirmado: datos.correoConfirmado, appMetadata: { ...datos.appMetadata }, suspendidaHasta: null, proveedores: ['email'],
+    this.accounts.set(idAuth, {
+      credential: {
+        idAuth, email, confirmedEmail: data.confirmedEmail, appMetadata: { ...data.appMetadata }, suspendedUntil: null, providers: ['email'],
       },
-      contrasena: datos.contrasena,
-      sesiones: new Set(),
+      password: data.password,
+      sessions: new Set(),
     });
     return { idAuth };
   }
 
-  async obtener(idAuth: string): Promise<CredencialAuth | null> {
-    this.registrar('obtener');
-    const c = this.cuentas.get(idAuth);
-    return c ? { ...c.credencial, appMetadata: { ...c.credencial.appMetadata } } : null;
+  async get(idAuth: string): Promise<AuthCredential | null> {
+    this.record('get');
+    const c = this.accounts.get(idAuth);
+    return c ? { ...c.credential, appMetadata: { ...c.credential.appMetadata } } : null;
   }
 
-  async actualizar(idAuth: string, cambios: CambiosCredencial): Promise<void> {
-    this.registrar('actualizar');
-    const c = this.exigir(idAuth);
-    if (cambios.correo !== undefined) {
-      const correo = cambios.correo.toLowerCase();
-      if ([...this.cuentas.values()].some((o) => o !== c && o.credencial.correo === correo)) {
-        throw new Conflicto('El correo ya está en uso', 'correo_en_uso');
+  async update(idAuth: string, changes: CredentialChanges): Promise<void> {
+    this.record('update');
+    const c = this.require(idAuth);
+    if (changes.email !== undefined) {
+      const email = changes.email.toLowerCase();
+      if ([...this.accounts.values()].some((o) => o !== c && o.credential.email === email)) {
+        throw new Conflict('El correo ya está en uso', 'email_in_use');
       }
-      c.credencial.correo = correo;
-      c.credencial.correoConfirmado = true;
+      c.credential.email = email;
+      c.credential.confirmedEmail = true;
     }
-    if (cambios.contrasena !== undefined) c.contrasena = cambios.contrasena;
-    if (cambios.appMetadata !== undefined) c.credencial.appMetadata = { ...cambios.appMetadata };
+    if (changes.password !== undefined) c.password = changes.password;
+    if (changes.appMetadata !== undefined) c.credential.appMetadata = { ...changes.appMetadata };
   }
 
-  async eliminar(idAuth: string): Promise<void> {
-    this.registrar('eliminar');
-    this.cuentas.delete(idAuth);
+  async delete(idAuth: string): Promise<void> {
+    this.record('delete');
+    this.accounts.delete(idAuth);
   }
 
-  async suspender(idAuth: string): Promise<void> {
-    this.registrar('suspender');
-    this.exigir(idAuth).credencial.suspendidaHasta = new Date(Date.now() + 100 * 365 * 24 * 3600_000);
+  async suspend(idAuth: string): Promise<void> {
+    this.record('suspend');
+    this.require(idAuth).credential.suspendedUntil = new Date(Date.now() + 100 * 365 * 24 * 3600_000);
   }
 
-  async reactivar(idAuth: string): Promise<void> {
-    this.registrar('reactivar');
-    this.exigir(idAuth).credencial.suspendidaHasta = null;
+  async reactivate(idAuth: string): Promise<void> {
+    this.record('reactivate');
+    this.require(idAuth).credential.suspendedUntil = null;
   }
 
-  async cerrarSesiones(jwt: string, alcance: 'global' | 'otras'): Promise<void> {
-    this.registrar('cerrarSesiones');
-    const c = this.cuentaDeSesion(jwt);
+  async closeSessions(jwt: string, scope: 'global' | 'otras'): Promise<void> {
+    this.record('closeSessions');
+    const c = this.accountOfSession(jwt);
     if (!c) return;
-    for (const s of [...c.sesiones]) if (alcance === 'global' || s !== jwt) c.sesiones.delete(s);
+    for (const s of [...c.sessions]) if (scope === 'global' || s !== jwt) c.sessions.delete(s);
   }
 
-  async sesionActiva(jwt: string): Promise<boolean> {
-    this.registrar('sesionActiva');
-    const c = this.cuentaDeSesion(jwt);
-    return Boolean(c) && c?.credencial.suspendidaHasta === null;
+  async activeSession(jwt: string): Promise<boolean> {
+    this.record('activeSession');
+    const c = this.accountOfSession(jwt);
+    return Boolean(c) && c?.credential.suspendedUntil === null;
   }
 
   // ---- control de pruebas
 
   /** Equivale a iniciar sesión con correo y contraseña: devuelve un token opaco de sesión. */
-  async iniciarSesion(correo: string, contrasena: string): Promise<string> {
-    const c = [...this.cuentas.values()].find((x) => x.credencial.correo === correo.toLowerCase());
-    if (!c || c.contrasena !== contrasena || c.credencial.suspendidaHasta) throw new Error('credenciales inválidas');
+  async startSession(email: string, password: string): Promise<string> {
+    const c = [...this.accounts.values()].find((x) => x.credential.email === email.toLowerCase());
+    if (!c || c.password !== password || c.credential.suspendedUntil) throw new Error('credenciales inválidas');
     const token = `sesion-${randomUUID()}`;
-    c.sesiones.add(token);
+    c.sessions.add(token);
     return token;
   }
 
-  private cuentaDeSesion(jwt: string): Cuenta | undefined {
-    return [...this.cuentas.values()].find((c) => c.sesiones.has(jwt));
+  private accountOfSession(jwt: string): Account | undefined {
+    return [...this.accounts.values()].find((c) => c.sessions.has(jwt));
   }
 
-  private exigir(idAuth: string): Cuenta {
-    const c = this.cuentas.get(idAuth);
+  private require(idAuth: string): Account {
+    const c = this.accounts.get(idAuth);
     if (!c) throw new Error('usuario inexistente');
     return c;
   }
 
-  private registrar(operacion: string): void {
-    this.llamadas.push(operacion);
-    if (this.fallarEn?.operacion === operacion) {
-      const { error } = this.fallarEn;
-      this.fallarEn = null;
+  private record(operation: string): void {
+    this.calls.push(operation);
+    if (this.failIn?.operation === operation) {
+      const { error } = this.failIn;
+      this.failIn = null;
       throw error;
     }
   }

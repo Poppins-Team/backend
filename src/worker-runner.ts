@@ -37,9 +37,9 @@ export function startWorker(tasks: WorkerTasks, options: WorkerOptions): Running
       const run = (async () => {
         try {
           const result = await task();
-          options.logger.info({ tarea: name, resultado: result as Record<string, unknown> }, 'vuelta del worker');
+          options.logger.info({ task: name, result: result as Record<string, unknown> }, 'worker tick');
         } catch (err) {
-          options.logger.error({ tarea: name, err }, 'falló una vuelta del worker');
+          options.logger.error({ task: name, err }, 'worker tick failed');
         }
       })();
       running.add(run);

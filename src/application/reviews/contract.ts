@@ -1,4 +1,4 @@
-import type { Transaccion } from '../../domain/common/unit-of-work.js';
+import type { Transaction } from '../../domain/common/unit-of-work.js';
 import type { ActorContext } from '../../domain/identity/actor.js';
 import type { ReviewTag, ReviewView } from '../../domain/reviews/repositories/reviews.js';
 export type { ReviewTag, ReviewView };
@@ -8,7 +8,7 @@ export { REVIEW_TAGS } from '../../domain/reviews/repositories/reviews.js';
  * Contrato de reviews para la empresa (CP4.5): reportar una reseña suya (`visible` → `reportada`). Sigue contando en
  * la reputación hasta que un administrador la oculte (M-004).
  */
-export type ReportReview = (companyId: string, reviewId: string, tx: Transaccion) => Promise<'reported' | 'not_found' | 'not_visible'>;
+export type ReportReview = (companyId: string, reviewId: string, tx: Transaction) => Promise<'reported' | 'not_found' | 'not_visible'>;
 
 /**
  * Moderación de reseñas por soporte (CP6.4): ocultar una reseña la saca de la reputación y del perfil público; volver a

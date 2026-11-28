@@ -1,75 +1,75 @@
 import { z } from 'zod';
-import { esquemaError } from '../schemas/common/error.schema.js';
+import { errorSchema } from '../schemas/common/error.schema.js';
 import {
-  esquemaCategorias, esquemaConsultaComparacion, esquemaConsultaCupos, esquemaConsultaFicha, esquemaCupos, esquemaFichaEmpresa,
-  esquemaPaginaEmpresas, esquemaServiciosAdicionales,
+  categoriesSchema, comparisonQuerySchema, slotsQuerySchema, profileQuerySchema, slotsSchema, companyDetailSchema,
+  companiesPageSchema, addonServicesSchema,
 } from '../schemas/catalog/catalog.schema.js';
-import { esquemaConsultaReservas, esquemaNuevaReserva, esquemaPaginaReservas, esquemaReserva } from '../schemas/bookings/bookings.schema.js';
-import { esquemaCancelar, esquemaSeguimiento, esquemaVistaCancelacion } from '../schemas/bookings/follow-up.schema.js';
-import { esquemaConsultaResenas, esquemaNuevaResena, esquemaPaginaResenas, esquemaResena } from '../schemas/reviews/reviews.schema.js';
+import { bookingsQuerySchema, newBookingSchema, bookingsPageSchema, bookingSchema } from '../schemas/bookings/bookings.schema.js';
+import { cancelSchema, trackingSchema, cancellationViewSchema } from '../schemas/bookings/follow-up.schema.js';
+import { reviewsQuerySchema, newReviewSchema, reviewsPageSchema, reviewSchema } from '../schemas/reviews/reviews.schema.js';
 import {
-  esquemaAdicionalEmpresa, esquemaCambioPerfilEmpresa, esquemaCambioZona, esquemaNuevaZona, esquemaPerfilEmpresa, esquemaPrecioAdicional,
-  esquemaPrecioServicio, esquemaServicioEmpresa, esquemaVerificacionEmpresa, esquemaZona, LOGO_FIELD,
+  companyAddonSchema, companyProfileChangeSchema, zoneChangeSchema, newZoneSchema, companyProfileSchema, addonPriceSchema,
+  servicePriceSchema, companyServiceSchema, companyVerificationSchema, zoneSchema, LOGO_FIELD,
 } from '../schemas/company/company.schema.js';
 import {
-  esquemaCambioPersonal, esquemaCredencialesPersonal, esquemaDetallePersonal, esquemaInvitarResponsable, esquemaNuevoPersonal,
-  esquemaPersonal, esquemaResponsable, esquemaResultadoEliminacion, STAFF_DOCUMENT_FIELDS,
+  staffChangeSchema, staffCredentialsSchema, staffDetailSchema, inviteManagerSchema, newStaffSchema,
+  staffSchema, managerSchema, deletionResultSchema, STAFF_DOCUMENT_FIELDS,
 } from '../schemas/company/team.schema.js';
 import {
-  esquemaAgenda, esquemaCambioCupo, esquemaConsultaAgenda, esquemaConsultaCuposEmpresa, esquemaCupoEmpresa, esquemaNuevoCupo, esquemaPaginaCupos,
+  scheduleSchema, slotChangeSchema, scheduleQuerySchema, companySlotsQuerySchema, companySlotSchema, newSlotSchema, slotsPageSchema,
 } from '../schemas/company/schedule.schema.js';
 import {
-  esquemaAsignar, esquemaCancelarEmpresa, esquemaConsultaReservasEmpresa, esquemaPaginaReservasEmpresa, esquemaReasignar, esquemaReservaEmpresa,
+  assignSchema, cancelCompanySchema, companyBookingsQuerySchema, companyBookingsPageSchema, reassignSchema, companyBookingSchema,
 } from '../schemas/company/company-bookings.schema.js';
 import {
-  esquemaConsultaMetricas, esquemaConsultaPagosEmpresa, esquemaConsultaResenasEmpresa, esquemaMetricas, esquemaPaginaPagosEmpresa,
-  esquemaPaginaResenasEmpresa,
+  metricsQuerySchema, companyPaymentsQuerySchema, companyReviewsQuerySchema, metricsSchema, companyPaymentsPageSchema,
+  companyReviewsPageSchema,
 } from '../schemas/company/insights.schema.js';
-import { esquemaEstadoSalud } from '../schemas/health/health.schema.js';
+import { healthStatusSchema } from '../schemas/health/health.schema.js';
 import {
-  esquemaConsultaEmpresasAdmin, esquemaConsultaVerificaciones, esquemaEmpresaAdmin, esquemaMotivoSuspension, esquemaObservaciones,
-  esquemaPaginaEmpresasAdmin, esquemaPaginaVerificaciones, esquemaUrlDocumento, esquemaVerificacionPersonalAdmin,
+  adminCompaniesQuerySchema, verificationsQuerySchema, adminCompanySchema, suspensionReasonSchema, observationsSchema,
+  adminCompaniesPageSchema, verificationsPageSchema, documentUrlSchema, adminStaffVerificationSchema,
 } from '../schemas/admin/certification.schema.js';
 import {
-  esquemaConsultaCuentas, esquemaCredencialesCuenta, esquemaCuenta, esquemaNivelAdministrador, esquemaNuevoAdministrador, esquemaPaginaCuentas,
-  esquemaResultadoEliminacionCuenta,
+  accountsQuerySchema, accountCredentialsSchema, accountSchema, adminLevelSchema, newAdminSchema, accountsPageSchema,
+  accountDeletionResultSchema,
 } from '../schemas/admin/accounts.schema.js';
 import {
-  esquemaComision, esquemaComisionEmpresa, esquemaConciliacion, esquemaConsultaConciliacion, esquemaConsultaPagina, esquemaConsultaPagosAdmin,
-  esquemaLiquidacion, esquemaPagoAdmin, esquemaPaginaPagosAdmin, esquemaPaginaReembolsosPendientes, esquemaReembolso, esquemaResultadoLiquidacion,
+  commissionSchema, companyCommissionSchema, reconciliationSchema, reconciliationQuerySchema, pageQuerySchema, adminPaymentsQuerySchema,
+  settlementSchema, adminPaymentSchema, adminPaymentsPageSchema, pendingRefundsPageSchema, refundSchema, settlementResultSchema,
 } from '../schemas/admin/payments.schema.js';
 import {
-  esquemaAsignarTicket, esquemaCancelarReservaAdmin, esquemaConsultaIncidenciasAdmin, esquemaConsultaResenasAdmin, esquemaConsultaTicketsAdmin,
-  esquemaEstadoIncidencia, esquemaIncidenciaAdmin, esquemaModerarResena, esquemaPaginaIncidenciasAdmin, esquemaPaginaResenasAdmin,
-  esquemaPaginaTicketsAdmin, esquemaResenaAdmin, esquemaReservaCanceladaAdmin, esquemaResolverTicket, esquemaTicketAdmin,
+  assignTicketSchema, adminCancelBookingSchema, adminIncidentsQuerySchema, adminReviewsQuerySchema, adminTicketsQuerySchema,
+  incidentStatusSchema, adminIncidentSchema, moderateReviewSchema, adminIncidentsPageSchema, adminReviewsPageSchema,
+  adminTicketsPageSchema, adminReviewSchema, adminCancelledBookingSchema, resolveTicketSchema, adminTicketSchema,
 } from '../schemas/admin/support.schema.js';
 import {
-  esquemaAdicional, esquemaAdicionalAdmin, esquemaCambioCategoria, esquemaCategoriaAdmin, esquemaConsultaBitacora, esquemaConsultaReporte,
-  esquemaListaAdicionalesAdmin, esquemaListaCategoriasAdmin, esquemaNuevaCategoria, esquemaPaginaBitacora, esquemaReporte,
+  addonSchema, adminAddonSchema, categoryChangeSchema, adminCategorySchema, auditLogQuerySchema, reportQuerySchema,
+  adminAddonsListSchema, adminCategoriesListSchema, newCategorySchema, auditLogPageSchema, reportSchema,
 } from '../schemas/admin/reports.schema.js';
-import { esquemaConsultaNotificaciones, esquemaLeerTodas, esquemaPaginaNotificaciones } from '../schemas/notifications/notifications.schema.js';
+import { notificationsQuerySchema, readAllSchema, notificationsPageSchema } from '../schemas/notifications/notifications.schema.js';
 import {
-  EVIDENCE_FIELD, EVIDENCE_MAX, esquemaAsignacion, esquemaCompletar, esquemaConsultaAsignaciones, esquemaConsultaIncidencias, esquemaIncidencia,
-  esquemaIniciarTrayecto, esquemaNuevaIncidencia, esquemaPaginaAsignaciones, esquemaPaginaIncidencias,
+  EVIDENCE_FIELD, EVIDENCE_MAX, assignmentSchema, completeSchema, assignmentsQuerySchema, incidentsQuerySchema, incidentSchema,
+  startTripSchema, newIncidentSchema, assignmentsPageSchema, incidentsPageSchema,
 } from '../schemas/staff/field-operations.schema.js';
 import {
-  esquemaCambioDireccion, esquemaCambioMetodoPago, esquemaCambioPreferencias, esquemaCambioTelefono, esquemaConsultaTokenizar,
-  esquemaDireccion, esquemaMetodoPago, esquemaNuevaDireccion, esquemaNuevoMetodoPago, esquemaNuevoTelefono, esquemaPreferencias,
-  esquemaTelefono, esquemaTokenSimulado, listOf,
+  addressChangeSchema, paymentMethodChangeSchema, preferencesChangeSchema, phoneChangeSchema, tokenizeQuerySchema,
+  addressSchema, paymentMethodSchema, newAddressSchema, newPaymentMethodSchema, newPhoneSchema, preferencesSchema,
+  phoneSchema, simulatedTokenSchema, listOf,
 } from '../schemas/household/household.schema.js';
-import { esquemaCerrarSesiones, esquemaCredencialesPropias } from '../schemas/identity/own-account.schema.js';
+import { closeSessionsSchema, ownCredentialsSchema } from '../schemas/identity/own-account.schema.js';
 import {
-  esquemaCambioPerfilConTelefono, esquemaConsentimiento, esquemaPerfilPropio, esquemaSolicitudSupresion, esquemaTicketCreado,
+  profileChangeSchemaWithPhone, consentSchema, ownProfileSchema, erasureRequestSchema, createdTicketSchema,
 } from '../schemas/identity/me.schema.js';
 import {
-  DOCUMENT_FIELDS, esquemaCompletarHogar, esquemaEmpresaRegistrada, esquemaPerfilCreado, esquemaRegistroEmpresa, esquemaRegistroHogar,
+  DOCUMENT_FIELDS, completeHouseholdSchema, registeredCompanySchema, createdProfileSchema, companyRegistrationSchema, householdRegistrationSchema,
 } from '../schemas/identity/registration.schema.js';
 import {
-  esquemaConsultaPaginaPago, esquemaEstadoPago, esquemaIniciarPago, esquemaNotificacionRecibida, esquemaSesionPago,
+  paymentPageQuerySchema, paymentStatusSchema, startPaymentSchema, receivedNotificationSchema, paymentSessionSchema,
 } from '../schemas/payments/payments.schema.js';
 import {
-  esquemaNuevoTicket, esquemaNuevoMensaje, esquemaConsultaTickets, esquemaMensajeTicket,
-  esquemaTicket, esquemaPaginaTickets,
+  newTicketSchema, newMessageSchema, ticketsQuerySchema, ticketMessageSchema,
+  ticketSchema, ticketsPageSchema,
 } from '../schemas/support/tickets.schema.js';
 
 /**
@@ -78,816 +78,816 @@ import {
  *
  * La lista se declara aquí; una prueba (Q4) exige que coincida exactamente con las rutas de `v1Routes`.
  */
-export type Metodo = 'get' | 'post' | 'put' | 'patch' | 'delete';
+export type Method = 'get' | 'post' | 'put' | 'patch' | 'delete';
 
-export interface RutaDocumentada {
-  metodo: Metodo;
+export interface DocumentedRoute {
+  method: Method;
   /** Camino relativo a `/api/v1`, con parámetros en formato OpenAPI (`/hogar/reservas/{id}`). */
-  camino: string;
-  resumen: string;
-  etiqueta: string;
-  publica: boolean;
-  /** Esquema del cuerpo JSON de la petición, si lleva. Con `archivos`, es el campo `datos` de un multipart. */
-  cuerpo?: z.ZodType;
+  path: string;
+  summary: string;
+  tag: string;
+  public: boolean;
+  /** Esquema del cuerpo JSON de la petición, si lleva. Con `files`, es el campo `datos` de un multipart. */
+  body?: z.ZodType;
   /** Cabeceras propias de la ruta (además de X-Correlation-Id). */
-  cabeceras?: readonly { nombre: string; requerida: boolean; descripcion: string }[];
+  headers?: readonly { name: string; required: boolean; description: string }[];
   /** Cuerpo de ejemplo válido para `cuerpo`: sale en OpenAPI y lo usa la batería de seguridad. Una prueba exige que exista y valide. */
-  ejemplo?: unknown;
+  example?: unknown;
   /** Parámetros de consulta (cada clave del objeto es un parámetro `in: query`). */
-  consulta?: z.ZodObject;
+  query?: z.ZodObject;
   /** Campos de archivo de un cuerpo multipart/form-data (PDF, JPG o PNG de hasta 5 MB). */
-  archivos?: readonly string[];
+  files?: readonly string[];
   /** Campos de archivo que admiten varios archivos (van como arreglo binario), con su mínimo y su máximo. */
-  archivosVarios?: Readonly<Record<string, { minimo: number; maximo: number }>>;
+  multiFiles?: Readonly<Record<string, { min: number; max: number }>>;
   /** Campos de texto de un multipart sin `datos`: cada clave del esquema es un campo de texto. */
-  textos?: z.ZodObject;
-  respuestas: Record<number, { descripcion: string; esquema?: z.ZodType }>;
+  texts?: z.ZodObject;
+  responses: Record<number, { description: string; schema?: z.ZodType }>;
 }
 
 /** Ruta del hogar con sus errores habituales (401, 403 y, con `:id`, 404). */
-function rutaHogar(metodo: Metodo, camino: string, resumen: string, ok: [number, string, z.ZodType?], extra: Partial<RutaDocumentada> = {}): RutaDocumentada {
-  const [codigo, descripcion, esquema] = ok;
+function householdRoute(method: Method, path: string, summary: string, ok: [number, string, z.ZodType?], extra: Partial<DocumentedRoute> = {}): DocumentedRoute {
+  const [code, description, schema] = ok;
   return {
-    metodo, camino, resumen, etiqueta: 'hogar', publica: false, ...extra,
-    respuestas: {
-      [codigo]: { descripcion, ...(esquema ? { esquema } : {}) },
-      401: { descripcion: 'Sin sesión válida', esquema: esquemaError },
-      403: { descripcion: 'Solo hogares', esquema: esquemaError },
+    method, path, summary, tag: 'hogar', public: false, ...extra,
+    responses: {
+      [code]: { description, ...(schema ? { schema: schema } : {}) },
+      401: { description: 'Sin sesión válida', schema: errorSchema },
+      403: { description: 'Solo hogares', schema: errorSchema },
     },
   };
 }
 
 /** Ruta del responsable de empresa con sus errores habituales (401 y 403: otro rol o D-30). */
-function rutaEmpresa(metodo: Metodo, camino: string, resumen: string, ok: [number, string, z.ZodType?], extra: Partial<RutaDocumentada> = {}): RutaDocumentada {
-  const [codigo, descripcion, esquema] = ok;
+function companyRoute(method: Method, path: string, summary: string, ok: [number, string, z.ZodType?], extra: Partial<DocumentedRoute> = {}): DocumentedRoute {
+  const [code, description, schema] = ok;
   return {
-    metodo, camino, resumen, etiqueta: 'empresa', publica: false, ...extra,
-    respuestas: {
-      [codigo]: { descripcion, ...(esquema ? { esquema } : {}) },
-      401: { descripcion: 'Sin sesión válida', esquema: esquemaError },
-      403: { descripcion: 'Solo responsables; empresa no certificada o suspendida (D-30)', esquema: esquemaError },
-      ...extra.respuestas,
+    method, path, summary, tag: 'empresa', public: false, ...extra,
+    responses: {
+      [code]: { description, ...(schema ? { schema: schema } : {}) },
+      401: { description: 'Sin sesión válida', schema: errorSchema },
+      403: { description: 'Solo responsables; empresa no certificada o suspendida (D-30)', schema: errorSchema },
+      ...extra.responses,
     },
   };
 }
 
 /** Agrega respuestas de error (con el esquema de error) a una ruta ya armada. */
-function conRespuestas(ruta: RutaDocumentada, extra: Record<number, string>): RutaDocumentada {
-  const respuestas = { ...ruta.respuestas };
-  for (const [codigo, descripcion] of Object.entries(extra)) respuestas[Number(codigo)] = { descripcion, esquema: esquemaError };
-  return { ...ruta, respuestas };
+function withResponses(route: DocumentedRoute, extra: Record<number, string>): DocumentedRoute {
+  const responses = { ...route.responses };
+  for (const [code, description] of Object.entries(extra)) responses[Number(code)] = { description, schema: errorSchema };
+  return { ...route, responses };
 }
 
-const listaDirecciones = listOf(esquemaDireccion, 'ListaDirecciones');
-const listaTelefonos = listOf(esquemaTelefono, 'ListaTelefonos');
-const listaMetodos = listOf(esquemaMetodoPago, 'ListaMetodosPago');
+const addressesList = listOf(addressSchema, 'ListaDirecciones');
+const phonesList = listOf(phoneSchema, 'ListaTelefonos');
+const methodsList = listOf(paymentMethodSchema, 'ListaMetodosPago');
 
 /** Datos del hogar (CP3.2). */
-const RUTAS_DATOS_HOGAR: readonly RutaDocumentada[] = [
-  rutaHogar('get', '/hogar/direcciones', 'Direcciones del hogar', [200, 'Direcciones', listaDirecciones]),
-  rutaHogar('post', '/hogar/direcciones', 'Agregar una dirección (la primera es la principal)', [201, 'Dirección creada', esquemaDireccion], { cuerpo: esquemaNuevaDireccion, ejemplo: { calle: 'Calle 1 #2', sector: 'Piantini', ciudad: 'Santo Domingo' } }),
-  rutaHogar('get', '/hogar/direcciones/{id}', 'Una dirección propia', [200, 'Dirección', esquemaDireccion]),
-  rutaHogar('patch', '/hogar/direcciones/{id}', 'Cambiar una dirección o marcarla principal', [200, 'Dirección', esquemaDireccion], { cuerpo: esquemaCambioDireccion, ejemplo: { alias: 'Casa' } }),
-  rutaHogar('delete', '/hogar/direcciones/{id}', 'Borrar una dirección (si era la principal, pasa a serlo la más antigua)', [204, 'Borrada']),
-  rutaHogar('get', '/hogar/telefonos', 'Teléfonos del hogar', [200, 'Teléfonos', listaTelefonos]),
-  rutaHogar('post', '/hogar/telefonos', 'Agregar un teléfono (el primero es el principal)', [201, 'Teléfono creado', esquemaTelefono], { cuerpo: esquemaNuevoTelefono, ejemplo: { numero: '809-555-0101', tipo: 'movil' } }),
-  rutaHogar('get', '/hogar/telefonos/{id}', 'Un teléfono propio', [200, 'Teléfono', esquemaTelefono]),
-  rutaHogar('patch', '/hogar/telefonos/{id}', 'Cambiar un teléfono o marcarlo principal', [200, 'Teléfono', esquemaTelefono], { cuerpo: esquemaCambioTelefono, ejemplo: { numero: '809-555-0102' } }),
-  rutaHogar('delete', '/hogar/telefonos/{id}', 'Borrar un teléfono', [204, 'Borrado']),
-  rutaHogar('get', '/hogar/metodos-pago', 'Métodos de pago (sin el token de la pasarela)', [200, 'Métodos', listaMetodos]),
-  rutaHogar('post', '/hogar/metodos-pago', 'Agregar un método con el token de la pasarela y los últimos 4 dígitos (RN-08)', [201, 'Método creado', esquemaMetodoPago], { cuerpo: esquemaNuevoMetodoPago, ejemplo: { tipo: 'tarjeta_credito', token: 'tok_sim_000000000000000000000000', ultimosDigitos: '4242', vencimiento: '12/29' } }),
-  rutaHogar('get', '/hogar/metodos-pago/{id}', 'Un método de pago propio', [200, 'Método', esquemaMetodoPago]),
-  rutaHogar('patch', '/hogar/metodos-pago/{id}', 'Marcar como predeterminado', [200, 'Método', esquemaMetodoPago], { cuerpo: esquemaCambioMetodoPago, ejemplo: { predeterminado: true } }),
-  rutaHogar('delete', '/hogar/metodos-pago/{id}', 'Borrar un método (los pagos conservan el tipo congelado)', [204, 'Borrado']),
-  rutaHogar('get', '/hogar/preferencias-notificacion', 'Preferencias por tipo de evento (sin fila, activo)', [200, 'Preferencias', esquemaPreferencias]),
-  rutaHogar('put', '/hogar/preferencias-notificacion', 'Activar o desactivar tipos de evento', [200, 'Preferencias', esquemaPreferencias], { cuerpo: esquemaCambioPreferencias, ejemplo: { preferencias: [{ tipo: 'pago_procesado', activo: false }] } }),
+const HOUSEHOLD_DATA_ROUTES: readonly DocumentedRoute[] = [
+  householdRoute('get', '/hogar/direcciones', 'Direcciones del hogar', [200, 'Direcciones', addressesList]),
+  householdRoute('post', '/hogar/direcciones', 'Agregar una dirección (la primera es la principal)', [201, 'Dirección creada', addressSchema], { body: newAddressSchema, example: { calle: 'Calle 1 #2', sector: 'Piantini', ciudad: 'Santo Domingo' } }),
+  householdRoute('get', '/hogar/direcciones/{id}', 'Una dirección propia', [200, 'Dirección', addressSchema]),
+  householdRoute('patch', '/hogar/direcciones/{id}', 'Cambiar una dirección o marcarla principal', [200, 'Dirección', addressSchema], { body: addressChangeSchema, example: { alias: 'Casa' } }),
+  householdRoute('delete', '/hogar/direcciones/{id}', 'Borrar una dirección (si era la principal, pasa a serlo la más antigua)', [204, 'Borrada']),
+  householdRoute('get', '/hogar/telefonos', 'Teléfonos del hogar', [200, 'Teléfonos', phonesList]),
+  householdRoute('post', '/hogar/telefonos', 'Agregar un teléfono (el primero es el principal)', [201, 'Teléfono creado', phoneSchema], { body: newPhoneSchema, example: { numero: '809-555-0101', tipo: 'movil' } }),
+  householdRoute('get', '/hogar/telefonos/{id}', 'Un teléfono propio', [200, 'Teléfono', phoneSchema]),
+  householdRoute('patch', '/hogar/telefonos/{id}', 'Cambiar un teléfono o marcarlo principal', [200, 'Teléfono', phoneSchema], { body: phoneChangeSchema, example: { numero: '809-555-0102' } }),
+  householdRoute('delete', '/hogar/telefonos/{id}', 'Borrar un teléfono', [204, 'Borrado']),
+  householdRoute('get', '/hogar/metodos-pago', 'Métodos de pago (sin el token de la pasarela)', [200, 'Métodos', methodsList]),
+  householdRoute('post', '/hogar/metodos-pago', 'Agregar un método con el token de la pasarela y los últimos 4 dígitos (RN-08)', [201, 'Método creado', paymentMethodSchema], { body: newPaymentMethodSchema, example: { tipo: 'tarjeta_credito', token: 'tok_sim_000000000000000000000000', ultimosDigitos: '4242', vencimiento: '12/29' } }),
+  householdRoute('get', '/hogar/metodos-pago/{id}', 'Un método de pago propio', [200, 'Método', paymentMethodSchema]),
+  householdRoute('patch', '/hogar/metodos-pago/{id}', 'Marcar como predeterminado', [200, 'Método', paymentMethodSchema], { body: paymentMethodChangeSchema, example: { predeterminado: true } }),
+  householdRoute('delete', '/hogar/metodos-pago/{id}', 'Borrar un método (los pagos conservan el tipo congelado)', [204, 'Borrado']),
+  householdRoute('get', '/hogar/preferencias-notificacion', 'Preferencias por tipo de evento (sin fila, activo)', [200, 'Preferencias', preferencesSchema]),
+  householdRoute('put', '/hogar/preferencias-notificacion', 'Activar o desactivar tipos de evento', [200, 'Preferencias', preferencesSchema], { body: preferencesChangeSchema, example: { preferencias: [{ tipo: 'pago_procesado', activo: false }] } }),
   {
-    metodo: 'get', camino: '/pasarela-simulada/tokenizar', etiqueta: 'pasarela', publica: true, consulta: esquemaConsultaTokenizar,
-    resumen: 'Página de tokenización del simulador: solo con el simulador activo y fuera de producción (recibe solo los últimos 4 dígitos)',
-    respuestas: { 200: { descripcion: 'Token', esquema: esquemaTokenSimulado }, 404: { descripcion: 'Simulador apagado', esquema: esquemaError } },
+    method: 'get', path: '/pasarela-simulada/tokenizar', tag: 'pasarela', public: true, query: tokenizeQuerySchema,
+    summary: 'Página de tokenización del simulador: solo con el simulador activo y fuera de producción (recibe solo los últimos 4 dígitos)',
+    responses: { 200: { description: 'Token', schema: simulatedTokenSchema }, 404: { description: 'Simulador apagado', schema: errorSchema } },
   },
 ];
 /** Reservas del hogar (CP3.3). */
-const RUTAS_RESERVAS: readonly RutaDocumentada[] = [
+const BOOKING_ROUTES: readonly DocumentedRoute[] = [
   {
-    ...rutaHogar('post', '/hogar/reservas', 'Agendar: bloquea el cupo y congela precios y dirección (RF-04). Exige la cabecera Idempotency-Key', [201, 'Reserva agendada (o la misma de un reenvío)', esquemaReserva], {
-      cuerpo: esquemaNuevaReserva,
-      ejemplo: { idEmpresa: '00000000-0000-4000-8000-000000000001', idCategoria: '00000000-0000-4000-8000-000000000002', idCupo: '00000000-0000-4000-8000-000000000003', idDireccion: '00000000-0000-4000-8000-000000000004', adicionales: [] },
+    ...householdRoute('post', '/hogar/reservas', 'Agendar: bloquea el cupo y congela precios y dirección (RF-04). Exige la cabecera Idempotency-Key', [201, 'Reserva agendada (o la misma de un reenvío)', bookingSchema], {
+      body: newBookingSchema,
+      example: { idEmpresa: '00000000-0000-4000-8000-000000000001', idCategoria: '00000000-0000-4000-8000-000000000002', idCupo: '00000000-0000-4000-8000-000000000003', idDireccion: '00000000-0000-4000-8000-000000000004', adicionales: [] },
     }),
-    cabeceras: [{ nombre: 'Idempotency-Key', requerida: true, descripcion: '8 a 100 caracteres: letras, números, - o _. Un reenvío con la misma clave devuelve el mismo resultado (RN-09)' }],
+    headers: [{ name: 'Idempotency-Key', required: true, description: '8 a 100 caracteres: letras, números, - o _. Un reenvío con la misma clave devuelve el mismo resultado (RN-09)' }],
   },
-  rutaHogar('get', '/hogar/reservas', 'Reservas del hogar, de la más próxima a la más antigua', [200, 'Página de reservas', esquemaPaginaReservas], { consulta: esquemaConsultaReservas }),
-  rutaHogar('get', '/hogar/reservas/{id}', 'Detalle de una reserva propia con su desglose', [200, 'Reserva', esquemaReserva]),
+  householdRoute('get', '/hogar/reservas', 'Reservas del hogar, de la más próxima a la más antigua', [200, 'Página de reservas', bookingsPageSchema], { query: bookingsQuerySchema }),
+  householdRoute('get', '/hogar/reservas/{id}', 'Detalle de una reserva propia con su desglose', [200, 'Reserva', bookingSchema]),
 ];
 /** Pagos (CP3.4). */
-const iniciarPago = rutaHogar('post', '/hogar/reservas/{id}/pago', 'Iniciar el pago de una reserva (RF-05, D-25). Exige la cabecera Idempotency-Key', [201, 'Sesión de pago creada', esquemaSesionPago], {
-  cuerpo: esquemaIniciarPago,
-  ejemplo: { metodoPagoTipo: 'tarjeta_credito' },
-  cabeceras: [{ nombre: 'Idempotency-Key', requerida: true, descripcion: '8 a 100 caracteres: letras, números, - o _. Un reenvío con la misma clave devuelve la misma sesión (RN-09)' }],
+const startPayment = householdRoute('post', '/hogar/reservas/{id}/pago', 'Iniciar el pago de una reserva (RF-05, D-25). Exige la cabecera Idempotency-Key', [201, 'Sesión de pago creada', paymentSessionSchema], {
+  body: startPaymentSchema,
+  example: { metodoPagoTipo: 'tarjeta_credito' },
+  headers: [{ name: 'Idempotency-Key', required: true, description: '8 a 100 caracteres: letras, números, - o _. Un reenvío con la misma clave devuelve la misma sesión (RN-09)' }],
 });
-const RUTAS_PAGOS: readonly RutaDocumentada[] = [
+const PAYMENT_ROUTES: readonly DocumentedRoute[] = [
   {
-    ...iniciarPago,
-    respuestas: {
-      ...iniciarPago.respuestas,
-      404: { descripcion: 'Reserva o método de pago no encontrado', esquema: esquemaError },
-      409: { descripcion: 'La reserva no está pendiente de pago o venció la retención', esquema: esquemaError },
-      429: { descripcion: 'Máximo de intentos de pago (3 por reserva, 5 por hora)', esquema: esquemaError },
+    ...startPayment,
+    responses: {
+      ...startPayment.responses,
+      404: { description: 'Reserva o método de pago no encontrado', schema: errorSchema },
+      409: { description: 'La reserva no está pendiente de pago o venció la retención', schema: errorSchema },
+      429: { description: 'Máximo de intentos de pago (3 por reserva, 5 por hora)', schema: errorSchema },
     },
   },
-  rutaHogar('get', '/hogar/reservas/{id}/pago', 'Estado del pago de una reserva', [200, 'Estado del pago', esquemaEstadoPago]),
+  householdRoute('get', '/hogar/reservas/{id}/pago', 'Estado del pago de una reserva', [200, 'Estado del pago', paymentStatusSchema]),
   {
-    metodo: 'post',
-    camino: '/pagos/notificacion',
-    resumen: 'Recibir notificación de pago de la pasarela (RF-05)',
-    etiqueta: 'pago',
-    publica: true,
-    respuestas: {
-      200: { descripcion: 'Notificación recibida', esquema: esquemaNotificacionRecibida },
-      401: { descripcion: 'Firma inválida', esquema: esquemaError },
+    method: 'post',
+    path: '/pagos/notificacion',
+    summary: 'Recibir notificación de pago de la pasarela (RF-05)',
+    tag: 'pago',
+    public: true,
+    responses: {
+      200: { description: 'Notificación recibida', schema: receivedNotificationSchema },
+      401: { description: 'Firma inválida', schema: errorSchema },
     },
   },
   {
-    metodo: 'get',
-    camino: '/pasarela-simulada/pagar/{ref}',
-    resumen: 'Página del simulador: confirmar o rechazar un pago',
-    etiqueta: 'pasarela',
-    publica: true,
-    consulta: esquemaConsultaPaginaPago,
-    respuestas: {
-      200: { descripcion: 'Notificación recibida', esquema: esquemaNotificacionRecibida },
-      404: { descripcion: 'Simulador apagado o referencia inválida', esquema: esquemaError },
+    method: 'get',
+    path: '/pasarela-simulada/pagar/{ref}',
+    summary: 'Página del simulador: confirmar o rechazar un pago',
+    tag: 'pasarela',
+    public: true,
+    query: paymentPageQuerySchema,
+    responses: {
+      200: { description: 'Notificación recibida', schema: receivedNotificationSchema },
+      404: { description: 'Simulador apagado o referencia inválida', schema: errorSchema },
     },
   },
 ];
 /** Tickets del hogar (CP3.5, RF-13). */
-const RUTAS_TICKETS: readonly RutaDocumentada[] = [
-  rutaHogar('post', '/hogar/tickets', 'Abrir un ticket de soporte', [201, 'Ticket creado', esquemaTicket], {
-    cuerpo: esquemaNuevoTicket,
-    ejemplo: { tipo: 'calidad', descripcion: 'La limpieza quedó incompleta' },
+const TICKET_ROUTES: readonly DocumentedRoute[] = [
+  householdRoute('post', '/hogar/tickets', 'Abrir un ticket de soporte', [201, 'Ticket creado', ticketSchema], {
+    body: newTicketSchema,
+    example: { tipo: 'calidad', descripcion: 'La limpieza quedó incompleta' },
   }),
-  rutaHogar('get', '/hogar/tickets', 'Tickets del hogar con paginación', [200, 'Página de tickets', esquemaPaginaTickets], { consulta: esquemaConsultaTickets }),
-  conRespuestas(rutaHogar('get', '/hogar/tickets/{id}', 'Detalle de un ticket con su hilo', [200, 'Ticket', esquemaTicket]), {
+  householdRoute('get', '/hogar/tickets', 'Tickets del hogar con paginación', [200, 'Página de tickets', ticketsPageSchema], { query: ticketsQuerySchema }),
+  withResponses(householdRoute('get', '/hogar/tickets/{id}', 'Detalle de un ticket con su hilo', [200, 'Ticket', ticketSchema]), {
     404: 'Ticket no encontrado o de otro hogar',
   }),
-  conRespuestas(rutaHogar('post', '/hogar/tickets/{id}/mensajes', 'Agregar un mensaje al ticket', [201, 'Mensaje creado', esquemaMensajeTicket], {
-    cuerpo: esquemaNuevoMensaje,
-    ejemplo: { contenido: 'Gracias, quedo atento' },
+  withResponses(householdRoute('post', '/hogar/tickets/{id}/mensajes', 'Agregar un mensaje al ticket', [201, 'Mensaje creado', ticketMessageSchema], {
+    body: newMessageSchema,
+    example: { contenido: 'Gracias, quedo atento' },
   }), { 404: 'Ticket no encontrado o de otro hogar', 409: 'El ticket está resuelto' }),
 ];
 /** Seguimiento y cancelación del hogar (CP3.5, RF-06, D-28). */
-const RUTAS_SEGUIMIENTO: readonly RutaDocumentada[] = [
-  conRespuestas(rutaHogar('get', '/hogar/reservas/{id}/seguimiento', 'Seguimiento: hitos, estado, personal asignado y contacto de la empresa (RF-06)', [200, 'Seguimiento', esquemaSeguimiento]), {
+const TRACKING_ROUTES: readonly DocumentedRoute[] = [
+  withResponses(householdRoute('get', '/hogar/reservas/{id}/seguimiento', 'Seguimiento: hitos, estado, personal asignado y contacto de la empresa (RF-06)', [200, 'Seguimiento', trackingSchema]), {
     404: 'Reserva no encontrada o de otro hogar',
   }),
-  conRespuestas(rutaHogar('get', '/hogar/reservas/{id}/cancelacion', 'Vista previa de la cancelación: porcentaje, retenido y reembolso (§7.4)', [200, 'Vista previa', esquemaVistaCancelacion]), {
+  withResponses(householdRoute('get', '/hogar/reservas/{id}/cancelacion', 'Vista previa de la cancelación: porcentaje, retenido y reembolso (§7.4)', [200, 'Vista previa', cancellationViewSchema]), {
     404: 'Reserva no encontrada o de otro hogar',
   }),
-  conRespuestas(rutaHogar('post', '/hogar/reservas/{id}/cancelar', 'Cancelar desde agendada, confirmada o en_camino; exige el monto retenido aceptado (D-28)', [200, 'Reserva cancelada', esquemaVistaCancelacion], {
-    cuerpo: esquemaCancelar,
-    ejemplo: { motivo: 'Cambio de planes', montoRetenidoAceptadoCentavos: 0 },
+  withResponses(householdRoute('post', '/hogar/reservas/{id}/cancelar', 'Cancelar desde agendada, confirmada o en_camino; exige el monto retenido aceptado (D-28)', [200, 'Reserva cancelada', cancellationViewSchema], {
+    body: cancelSchema,
+    example: { motivo: 'Cambio de planes', montoRetenidoAceptadoCentavos: 0 },
   }), {
     404: 'Reserva no encontrada o de otro hogar',
     409: 'Ya empezó o terminó (abra un ticket), ya está cancelada, o la penalidad cambió (trae la vista previa nueva)',
   }),
 ];
 /** Reseñas del hogar (CP3.6, RF-07). */
-const RUTAS_RESENAS: readonly RutaDocumentada[] = [
-  conRespuestas(rutaHogar('post', '/hogar/reservas/{id}/resena', 'Reseñar una reserva propia completada (una por reserva, RN-02)', [201, 'Reseña publicada', esquemaResena], {
-    cuerpo: esquemaNuevaResena,
-    ejemplo: { calificacion: 5, comentario: 'Muy puntuales y amables', etiquetas: ['puntual', 'amable'] },
+const REVIEW_ROUTES: readonly DocumentedRoute[] = [
+  withResponses(householdRoute('post', '/hogar/reservas/{id}/resena', 'Reseñar una reserva propia completada (una por reserva, RN-02)', [201, 'Reseña publicada', reviewSchema], {
+    body: newReviewSchema,
+    example: { calificacion: 5, comentario: 'Muy puntuales y amables', etiquetas: ['puntual', 'amable'] },
   }), { 404: 'Reserva no encontrada o de otro hogar', 409: 'La reserva no está completada o ya fue reseñada' }),
-  rutaHogar('get', '/hogar/resenas', 'Reseñas escritas por el hogar', [200, 'Página de reseñas', esquemaPaginaResenas], { consulta: esquemaConsultaResenas }),
+  householdRoute('get', '/hogar/resenas', 'Reseñas escritas por el hogar', [200, 'Página de reseñas', reviewsPageSchema], { query: reviewsQuerySchema }),
 ];
-const lista = (esquema: z.ZodType, id: string) => z.array(esquema).meta({ id });
-const nf = (que: string) => ({ 404: { descripcion: `${que} no encontrado o de otra empresa`, esquema: esquemaError } });
+const list = (schema: z.ZodType, id: string) => z.array(schema).meta({ id });
+const nf = (that: string) => ({ 404: { description: `${that} no encontrado o de otra empresa`, schema: errorSchema } });
 /** Empresa: perfil, cobertura, servicios y verificación (CP4.1, RF-08, D-30). */
-const RUTAS_EMPRESA_PERFIL: readonly RutaDocumentada[] = [
-  rutaEmpresa('get', '/empresa/perfil', 'Perfil de la empresa (también con la empresa pendiente, D-30)', [200, 'Perfil', esquemaPerfilEmpresa]),
-  rutaEmpresa('patch', '/empresa/perfil', 'Editar el perfil (la razón social y el RNC los cambia un administrador)', [200, 'Perfil', esquemaPerfilEmpresa], {
-    cuerpo: esquemaCambioPerfilEmpresa, ejemplo: { nombreComercial: 'Limpieza Total', telefonoContacto: '809-555-0101' },
+const COMPANY_PROFILE_ROUTES: readonly DocumentedRoute[] = [
+  companyRoute('get', '/empresa/perfil', 'Perfil de la empresa (también con la empresa pendiente, D-30)', [200, 'Perfil', companyProfileSchema]),
+  companyRoute('patch', '/empresa/perfil', 'Editar el perfil (la razón social y el RNC los cambia un administrador)', [200, 'Perfil', companyProfileSchema], {
+    body: companyProfileChangeSchema, example: { nombreComercial: 'Limpieza Total', telefonoContacto: '809-555-0101' },
   }),
-  rutaEmpresa('put', '/empresa/perfil/logo', 'Subir el logo (JPG o PNG, sin metadatos)', [200, 'Perfil con el logo nuevo', esquemaPerfilEmpresa], { archivos: [LOGO_FIELD] }),
-  rutaEmpresa('get', '/empresa/zonas', 'Zonas de cobertura', [200, 'Zonas', lista(esquemaZona, 'ListaZonas')]),
-  rutaEmpresa('post', '/empresa/zonas', 'Agregar una zona de cobertura', [201, 'Zona creada', esquemaZona], {
-    cuerpo: esquemaNuevaZona, ejemplo: { zona: 'Naco', provincia: 'Distrito Nacional' },
+  companyRoute('put', '/empresa/perfil/logo', 'Subir el logo (JPG o PNG, sin metadatos)', [200, 'Perfil con el logo nuevo', companyProfileSchema], { files: [LOGO_FIELD] }),
+  companyRoute('get', '/empresa/zonas', 'Zonas de cobertura', [200, 'Zonas', list(zoneSchema, 'ListaZonas')]),
+  companyRoute('post', '/empresa/zonas', 'Agregar una zona de cobertura', [201, 'Zona creada', zoneSchema], {
+    body: newZoneSchema, example: { zona: 'Naco', provincia: 'Distrito Nacional' },
   }),
-  rutaEmpresa('patch', '/empresa/zonas/{id}', 'Editar una zona', [200, 'Zona', esquemaZona], {
-    cuerpo: esquemaCambioZona, ejemplo: { zona: 'Piantini' }, respuestas: nf('Zona'),
+  companyRoute('patch', '/empresa/zonas/{id}', 'Editar una zona', [200, 'Zona', zoneSchema], {
+    body: zoneChangeSchema, example: { zona: 'Piantini' }, responses: nf('Zona'),
   }),
-  rutaEmpresa('delete', '/empresa/zonas/{id}', 'Borrar una zona sin personal', [204, 'Zona borrada'], {
-    respuestas: { ...nf('Zona'), 409: { descripcion: 'La zona tiene personal', esquema: esquemaError } },
+  companyRoute('delete', '/empresa/zonas/{id}', 'Borrar una zona sin personal', [204, 'Zona borrada'], {
+    responses: { ...nf('Zona'), 409: { description: 'La zona tiene personal', schema: errorSchema } },
   }),
-  rutaEmpresa('get', '/empresa/servicios', 'Categorías que ofrece la empresa con su precio y duración', [200, 'Servicios', lista(esquemaServicioEmpresa, 'ListaServiciosEmpresa')]),
-  rutaEmpresa('put', '/empresa/servicios/{id}', 'Ofrecer una categoría o cambiar su precio y duración (no afecta reservas existentes)', [200, 'Servicio', esquemaServicioEmpresa], {
-    cuerpo: esquemaPrecioServicio, ejemplo: { precioCentavos: 250_000, duracionMinutos: 180 }, respuestas: nf('Categoría'),
+  companyRoute('get', '/empresa/servicios', 'Categorías que ofrece la empresa con su precio y duración', [200, 'Servicios', list(companyServiceSchema, 'ListaServiciosEmpresa')]),
+  companyRoute('put', '/empresa/servicios/{id}', 'Ofrecer una categoría o cambiar su precio y duración (no afecta reservas existentes)', [200, 'Servicio', companyServiceSchema], {
+    body: servicePriceSchema, example: { precioCentavos: 250_000, duracionMinutos: 180 }, responses: nf('Categoría'),
   }),
-  rutaEmpresa('delete', '/empresa/servicios/{id}', 'Dejar de ofrecer una categoría', [204, 'Servicio retirado'], { respuestas: nf('Servicio') }),
-  rutaEmpresa('get', '/empresa/servicios-adicionales', 'Servicios adicionales que ofrece la empresa', [200, 'Adicionales', lista(esquemaAdicionalEmpresa, 'ListaAdicionalesEmpresa')]),
-  rutaEmpresa('put', '/empresa/servicios-adicionales/{id}', 'Ofrecer un adicional o cambiar su precio', [200, 'Adicional', esquemaAdicionalEmpresa], {
-    cuerpo: esquemaPrecioAdicional, ejemplo: { precioCentavos: 50_000 }, respuestas: nf('Servicio adicional'),
+  companyRoute('delete', '/empresa/servicios/{id}', 'Dejar de ofrecer una categoría', [204, 'Servicio retirado'], { responses: nf('Servicio') }),
+  companyRoute('get', '/empresa/servicios-adicionales', 'Servicios adicionales que ofrece la empresa', [200, 'Adicionales', list(companyAddonSchema, 'ListaAdicionalesEmpresa')]),
+  companyRoute('put', '/empresa/servicios-adicionales/{id}', 'Ofrecer un adicional o cambiar su precio', [200, 'Adicional', companyAddonSchema], {
+    body: addonPriceSchema, example: { precioCentavos: 50_000 }, responses: nf('Servicio adicional'),
   }),
-  rutaEmpresa('delete', '/empresa/servicios-adicionales/{id}', 'Dejar de ofrecer un adicional', [204, 'Adicional retirado'], { respuestas: nf('Servicio adicional') }),
-  rutaEmpresa('get', '/empresa/verificacion', 'Estado e historial de la verificación (también con la empresa pendiente)', [200, 'Verificación', esquemaVerificacionEmpresa]),
-  rutaEmpresa('post', '/empresa/verificacion/documentos', 'Reenviar los documentos de verificación (pendiente o tras un rechazo)', [201, 'Envío registrado', esquemaVerificacionEmpresa], {
-    archivos: DOCUMENT_FIELDS, respuestas: { 409: { descripcion: 'La empresa ya está certificada', esquema: esquemaError } },
+  companyRoute('delete', '/empresa/servicios-adicionales/{id}', 'Dejar de ofrecer un adicional', [204, 'Adicional retirado'], { responses: nf('Servicio adicional') }),
+  companyRoute('get', '/empresa/verificacion', 'Estado e historial de la verificación (también con la empresa pendiente)', [200, 'Verificación', companyVerificationSchema]),
+  companyRoute('post', '/empresa/verificacion/documentos', 'Reenviar los documentos de verificación (pendiente o tras un rechazo)', [201, 'Envío registrado', companyVerificationSchema], {
+    files: DOCUMENT_FIELDS, responses: { 409: { description: 'La empresa ya está certificada', schema: errorSchema } },
   }),
 ];
 /** Empresa: equipo (CP4.2, §6.2, D-31). */
-const RUTAS_EQUIPO: readonly RutaDocumentada[] = [
-  rutaEmpresa('get', '/empresa/responsables', 'Responsables de la empresa', [200, 'Responsables', lista(esquemaResponsable, 'ListaResponsables')]),
-  rutaEmpresa('post', '/empresa/responsables', 'Invitar a un responsable (queda invitado; se activa en su primer acceso, D-30)', [201, 'Responsable invitado', esquemaResponsable], {
-    cuerpo: esquemaInvitarResponsable,
-    ejemplo: { nombres: 'Luis', apellidos: 'Pérez', correo: 'luis@limpia.do', contrasena: 'Ejemplo2026', versionPolitica: '1.0' },
-    respuestas: { 409: { descripcion: 'No se pudo crear la cuenta con esos datos', esquema: esquemaError } },
+const TEAM_ROUTES: readonly DocumentedRoute[] = [
+  companyRoute('get', '/empresa/responsables', 'Responsables de la empresa', [200, 'Responsables', list(managerSchema, 'ListaResponsables')]),
+  companyRoute('post', '/empresa/responsables', 'Invitar a un responsable (queda invitado; se activa en su primer acceso, D-30)', [201, 'Responsable invitado', managerSchema], {
+    body: inviteManagerSchema,
+    example: { nombres: 'Luis', apellidos: 'Pérez', correo: 'luis@limpia.do', contrasena: 'Ejemplo2026', versionPolitica: '1.0' },
+    responses: { 409: { description: 'No se pudo crear la cuenta con esos datos', schema: errorSchema } },
   }),
-  rutaEmpresa('get', '/empresa/personal', 'Personal de la empresa (asignable: verificado, activo y disponible)', [200, 'Personal', lista(esquemaPersonal, 'ListaPersonal')]),
-  rutaEmpresa('post', '/empresa/personal', 'Crear un personal en una zona de la empresa con categorías, horario y documentos (D-31); queda pendiente de verificación', [201, 'Personal creado', esquemaDetallePersonal], {
-    cuerpo: esquemaNuevoPersonal,
-    ejemplo: {
+  companyRoute('get', '/empresa/personal', 'Personal de la empresa (asignable: verificado, activo y disponible)', [200, 'Personal', list(staffSchema, 'ListaPersonal')]),
+  companyRoute('post', '/empresa/personal', 'Crear un personal en una zona de la empresa con categorías, horario y documentos (D-31); queda pendiente de verificación', [201, 'Personal creado', staffDetailSchema], {
+    body: newStaffSchema,
+    example: {
       nombres: 'Ana', apellidos: 'Gómez', correo: 'ana@limpia.do', contrasena: 'Ejemplo2026', versionPolitica: '1.0',
       idZona: '00000000-0000-4000-8000-000000000001', categorias: ['00000000-0000-4000-8000-000000000002'],
       horarios: [{ dia: 1, horaInicio: '08:00', horaFin: '17:00' }],
     },
-    archivos: STAFF_DOCUMENT_FIELDS,
-    respuestas: { 400: { descripcion: 'La zona no es de la empresa, horario o documentos inválidos', esquema: esquemaError } },
+    files: STAFF_DOCUMENT_FIELDS,
+    responses: { 400: { description: 'La zona no es de la empresa, horario o documentos inválidos', schema: errorSchema } },
   }),
-  rutaEmpresa('get', '/empresa/personal/{id}', 'Detalle del personal: categorías, horario y verificaciones', [200, 'Personal', esquemaDetallePersonal], { respuestas: nf('Personal') }),
-  rutaEmpresa('patch', '/empresa/personal/{id}', 'Editar datos, zona, disponibilidad, categorías y horario', [200, 'Personal', esquemaDetallePersonal], {
-    cuerpo: esquemaCambioPersonal, ejemplo: { estadoDisponibilidad: 'vacaciones' }, respuestas: nf('Personal'),
+  companyRoute('get', '/empresa/personal/{id}', 'Detalle del personal: categorías, horario y verificaciones', [200, 'Personal', staffDetailSchema], { responses: nf('Personal') }),
+  companyRoute('patch', '/empresa/personal/{id}', 'Editar datos, zona, disponibilidad, categorías y horario', [200, 'Personal', staffDetailSchema], {
+    body: staffChangeSchema, example: { estadoDisponibilidad: 'vacaciones' }, responses: nf('Personal'),
   }),
-  rutaEmpresa('patch', '/empresa/personal/{id}/credenciales', 'Cambiar el correo o la contraseña del personal (jerarquía §6.2)', [204, 'Credenciales cambiadas'], {
-    cuerpo: esquemaCredencialesPersonal, ejemplo: { contrasena: 'Nueva2026x' }, respuestas: nf('Personal'),
+  companyRoute('patch', '/empresa/personal/{id}/credenciales', 'Cambiar el correo o la contraseña del personal (jerarquía §6.2)', [204, 'Credenciales cambiadas'], {
+    body: staffCredentialsSchema, example: { contrasena: 'Nueva2026x' }, responses: nf('Personal'),
   }),
-  rutaEmpresa('post', '/empresa/personal/{id}/suspender', 'Suspender al personal', [204, 'Suspendido'], { respuestas: nf('Personal') }),
-  rutaEmpresa('post', '/empresa/personal/{id}/reactivar', 'Reactivar al personal', [204, 'Reactivado'], { respuestas: nf('Personal') }),
-  rutaEmpresa('delete', '/empresa/personal/{id}', 'Eliminar al personal (D-22: con historial se anonimiza)', [200, 'Resultado', esquemaResultadoEliminacion], { respuestas: nf('Personal') }),
-  rutaEmpresa('post', '/empresa/personal/{id}/documentos', 'Reenviar los documentos del personal mientras no esté verificado (D-31)', [201, 'Envío registrado', esquemaDetallePersonal], {
-    archivos: STAFF_DOCUMENT_FIELDS, respuestas: { ...nf('Personal'), 409: { descripcion: 'El personal ya está verificado', esquema: esquemaError } },
+  companyRoute('post', '/empresa/personal/{id}/suspender', 'Suspender al personal', [204, 'Suspendido'], { responses: nf('Personal') }),
+  companyRoute('post', '/empresa/personal/{id}/reactivar', 'Reactivar al personal', [204, 'Reactivado'], { responses: nf('Personal') }),
+  companyRoute('delete', '/empresa/personal/{id}', 'Eliminar al personal (D-22: con historial se anonimiza)', [200, 'Resultado', deletionResultSchema], { responses: nf('Personal') }),
+  companyRoute('post', '/empresa/personal/{id}/documentos', 'Reenviar los documentos del personal mientras no esté verificado (D-31)', [201, 'Envío registrado', staffDetailSchema], {
+    files: STAFF_DOCUMENT_FIELDS, responses: { ...nf('Personal'), 409: { description: 'El personal ya está verificado', schema: errorSchema } },
   }),
 ];
 /** Empresa: agenda y cupos (CP4.3, RF-04, RF-08). */
-const RUTAS_AGENDA: readonly RutaDocumentada[] = [
-  rutaEmpresa('get', '/empresa/cupos', 'Cupos de la empresa en un rango (por defecto, los próximos 31 días)', [200, 'Página de cupos', esquemaPaginaCupos], {
-    consulta: esquemaConsultaCuposEmpresa, respuestas: { 400: { descripcion: 'Rango inválido (máximo 31 días)', esquema: esquemaError } },
+const SCHEDULE_ROUTES: readonly DocumentedRoute[] = [
+  companyRoute('get', '/empresa/cupos', 'Cupos de la empresa en un rango (por defecto, los próximos 31 días)', [200, 'Página de cupos', slotsPageSchema], {
+    query: companySlotsQuerySchema, responses: { 400: { description: 'Rango inválido (máximo 31 días)', schema: errorSchema } },
   }),
-  rutaEmpresa('post', '/empresa/cupos', 'Abrir un cupo futuro (sin repetir una franja exacta)', [201, 'Cupo creado', esquemaCupoEmpresa], {
-    cuerpo: esquemaNuevoCupo, ejemplo: { inicio: '2030-01-07T13:00:00.000Z', fin: '2030-01-07T16:00:00.000Z', capacidad: 2 },
-    respuestas: { 409: { descripcion: 'Ya hay un cupo en esa franja', esquema: esquemaError } },
+  companyRoute('post', '/empresa/cupos', 'Abrir un cupo futuro (sin repetir una franja exacta)', [201, 'Cupo creado', companySlotSchema], {
+    body: newSlotSchema, example: { inicio: '2030-01-07T13:00:00.000Z', fin: '2030-01-07T16:00:00.000Z', capacidad: 2 },
+    responses: { 409: { description: 'Ya hay un cupo en esa franja', schema: errorSchema } },
   }),
-  rutaEmpresa('patch', '/empresa/cupos/{id}', 'Cambiar la capacidad o el horario de un cupo', [200, 'Cupo', esquemaCupoEmpresa], {
-    cuerpo: esquemaCambioCupo, ejemplo: { capacidad: 3 },
-    respuestas: { ...nf('Cupo'), 409: { descripcion: 'Capacidad menor que los ocupados, cupo con reservas, pasado o franja repetida', esquema: esquemaError } },
+  companyRoute('patch', '/empresa/cupos/{id}', 'Cambiar la capacidad o el horario de un cupo', [200, 'Cupo', companySlotSchema], {
+    body: slotChangeSchema, example: { capacidad: 3 },
+    responses: { ...nf('Cupo'), 409: { description: 'Capacidad menor que los ocupados, cupo con reservas, pasado o franja repetida', schema: errorSchema } },
   }),
-  rutaEmpresa('delete', '/empresa/cupos/{id}', 'Borrar un cupo sin reservas', [204, 'Cupo borrado'], {
-    respuestas: { ...nf('Cupo'), 409: { descripcion: 'El cupo tiene reservas', esquema: esquemaError } },
+  companyRoute('delete', '/empresa/cupos/{id}', 'Borrar un cupo sin reservas', [204, 'Cupo borrado'], {
+    responses: { ...nf('Cupo'), 409: { description: 'El cupo tiene reservas', schema: errorSchema } },
   }),
-  rutaEmpresa('get', '/empresa/agenda', 'Agenda: cupos con capacidad, ocupación, reservas en curso, personal asignado y las que faltan por asignar', [200, 'Agenda', esquemaAgenda], {
-    consulta: esquemaConsultaAgenda, respuestas: { 400: { descripcion: 'Rango inválido (máximo 31 días)', esquema: esquemaError } },
+  companyRoute('get', '/empresa/agenda', 'Agenda: cupos con capacidad, ocupación, reservas en curso, personal asignado y las que faltan por asignar', [200, 'Agenda', scheduleSchema], {
+    query: scheduleQuerySchema, responses: { 400: { description: 'Rango inválido (máximo 31 días)', schema: errorSchema } },
   }),
 ];
 /** Empresa: reservas confirmadas, asignación y cancelación (CP4.4, RF-08, D-29, RS-18). */
-const RUTAS_RESERVAS_EMPRESA: readonly RutaDocumentada[] = [
-  rutaEmpresa('get', '/empresa/reservas', 'Reservas de la empresa: confirmadas y posteriores (nunca agendadas; sin aceptar ni rechazar)', [200, 'Página de reservas', esquemaPaginaReservasEmpresa], {
-    consulta: esquemaConsultaReservasEmpresa,
+const COMPANY_BOOKING_ROUTES: readonly DocumentedRoute[] = [
+  companyRoute('get', '/empresa/reservas', 'Reservas de la empresa: confirmadas y posteriores (nunca agendadas; sin aceptar ni rechazar)', [200, 'Página de reservas', companyBookingsPageSchema], {
+    query: companyBookingsQuerySchema,
   }),
-  rutaEmpresa('get', '/empresa/reservas/{id}', 'Detalle con desglose, comisión y neto, y personal sugerido; dirección completa desde confirmada (RS-18)', [200, 'Reserva', esquemaReservaEmpresa], {
-    respuestas: nf('Reserva'),
+  companyRoute('get', '/empresa/reservas/{id}', 'Detalle con desglose, comisión y neto, y personal sugerido; dirección completa desde confirmada (RS-18)', [200, 'Reserva', companyBookingSchema], {
+    responses: nf('Reserva'),
   }),
-  rutaEmpresa('post', '/empresa/reservas/{id}/asignar', 'Primera asignación de personal (RN-04 y disponibilidad); seguimiento asignado y outbox personal_asignado', [200, 'Reserva asignada', esquemaReservaEmpresa], {
-    cuerpo: esquemaAsignar, ejemplo: { idPersonal: '00000000-0000-4000-8000-000000000001' },
-    respuestas: { ...nf('Reserva'), 409: { descripcion: 'Ya asignada, no confirmada, o personal no verificado, de otra empresa, no disponible u ocupado', esquema: esquemaError } },
+  companyRoute('post', '/empresa/reservas/{id}/asignar', 'Primera asignación de personal (RN-04 y disponibilidad); seguimiento asignado y outbox personal_asignado', [200, 'Reserva asignada', companyBookingSchema], {
+    body: assignSchema, example: { idPersonal: '00000000-0000-4000-8000-000000000001' },
+    responses: { ...nf('Reserva'), 409: { description: 'Ya asignada, no confirmada, o personal no verificado, de otra empresa, no disponible u ocupado', schema: errorSchema } },
   }),
-  rutaEmpresa('post', '/empresa/reservas/{id}/reasignar', 'Reasignar (D-29): solo tras la confirmación de recepción y mientras siga confirmada', [200, 'Reserva reasignada', esquemaReservaEmpresa], {
-    cuerpo: esquemaReasignar, ejemplo: { idPersonal: '00000000-0000-4000-8000-000000000001', motivo: 'El personal se enfermó' },
-    respuestas: { ...nf('Reserva'), 409: { descripcion: 'Antes de la confirmación de recepción, desde en_camino o personal no asignable', esquema: esquemaError } },
+  companyRoute('post', '/empresa/reservas/{id}/reasignar', 'Reasignar (D-29): solo tras la confirmación de recepción y mientras siga confirmada', [200, 'Reserva reasignada', companyBookingSchema], {
+    body: reassignSchema, example: { idPersonal: '00000000-0000-4000-8000-000000000001', motivo: 'El personal se enfermó' },
+    responses: { ...nf('Reserva'), 409: { description: 'Antes de la confirmación de recepción, desde en_camino o personal no asignable', schema: errorSchema } },
   }),
-  rutaEmpresa('post', '/empresa/reservas/{id}/cancelar', 'Cancelar por falta de personal (solo confirmada): libera el cupo y reembolsa el 100 %', [200, 'Reserva cancelada', esquemaReservaEmpresa], {
-    cuerpo: esquemaCancelarEmpresa, ejemplo: { motivo: 'No hay personal disponible' },
-    respuestas: { ...nf('Reserva'), 409: { descripcion: 'La reserva no está confirmada (por ejemplo, ya va en camino)', esquema: esquemaError } },
+  companyRoute('post', '/empresa/reservas/{id}/cancelar', 'Cancelar por falta de personal (solo confirmada): libera el cupo y reembolsa el 100 %', [200, 'Reserva cancelada', companyBookingSchema], {
+    body: cancelCompanySchema, example: { motivo: 'No hay personal disponible' },
+    responses: { ...nf('Reserva'), 409: { description: 'La reserva no está confirmada (por ejemplo, ya va en camino)', schema: errorSchema } },
   }),
 ];
 /** Empresa: métricas, pagos, reseñas y tickets (CP4.5). */
-const RUTAS_EMPRESA_INFORMES: readonly RutaDocumentada[] = [
-  rutaEmpresa('get', '/empresa/metricas', 'Métricas: servicios por categoría, ingresos brutos y netos, ticket promedio, tendencia de calificación, puntualidad y recompra (JSON o CSV)', [200, 'Métricas (o text/csv con formato=csv)', esquemaMetricas], {
-    consulta: esquemaConsultaMetricas, respuestas: { 400: { descripcion: 'Rango inválido (máximo 366 días)', esquema: esquemaError } },
+const COMPANY_INSIGHTS_ROUTES: readonly DocumentedRoute[] = [
+  companyRoute('get', '/empresa/metricas', 'Métricas: servicios por categoría, ingresos brutos y netos, ticket promedio, tendencia de calificación, puntualidad y recompra (JSON o CSV)', [200, 'Métricas (o text/csv con formato=csv)', metricsSchema], {
+    query: metricsQuerySchema, responses: { 400: { description: 'Rango inválido (máximo 366 días)', schema: errorSchema } },
   }),
-  rutaEmpresa('get', '/empresa/pagos', 'Pagos de las reservas de la empresa, con comisión, neto y estado de liquidación', [200, 'Página de pagos', esquemaPaginaPagosEmpresa], {
-    consulta: esquemaConsultaPagosEmpresa,
+  companyRoute('get', '/empresa/pagos', 'Pagos de las reservas de la empresa, con comisión, neto y estado de liquidación', [200, 'Página de pagos', companyPaymentsPageSchema], {
+    query: companyPaymentsQuerySchema,
   }),
-  rutaEmpresa('get', '/empresa/resenas', 'Reseñas de las reservas de la empresa', [200, 'Página de reseñas', esquemaPaginaResenasEmpresa], { consulta: esquemaConsultaResenasEmpresa }),
-  rutaEmpresa('post', '/empresa/resenas/{id}/reportar', 'Reportar una reseña: pasa a reportada y sigue contando hasta que un administrador la oculte', [204, 'Reportada'], {
-    respuestas: { ...nf('Reseña'), 409: { descripcion: 'Ya reportada u oculta', esquema: esquemaError } },
+  companyRoute('get', '/empresa/resenas', 'Reseñas de las reservas de la empresa', [200, 'Página de reseñas', companyReviewsPageSchema], { query: companyReviewsQuerySchema }),
+  companyRoute('post', '/empresa/resenas/{id}/reportar', 'Reportar una reseña: pasa a reportada y sigue contando hasta que un administrador la oculte', [204, 'Reportada'], {
+    responses: { ...nf('Reseña'), 409: { description: 'Ya reportada u oculta', schema: errorSchema } },
   }),
-  rutaEmpresa('get', '/empresa/tickets', 'Tickets de la empresa: los propios y los de sus reservas', [200, 'Página de tickets', esquemaPaginaTickets], { consulta: esquemaConsultaTickets }),
-  rutaEmpresa('post', '/empresa/tickets', 'Abrir un ticket propio (reserva opcional de la empresa)', [201, 'Ticket creado', esquemaTicket], {
-    cuerpo: esquemaNuevoTicket, ejemplo: { tipo: 'cobro_incorrecto', descripcion: 'La liquidación de la semana no cuadra' },
-    respuestas: nf('Reserva'),
+  companyRoute('get', '/empresa/tickets', 'Tickets de la empresa: los propios y los de sus reservas', [200, 'Página de tickets', ticketsPageSchema], { query: ticketsQuerySchema }),
+  companyRoute('post', '/empresa/tickets', 'Abrir un ticket propio (reserva opcional de la empresa)', [201, 'Ticket creado', ticketSchema], {
+    body: newTicketSchema, example: { tipo: 'cobro_incorrecto', descripcion: 'La liquidación de la semana no cuadra' },
+    responses: nf('Reserva'),
   }),
-  rutaEmpresa('get', '/empresa/tickets/{id}', 'Detalle de un ticket con su hilo', [200, 'Ticket', esquemaTicket], { respuestas: nf('Ticket') }),
-  rutaEmpresa('post', '/empresa/tickets/{id}/mensajes', 'Responder en un ticket', [201, 'Mensaje creado', esquemaMensajeTicket], {
-    cuerpo: esquemaNuevoMensaje, ejemplo: { contenido: 'Adjuntamos el detalle en este mensaje' },
-    respuestas: { ...nf('Ticket'), 409: { descripcion: 'El ticket está resuelto', esquema: esquemaError } },
+  companyRoute('get', '/empresa/tickets/{id}', 'Detalle de un ticket con su hilo', [200, 'Ticket', ticketSchema], { responses: nf('Ticket') }),
+  companyRoute('post', '/empresa/tickets/{id}/mensajes', 'Responder en un ticket', [201, 'Mensaje creado', ticketMessageSchema], {
+    body: newMessageSchema, example: { contenido: 'Adjuntamos el detalle en este mensaje' },
+    responses: { ...nf('Ticket'), 409: { description: 'El ticket está resuelto', schema: errorSchema } },
   }),
 ];
 /** Ruta del personal con sus errores habituales (401 y 403: otro rol o personal sin verificar). */
-function rutaPersonal(metodo: Metodo, camino: string, resumen: string, ok: [number, string, z.ZodType?], extra: Partial<RutaDocumentada> = {}): RutaDocumentada {
-  const [codigo, descripcion, esquema] = ok;
+function staffRoute(method: Method, path: string, summary: string, ok: [number, string, z.ZodType?], extra: Partial<DocumentedRoute> = {}): DocumentedRoute {
+  const [code, description, schema] = ok;
   return {
-    metodo, camino, resumen, etiqueta: 'personal', publica: false, ...extra,
-    respuestas: {
-      [codigo]: { descripcion, ...(esquema ? { esquema } : {}) },
-      401: { descripcion: 'Sin sesión válida', esquema: esquemaError },
-      403: { descripcion: 'Solo personal verificado', esquema: esquemaError },
-      ...extra.respuestas,
+    method, path, summary, tag: 'personal', public: false, ...extra,
+    responses: {
+      [code]: { description, ...(schema ? { schema: schema } : {}) },
+      401: { description: 'Sin sesión válida', schema: errorSchema },
+      403: { description: 'Solo personal verificado', schema: errorSchema },
+      ...extra.responses,
     },
   };
 }
 
-const conflicto = (descripcion: string) => ({ 409: { descripcion, esquema: esquemaError } });
-const asignacionNoEncontrada = { 404: { descripcion: 'Asignación no encontrada o de otro personal', esquema: esquemaError } };
+const conflict = (description: string) => ({ 409: { description: description, schema: errorSchema } });
+const assignmentNotFound = { 404: { description: 'Asignación no encontrada o de otro personal', schema: errorSchema } };
 
 /** Personal: asignaciones, acciones en campo e incidencias (CP5.1, RF-11, §7.1). Sin aceptar ni rechazar; sin coordenadas. */
-const RUTAS_PERSONAL: readonly RutaDocumentada[] = [
-  rutaPersonal('get', '/personal/asignaciones', 'Asignaciones propias (más próximas primero)', [200, 'Página de asignaciones', esquemaPaginaAsignaciones], {
-    consulta: esquemaConsultaAsignaciones,
+const STAFF_ROUTES: readonly DocumentedRoute[] = [
+  staffRoute('get', '/personal/asignaciones', 'Asignaciones propias (más próximas primero)', [200, 'Página de asignaciones', assignmentsPageSchema], {
+    query: assignmentsQuerySchema,
   }),
-  rutaPersonal('get', '/personal/asignaciones/{id}', 'Detalle de una asignación propia: dirección completa e indicaciones (RS-18)', [200, 'Asignación', esquemaAsignacion], {
-    respuestas: asignacionNoEncontrada,
+  staffRoute('get', '/personal/asignaciones/{id}', 'Detalle de una asignación propia: dirección completa e indicaciones (RS-18)', [200, 'Asignación', assignmentSchema], {
+    responses: assignmentNotFound,
   }),
-  rutaPersonal('post', '/personal/asignaciones/{id}/confirmar-recepcion', 'Confirmar la recepción de la asignación (no se acepta ni se rechaza)', [200, 'Recepción confirmada', esquemaAsignacion], {
-    respuestas: { ...asignacionNoEncontrada, ...conflicto('No está confirmada o ya se había confirmado la recepción') },
+  staffRoute('post', '/personal/asignaciones/{id}/confirmar-recepcion', 'Confirmar la recepción de la asignación (no se acepta ni se rechaza)', [200, 'Recepción confirmada', assignmentSchema], {
+    responses: { ...assignmentNotFound, ...conflict('No está confirmada o ya se había confirmado la recepción') },
   }),
-  rutaPersonal('post', '/personal/asignaciones/{id}/iniciar-trayecto', 'Iniciar el trayecto con la ETA: pasa a en_camino (exige la recepción confirmada)', [200, 'En camino', esquemaAsignacion], {
-    cuerpo: esquemaIniciarTrayecto, ejemplo: { etaMinutos: 20 },
-    respuestas: { ...asignacionNoEncontrada, ...conflicto('Sin la recepción confirmada o fuera de confirmada') },
+  staffRoute('post', '/personal/asignaciones/{id}/iniciar-trayecto', 'Iniciar el trayecto con la ETA: pasa a en_camino (exige la recepción confirmada)', [200, 'En camino', assignmentSchema], {
+    body: startTripSchema, example: { etaMinutos: 20 },
+    responses: { ...assignmentNotFound, ...conflict('Sin la recepción confirmada o fuera de confirmada') },
   }),
-  rutaPersonal('post', '/personal/asignaciones/{id}/registrar-llegada', 'Registrar la llegada: pasa a en_ejecucion (hitos llegada e inicio_limpieza)', [200, 'En ejecución', esquemaAsignacion], {
-    respuestas: { ...asignacionNoEncontrada, ...conflicto('El trayecto no está iniciado') },
+  staffRoute('post', '/personal/asignaciones/{id}/registrar-llegada', 'Registrar la llegada: pasa a en_ejecucion (hitos llegada e inicio_limpieza)', [200, 'En ejecución', assignmentSchema], {
+    responses: { ...assignmentNotFound, ...conflict('El trayecto no está iniciado') },
   }),
-  rutaPersonal('post', '/personal/asignaciones/{id}/completar', 'Completar con 1 a 5 fotos de evidencia (JPG o PNG, sin EXIF) y notas de cierre', [200, 'Completada', esquemaAsignacion], {
-    archivosVarios: { [EVIDENCE_FIELD]: { minimo: 1, maximo: EVIDENCE_MAX } }, textos: esquemaCompletar,
-    respuestas: { ...asignacionNoEncontrada, ...conflicto('El servicio no está en ejecución') },
+  staffRoute('post', '/personal/asignaciones/{id}/completar', 'Completar con 1 a 5 fotos de evidencia (JPG o PNG, sin EXIF) y notas de cierre', [200, 'Completada', assignmentSchema], {
+    multiFiles: { [EVIDENCE_FIELD]: { min: 1, max: EVIDENCE_MAX } }, texts: completeSchema,
+    responses: { ...assignmentNotFound, ...conflict('El servicio no está en ejecución') },
   }),
-  rutaPersonal('post', '/personal/asignaciones/{id}/incidencias', 'Reportar una incidencia en camino o durante el servicio', [201, 'Incidencia registrada', esquemaIncidencia], {
-    cuerpo: esquemaNuevaIncidencia, ejemplo: { tipo: 'cliente_ausente', descripcion: 'Nadie abre la puerta' },
-    respuestas: { ...asignacionNoEncontrada, ...conflicto('La reserva no está en camino ni en ejecución') },
+  staffRoute('post', '/personal/asignaciones/{id}/incidencias', 'Reportar una incidencia en camino o durante el servicio', [201, 'Incidencia registrada', incidentSchema], {
+    body: newIncidentSchema, example: { tipo: 'cliente_ausente', descripcion: 'Nadie abre la puerta' },
+    responses: { ...assignmentNotFound, ...conflict('La reserva no está en camino ni en ejecución') },
   }),
-  rutaPersonal('get', '/personal/incidencias', 'Incidencias reportadas por el personal', [200, 'Página de incidencias', esquemaPaginaIncidencias], {
-    consulta: esquemaConsultaIncidencias,
+  staffRoute('get', '/personal/incidencias', 'Incidencias reportadas por el personal', [200, 'Página de incidencias', incidentsPageSchema], {
+    query: incidentsQuerySchema,
   }),
-  rutaPersonal('post', '/personal/documentos', 'Reemplazar la cédula y los antecedentes mientras no esté verificado (D-31; también sin verificar)', [201, 'Envío registrado', esquemaDetallePersonal], {
-    archivos: STAFF_DOCUMENT_FIELDS, respuestas: conflicto('El personal ya está verificado'),
+  staffRoute('post', '/personal/documentos', 'Reemplazar la cédula y los antecedentes mientras no esté verificado (D-31; también sin verificar)', [201, 'Envío registrado', staffDetailSchema], {
+    files: STAFF_DOCUMENT_FIELDS, responses: conflict('El personal ya está verificado'),
   }),
 ];
 
 /** Ruta de administración con sus errores habituales (401; 403 por nivel o sin aal2, D-34). */
-function rutaAdmin(metodo: Metodo, camino: string, resumen: string, niveles: string, ok: [number, string, z.ZodType?], extra: Partial<RutaDocumentada> = {}): RutaDocumentada {
-  const [codigo, descripcion, esquema] = ok;
+function adminRoute(method: Method, path: string, summary: string, levels: string, ok: [number, string, z.ZodType?], extra: Partial<DocumentedRoute> = {}): DocumentedRoute {
+  const [code, description, schema] = ok;
   return {
-    metodo, camino, resumen: `${resumen} (${niveles}; aal2)`, etiqueta: 'admin', publica: false, ...extra,
-    respuestas: {
-      [codigo]: { descripcion, ...(esquema ? { esquema } : {}) },
-      401: { descripcion: 'Sin sesión válida', esquema: esquemaError },
-      403: { descripcion: 'Nivel no permitido o sesión sin aal2', esquema: esquemaError },
-      ...extra.respuestas,
+    method, path, summary: `${summary} (${levels}; aal2)`, tag: 'admin', public: false, ...extra,
+    responses: {
+      [code]: { description, ...(schema ? { schema: schema } : {}) },
+      401: { description: 'Sin sesión válida', schema: errorSchema },
+      403: { description: 'Nivel no permitido o sesión sin aal2', schema: errorSchema },
+      ...extra.responses,
     },
   };
 }
 
-const CERTIFICAN = 'superadmin y operaciones';
-const empresaNoEncontrada = { 404: { descripcion: 'Empresa no encontrada', esquema: esquemaError } };
-const verificacionNoEncontrada = { 404: { descripcion: 'Verificación no encontrada', esquema: esquemaError } };
+const CERTIFIERS = 'superadmin y operaciones';
+const companyNotFound = { 404: { description: 'Empresa no encontrada', schema: errorSchema } };
+const verificationNotFound = { 404: { description: 'Verificación no encontrada', schema: errorSchema } };
 
 /** Administración: certificación de empresas y verificación de personal (CP6.1, RF-12). */
-const RUTAS_ADMIN_CERTIFICACION: readonly RutaDocumentada[] = [
-  rutaAdmin('get', '/admin/empresas', 'Empresas por estado', CERTIFICAN, [200, 'Página de empresas', esquemaPaginaEmpresasAdmin], { consulta: esquemaConsultaEmpresasAdmin }),
-  rutaAdmin('get', '/admin/empresas/{id}', 'Empresa con zonas, responsables y envíos de verificación (documentos solo por id y tipo)', CERTIFICAN, [200, 'Empresa', esquemaEmpresaAdmin], {
-    respuestas: empresaNoEncontrada,
+const ADMIN_CERTIFICATION_ROUTES: readonly DocumentedRoute[] = [
+  adminRoute('get', '/admin/empresas', 'Empresas por estado', CERTIFIERS, [200, 'Página de empresas', adminCompaniesPageSchema], { query: adminCompaniesQuerySchema }),
+  adminRoute('get', '/admin/empresas/{id}', 'Empresa con zonas, responsables y envíos de verificación (documentos solo por id y tipo)', CERTIFIERS, [200, 'Empresa', adminCompanySchema], {
+    responses: companyNotFound,
   }),
-  rutaAdmin('post', '/admin/empresas/{id}/certificar', 'Certificar: aprueba el envío vigente y activa a los responsables invitados (D-30)', CERTIFICAN, [200, 'Empresa certificada', esquemaEmpresaAdmin], {
-    respuestas: { ...empresaNoEncontrada, ...conflicto('No está pendiente o no tiene un envío pendiente') },
+  adminRoute('post', '/admin/empresas/{id}/certificar', 'Certificar: aprueba el envío vigente y activa a los responsables invitados (D-30)', CERTIFIERS, [200, 'Empresa certificada', adminCompanySchema], {
+    responses: { ...companyNotFound, ...conflict('No está pendiente o no tiene un envío pendiente') },
   }),
-  rutaAdmin('post', '/admin/empresas/{id}/rechazar', 'Rechazar el envío vigente con observaciones (la empresa sigue pendiente)', CERTIFICAN, [200, 'Envío rechazado', esquemaEmpresaAdmin], {
-    cuerpo: esquemaObservaciones, ejemplo: { observaciones: 'La póliza está vencida' },
-    respuestas: { ...empresaNoEncontrada, ...conflicto('No está pendiente o no tiene un envío pendiente') },
+  adminRoute('post', '/admin/empresas/{id}/rechazar', 'Rechazar el envío vigente con observaciones (la empresa sigue pendiente)', CERTIFIERS, [200, 'Envío rechazado', adminCompanySchema], {
+    body: observationsSchema, example: { observaciones: 'La póliza está vencida' },
+    responses: { ...companyNotFound, ...conflict('No está pendiente o no tiene un envío pendiente') },
   }),
-  rutaAdmin('post', '/admin/empresas/{id}/suspender', 'Suspender una empresa certificada (queda de solo lectura, D-30)', CERTIFICAN, [200, 'Empresa suspendida', esquemaEmpresaAdmin], {
-    cuerpo: esquemaMotivoSuspension, ejemplo: { motivo: 'Quejas repetidas sin resolver' },
-    respuestas: { ...empresaNoEncontrada, ...conflicto('La empresa no está certificada') },
+  adminRoute('post', '/admin/empresas/{id}/suspender', 'Suspender una empresa certificada (queda de solo lectura, D-30)', CERTIFIERS, [200, 'Empresa suspendida', adminCompanySchema], {
+    body: suspensionReasonSchema, example: { motivo: 'Quejas repetidas sin resolver' },
+    responses: { ...companyNotFound, ...conflict('La empresa no está certificada') },
   }),
-  rutaAdmin('post', '/admin/empresas/{id}/reactivar', 'Reactivar una empresa suspendida', CERTIFICAN, [200, 'Empresa reactivada', esquemaEmpresaAdmin], {
-    respuestas: { ...empresaNoEncontrada, ...conflicto('La empresa no está suspendida') },
+  adminRoute('post', '/admin/empresas/{id}/reactivar', 'Reactivar una empresa suspendida', CERTIFIERS, [200, 'Empresa reactivada', adminCompanySchema], {
+    responses: { ...companyNotFound, ...conflict('La empresa no está suspendida') },
   }),
-  rutaAdmin('get', '/admin/verificaciones', 'Envíos de verificación de empresas y personal (los más antiguos primero)', CERTIFICAN, [200, 'Página de verificaciones', esquemaPaginaVerificaciones], {
-    consulta: esquemaConsultaVerificaciones,
+  adminRoute('get', '/admin/verificaciones', 'Envíos de verificación de empresas y personal (los más antiguos primero)', CERTIFIERS, [200, 'Página de verificaciones', verificationsPageSchema], {
+    query: verificationsQuerySchema,
   }),
-  rutaAdmin('get', '/admin/verificaciones/personal/{id}', 'Envío de verificación de un personal con sus documentos e historial', CERTIFICAN, [200, 'Verificación', esquemaVerificacionPersonalAdmin], {
-    respuestas: verificacionNoEncontrada,
+  adminRoute('get', '/admin/verificaciones/personal/{id}', 'Envío de verificación de un personal con sus documentos e historial', CERTIFIERS, [200, 'Verificación', adminStaffVerificationSchema], {
+    responses: verificationNotFound,
   }),
-  rutaAdmin('post', '/admin/verificaciones/personal/{id}/aprobar', 'Aprobar: el personal pasa a verificado (RN-04)', CERTIFICAN, [200, 'Verificación aprobada', esquemaVerificacionPersonalAdmin], {
-    respuestas: { ...verificacionNoEncontrada, ...conflicto('Ya decidido o hay un envío más reciente') },
+  adminRoute('post', '/admin/verificaciones/personal/{id}/aprobar', 'Aprobar: el personal pasa a verificado (RN-04)', CERTIFIERS, [200, 'Verificación aprobada', adminStaffVerificationSchema], {
+    responses: { ...verificationNotFound, ...conflict('Ya decidido o hay un envío más reciente') },
   }),
-  rutaAdmin('post', '/admin/verificaciones/personal/{id}/rechazar', 'Rechazar con observaciones: el personal pasa a rechazado y puede reenviar (D-31)', CERTIFICAN, [200, 'Verificación rechazada', esquemaVerificacionPersonalAdmin], {
-    cuerpo: esquemaObservaciones, ejemplo: { observaciones: 'La cédula no es legible' },
-    respuestas: { ...verificacionNoEncontrada, ...conflicto('Ya decidido o hay un envío más reciente') },
+  adminRoute('post', '/admin/verificaciones/personal/{id}/rechazar', 'Rechazar con observaciones: el personal pasa a rechazado y puede reenviar (D-31)', CERTIFIERS, [200, 'Verificación rechazada', adminStaffVerificationSchema], {
+    body: observationsSchema, example: { observaciones: 'La cédula no es legible' },
+    responses: { ...verificationNotFound, ...conflict('Ya decidido o hay un envío más reciente') },
   }),
-  rutaAdmin('get', '/admin/documentos/{tipo}/{id}/url', 'URL firmada de 5 minutos de un documento (tipo empresa o personal); cada lectura queda en la bitácora (RS-15/16)', CERTIFICAN, [200, 'URL firmada', esquemaUrlDocumento], {
-    respuestas: { 404: { descripcion: 'Documento no encontrado', esquema: esquemaError } },
+  adminRoute('get', '/admin/documentos/{tipo}/{id}/url', 'URL firmada de 5 minutos de un documento (tipo empresa o personal); cada lectura queda en la bitácora (RS-15/16)', CERTIFIERS, [200, 'URL firmada', documentUrlSchema], {
+    responses: { 404: { description: 'Documento no encontrado', schema: errorSchema } },
   }),
 ];
 
-const cuentaNoEncontrada = { 404: { descripcion: 'Cuenta no encontrada (rol o id)', esquema: esquemaError } };
-const jerarquia = (descripcion: string) => ({ 403: { descripcion, esquema: esquemaError } });
+const accountNotFound = { 404: { description: 'Cuenta no encontrada (rol o id)', schema: errorSchema } };
+const hierarchy = (description: string) => ({ 403: { description: description, schema: errorSchema } });
 
 /** Administración: cuentas y administradores (CP6.2, §6.2). */
-const RUTAS_ADMIN_CUENTAS: readonly RutaDocumentada[] = [
-  rutaAdmin('get', '/admin/cuentas', 'Cuentas de los cuatro roles, con filtro por rol, estado y texto', 'superadmin, operaciones y soporte', [200, 'Página de cuentas', esquemaPaginaCuentas], {
-    consulta: esquemaConsultaCuentas,
+const ADMIN_ACCOUNT_ROUTES: readonly DocumentedRoute[] = [
+  adminRoute('get', '/admin/cuentas', 'Cuentas de los cuatro roles, con filtro por rol, estado y texto', 'superadmin, operaciones y soporte', [200, 'Página de cuentas', accountsPageSchema], {
+    query: accountsQuerySchema,
   }),
-  rutaAdmin('get', '/admin/cuentas/{rol}/{id}', 'Una cuenta con sus tickets (incluidas las disputas de cobro), incidencias y reservas', 'superadmin, operaciones y soporte', [200, 'Cuenta', esquemaCuenta], {
-    respuestas: cuentaNoEncontrada,
+  adminRoute('get', '/admin/cuentas/{rol}/{id}', 'Una cuenta con sus tickets (incluidas las disputas de cobro), incidencias y reservas', 'superadmin, operaciones y soporte', [200, 'Cuenta', accountSchema], {
+    responses: accountNotFound,
   }),
-  rutaAdmin('post', '/admin/cuentas/{rol}/{id}/suspender', 'Suspender (ban en Auth y estado en la base; jerarquía de §6.2)', 'superadmin y operaciones', [200, 'Cuenta suspendida', esquemaCuenta], {
-    respuestas: { ...cuentaNoEncontrada, ...jerarquia('Nivel no permitido, sin aal2 o fuera de la jerarquía'), ...conflicto('Último responsable activo de la empresa') },
+  adminRoute('post', '/admin/cuentas/{rol}/{id}/suspender', 'Suspender (ban en Auth y estado en la base; jerarquía de §6.2)', 'superadmin y operaciones', [200, 'Cuenta suspendida', accountSchema], {
+    responses: { ...accountNotFound, ...hierarchy('Nivel no permitido, sin aal2 o fuera de la jerarquía'), ...conflict('Último responsable activo de la empresa') },
   }),
-  rutaAdmin('post', '/admin/cuentas/{rol}/{id}/reactivar', 'Reactivar una cuenta suspendida', 'superadmin y operaciones', [200, 'Cuenta reactivada', esquemaCuenta], {
-    respuestas: { ...cuentaNoEncontrada, ...jerarquia('Nivel no permitido, sin aal2 o fuera de la jerarquía') },
+  adminRoute('post', '/admin/cuentas/{rol}/{id}/reactivar', 'Reactivar una cuenta suspendida', 'superadmin y operaciones', [200, 'Cuenta reactivada', accountSchema], {
+    responses: { ...accountNotFound, ...hierarchy('Nivel no permitido, sin aal2 o fuera de la jerarquía') },
   }),
-  rutaAdmin('patch', '/admin/cuentas/{rol}/{id}/credenciales', 'Cambiar el correo o la contraseña de otra cuenta (jerarquía de §6.2)', 'superadmin y operaciones', [204, 'Credenciales cambiadas'], {
-    cuerpo: esquemaCredencialesCuenta, ejemplo: { contrasena: 'NuevaClave2026' },
-    respuestas: { ...cuentaNoEncontrada, ...jerarquia('Nivel no permitido, sin aal2 o fuera de la jerarquía'), ...conflicto('El correo no se pudo cambiar') },
+  adminRoute('patch', '/admin/cuentas/{rol}/{id}/credenciales', 'Cambiar el correo o la contraseña de otra cuenta (jerarquía de §6.2)', 'superadmin y operaciones', [204, 'Credenciales cambiadas'], {
+    body: accountCredentialsSchema, example: { contrasena: 'NuevaClave2026' },
+    responses: { ...accountNotFound, ...hierarchy('Nivel no permitido, sin aal2 o fuera de la jerarquía'), ...conflict('El correo no se pudo cambiar') },
   }),
-  rutaAdmin('delete', '/admin/cuentas/{rol}/{id}', 'Eliminar (D-22: con historial se anonimiza; la credencial siempre se borra)', 'superadmin y operaciones', [200, 'Resultado', esquemaResultadoEliminacionCuenta], {
-    respuestas: { ...cuentaNoEncontrada, ...jerarquia('Nivel no permitido, sin aal2 o fuera de la jerarquía'), ...conflicto('Último responsable activo de la empresa') },
+  adminRoute('delete', '/admin/cuentas/{rol}/{id}', 'Eliminar (D-22: con historial se anonimiza; la credencial siempre se borra)', 'superadmin y operaciones', [200, 'Resultado', accountDeletionResultSchema], {
+    responses: { ...accountNotFound, ...hierarchy('Nivel no permitido, sin aal2 o fuera de la jerarquía'), ...conflict('Último responsable activo de la empresa') },
   }),
-  rutaAdmin('post', '/admin/administradores', 'Crear un administrador de operaciones, soporte o finanzas (nunca superadmin)', 'solo superadmin', [201, 'Administrador creado', esquemaCuenta], {
-    cuerpo: esquemaNuevoAdministrador,
-    ejemplo: { nombres: 'Luis', apellidos: 'Mena', correo: 'luis@poppins.do', contrasena: 'Ejemplo2026', nivel: 'soporte', versionPolitica: '1.0' },
-    respuestas: conflicto('No se pudo crear la cuenta con esos datos'),
+  adminRoute('post', '/admin/administradores', 'Crear un administrador de operaciones, soporte o finanzas (nunca superadmin)', 'solo superadmin', [201, 'Administrador creado', accountSchema], {
+    body: newAdminSchema,
+    example: { nombres: 'Luis', apellidos: 'Mena', correo: 'luis@poppins.do', contrasena: 'Ejemplo2026', nivel: 'soporte', versionPolitica: '1.0' },
+    responses: conflict('No se pudo crear la cuenta con esos datos'),
   }),
-  rutaAdmin('patch', '/admin/administradores/{id}/nivel', 'Cambiar el nivel de un administrador; un superadmin solo se degrada a sí mismo y nunca si es el último', 'solo superadmin', [200, 'Administrador', esquemaCuenta], {
-    cuerpo: esquemaNivelAdministrador, ejemplo: { nivel: 'finanzas' },
-    respuestas: { ...cuentaNoEncontrada, ...conflicto('Es el último superadmin') },
+  adminRoute('patch', '/admin/administradores/{id}/nivel', 'Cambiar el nivel de un administrador; un superadmin solo se degrada a sí mismo y nunca si es el último', 'solo superadmin', [200, 'Administrador', accountSchema], {
+    body: adminLevelSchema, example: { nivel: 'finanzas' },
+    responses: { ...accountNotFound, ...conflict('Es el último superadmin') },
   }),
 ];
 
-const TODOS = 'todos los niveles';
-const FINANZAS = 'superadmin y finanzas';
-const pagoNoEncontrado = { 404: { descripcion: 'Pago no encontrado', esquema: esquemaError } };
+const ALL = 'todos los niveles';
+const FINANCE = 'superadmin y finanzas';
+const paymentNotFound = { 404: { description: 'Pago no encontrado', schema: errorSchema } };
 
 /** Administración: pagos, reembolsos, liquidaciones, conciliación y comisión (CP6.3, RN-17). */
-const RUTAS_ADMIN_PAGOS: readonly RutaDocumentada[] = [
-  rutaAdmin('get', '/admin/pagos', 'Pagos por estado y fecha de creación', TODOS, [200, 'Página de pagos', esquemaPaginaPagosAdmin], { consulta: esquemaConsultaPagosAdmin }),
-  rutaAdmin('get', '/admin/pagos/conciliacion', 'Conciliación de un día: cada pago cobrado contra lo que responde la pasarela', FINANZAS, [200, 'Conciliación', esquemaConciliacion], {
-    consulta: esquemaConsultaConciliacion, respuestas: { 503: { descripcion: 'La pasarela no responde', esquema: esquemaError } },
+const ADMIN_PAYMENT_ROUTES: readonly DocumentedRoute[] = [
+  adminRoute('get', '/admin/pagos', 'Pagos por estado y fecha de creación', ALL, [200, 'Página de pagos', adminPaymentsPageSchema], { query: adminPaymentsQuerySchema }),
+  adminRoute('get', '/admin/pagos/conciliacion', 'Conciliación de un día: cada pago cobrado contra lo que responde la pasarela', FINANCE, [200, 'Conciliación', reconciliationSchema], {
+    query: reconciliationQuerySchema, responses: { 503: { description: 'La pasarela no responde', schema: errorSchema } },
   }),
-  rutaAdmin('get', '/admin/pagos/{id}', 'Un pago con sus intentos (sin tokens)', TODOS, [200, 'Pago', esquemaPagoAdmin], { respuestas: pagoNoEncontrado }),
-  rutaAdmin('post', '/admin/pagos/{id}/reembolsar', 'Reembolso parcial o total contra la pasarela; comisión y neto se recalculan sobre lo retenido (§7.4); el acumulado nunca supera lo cobrado y el pago no se borra', FINANZAS, [200, 'Pago reembolsado', esquemaPagoAdmin], {
-    cuerpo: esquemaReembolso, ejemplo: { montoCentavos: 50_000, motivo: 'Servicio incompleto' },
-    respuestas: {
-      ...pagoNoEncontrado, ...conflicto('Excede lo cobrado, el pago no está aprobado, ya está liquidado o la pasarela lo rechazó'),
-      503: { descripcion: 'La pasarela no responde', esquema: esquemaError },
+  adminRoute('get', '/admin/pagos/{id}', 'Un pago con sus intentos (sin tokens)', ALL, [200, 'Pago', adminPaymentSchema], { responses: paymentNotFound }),
+  adminRoute('post', '/admin/pagos/{id}/reembolsar', 'Reembolso parcial o total contra la pasarela; comisión y neto se recalculan sobre lo retenido (§7.4); el acumulado nunca supera lo cobrado y el pago no se borra', FINANCE, [200, 'Pago reembolsado', adminPaymentSchema], {
+    body: refundSchema, example: { montoCentavos: 50_000, motivo: 'Servicio incompleto' },
+    responses: {
+      ...paymentNotFound, ...conflict('Excede lo cobrado, el pago no está aprobado, ya está liquidado o la pasarela lo rechazó'),
+      503: { description: 'La pasarela no responde', schema: errorSchema },
     },
   }),
-  rutaAdmin('get', '/admin/reembolsos/pendientes', 'Reembolsos que el worker aún no pudo procesar ante la pasarela', FINANZAS, [200, 'Página de reembolsos pendientes', esquemaPaginaReembolsosPendientes], {
-    consulta: esquemaConsultaPagina,
+  adminRoute('get', '/admin/reembolsos/pendientes', 'Reembolsos que el worker aún no pudo procesar ante la pasarela', FINANCE, [200, 'Página de reembolsos pendientes', pendingRefundsPageSchema], {
+    query: pageQuerySchema,
   }),
-  rutaAdmin('post', '/admin/liquidaciones', 'Liquidar pagos aprobados de reservas completadas (todos o ninguno)', FINANZAS, [200, 'Pagos liquidados', esquemaResultadoLiquidacion], {
-    cuerpo: esquemaLiquidacion, ejemplo: { idsPago: ['00000000-0000-4000-8000-000000000001'] },
-    respuestas: conflicto('Algún pago no es liquidable (lista en detalles)'),
+  adminRoute('post', '/admin/liquidaciones', 'Liquidar pagos aprobados de reservas completadas (todos o ninguno)', FINANCE, [200, 'Pagos liquidados', settlementResultSchema], {
+    body: settlementSchema, example: { idsPago: ['00000000-0000-4000-8000-000000000001'] },
+    responses: conflict('Algún pago no es liquidable (lista en detalles)'),
   }),
-  rutaAdmin('patch', '/admin/empresas/{id}/comision', 'Comisión propia de la empresa (porcentaje) o null para la general (D-26)', FINANZAS, [200, 'Comisión', esquemaComisionEmpresa], {
-    cuerpo: esquemaComision, ejemplo: { tasaComision: 12.5 }, respuestas: empresaNoEncontrada,
+  adminRoute('patch', '/admin/empresas/{id}/comision', 'Comisión propia de la empresa (porcentaje) o null para la general (D-26)', FINANCE, [200, 'Comisión', companyCommissionSchema], {
+    body: commissionSchema, example: { tasaComision: 12.5 }, responses: companyNotFound,
   }),
 ];
 
-const SOPORTE = 'superadmin, operaciones y soporte';
-const ticketNoEncontrado = { 404: { descripcion: 'Ticket no encontrado', esquema: esquemaError } };
+const SUPPORT = 'superadmin, operaciones y soporte';
+const ticketNotFound = { 404: { description: 'Ticket no encontrado', schema: errorSchema } };
 
 /** Administración: soporte, disputas, moderación e incidencias (CP6.4, RF-13). */
-const RUTAS_ADMIN_SOPORTE: readonly RutaDocumentada[] = [
-  rutaAdmin('get', '/admin/tickets', 'Tickets por estado, prioridad y SLA (vencido o por vencer en 4 horas)', SOPORTE, [200, 'Página de tickets', esquemaPaginaTicketsAdmin], {
-    consulta: esquemaConsultaTicketsAdmin,
+const ADMIN_SUPPORT_ROUTES: readonly DocumentedRoute[] = [
+  adminRoute('get', '/admin/tickets', 'Tickets por estado, prioridad y SLA (vencido o por vencer en 4 horas)', SUPPORT, [200, 'Página de tickets', adminTicketsPageSchema], {
+    query: adminTicketsQuerySchema,
   }),
-  rutaAdmin('get', '/admin/tickets/{id}', 'Un ticket con su hilo', SOPORTE, [200, 'Ticket', esquemaTicketAdmin], { respuestas: ticketNoEncontrado }),
-  rutaAdmin('post', '/admin/tickets/{id}/asignar', 'Asignar el ticket (a quien llama si no se indica otro administrador): pasa a en_proceso', SOPORTE, [200, 'Ticket', esquemaTicketAdmin], {
-    cuerpo: esquemaAsignarTicket, ejemplo: {}, respuestas: { ...ticketNoEncontrado, ...conflicto('El ticket está resuelto') },
+  adminRoute('get', '/admin/tickets/{id}', 'Un ticket con su hilo', SUPPORT, [200, 'Ticket', adminTicketSchema], { responses: ticketNotFound }),
+  adminRoute('post', '/admin/tickets/{id}/asignar', 'Asignar el ticket (a quien llama si no se indica otro administrador): pasa a en_proceso', SUPPORT, [200, 'Ticket', adminTicketSchema], {
+    body: assignTicketSchema, example: {}, responses: { ...ticketNotFound, ...conflict('El ticket está resuelto') },
   }),
-  rutaAdmin('post', '/admin/tickets/{id}/mensajes', 'Responder: pasa a respondido y avisa a quien lo abrió (ticket_respondido)', SOPORTE, [201, 'Mensaje creado', esquemaMensajeTicket], {
-    cuerpo: esquemaNuevoMensaje, ejemplo: { contenido: 'Ya revisamos el cobro y procesamos el ajuste' },
-    respuestas: { ...ticketNoEncontrado, ...conflicto('El ticket está resuelto') },
+  adminRoute('post', '/admin/tickets/{id}/mensajes', 'Responder: pasa a respondido y avisa a quien lo abrió (ticket_respondido)', SUPPORT, [201, 'Mensaje creado', ticketMessageSchema], {
+    body: newMessageSchema, example: { contenido: 'Ya revisamos el cobro y procesamos el ajuste' },
+    responses: { ...ticketNotFound, ...conflict('El ticket está resuelto') },
   }),
-  rutaAdmin('post', '/admin/tickets/{id}/resolver', 'Resolver con la resolución: pasa a resuelto con fecha', SOPORTE, [200, 'Ticket resuelto', esquemaTicketAdmin], {
-    cuerpo: esquemaResolverTicket, ejemplo: { resolucion: 'Se reembolsó la diferencia' },
-    respuestas: { ...ticketNoEncontrado, ...conflicto('El ticket ya está resuelto') },
+  adminRoute('post', '/admin/tickets/{id}/resolver', 'Resolver con la resolución: pasa a resuelto con fecha', SUPPORT, [200, 'Ticket resuelto', adminTicketSchema], {
+    body: resolveTicketSchema, example: { resolucion: 'Se reembolsó la diferencia' },
+    responses: { ...ticketNotFound, ...conflict('El ticket ya está resuelto') },
   }),
-  rutaAdmin('post', '/admin/reservas/{id}/cancelar', 'Cancelar por intervención desde confirmada o en camino: libera el cupo y reembolsa el 100 % (§7.4)', SOPORTE, [200, 'Reserva cancelada', esquemaReservaCanceladaAdmin], {
-    cuerpo: esquemaCancelarReservaAdmin, ejemplo: { motivo: 'La empresa no se presentó' },
-    respuestas: { 404: { descripcion: 'Reserva no encontrada', esquema: esquemaError }, ...conflicto('En ejecución, completada o cancelada: la vía es el ticket') },
+  adminRoute('post', '/admin/reservas/{id}/cancelar', 'Cancelar por intervención desde confirmada o en camino: libera el cupo y reembolsa el 100 % (§7.4)', SUPPORT, [200, 'Reserva cancelada', adminCancelledBookingSchema], {
+    body: adminCancelBookingSchema, example: { motivo: 'La empresa no se presentó' },
+    responses: { 404: { description: 'Reserva no encontrada', schema: errorSchema }, ...conflict('En ejecución, completada o cancelada: la vía es el ticket') },
   }),
-  rutaAdmin('get', '/admin/resenas', 'Reseñas por estado de moderación (por ejemplo, las reportadas)', SOPORTE, [200, 'Página de reseñas', esquemaPaginaResenasAdmin], {
-    consulta: esquemaConsultaResenasAdmin,
+  adminRoute('get', '/admin/resenas', 'Reseñas por estado de moderación (por ejemplo, las reportadas)', SUPPORT, [200, 'Página de reseñas', adminReviewsPageSchema], {
+    query: adminReviewsQuerySchema,
   }),
-  rutaAdmin('post', '/admin/resenas/{id}/moderar', 'Moderar: oculta sale de la reputación y del perfil público; visible vuelve (M-004)', SOPORTE, [200, 'Reseña', esquemaResenaAdmin], {
-    cuerpo: esquemaModerarResena, ejemplo: { estado: 'oculta' }, respuestas: { 404: { descripcion: 'Reseña no encontrada', esquema: esquemaError } },
+  adminRoute('post', '/admin/resenas/{id}/moderar', 'Moderar: oculta sale de la reputación y del perfil público; visible vuelve (M-004)', SUPPORT, [200, 'Reseña', adminReviewSchema], {
+    body: moderateReviewSchema, example: { estado: 'oculta' }, responses: { 404: { description: 'Reseña no encontrada', schema: errorSchema } },
   }),
-  rutaAdmin('get', '/admin/incidencias', 'Incidencias del personal por estado', SOPORTE, [200, 'Página de incidencias', esquemaPaginaIncidenciasAdmin], {
-    consulta: esquemaConsultaIncidenciasAdmin,
+  adminRoute('get', '/admin/incidencias', 'Incidencias del personal por estado', SUPPORT, [200, 'Página de incidencias', adminIncidentsPageSchema], {
+    query: adminIncidentsQuerySchema,
   }),
-  rutaAdmin('patch', '/admin/incidencias/{id}', 'Cambiar el estado de una incidencia (resuelta fija la fecha de resolución)', SOPORTE, [200, 'Incidencia', esquemaIncidenciaAdmin], {
-    cuerpo: esquemaEstadoIncidencia, ejemplo: { estado: 'en_revision' }, respuestas: { 404: { descripcion: 'Incidencia no encontrada', esquema: esquemaError } },
+  adminRoute('patch', '/admin/incidencias/{id}', 'Cambiar el estado de una incidencia (resuelta fija la fecha de resolución)', SUPPORT, [200, 'Incidencia', adminIncidentSchema], {
+    body: incidentStatusSchema, example: { estado: 'en_revision' }, responses: { 404: { description: 'Incidencia no encontrada', schema: errorSchema } },
   }),
 ];
 
-const CATALOGO = 'superadmin y operaciones';
-const categoriaNoEncontrada = { 404: { descripcion: 'Categoría no encontrada', esquema: esquemaError } };
-const adicionalNoEncontrado = { 404: { descripcion: 'Servicio adicional no encontrado', esquema: esquemaError } };
+const CATALOG = 'superadmin y operaciones';
+const categoryNotFound = { 404: { description: 'Categoría no encontrada', schema: errorSchema } };
+const addonNotFound = { 404: { description: 'Servicio adicional no encontrado', schema: errorSchema } };
 
 /** Administración: reportes, catálogo y bitácora (CP6.5). */
-const RUTAS_ADMIN_REPORTES: readonly RutaDocumentada[] = [
-  rutaAdmin('get', '/admin/reportes/{tipo}', 'Reporte de ingresos (por categoría y método), reservas por estado, calificaciones por mes o empresas por estado; JSON o CSV', TODOS, [200, 'Reporte (o text/csv con formato=csv)', esquemaReporte], {
-    consulta: esquemaConsultaReporte,
-    respuestas: { 400: { descripcion: 'Rango inválido (máximo 366 días)', esquema: esquemaError }, 404: { descripcion: 'Tipo de reporte desconocido', esquema: esquemaError } },
+const ADMIN_REPORT_ROUTES: readonly DocumentedRoute[] = [
+  adminRoute('get', '/admin/reportes/{tipo}', 'Reporte de ingresos (por categoría y método), reservas por estado, calificaciones por mes o empresas por estado; JSON o CSV', ALL, [200, 'Reporte (o text/csv con formato=csv)', reportSchema], {
+    query: reportQuerySchema,
+    responses: { 400: { description: 'Rango inválido (máximo 366 días)', schema: errorSchema }, 404: { description: 'Tipo de reporte desconocido', schema: errorSchema } },
   }),
-  rutaAdmin('get', '/admin/categorias', 'Categorías de servicio', CATALOGO, [200, 'Categorías', esquemaListaCategoriasAdmin]),
-  rutaAdmin('post', '/admin/categorias', 'Crear una categoría', CATALOGO, [201, 'Categoría creada', esquemaCategoriaAdmin], {
-    cuerpo: esquemaNuevaCategoria, ejemplo: { nombre: 'Limpieza profunda', duracionReferencialMinutos: 240 }, respuestas: conflicto('Nombre repetido'),
+  adminRoute('get', '/admin/categorias', 'Categorías de servicio', CATALOG, [200, 'Categorías', adminCategoriesListSchema]),
+  adminRoute('post', '/admin/categorias', 'Crear una categoría', CATALOG, [201, 'Categoría creada', adminCategorySchema], {
+    body: newCategorySchema, example: { nombre: 'Limpieza profunda', duracionReferencialMinutos: 240 }, responses: conflict('Nombre repetido'),
   }),
-  rutaAdmin('get', '/admin/categorias/{id}', 'Una categoría', CATALOGO, [200, 'Categoría', esquemaCategoriaAdmin], { respuestas: categoriaNoEncontrada }),
-  rutaAdmin('patch', '/admin/categorias/{id}', 'Editar una categoría', CATALOGO, [200, 'Categoría', esquemaCategoriaAdmin], {
-    cuerpo: esquemaCambioCategoria, ejemplo: { descripcion: 'Incluye cocina y baños' }, respuestas: { ...categoriaNoEncontrada, ...conflicto('Nombre repetido') },
+  adminRoute('get', '/admin/categorias/{id}', 'Una categoría', CATALOG, [200, 'Categoría', adminCategorySchema], { responses: categoryNotFound }),
+  adminRoute('patch', '/admin/categorias/{id}', 'Editar una categoría', CATALOG, [200, 'Categoría', adminCategorySchema], {
+    body: categoryChangeSchema, example: { descripcion: 'Incluye cocina y baños' }, responses: { ...categoryNotFound, ...conflict('Nombre repetido') },
   }),
-  rutaAdmin('delete', '/admin/categorias/{id}', 'Borrar una categoría que nadie usa (ni empresas, ni reservas, ni personal)', CATALOGO, [204, 'Categoría borrada'], {
-    respuestas: { ...categoriaNoEncontrada, ...conflicto('La categoría está en uso') },
+  adminRoute('delete', '/admin/categorias/{id}', 'Borrar una categoría que nadie usa (ni empresas, ni reservas, ni personal)', CATALOG, [204, 'Categoría borrada'], {
+    responses: { ...categoryNotFound, ...conflict('La categoría está en uso') },
   }),
-  rutaAdmin('get', '/admin/servicios-adicionales', 'Servicios adicionales', CATALOGO, [200, 'Adicionales', esquemaListaAdicionalesAdmin]),
-  rutaAdmin('post', '/admin/servicios-adicionales', 'Crear un servicio adicional', CATALOGO, [201, 'Adicional creado', esquemaAdicionalAdmin], {
-    cuerpo: esquemaAdicional, ejemplo: { nombre: 'Limpieza de nevera' }, respuestas: conflicto('Nombre repetido'),
+  adminRoute('get', '/admin/servicios-adicionales', 'Servicios adicionales', CATALOG, [200, 'Adicionales', adminAddonsListSchema]),
+  adminRoute('post', '/admin/servicios-adicionales', 'Crear un servicio adicional', CATALOG, [201, 'Adicional creado', adminAddonSchema], {
+    body: addonSchema, example: { nombre: 'Limpieza de nevera' }, responses: conflict('Nombre repetido'),
   }),
-  rutaAdmin('get', '/admin/servicios-adicionales/{id}', 'Un servicio adicional', CATALOGO, [200, 'Adicional', esquemaAdicionalAdmin], { respuestas: adicionalNoEncontrado }),
-  rutaAdmin('patch', '/admin/servicios-adicionales/{id}', 'Renombrar un servicio adicional', CATALOGO, [200, 'Adicional', esquemaAdicionalAdmin], {
-    cuerpo: esquemaAdicional, ejemplo: { nombre: 'Limpieza de horno' }, respuestas: { ...adicionalNoEncontrado, ...conflicto('Nombre repetido') },
+  adminRoute('get', '/admin/servicios-adicionales/{id}', 'Un servicio adicional', CATALOG, [200, 'Adicional', adminAddonSchema], { responses: addonNotFound }),
+  adminRoute('patch', '/admin/servicios-adicionales/{id}', 'Renombrar un servicio adicional', CATALOG, [200, 'Adicional', adminAddonSchema], {
+    body: addonSchema, example: { nombre: 'Limpieza de horno' }, responses: { ...addonNotFound, ...conflict('Nombre repetido') },
   }),
-  rutaAdmin('delete', '/admin/servicios-adicionales/{id}', 'Borrar un servicio adicional que nadie ofrece ni reservó', CATALOGO, [204, 'Adicional borrado'], {
-    respuestas: { ...adicionalNoEncontrado, ...conflicto('El servicio adicional está en uso') },
+  adminRoute('delete', '/admin/servicios-adicionales/{id}', 'Borrar un servicio adicional que nadie ofrece ni reservó', CATALOG, [204, 'Adicional borrado'], {
+    responses: { ...addonNotFound, ...conflict('El servicio adicional está en uso') },
   }),
-  rutaAdmin('get', '/admin/bitacora', 'Bitácora de acciones de administradores, paginada', 'solo superadmin', [200, 'Página de la bitácora', esquemaPaginaBitacora], {
-    consulta: esquemaConsultaBitacora,
+  adminRoute('get', '/admin/bitacora', 'Bitácora de acciones de administradores, paginada', 'solo superadmin', [200, 'Página de la bitácora', auditLogPageSchema], {
+    query: auditLogQuerySchema,
   }),
 ];
 
 /** Ruta de cuenta para todos los roles (401; 403 por cuenta inactiva o personal sin verificar). */
-function rutaCuenta(metodo: Metodo, camino: string, resumen: string, ok: [number, string, z.ZodType?], extra: Partial<RutaDocumentada> = {}): RutaDocumentada {
-  const [codigo, descripcion, esquema] = ok;
+function accountRoute(method: Method, path: string, summary: string, ok: [number, string, z.ZodType?], extra: Partial<DocumentedRoute> = {}): DocumentedRoute {
+  const [code, description, schema] = ok;
   return {
-    metodo, camino, resumen, etiqueta: 'cuenta', publica: false, ...extra,
-    respuestas: {
-      [codigo]: { descripcion, ...(esquema ? { esquema } : {}) },
-      401: { descripcion: 'Sin sesión válida', esquema: esquemaError },
-      403: { descripcion: 'Sin acceso con esta cuenta', esquema: esquemaError },
-      ...extra.respuestas,
+    method, path, summary, tag: 'cuenta', public: false, ...extra,
+    responses: {
+      [code]: { description, ...(schema ? { schema: schema } : {}) },
+      401: { description: 'Sin sesión válida', schema: errorSchema },
+      403: { description: 'Sin acceso con esta cuenta', schema: errorSchema },
+      ...extra.responses,
     },
   };
 }
 
 /** Notificaciones propias (CP7.1, RF-09). */
-const RUTAS_NOTIFICACIONES: readonly RutaDocumentada[] = [
-  rutaCuenta('get', '/notificaciones', 'Notificaciones propias: las no leídas primero', [200, 'Página de notificaciones', esquemaPaginaNotificaciones], {
-    consulta: esquemaConsultaNotificaciones,
+const NOTIFICATION_ROUTES: readonly DocumentedRoute[] = [
+  accountRoute('get', '/notificaciones', 'Notificaciones propias: las no leídas primero', [200, 'Página de notificaciones', notificationsPageSchema], {
+    query: notificationsQuerySchema,
   }),
-  rutaCuenta('patch', '/notificaciones/{id}/leida', 'Marcar una notificación propia como leída', [204, 'Leída'], {
-    respuestas: { 404: { descripcion: 'Notificación no encontrada o ajena', esquema: esquemaError } },
+  accountRoute('patch', '/notificaciones/{id}/leida', 'Marcar una notificación propia como leída', [204, 'Leída'], {
+    responses: { 404: { description: 'Notificación no encontrada o ajena', schema: errorSchema } },
   }),
-  rutaCuenta('post', '/notificaciones/leer-todas', 'Marcar todas las notificaciones propias como leídas', [200, 'Cantidad marcada', esquemaLeerTodas]),
+  accountRoute('post', '/notificaciones/leer-todas', 'Marcar todas las notificaciones propias como leídas', [200, 'Cantidad marcada', readAllSchema]),
 ];
 
-export const RUTAS_DOCUMENTADAS: readonly RutaDocumentada[] = [
-  ...RUTAS_DATOS_HOGAR,
-  ...RUTAS_RESERVAS,
-  ...RUTAS_PAGOS,
-  ...RUTAS_TICKETS,
-  ...RUTAS_SEGUIMIENTO,
-  ...RUTAS_RESENAS,
-  ...RUTAS_EMPRESA_PERFIL,
-  ...RUTAS_EQUIPO,
-  ...RUTAS_AGENDA,
-  ...RUTAS_RESERVAS_EMPRESA,
-  ...RUTAS_EMPRESA_INFORMES,
-  ...RUTAS_PERSONAL,
-  ...RUTAS_ADMIN_CERTIFICACION,
-  ...RUTAS_ADMIN_CUENTAS,
-  ...RUTAS_ADMIN_PAGOS,
-  ...RUTAS_ADMIN_SOPORTE,
-  ...RUTAS_ADMIN_REPORTES,
-  ...RUTAS_NOTIFICACIONES,
+export const DOCUMENTED_ROUTES: readonly DocumentedRoute[] = [
+  ...HOUSEHOLD_DATA_ROUTES,
+  ...BOOKING_ROUTES,
+  ...PAYMENT_ROUTES,
+  ...TICKET_ROUTES,
+  ...TRACKING_ROUTES,
+  ...REVIEW_ROUTES,
+  ...COMPANY_PROFILE_ROUTES,
+  ...TEAM_ROUTES,
+  ...SCHEDULE_ROUTES,
+  ...COMPANY_BOOKING_ROUTES,
+  ...COMPANY_INSIGHTS_ROUTES,
+  ...STAFF_ROUTES,
+  ...ADMIN_CERTIFICATION_ROUTES,
+  ...ADMIN_ACCOUNT_ROUTES,
+  ...ADMIN_PAYMENT_ROUTES,
+  ...ADMIN_SUPPORT_ROUTES,
+  ...ADMIN_REPORT_ROUTES,
+  ...NOTIFICATION_ROUTES,
   {
-    metodo: 'get',
-    camino: '/catalogo/categorias',
-    resumen: 'Categorías de servicio (público)',
-    etiqueta: 'catalogo',
-    publica: true,
-    respuestas: { 200: { descripcion: 'Categorías', esquema: esquemaCategorias } },
+    method: 'get',
+    path: '/catalogo/categorias',
+    summary: 'Categorías de servicio (público)',
+    tag: 'catalogo',
+    public: true,
+    responses: { 200: { description: 'Categorías', schema: categoriesSchema } },
   },
   {
-    metodo: 'get',
-    camino: '/catalogo/servicios-adicionales',
-    resumen: 'Servicios adicionales (público)',
-    etiqueta: 'catalogo',
-    publica: true,
-    respuestas: { 200: { descripcion: 'Servicios adicionales', esquema: esquemaServiciosAdicionales } },
+    method: 'get',
+    path: '/catalogo/servicios-adicionales',
+    summary: 'Servicios adicionales (público)',
+    tag: 'catalogo',
+    public: true,
+    responses: { 200: { description: 'Servicios adicionales', schema: addonServicesSchema } },
   },
   {
-    metodo: 'get',
-    camino: '/hogar/empresas',
-    resumen: 'Comparar empresas certificadas que cubren la dirección y ofrecen la categoría (RF-02, D-36, D-37)',
-    etiqueta: 'hogar',
-    publica: false,
-    consulta: esquemaConsultaComparacion,
-    respuestas: {
-      200: { descripcion: 'Página de empresas', esquema: esquemaPaginaEmpresas },
-      401: { descripcion: 'Sin sesión válida', esquema: esquemaError },
-      403: { descripcion: 'Solo hogares', esquema: esquemaError },
+    method: 'get',
+    path: '/hogar/empresas',
+    summary: 'Comparar empresas certificadas que cubren la dirección y ofrecen la categoría (RF-02, D-36, D-37)',
+    tag: 'hogar',
+    public: false,
+    query: comparisonQuerySchema,
+    responses: {
+      200: { description: 'Página de empresas', schema: companiesPageSchema },
+      401: { description: 'Sin sesión válida', schema: errorSchema },
+      403: { description: 'Solo hogares', schema: errorSchema },
     },
   },
   {
-    metodo: 'get',
-    camino: '/hogar/empresas/{id}',
-    resumen: 'Ficha de una empresa con servicios, adicionales, zonas y reseñas visibles (RF-03)',
-    etiqueta: 'hogar',
-    publica: false,
-    consulta: esquemaConsultaFicha,
-    respuestas: {
-      200: { descripcion: 'Ficha', esquema: esquemaFichaEmpresa },
-      401: { descripcion: 'Sin sesión válida', esquema: esquemaError },
-      403: { descripcion: 'Solo hogares', esquema: esquemaError },
+    method: 'get',
+    path: '/hogar/empresas/{id}',
+    summary: 'Ficha de una empresa con servicios, adicionales, zonas y reseñas visibles (RF-03)',
+    tag: 'hogar',
+    public: false,
+    query: profileQuerySchema,
+    responses: {
+      200: { description: 'Ficha', schema: companyDetailSchema },
+      401: { description: 'Sin sesión válida', schema: errorSchema },
+      403: { description: 'Solo hogares', schema: errorSchema },
     },
   },
   {
-    metodo: 'get',
-    camino: '/hogar/empresas/{id}/cupos',
-    resumen: 'Cupos futuros con capacidad libre de una empresa para una categoría',
-    etiqueta: 'hogar',
-    publica: false,
-    consulta: esquemaConsultaCupos,
-    respuestas: {
-      200: { descripcion: 'Cupos', esquema: esquemaCupos },
-      401: { descripcion: 'Sin sesión válida', esquema: esquemaError },
-      403: { descripcion: 'Solo hogares', esquema: esquemaError },
+    method: 'get',
+    path: '/hogar/empresas/{id}/cupos',
+    summary: 'Cupos futuros con capacidad libre de una empresa para una categoría',
+    tag: 'hogar',
+    public: false,
+    query: slotsQuerySchema,
+    responses: {
+      200: { description: 'Cupos', schema: slotsSchema },
+      401: { description: 'Sin sesión válida', schema: errorSchema },
+      403: { description: 'Solo hogares', schema: errorSchema },
     },
   },  {
-    metodo: 'get',
-    camino: '/salud',
-    resumen: 'Vivacidad: el proceso responde',
-    etiqueta: 'salud',
-    publica: true,
-    respuestas: { 200: { descripcion: 'La API está viva', esquema: esquemaEstadoSalud } },
+    method: 'get',
+    path: '/salud',
+    summary: 'Vivacidad: el proceso responde',
+    tag: 'salud',
+    public: true,
+    responses: { 200: { description: 'La API está viva', schema: healthStatusSchema } },
   },
   {
-    metodo: 'get',
-    camino: '/salud/listo',
-    resumen: 'Preparación: base de datos y Auth responden',
-    etiqueta: 'salud',
-    publica: true,
-    respuestas: {
-      200: { descripcion: 'Todas las dependencias responden', esquema: esquemaEstadoSalud },
-      503: { descripcion: 'Alguna dependencia no responde', esquema: esquemaEstadoSalud },
+    method: 'get',
+    path: '/salud/listo',
+    summary: 'Preparación: base de datos y Auth responden',
+    tag: 'salud',
+    public: true,
+    responses: {
+      200: { description: 'Todas las dependencias responden', schema: healthStatusSchema },
+      503: { description: 'Alguna dependencia no responde', schema: healthStatusSchema },
     },
   },
   {
-    metodo: 'patch',
-    camino: '/yo/credenciales',
-    resumen: 'Cambiar el correo o la contraseña propios (cierra las demás sesiones si cambia la contraseña)',
-    etiqueta: 'cuenta',
-    publica: false,
-    cuerpo: esquemaCredencialesPropias,
-    ejemplo: { correo: 'nuevo@ejemplo.do' },
-    respuestas: {
-      204: { descripcion: 'Credenciales actualizadas' },
-      401: { descripcion: 'Sin sesión válida', esquema: esquemaError },
-      403: { descripcion: 'Sin acceso con esta cuenta', esquema: esquemaError },
-      409: { descripcion: 'El correo no se pudo cambiar', esquema: esquemaError },
+    method: 'patch',
+    path: '/yo/credenciales',
+    summary: 'Cambiar el correo o la contraseña propios (cierra las demás sesiones si cambia la contraseña)',
+    tag: 'cuenta',
+    public: false,
+    body: ownCredentialsSchema,
+    example: { correo: 'nuevo@ejemplo.do' },
+    responses: {
+      204: { description: 'Credenciales actualizadas' },
+      401: { description: 'Sin sesión válida', schema: errorSchema },
+      403: { description: 'Sin acceso con esta cuenta', schema: errorSchema },
+      409: { description: 'El correo no se pudo cambiar', schema: errorSchema },
     },
   },
   {
-    metodo: 'post',
-    camino: '/yo/cerrar-sesiones',
-    resumen: 'Cerrar todas las sesiones o todas menos la actual',
-    etiqueta: 'cuenta',
-    publica: false,
-    cuerpo: esquemaCerrarSesiones,
-    ejemplo: { alcance: 'otras' },
-    respuestas: {
-      204: { descripcion: 'Sesiones cerradas' },
-      401: { descripcion: 'Sin sesión válida', esquema: esquemaError },
-      403: { descripcion: 'Sin acceso con esta cuenta', esquema: esquemaError },
+    method: 'post',
+    path: '/yo/cerrar-sesiones',
+    summary: 'Cerrar todas las sesiones o todas menos la actual',
+    tag: 'cuenta',
+    public: false,
+    body: closeSessionsSchema,
+    example: { alcance: 'otras' },
+    responses: {
+      204: { description: 'Sesiones cerradas' },
+      401: { description: 'Sin sesión válida', schema: errorSchema },
+      403: { description: 'Sin acceso con esta cuenta', schema: errorSchema },
     },
   },
   {
-    metodo: 'post',
-    camino: '/registro/hogar',
-    resumen: 'Registro de un hogar: credencial, perfil, teléfono opcional y consentimiento (RN-14)',
-    etiqueta: 'registro',
-    publica: true,
-    cuerpo: esquemaRegistroHogar,
-    ejemplo: { nombres: 'Ana', apellidos: 'Pérez', correo: 'ana@ejemplo.do', contrasena: 'Ejemplo2026', versionPolitica: '1.0' },
-    respuestas: {
-      201: { descripcion: 'Cuenta creada', esquema: esquemaPerfilCreado },
-      409: { descripcion: 'No se pudo completar el registro con esos datos', esquema: esquemaError },
+    method: 'post',
+    path: '/registro/hogar',
+    summary: 'Registro de un hogar: credencial, perfil, teléfono opcional y consentimiento (RN-14)',
+    tag: 'registro',
+    public: true,
+    body: householdRegistrationSchema,
+    example: { nombres: 'Ana', apellidos: 'Pérez', correo: 'ana@ejemplo.do', contrasena: 'Ejemplo2026', versionPolitica: '1.0' },
+    responses: {
+      201: { description: 'Cuenta creada', schema: createdProfileSchema },
+      409: { description: 'No se pudo completar el registro con esos datos', schema: errorSchema },
     },
   },
   {
-    metodo: 'post',
-    camino: '/registro/hogar/completar',
-    resumen: 'Completar el perfil de hogar de una cuenta de Google sin rol (D-33)',
-    etiqueta: 'registro',
-    publica: false,
-    cuerpo: esquemaCompletarHogar,
-    ejemplo: { nombres: 'Ana', apellidos: 'Pérez', versionPolitica: '1.0' },
-    respuestas: {
-      201: { descripcion: 'Perfil creado', esquema: esquemaPerfilCreado },
-      401: { descripcion: 'Sin sesión válida', esquema: esquemaError },
-      403: { descripcion: 'La cuenta no es de Google o ya tiene rol', esquema: esquemaError },
-      409: { descripcion: 'El registro ya estaba completo', esquema: esquemaError },
+    method: 'post',
+    path: '/registro/hogar/completar',
+    summary: 'Completar el perfil de hogar de una cuenta de Google sin rol (D-33)',
+    tag: 'registro',
+    public: false,
+    body: completeHouseholdSchema,
+    example: { nombres: 'Ana', apellidos: 'Pérez', versionPolitica: '1.0' },
+    responses: {
+      201: { description: 'Perfil creado', schema: createdProfileSchema },
+      401: { description: 'Sin sesión válida', schema: errorSchema },
+      403: { description: 'La cuenta no es de Google o ya tiene rol', schema: errorSchema },
+      409: { description: 'El registro ya estaba completo', schema: errorSchema },
     },
   },
   {
-    metodo: 'post',
-    camino: '/registro/empresa',
-    resumen: 'Registro de una empresa: queda pendiente de certificación con su responsable invitado (D-30)',
-    etiqueta: 'registro',
-    publica: true,
-    cuerpo: esquemaRegistroEmpresa,
-    ejemplo: {
+    method: 'post',
+    path: '/registro/empresa',
+    summary: 'Registro de una empresa: queda pendiente de certificación con su responsable invitado (D-30)',
+    tag: 'registro',
+    public: true,
+    body: companyRegistrationSchema,
+    example: {
       empresa: { razonSocial: 'Limpia SRL', nombreComercial: 'Limpia', rnc: '101234567', correoEmpresarial: 'info@limpia.do', telefono: '809-555-0000', direccionFiscal: 'Calle 1' },
       zonas: [{ zona: 'Piantini', provincia: 'Distrito Nacional' }],
       responsable: { nombres: 'Rosa', apellidos: 'Díaz', correo: 'rosa@limpia.do', contrasena: 'Ejemplo2026' },
       versionPolitica: '1.0',
     },
-    archivos: DOCUMENT_FIELDS,
-    respuestas: {
-      201: { descripcion: 'Empresa registrada', esquema: esquemaEmpresaRegistrada },
-      409: { descripcion: 'RNC o correo ya registrados, o registro no completado', esquema: esquemaError },
+    files: DOCUMENT_FIELDS,
+    responses: {
+      201: { description: 'Empresa registrada', schema: registeredCompanySchema },
+      409: { description: 'RNC o correo ya registrados, o registro no completado', schema: errorSchema },
     },
   },
   {
-    metodo: 'get',
-    camino: '/yo',
-    resumen: 'Perfil propio y su estado según el rol',
-    etiqueta: 'cuenta',
-    publica: false,
-    respuestas: {
-      200: { descripcion: 'Perfil', esquema: esquemaPerfilPropio },
-      401: { descripcion: 'Sin sesión válida', esquema: esquemaError },
-      403: { descripcion: 'Sin acceso con esta cuenta', esquema: esquemaError },
+    method: 'get',
+    path: '/yo',
+    summary: 'Perfil propio y su estado según el rol',
+    tag: 'cuenta',
+    public: false,
+    responses: {
+      200: { description: 'Perfil', schema: ownProfileSchema },
+      401: { description: 'Sin sesión válida', schema: errorSchema },
+      403: { description: 'Sin acceso con esta cuenta', schema: errorSchema },
     },
   },
   {
-    metodo: 'patch',
-    camino: '/yo',
-    resumen: 'Cambiar los datos editables del perfil propio (lista blanca por rol; el administrador no tiene teléfono)',
-    etiqueta: 'cuenta',
-    publica: false,
-    cuerpo: esquemaCambioPerfilConTelefono,
-    ejemplo: { telefono: '809-555-0101' },
-    respuestas: {
-      200: { descripcion: 'Perfil actualizado', esquema: esquemaPerfilPropio },
-      401: { descripcion: 'Sin sesión válida', esquema: esquemaError },
-      403: { descripcion: 'Sin acceso con esta cuenta', esquema: esquemaError },
+    method: 'patch',
+    path: '/yo',
+    summary: 'Cambiar los datos editables del perfil propio (lista blanca por rol; el administrador no tiene teléfono)',
+    tag: 'cuenta',
+    public: false,
+    body: profileChangeSchemaWithPhone,
+    example: { telefono: '809-555-0101' },
+    responses: {
+      200: { description: 'Perfil actualizado', schema: ownProfileSchema },
+      401: { description: 'Sin sesión válida', schema: errorSchema },
+      403: { description: 'Sin acceso con esta cuenta', schema: errorSchema },
     },
   },
   {
-    metodo: 'post',
-    camino: '/yo/consentimiento',
-    resumen: 'Aceptar una versión nueva de la política de privacidad',
-    etiqueta: 'cuenta',
-    publica: false,
-    cuerpo: esquemaConsentimiento,
-    ejemplo: { versionPolitica: '1.1' },
-    respuestas: {
-      204: { descripcion: 'Consentimiento registrado' },
-      401: { descripcion: 'Sin sesión válida', esquema: esquemaError },
-      403: { descripcion: 'Sin acceso con esta cuenta', esquema: esquemaError },
+    method: 'post',
+    path: '/yo/consentimiento',
+    summary: 'Aceptar una versión nueva de la política de privacidad',
+    tag: 'cuenta',
+    public: false,
+    body: consentSchema,
+    example: { versionPolitica: '1.1' },
+    responses: {
+      204: { description: 'Consentimiento registrado' },
+      401: { description: 'Sin sesión válida', schema: errorSchema },
+      403: { description: 'Sin acceso con esta cuenta', schema: errorSchema },
     },
   },
   {
-    metodo: 'post',
-    camino: '/yo/solicitud-supresion',
-    resumen: 'Solicitar la supresión de los datos propios: abre un ticket para operaciones (D-39)',
-    etiqueta: 'cuenta',
-    publica: false,
-    cuerpo: esquemaSolicitudSupresion,
-    ejemplo: { motivo: 'Ya no uso la app' },
-    respuestas: {
-      201: { descripcion: 'Solicitud registrada', esquema: esquemaTicketCreado },
-      401: { descripcion: 'Sin sesión válida', esquema: esquemaError },
-      403: { descripcion: 'Solo un hogar puede solicitarla', esquema: esquemaError },
+    method: 'post',
+    path: '/yo/solicitud-supresion',
+    summary: 'Solicitar la supresión de los datos propios: abre un ticket para operaciones (D-39)',
+    tag: 'cuenta',
+    public: false,
+    body: erasureRequestSchema,
+    example: { motivo: 'Ya no uso la app' },
+    responses: {
+      201: { description: 'Solicitud registrada', schema: createdTicketSchema },
+      401: { description: 'Sin sesión válida', schema: errorSchema },
+      403: { description: 'Solo un hogar puede solicitarla', schema: errorSchema },
     },
   },
 ];
 
 /** Respuestas de error comunes a toda ruta. */
-const ERRORES_COMUNES: Record<number, string> = {
+const COMMON_ERRORS: Record<number, string> = {
   400: 'Petición inválida',
   404: 'No encontrado',
   409: 'Conflicto',
@@ -896,21 +896,21 @@ const ERRORES_COMUNES: Record<number, string> = {
   500: 'Error interno',
 };
 
-function referencia(esquema: z.ZodType, componentes: Record<string, unknown>): Record<string, unknown> {
-  const id = z.globalRegistry.get(esquema)?.id;
-  const json = z.toJSONSchema(esquema, { target: 'draft-2020-12', unrepresentable: 'any' }) as Record<string, unknown>;
+function reference(schema: z.ZodType, components: Record<string, unknown>): Record<string, unknown> {
+  const id = z.globalRegistry.get(schema)?.id;
+  const json = z.toJSONSchema(schema, { target: 'draft-2020-12', unrepresentable: 'any' }) as Record<string, unknown>;
   delete json.$schema;
   if (!id) return json;
   // Con `id` en el esquema raíz, zod devuelve `{ $ref: '#/$defs/<id>', $defs: { <id>: … } }`: se toma la definición.
-  const definiciones = json.$defs as Record<string, unknown> | undefined;
-  componentes[id] = definiciones?.[id] ?? json;
+  const definitions = json.$defs as Record<string, unknown> | undefined;
+  components[id] = definitions?.[id] ?? json;
   return { $ref: `#/components/schemas/${id}` };
 }
 
 /** Un parámetro `in: query` por clave del esquema de consulta. */
-function parametrosDeConsulta(ruta: RutaDocumentada): Record<string, unknown>[] {
-  if (!ruta.consulta) return [];
-  return Object.entries(ruta.consulta.shape).map(([name, schema]) => {
+function queryParams(route: DocumentedRoute): Record<string, unknown>[] {
+  if (!route.query) return [];
+  return Object.entries(route.query.shape).map(([name, schema]) => {
     const json = z.toJSONSchema(schema as z.ZodType, { target: 'draft-2020-12', unrepresentable: 'any', io: 'input' }) as Record<string, unknown>;
     delete json.$schema;
     return { name, in: 'query', required: !(schema as z.ZodType).safeParse(undefined).success, schema: json };
@@ -918,69 +918,69 @@ function parametrosDeConsulta(ruta: RutaDocumentada): Record<string, unknown>[] 
 }
 
 /** Cuerpo JSON, o multipart con el JSON en `datos` y un archivo binario por campo. */
-function cuerpoDe(ruta: RutaDocumentada, esquemas: Record<string, unknown>): Record<string, unknown> {
-  const archivos = Object.fromEntries((ruta.archivos ?? []).map((a) => [a, { type: 'string', format: 'binary' }]));
+function bodyOf(route: DocumentedRoute, schemas: Record<string, unknown>): Record<string, unknown> {
+  const files = Object.fromEntries((route.files ?? []).map((a) => [a, { type: 'string', format: 'binary' }]));
   // Subida solo de archivos (sin JSON en `datos`): logo, reenvío de documentos, evidencias con sus textos.
-  if (!ruta.cuerpo) {
-    const varios = Object.fromEntries(Object.entries(ruta.archivosVarios ?? {}).map(([campo, { minimo, maximo }]) => [
-      campo, { type: 'array', minItems: minimo, maxItems: maximo, items: { type: 'string', format: 'binary' } },
+  if (!route.body) {
+    const multiple = Object.fromEntries(Object.entries(route.multiFiles ?? {}).map(([field, { min: min, max: max }]) => [
+      field, { type: 'array', minItems: min, maxItems: max, items: { type: 'string', format: 'binary' } },
     ]));
-    const textos = Object.fromEntries(Object.entries(ruta.textos?.shape ?? {}).map(([campo, esquema]) => {
-      const json = z.toJSONSchema(esquema as z.ZodType, { target: 'draft-2020-12', unrepresentable: 'any', io: 'input' }) as Record<string, unknown>;
+    const texts = Object.fromEntries(Object.entries(route.texts?.shape ?? {}).map(([field, fieldSchema]) => {
+      const json = z.toJSONSchema(fieldSchema as z.ZodType, { target: 'draft-2020-12', unrepresentable: 'any', io: 'input' }) as Record<string, unknown>;
       delete json.$schema;
-      return [campo, json];
+      return [field, json];
     }));
-    const required = [...(ruta.archivos ?? []), ...Object.entries(ruta.archivosVarios ?? {}).filter(([, v]) => v.minimo > 0).map(([campo]) => campo)];
-    return { required: true, content: { 'multipart/form-data': { schema: { type: 'object', required, properties: { ...archivos, ...varios, ...textos } } } } };
+    const required = [...(route.files ?? []), ...Object.entries(route.multiFiles ?? {}).filter(([, v]) => v.min > 0).map(([field]) => field)];
+    return { required: true, content: { 'multipart/form-data': { schema: { type: 'object', required, properties: { ...files, ...multiple, ...texts } } } } };
   }
-  const schema = referencia(ruta.cuerpo, esquemas);
-  const example = ruta.ejemplo === undefined ? {} : { example: ruta.ejemplo };
-  if (!ruta.archivos) return { required: true, content: { 'application/json': { schema, ...example } } };
+  const schema = reference(route.body, schemas);
+  const example = route.example === undefined ? {} : { example: route.example };
+  if (!route.files) return { required: true, content: { 'application/json': { schema, ...example } } };
   return {
     required: true,
     content: {
       'multipart/form-data': {
         schema: {
           type: 'object',
-          required: ['datos', ...ruta.archivos],
-          properties: { datos: { type: 'string', description: 'JSON con el esquema indicado', contentMediaType: 'application/json', contentSchema: schema }, ...archivos },
+          required: ['datos', ...route.files],
+          properties: { datos: { type: 'string', description: 'JSON con el esquema indicado', contentMediaType: 'application/json', contentSchema: schema }, ...files },
         },
       },
     },
   };
 }
 
-export function generarDocumentoOpenApi(rutas: readonly RutaDocumentada[] = RUTAS_DOCUMENTADAS): Record<string, unknown> {
-  const esquemas: Record<string, unknown> = {};
-  const refError = referencia(esquemaError, esquemas);
+export function generateOpenApiDocument(routes: readonly DocumentedRoute[] = DOCUMENTED_ROUTES): Record<string, unknown> {
+  const schemas: Record<string, unknown> = {};
+  const refError = reference(errorSchema, schemas);
   const paths: Record<string, Record<string, unknown>> = {};
 
-  const ordenadas = [...rutas].sort((a, b) => a.camino.localeCompare(b.camino) || a.metodo.localeCompare(b.metodo));
-  for (const ruta of ordenadas) {
-    const respuestas: Record<string, unknown> = {};
-    for (const [codigo, r] of Object.entries(ruta.respuestas)) {
-      respuestas[codigo] = {
-        description: r.descripcion,
-        ...(r.esquema ? { content: { 'application/json': { schema: referencia(r.esquema, esquemas) } } } : {}),
+  const sorted = [...routes].sort((a, b) => a.path.localeCompare(b.path) || a.method.localeCompare(b.method));
+  for (const path of sorted) {
+    const responses: Record<string, unknown> = {};
+    for (const [code, r] of Object.entries(path.responses)) {
+      responses[code] = {
+        description: r.description,
+        ...(r.schema ? { content: { 'application/json': { schema: reference(r.schema, schemas) } } } : {}),
       };
     }
-    for (const [codigo, descripcion] of Object.entries(ERRORES_COMUNES)) {
-      if (!(codigo in respuestas)) {
-        respuestas[codigo] = { description: descripcion, content: { 'application/json': { schema: refError } } };
+    for (const [code, description] of Object.entries(COMMON_ERRORS)) {
+      if (!(code in responses)) {
+        responses[code] = { description: description, content: { 'application/json': { schema: refError } } };
       }
     }
-    paths[ruta.camino] ??= {};
-    paths[ruta.camino]![ruta.metodo] = {
-      summary: ruta.resumen,
-      tags: [ruta.etiqueta],
-      ...(ruta.publica ? { security: [] } : {}),
-      ...(ruta.cuerpo || ruta.archivos || ruta.archivosVarios ? { requestBody: cuerpoDe(ruta, esquemas) } : {}),
+    paths[path.path] ??= {};
+    paths[path.path]![path.method] = {
+      summary: path.summary,
+      tags: [path.tag],
+      ...(path.public ? { security: [] } : {}),
+      ...(path.body || path.files || path.multiFiles ? { requestBody: bodyOf(path, schemas) } : {}),
       parameters: [
         { name: 'X-Correlation-Id', in: 'header', required: false, schema: { type: 'string', pattern: '^[A-Za-z0-9._-]{8,64}$' } },
-        ...(ruta.cabeceras ?? []).map((c) => ({ name: c.nombre, in: 'header', required: c.requerida, description: c.descripcion, schema: { type: 'string' } })),
-        ...parametrosDeConsulta(ruta),
+        ...(path.headers ?? []).map((c) => ({ name: c.name, in: 'header', required: c.required, description: c.description, schema: { type: 'string' } })),
+        ...queryParams(path),
       ],
-      responses: respuestas,
+      responses: responses,
     };
   }
 
@@ -996,7 +996,7 @@ export function generarDocumentoOpenApi(rutas: readonly RutaDocumentada[] = RUTA
     paths,
     components: {
       securitySchemes: { bearerAuth: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' } },
-      schemas: Object.fromEntries(Object.entries(esquemas).sort(([a], [b]) => a.localeCompare(b))),
+      schemas: Object.fromEntries(Object.entries(schemas).sort(([a], [b]) => a.localeCompare(b))),
     },
   };
 }

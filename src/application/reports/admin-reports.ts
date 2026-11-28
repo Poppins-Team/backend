@@ -1,12 +1,12 @@
 import type { IncomeRow, ReportQueries } from '../../domain/reports/repositories/report-queries.js';
-import type { Reloj } from '../../shared/clock.js';
+import type { Clock } from '../../shared/clock.js';
 import { toCsv, type CsvValue } from '../../shared/csv.js';
-import { ErrorValidacion } from '../../shared/errors.js';
+import { ValidationError } from '../../shared/errors.js';
 import type { ReportResult, ReportsService } from './contract.js';
 
 export interface ReportsDeps {
   queries: ReportQueries;
-  clock: Reloj;
+  clock: Clock;
   /** Zona del negocio para agrupar por mes (D-17). */
   timeZone: string;
 }
@@ -39,10 +39,10 @@ function toRows(r: ReportResult): CsvValue[][] {
 /** Reportes del administrador (CP6.5). Solo lecturas (repositorio L): nada de esto escribe en la base. */
 export function createReportsService(deps: ReportsDeps): ReportsService {
   function range(q: { from?: Date; to?: Date }): { from: Date; to: Date } {
-    const to = q.to ?? deps.clock.ahora();
+    const to = q.to ?? deps.clock.now();
     const from = q.from ?? new Date(to.getTime() - DEFAULT_DAYS * DAY_MS);
-    if (from >= to) throw new ErrorValidacion('desde debe ser anterior a hasta', undefined, 'rango_invalido');
-    if (to.getTime() - from.getTime() > MAX_DAYS * DAY_MS) throw new ErrorValidacion(`El rango máximo es de ${MAX_DAYS} días`, undefined, 'rango_invalido');
+    if (from >= to) throw new ValidationError('desde debe ser anterior a hasta', undefined, 'invalid_range');
+    if (to.getTime() - from.getTime() > MAX_DAYS * DAY_MS) throw new ValidationError(`El rango máximo es de ${MAX_DAYS} días`, undefined, 'invalid_range');
     return { from, to };
   }
 

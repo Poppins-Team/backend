@@ -1,5 +1,5 @@
-import type { CasosDeUso } from '../application/use-cases.js';
-import { crearConsultarSalud } from '../application/health/check-health.js';
+import type { UseCases } from '../application/use-cases.js';
+import { createHealthQuery } from '../application/health/check-health.js';
 import { createAuthenticate } from '../application/identity/authenticate.js';
 import { createAuthorize } from '../application/identity/authorize.js';
 import { createAccountService } from '../application/identity/accounts.js';
@@ -39,7 +39,7 @@ import { StaffSkillsPg } from '../infrastructure/repositories/catalog/staff-skil
 import { StaffVerificationsPg } from '../infrastructure/repositories/administration/staff-verifications.pg.js';
 import { createScheduleService } from '../application/company_operations/schedule.js';
 import { CompanySlotsPg } from '../infrastructure/repositories/catalog/company-slots.pg.js';
-import { AgendaQueriesPg } from '../infrastructure/repositories/company_operations/agenda-queries.pg.js';
+import { ScheduleQueriesPg } from '../infrastructure/repositories/company_operations/agenda-queries.pg.js';
 import { createCompanyBookingService } from '../application/company_operations/company-bookings.js';
 import { CompanyBookingQueriesPg } from '../infrastructure/repositories/company_operations/company-booking-queries.pg.js';
 import { TrackingEventsPg } from '../infrastructure/repositories/tracking/tracking-events.pg.js';
@@ -81,7 +81,7 @@ import { CompanyVerificationsPg } from '../infrastructure/repositories/administr
 import { OutboxPg } from '../infrastructure/repositories/audit/outbox.pg.js';
 import { TicketsPg } from '../infrastructure/repositories/support/tickets.pg.js';
 import { OwnProfilesPg } from '../infrastructure/repositories/identity/own-profiles.pg.js';
-import { CifradorCampos } from '../infrastructure/db/field-cipher.js';
+import { FieldCipher } from '../infrastructure/db/field-cipher.js';
 import { FileInspectorSharp } from '../infrastructure/adapters/file-inspector.js';
 import { createCheckActiveSession } from '../application/identity/check-active-session.js';
 import { ActorProfilesPg } from '../infrastructure/repositories/identity/actor-profiles.pg.js';
@@ -89,26 +89,26 @@ import { ManagerActivationPg } from '../infrastructure/repositories/identity/man
 import { AccountsPg } from '../infrastructure/repositories/identity/accounts.pg.js';
 import { AccountHistoryPg } from '../infrastructure/repositories/identity/account-history.pg.js';
 import { AuditLogPg } from '../infrastructure/repositories/audit/audit-log.pg.js';
-import { UnidadDeTrabajoPg } from '../infrastructure/db/unit-of-work.pg.js';
+import { PgUnitOfWork } from '../infrastructure/db/unit-of-work.pg.js';
 import type { Logger } from '../shared/log.js';
-import type { Configuracion } from '../config/config.js';
-import { crearLoggerPino } from '../infrastructure/adapters/pino-logger.js';
-import { crearPool } from '../infrastructure/db/pool.js';
-import { SondaBaseDatos } from '../infrastructure/db/database-probe.js';
-import { RelojSistema } from '../infrastructure/adapters/system-clock.js';
-import { SondaAuthSupabase } from '../infrastructure/adapters/supabase-auth-probe.js';
-import { SondaProceso } from '../infrastructure/adapters/process-probe.js';
-import type { OpcionesHttp } from '../interfaces/http/options.js';
-import { crearAdaptadores, type Adaptadores } from './adapters.js';
+import type { Config } from '../config/config.js';
+import { createPinoLogger } from '../infrastructure/adapters/pino-logger.js';
+import { createPool } from '../infrastructure/db/pool.js';
+import { DatabaseProbe } from '../infrastructure/db/database-probe.js';
+import { SystemClock } from '../infrastructure/adapters/system-clock.js';
+import { SupabaseAuthProbe } from '../infrastructure/adapters/supabase-auth-probe.js';
+import { ProcessProbe } from '../infrastructure/adapters/process-probe.js';
+import type { HttpOptions } from '../interfaces/http/options.js';
+import { createAdapters, type Adapters } from './adapters.js';
 
-export interface Contenedor {
-  casos: CasosDeUso;
+export interface Container {
+  cases: UseCases;
   logger: Logger;
-  http: OpcionesHttp;
+  http: HttpOptions;
   /** Puertos externos (§5.4). Los casos de uso los reciben inyectados desde aquí. */
-  adaptadores: Adaptadores;
+  adapters: Adapters;
   /** Casos de uso del proceso worker (CP7.2): no se exponen por HTTP. */
-  interno: {
+  internal: {
     notify: Notify;
     worker: {
       /** `onlyIds`: solo esos eventos (pruebas sobre la base compartida). */
@@ -118,33 +118,33 @@ export interface Contenedor {
     };
   };
   /** Libera recursos (pool de conexiones). Lo llama el apagado ordenado. */
-  cerrar: () => Promise<void>;
+  close: () => Promise<void>;
 }
 
 /** Único lugar que une puertos con implementaciones. */
-export function crearContenedor(config: Configuracion): Contenedor {
-  const reloj = new RelojSistema();
-  const logger = crearLoggerPino({ nivel: config.nivelLog, base: { servicio: 'api' } });
+export function createContainer(config: Config): Container {
+  const clock = new SystemClock();
+  const logger = createPinoLogger({ level: config.logLevel, base: { servicio: 'api' } });
   // El pool no conecta al crearse: la primera conexión ocurre en la primera consulta.
-  const pool = crearPool({
-    url: config.bd.url,
-    caRuta: config.bd.caRuta,
-    tamano: config.bd.tamanoPool,
-    statementTimeoutMs: config.bd.statementTimeoutMs,
+  const pool = createPool({
+    url: config.db.url,
+    caPath: config.db.caPath,
+    size: config.db.poolSize,
+    statementTimeoutMs: config.db.statementTimeoutMs,
     logger,
   });
 
-  const sondasPreparacion = [
-    new SondaBaseDatos(pool),
-    new SondaAuthSupabase(config.supabase.url, config.supabase.llaveAnonima),
+  const readinessProbes = [
+    new DatabaseProbe(pool),
+    new SupabaseAuthProbe(config.supabase.url, config.supabase.anonKey),
   ];
 
-  const adaptadores = crearAdaptadores(config, logger, reloj);
+  const adapters = createAdapters(config, logger, clock);
   const actorProfiles = new ActorProfilesPg(pool);
-  const unitOfWork = new UnidadDeTrabajoPg(pool);
+  const unitOfWork = new PgUnitOfWork(pool);
   const recordAudit = createRecordAudit({ auditLog: new AuditLogPg(pool), logger });
   const accounts = new AccountsPg(pool);
-  const cipher = new CifradorCampos(config.cifradoLlave);
+  const cipher = new FieldCipher(config.encryptionKey);
   const householdData = createHouseholdDataService({ data: new HouseholdDataPg(pool), unitOfWork });
   const bookingsRepo = new BookingsPg(pool);
   const bookingSupply = new BookingSupplyPg(pool);
@@ -157,12 +157,12 @@ export function crearContenedor(config: Configuracion): Contenedor {
   const openCompanyVerification = createOpenCompanyVerification({ verifications: companyVerifications });
 
   const accountService = createAccountService({
-    auth: adaptadores.administradorAuth,
+    auth: adapters.authAdmin,
     accounts,
     history: new AccountHistoryPg(pool),
     unitOfWork,
     audit: recordAudit,
-    confirmEmailOnCreate: config.auth.correoConfirmadoAlCrear,
+    confirmEmailOnCreate: config.auth.confirmEmailOnCreate,
   });
   const staffVerifications = new StaffVerificationsPg(pool, cipher);
   const reviewsRepo = new ReviewsPg(pool);
@@ -174,13 +174,13 @@ export function crearContenedor(config: Configuracion): Contenedor {
   const notificationPreferences = new NotificationPreferencesPg(pool);
   // `notificar` (CP7.1): lo usa el worker con cada evento de la outbox (CP7.2); no es una ruta HTTP.
   const notify = createNotify({
-    notifications, recipients: new NotificationRecipientsPg(pool), preferences: notificationPreferences, push: adaptadores.push, logger,
+    notifications, recipients: new NotificationRecipientsPg(pool), preferences: notificationPreferences, push: adapters.push, logger,
   });
-  const cancellationSettlement = createCancellationSettlement({ payments: paymentsRepo, enqueue: enqueueEvent, defaultCommission: config.negocio.comisionPorDefecto });
+  const cancellationSettlement = createCancellationSettlement({ payments: paymentsRepo, enqueue: enqueueEvent, defaultCommission: config.business.defaultCommission });
 
   // Instancia única de TicketsPg para compartir entre openTicket y householdTickets
   const tickets = new TicketsPg(pool);
-  const openTicket = createOpenTicket({ tickets, clock: reloj, slaHours: config.slaHoras });
+  const openTicket = createOpenTicket({ tickets, clock: clock, slaHours: config.slaHours });
   const idempotency = new IdempotencyStorePg(pool);
   const trackingQueries = new TrackingQueriesPg(pool);
   const checkout = createCheckoutService({
@@ -189,28 +189,28 @@ export function crearContenedor(config: Configuracion): Contenedor {
     bookings: bookingsRepo,
     supply: bookingSupply,
     enqueue: enqueueEvent,
-    gateway: adaptadores.pasarela,
+    gateway: adapters.gateway,
     unitOfWork,
-    clock: reloj,
-    defaultCommission: config.negocio.comisionPorDefecto,
+    clock: clock,
+    defaultCommission: config.business.defaultCommission,
   });
   // Worker (CP7.2): primero lo idempotente (tiempo real, reembolso con referencia por evento) y `notificar` al final,
   // así un fallo del publicador se reintenta sin duplicar notificaciones.
   const outboxProcessor = createOutboxProcessor({
     queue: outbox,
     handlers: [
-      createRealtimeRelay({ snapshots: trackingQueries, publisher: adaptadores.publicador }),
-      createRefundProcessor({ payments: paymentsRepo, gateway: adaptadores.pasarela }),
+      createRealtimeRelay({ snapshots: trackingQueries, publisher: adapters.publisher }),
+      createRefundProcessor({ payments: paymentsRepo, gateway: adapters.gateway }),
       async (e) => { await notify(e); },
     ],
-    clock: reloj,
+    clock: clock,
     logger,
   });
 
   return {
     logger,
-    adaptadores,
-    interno: {
+    adapters,
+    internal: {
       notify,
       worker: {
         processOutbox: (onlyIds) => outboxProcessor.processBatch(onlyIds),
@@ -218,34 +218,34 @@ export function crearContenedor(config: Configuracion): Contenedor {
         purgeIdempotency: () => idempotency.purgeExpired(),
       },
     },
-    cerrar: async () => {
+    close: async () => {
       await pool.end();
     },
     http: {
-      corsOrigenes: config.http.corsOrigenes,
-      limiteGlobalPorMinuto: config.http.limiteGlobalPorMinuto,
-      confiarEnProxy: config.http.confiarEnProxy,
+      originsCors: config.http.corsOrigins,
+      globalRateLimitPerMinute: config.http.globalRateLimitPerMinute,
+      trustProxy: config.http.trustProxy,
     },
-    casos: {
-      salud: {
-        consultar: crearConsultarSalud({ sondas: [new SondaProceso()], reloj }),
-        consultarPreparacion: crearConsultarSalud({ sondas: sondasPreparacion, reloj, limiteMs: 3000 }),
+    cases: {
+      health: {
+        query: createHealthQuery({ probes: [new ProcessProbe()], clock }),
+        queryReadiness: createHealthQuery({ probes: readinessProbes, clock, timeoutMs: 3000 }),
       },
       identity: {
-        authenticate: createAuthenticate({ tokenVerifier: adaptadores.verificadorToken, profiles: actorProfiles }),
+        authenticate: createAuthenticate({ tokenVerifier: adapters.tokenVerifier, profiles: actorProfiles }),
         authorize: createAuthorize({ managerActivation: new ManagerActivationPg(pool) }),
-        checkActiveSession: createCheckActiveSession({ authAdmin: adaptadores.administradorAuth }),
+        checkActiveSession: createCheckActiveSession({ authAdmin: adapters.authAdmin }),
         accounts: accountService,
         registration: createRegistrationService({
-          auth: adaptadores.administradorAuth,
+          auth: adapters.authAdmin,
           accounts,
           unitOfWork,
-          storage: adaptadores.almacen,
+          storage: adapters.storage,
           fileInspector,
           registerPendingCompany: createRegisterPendingCompany({ companies: new CompaniesPg(pool) }),
           openCompanyVerification,
           enqueueEvent,
-          confirmEmailOnCreate: config.auth.correoConfirmadoAlCrear,
+          confirmEmailOnCreate: config.auth.confirmEmailOnCreate,
         }),
         profile: createProfileService({
           profiles: new OwnProfilesPg(pool),
@@ -256,25 +256,25 @@ export function crearContenedor(config: Configuracion): Contenedor {
         }),
         householdData,
       },
-      catalog: createCatalogService({ queries: new ComparisonQueriesPg(pool), clock: reloj }),
+      catalog: createCatalogService({ queries: new ComparisonQueriesPg(pool), clock: clock }),
       bookings: createBookingService({
         bookings: bookingsRepo,
         idempotency,
         supply: bookingSupply,
         addresses: householdData,
         unitOfWork,
-        clock: reloj,
-        itbisRate: config.negocio.itbisTasa,
+        clock: clock,
+        itbisRate: config.business.itbisRate,
       }),
       payments: {
-        methods: createPaymentMethodService({ methods: paymentMethodsRepo, gateway: adaptadores.pasarela, unitOfWork }),
+        methods: createPaymentMethodService({ methods: paymentMethodsRepo, gateway: adapters.gateway, unitOfWork }),
         checkout,
         // Las páginas del simulador existen solo con el simulador activo y fuera de producción (D-13).
         simulator: {
-          enabled: config.pagos.proveedor === 'simulador' && config.entorno !== 'production',
-          tokenize: (lastDigits) => adaptadores.pasarela.tokenizar(lastDigits),
+          enabled: config.payments.provider === 'simulator' && config.environment !== 'production',
+          tokenize: (lastDigits) => adapters.gateway.tokenize(lastDigits),
           pay: (reference, result) => {
-            const r = adaptadores.pasarela.resolver(reference, result);
+            const r = adapters.gateway.resolve(reference, result);
             return { body: r.cuerpo, signature: r.firma };
           },
         },
@@ -289,7 +289,7 @@ export function crearContenedor(config: Configuracion): Contenedor {
           companies: new CompanyAdminPg(pool),
           verificationHistory: (companyId, tx) => companyVerifications.history(companyId, tx),
           openVerification: openCompanyVerification,
-          storage: adaptadores.almacen,
+          storage: adapters.storage,
           fileInspector,
           enqueue: enqueueEvent,
           unitOfWork,
@@ -299,8 +299,8 @@ export function crearContenedor(config: Configuracion): Contenedor {
           reportReview: (companyId, reviewId, tx) => reviewsRepo.report(companyId, reviewId, tx),
           audit: recordAudit,
           unitOfWork,
-          clock: reloj,
-          toleranceMinutes: config.negocio.punctualityToleranceMinutes,
+          clock: clock,
+          toleranceMinutes: config.business.punctualityToleranceMinutes,
         }),
         tickets: createCompanyTicketService({
           tickets,
@@ -320,14 +320,14 @@ export function crearContenedor(config: Configuracion): Contenedor {
           unitOfWork,
           timeZone: BUSINESS_TIME_ZONE,
         }),
-        schedule: createScheduleService({ slots: new CompanySlotsPg(pool), agenda: new AgendaQueriesPg(pool), unitOfWork, clock: reloj }),
+        schedule: createScheduleService({ slots: new CompanySlotsPg(pool), schedule: new ScheduleQueriesPg(pool), unitOfWork, clock: clock }),
         team: createTeamService({
           accounts: accountService,
           people: new CompanyPeoplePg(pool),
           skills: new StaffSkillsPg(pool),
           openVerification: (staffId, documents, tx) => staffVerifications.open(staffId, documents, tx),
           verificationHistory: (staffId, tx) => staffVerifications.history(staffId, tx),
-          storage: adaptadores.almacen,
+          storage: adapters.storage,
           fileInspector,
           enqueue: enqueueEvent,
           unitOfWork,
@@ -338,7 +338,7 @@ export function crearContenedor(config: Configuracion): Contenedor {
           bookings: new StaffBookingsPg(pool, cipher),
           tracking: trackingEvents,
           incidents,
-          storage: adaptadores.almacen,
+          storage: adapters.storage,
           fileInspector,
           enqueue: enqueueEvent,
           unitOfWork,
@@ -351,7 +351,7 @@ export function crearContenedor(config: Configuracion): Contenedor {
           staffVerifications,
           companyStatus,
           identity: new AdminIdentityPg(pool),
-          storage: adaptadores.almacen,
+          storage: adapters.storage,
           audit: recordAudit,
           unitOfWork,
         }),
@@ -359,20 +359,20 @@ export function crearContenedor(config: Configuracion): Contenedor {
         payments: createAdminPaymentsService({
           queries: new AdminPaymentQueriesPg(pool),
           changes: new AdminPaymentsPg(pool),
-          gateway: adaptadores.pasarela,
+          gateway: adapters.gateway,
           companyStatus,
           enqueue: enqueueEvent,
           audit: recordAudit,
           unitOfWork,
           timeZone: BUSINESS_TIME_ZONE,
-          defaultCommission: config.negocio.comisionPorDefecto,
+          defaultCommission: config.business.defaultCommission,
         }),
-        support: createAdminSupportService({ tickets, incidents, enqueue: enqueueEvent, audit: recordAudit, unitOfWork, clock: reloj }),
+        support: createAdminSupportService({ tickets, incidents, enqueue: enqueueEvent, audit: recordAudit, unitOfWork, clock: clock }),
         moderation: createReviewModerationService({ reviews: reviewsRepo, audit: recordAudit, unitOfWork }),
         bookings: createAdminBookingService({
           bookings: bookingsRepo, supply: bookingSupply, settlement: cancellationSettlement, enqueue: enqueueEvent, audit: recordAudit, unitOfWork,
         }),
-        reports: createReportsService({ queries: new ReportQueriesPg(pool), clock: reloj, timeZone: BUSINESS_TIME_ZONE }),
+        reports: createReportsService({ queries: new ReportQueriesPg(pool), clock: clock, timeZone: BUSINESS_TIME_ZONE }),
         catalog: createCatalogAdminService({ catalog: new CatalogAdminPg(pool), audit: recordAudit, unitOfWork }),
         auditLog: createAuditLogService({ queries: new AuditLogQueriesPg(pool) }),
       },
@@ -383,7 +383,7 @@ export function crearContenedor(config: Configuracion): Contenedor {
         supply: bookingSupply,
         enqueue: enqueueEvent,
         unitOfWork,
-        penalties: { confirmedPercent: config.negocio.penalidadCancelacionConfirmada, onTheWayPercent: config.negocio.penalidadCancelacionEnCamino },
+        penalties: { confirmedPercent: config.business.confirmedCancellationPenalty, onTheWayPercent: config.business.enRouteCancellationPenalty },
       }),
       support: {
         householdTickets: createHouseholdTicketService({

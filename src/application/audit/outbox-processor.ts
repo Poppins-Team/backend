@@ -1,5 +1,5 @@
 import type { OutboxQueue } from '../../domain/audit/repositories/outbox.js';
-import type { Reloj } from '../../shared/clock.js';
+import type { Clock } from '../../shared/clock.js';
 import type { Logger } from '../../shared/log.js';
 import type { EventHandler, OutboxProcessor } from './contract.js';
 
@@ -7,7 +7,7 @@ export interface OutboxProcessorDeps {
   queue: OutboxQueue;
   /** En orden: los idempotentes primero (tiempo real, reembolsos) y `notificar` al final (CP7.2). */
   handlers: readonly EventHandler[];
-  clock: Reloj;
+  clock: Clock;
   logger: Logger;
   batchSize?: number;
   /** Cuánto tiempo queda reservado un evento tomado antes de volver a la cola si el worker muere. */
@@ -22,8 +22,8 @@ const MAX_TRIES = 5;
 /** Mensaje seguro para `ultimo_error`: solo el tipo y el código, nunca datos del evento (RS-22). */
 function describe(e: unknown): string {
   if (e && typeof e === 'object') {
-    const { name, codigo } = e as { name?: string; codigo?: string };
-    return [name ?? 'Error', codigo].filter(Boolean).join(': ');
+    const { name, code } = e as { name?: string; code?: string };
+    return [name ?? 'Error', code].filter(Boolean).join(': ');
   }
   return 'Error';
 }
@@ -56,12 +56,12 @@ export function createOutboxProcessor(deps: OutboxProcessorDeps): OutboxProcesso
           const tries = e.tries + 1;
           if (tries >= maxTries) {
             await deps.queue.markFailed(e.id, describe(err), null);
-            deps.logger.error({ alerta: 'outbox', idEvento: e.id, tipo: e.eventType, intentos: tries, error: describe(err) }, 'evento de la outbox agotó sus reintentos');
+            deps.logger.error({ alert: 'outbox', eventId: e.id, eventType: e.eventType, tries, error: describe(err) }, 'outbox event exhausted its retries');
             failed++;
           } else {
-            const retryAt = new Date(deps.clock.ahora().getTime() + baseDelay * 2 ** (tries - 1) * 1000);
+            const retryAt = new Date(deps.clock.now().getTime() + baseDelay * 2 ** (tries - 1) * 1000);
             await deps.queue.markFailed(e.id, describe(err), retryAt);
-            deps.logger.warn({ idEvento: e.id, tipo: e.eventType, intentos: tries, error: describe(err) }, 'evento de la outbox con fallo: se reintentará');
+            deps.logger.warn({ eventId: e.id, eventType: e.eventType, tries, error: describe(err) }, 'outbox event failed: will retry');
             retried++;
           }
         }

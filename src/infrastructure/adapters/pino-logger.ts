@@ -5,7 +5,7 @@ import type { Logger } from '../../shared/log.js';
  * Logger JSON con pino (D-7) y redacción de campos sensibles (RS-22). Los campos se redactan a cualquier
  * profundidad hasta 3 niveles (`campo`, `*.campo`, `*.*.campo`, `*.*.*.campo`).
  */
-export const CAMPOS_SENSIBLES = [
+export const SENSITIVE_FIELDS = [
   'authorization',
   'cookie',
   'password',
@@ -24,42 +24,54 @@ export const CAMPOS_SENSIBLES = [
   'cvv',
   'tarjeta',
   'numero_tarjeta',
+  // Los mismos datos con los nombres internos en inglés (las claves en español siguen llegando en el JSON de los
+  // clientes y en las filas de la base).
+  'secret',
+  'signatureSecret',
+  'encryptionKey',
+  'serviceRoleKey',
+  'gatewayToken',
+  'methodToken',
+  'accountNumber',
+  'lastDigits',
+  'card',
+  'cardNumber',
 ] as const;
 
 /** Todas las claves son ASCII; el código nunca usa claves con tildes o ñ. */
-function rutasRedactadas(): string[] {
-  return CAMPOS_SENSIBLES.flatMap((campo) => [campo, `*.${campo}`, `*.*.${campo}`, `*.*.*.${campo}`]);
+function redactedRoutes(): string[] {
+  return SENSITIVE_FIELDS.flatMap((field) => [field, `*.${field}`, `*.*.${field}`, `*.*.*.${field}`]);
 }
 
-export interface OpcionesLoggerPino {
-  nivel: string;
+export interface PinoLoggerOptions {
+  level: string;
   /** Destino alternativo (por ejemplo, un búfer en memoria en las pruebas). Por defecto, stdout. */
-  destino?: DestinationStream;
+  destination?: DestinationStream;
   /** Campos fijos de cada línea (por ejemplo `{ servicio: 'api' }`). */
   base?: Record<string, unknown>;
 }
 
 class LoggerPino implements Logger {
   constructor(private readonly p: Pino) {}
-  debug(datos: Record<string, unknown>, mensaje?: string): void { this.p.debug(datos, mensaje); }
-  info(datos: Record<string, unknown>, mensaje?: string): void { this.p.info(datos, mensaje); }
-  warn(datos: Record<string, unknown>, mensaje?: string): void { this.p.warn(datos, mensaje); }
-  error(datos: Record<string, unknown>, mensaje?: string): void { this.p.error(datos, mensaje); }
-  hijo(campos: Record<string, unknown>): Logger { return new LoggerPino(this.p.child(campos)); }
+  debug(data: Record<string, unknown>, message?: string): void { this.p.debug(data, message); }
+  info(data: Record<string, unknown>, message?: string): void { this.p.info(data, message); }
+  warn(data: Record<string, unknown>, message?: string): void { this.p.warn(data, message); }
+  error(data: Record<string, unknown>, message?: string): void { this.p.error(data, message); }
+  child(fields: Record<string, unknown>): Logger { return new LoggerPino(this.p.child(fields)); }
 }
 
-export function crearLoggerPino(opciones: OpcionesLoggerPino): Logger {
-  const instancia = pino(
+export function createPinoLogger(options: PinoLoggerOptions): Logger {
+  const instance = pino(
     {
-      level: opciones.nivel,
-      base: opciones.base ?? {},
+      level: options.level,
+      base: options.base ?? {},
       timestamp: pino.stdTimeFunctions.isoTime,
-      redact: { paths: rutasRedactadas(), censor: '[redactado]' },
+      redact: { paths: redactedRoutes(), censor: '[redactado]' },
       serializers: { err: pino.stdSerializers.err, error: pino.stdSerializers.err },
-      formatters: { level: (etiqueta) => ({ nivel: etiqueta }) },
-      messageKey: 'mensaje',
+      formatters: { level: (tag) => ({ level: tag }) },
+      messageKey: 'msg',
     },
-    opciones.destino,
+    options.destination,
   );
-  return new LoggerPino(instancia);
+  return new LoggerPino(instance);
 }

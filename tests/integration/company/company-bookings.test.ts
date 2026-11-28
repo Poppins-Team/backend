@@ -1,21 +1,21 @@
 import request from 'supertest';
 import type { Express } from 'express';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { crearApp } from '../../../src/app.js';
-import { crearContenedor, type Contenedor } from '../../../src/composition/container.js';
-import { loggerNulo } from '../../../src/shared/log.js';
+import { createApp } from '../../../src/app.js';
+import { createContainer, type Container } from '../../../src/composition/container.js';
+import { nullLogger } from '../../../src/shared/log.js';
 import type { TestBooking, TestCompany, TestSlot, TestStaff } from '../../support/factories.js';
 import { startTestRun, type TestRunContext } from '../../support/test-run-context.js';
 
 /** Reservas de la empresa: asignar, reasignar y cancelar de punta a punta (CP4.4, "Completo cuando"). */
 let run: TestRunContext;
-let container: Contenedor;
+let container: Container;
 let app: Express;
 
 beforeAll(async () => {
   run = await startTestRun();
-  container = crearContenedor(run.config);
-  app = crearApp({ casos: container.casos, http: container.http, logger: loggerNulo });
+  container = createContainer(run.config);
+  app = createApp({ cases: container.cases, http: container.http, logger: nullLogger });
 }, 60_000);
 
 afterAll(async () => {
@@ -23,7 +23,7 @@ afterAll(async () => {
   const bookings = run.registry.rows('public.reserva');
   for (const r of (await run.pool.query<{ id: string }>('select id_seguimiento as id from public.seguimiento where id_reserva = any($1::uuid[])', [bookings])).rows) run.registry.addRow('public.seguimiento', r.id);
   for (const r of (await run.pool.query<{ id: string }>('select id from interno.outbox where id_agregado = any($1::uuid[])', [bookings])).rows) run.registry.addRow('interno.outbox', r.id);
-  await container?.cerrar();
+  await container?.close();
   await run.finish();
 }, 180_000);
 
@@ -108,12 +108,12 @@ describe('reservas de la empresa contra Supabase real', () => {
     await run.pool.query("update public.personal set estado_verificacion = 'pendiente' where id_personal = $1", [pending.profileId]);
     const unverified = await request(app).post(api(`/empresa/reservas/${booking.bookingId}/asignar`)).set(h).send({ idPersonal: pending.profileId });
     expect(unverified.status).toBe(409);
-    expect(unverified.body.error.codigo).toBe('personal_no_verificado');
+    expect(unverified.body.error.codigo).toBe('staff_not_verified');
     const foreign = await run.factory.verifiedStaff(other);
-    expect((await request(app).post(api(`/empresa/reservas/${booking.bookingId}/asignar`)).set(h).send({ idPersonal: foreign.profileId })).body.error.codigo).toBe('personal_de_otra_empresa');
+    expect((await request(app).post(api(`/empresa/reservas/${booking.bookingId}/asignar`)).set(h).send({ idPersonal: foreign.profileId })).body.error.codigo).toBe('staff_of_other_company');
     const busy = await qualifiedStaff(company, booking);
     await run.factory.booking('confirmada', { company, slot, staff: busy });
-    expect((await request(app).post(api(`/empresa/reservas/${booking.bookingId}/asignar`)).set(h).send({ idPersonal: busy.profileId })).body.error.codigo).toBe('personal_ocupado');
+    expect((await request(app).post(api(`/empresa/reservas/${booking.bookingId}/asignar`)).set(h).send({ idPersonal: busy.profileId })).body.error.codigo).toBe('staff_busy');
 
     const assigned = await request(app).post(api(`/empresa/reservas/${booking.bookingId}/asignar`)).set(h).send({ idPersonal: staff.profileId });
     expect(assigned.status).toBe(200);
@@ -126,7 +126,7 @@ describe('reservas de la empresa contra Supabase real', () => {
 
     const again = await request(app).post(api(`/empresa/reservas/${booking.bookingId}/asignar`)).set(h).send({ idPersonal: staff.profileId });
     expect(again.status).toBe(409);
-    expect(again.body.error.codigo).toBe('reserva_ya_asignada');
+    expect(again.body.error.codigo).toBe('booking_already_assigned');
   }, 120_000);
 
   it('PR-44-013 · reasignar (D-29): antes de que el personal confirme la recepción → 409; después cambia el personal, reinicia la recepción y registra el hito del nuevo; desde en_camino → 409 [D-29, S9]', async () => {
@@ -140,7 +140,7 @@ describe('reservas de la empresa contra Supabase real', () => {
 
     const early = await request(app).post(api(`/empresa/reservas/${booking.bookingId}/reasignar`)).set(h).send({ idPersonal: second.profileId, motivo: 'Se enfermó' });
     expect(early.status).toBe(409);
-    expect(early.body.error.codigo).toBe('reasignacion_no_permitida');
+    expect(early.body.error.codigo).toBe('reassignment_not_allowed');
 
     await run.pool.query('update public.reserva set fecha_confirmacion_recepcion = now() where id_reserva = $1', [booking.bookingId]);
     const moved = await request(app).post(api(`/empresa/reservas/${booking.bookingId}/reasignar`)).set(h).send({ idPersonal: second.profileId, motivo: 'Se enfermó' });
@@ -159,7 +159,7 @@ describe('reservas de la empresa contra Supabase real', () => {
     const onTheWay = await run.factory.booking('en_camino', { company });
     const refused = await request(app).post(api(`/empresa/reservas/${onTheWay.bookingId}/cancelar`)).set(h).send({ motivo: 'Sin personal' });
     expect(refused.status).toBe(409);
-    expect(refused.body.error.codigo).toBe('cancelacion_no_permitida');
+    expect(refused.body.error.codigo).toBe('cancellation_not_allowed');
 
     const booking = await run.factory.booking('confirmada', { company, priceCents: 180_000 });
     const occupied = async () => (await run.pool.query<{ cupos_ocupados: number }>('select cupos_ocupados from public.cupo where id_cupo = $1', [booking.slotId])).rows[0]!.cupos_ocupados;

@@ -3,7 +3,7 @@ import type { AdminPaymentDetail, AdminPaymentSummary, AdminPaymentsService } fr
 import { resourceId } from '../../params.js';
 import { getActor } from '../../request-context.js';
 import {
-  esquemaComision, esquemaConsultaConciliacion, esquemaConsultaPagina, esquemaConsultaPagosAdmin, esquemaLiquidacion, esquemaReembolso,
+  commissionSchema, reconciliationQuerySchema, pageQuerySchema, adminPaymentsQuerySchema, settlementSchema, refundSchema,
 } from '../../schemas/admin/payments.schema.js';
 import { parseBody, parseQuery } from '../../validation.js';
 
@@ -26,7 +26,7 @@ const toDetail = (p: AdminPaymentDetail) => ({
 type Handler = (svc: AdminPaymentsService) => RequestHandler;
 
 export const listPaymentsAdminController: Handler = (svc) => async (req, res) => {
-  const q = parseQuery(esquemaConsultaPagosAdmin, req);
+  const q = parseQuery(adminPaymentsQuerySchema, req);
   const p = await svc.list(getActor(res), {
     ...(q.estado ? { state: q.estado } : {}), ...(q.desde ? { from: q.desde } : {}), ...(q.hasta ? { to: q.hasta } : {}), ...paging(q),
   });
@@ -39,12 +39,12 @@ export const getPaymentAdminController: Handler = (svc) => async (req, res) => {
 
 export const refundPaymentController: Handler = (svc) => async (req, res) => {
   const id = resourceId(req);
-  const b = parseBody(esquemaReembolso, req);
+  const b = parseBody(refundSchema, req);
   res.json(toDetail(await svc.refund(getActor(res), id, { amountCents: b.montoCentavos, reason: b.motivo })));
 };
 
 export const pendingRefundsController: Handler = (svc) => async (req, res) => {
-  const q = parseQuery(esquemaConsultaPagina, req);
+  const q = parseQuery(pageQuerySchema, req);
   const p = await svc.pendingRefunds(getActor(res), paging(q));
   res.json({
     elementos: p.items.map((r) => ({
@@ -56,12 +56,12 @@ export const pendingRefundsController: Handler = (svc) => async (req, res) => {
 };
 
 export const settlePaymentsController: Handler = (svc) => async (req, res) => {
-  const b = parseBody(esquemaLiquidacion, req);
+  const b = parseBody(settlementSchema, req);
   res.json({ liquidados: (await svc.settle(getActor(res), b.idsPago)).settled });
 };
 
 export const reconcileController: Handler = (svc) => async (req, res) => {
-  const q = parseQuery(esquemaConsultaConciliacion, req);
+  const q = parseQuery(reconciliationQuerySchema, req);
   const r = await svc.reconcile(getActor(res), q.fecha);
   res.json({
     fecha: r.day, revisados: r.reviewed, coincidencias: r.matching, truncado: r.truncated,
@@ -75,7 +75,7 @@ export const reconcileController: Handler = (svc) => async (req, res) => {
 
 export const setCommissionController: Handler = (svc) => async (req, res) => {
   const id = resourceId(req);
-  const b = parseBody(esquemaComision, req);
+  const b = parseBody(commissionSchema, req);
   const r = await svc.setCommission(getActor(res), id, b.tasaComision);
   res.json({ idEmpresa: r.companyId, tasaComision: r.commissionRate });
 };

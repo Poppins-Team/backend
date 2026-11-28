@@ -1,8 +1,8 @@
-import type { Transaccion } from '../../domain/common/unit-of-work.js';
+import type { Transaction } from '../../domain/common/unit-of-work.js';
 import type { ActorContext } from '../../domain/identity/actor.js';
 import type { AccessRequirement } from '../../domain/identity/authorization.js';
-import type { NivelAutenticacion } from '../../domain/identity/ports.js';
-import type { NivelAdmin, Rol } from '../../domain/identity/roles.js';
+import type { AuthLevel } from '../../domain/identity/ports.js';
+import type { AdminLevel, Role } from '../../domain/identity/roles.js';
 import type { OwnProfileChanges, OwnProfileView } from '../../domain/identity/repositories/own-profiles.js';
 import type { Address, AddressInput, Phone, PhoneInput } from '../../domain/identity/repositories/household-data.js';
 import type { CompanyDocumentType } from '../administration/contract.js';
@@ -18,7 +18,7 @@ export { levelsFor } from '../../domain/identity/authorization.js';
 /** Resultado de autenticar: un actor con perfil, o una credencial válida todavía sin rol (D-33, Google). */
 export type AuthenticationResult =
   | { kind: 'actor'; actor: ActorContext }
-  | { kind: 'unregistered'; authId: string; aal: NivelAutenticacion };
+  | { kind: 'unregistered'; authId: string; aal: AuthLevel };
 
 export type Authenticate = (token: string) => Promise<AuthenticationResult>;
 /** Lanza NoAutenticado si el token ya no está respaldado por una sesión activa en Auth (RS-04). */
@@ -32,12 +32,12 @@ export type Authorize = (actor: ActorContext, requirement: AccessRequirement) =>
 
 /** Referencia a una cuenta: rol y id de su fila de perfil. */
 export interface AccountRef {
-  role: Rol;
+  role: Role;
   profileId: string;
 }
 
 export interface CreateAccountInput {
-  role: Rol;
+  role: Role;
   email: string;
   password: string;
   firstNames: string;
@@ -45,14 +45,14 @@ export interface CreateAccountInput {
   /** Versión de la política de privacidad aceptada: sin consentimiento no hay cuenta (RN-14). */
   policyVersion: string;
   /** Administrador nuevo. */
-  level?: NivelAdmin;
+  level?: AdminLevel;
   /** Personal nuevo: su zona de cobertura en la empresa del responsable. */
   zoneId?: string;
   /**
    * Trabajo de otros módulos que debe quedar en la MISMA transacción que el perfil (por ejemplo, las categorías, los
    * horarios y la verificación del personal, CP4.2). Si falla, no queda ni perfil ni credencial (compensación).
    */
-  withinTransaction?: (tx: Transaccion, profileId: string) => Promise<void>;
+  withinTransaction?: (tx: Transaction, profileId: string) => Promise<void>;
 }
 
 export interface CredentialChanges {
@@ -76,7 +76,7 @@ export interface AccountService {
    * CP6.2, solo superadmin: cambia el nivel de un administrador. Nunca sube a superadmin (§6.2). Un superadmin solo
    * se degrada a sí mismo y nunca si es el último (409 `ultimo_superadmin`).
    */
-  changeAdminLevel(actor: ActorContext, adminId: string, level: Exclude<NivelAdmin, 'superadmin'>): Promise<void>;
+  changeAdminLevel(actor: ActorContext, adminId: string, level: Exclude<AdminLevel, 'superadmin'>): Promise<void>;
 }
 
 /** Datos de una persona que se registra a sí misma. Sin versión de política no hay cuenta (RN-14). */
@@ -148,14 +148,14 @@ export type {
  * compensación con Auth y bitácora.
  */
 export interface AdminAccountsService {
-  list(actor: ActorContext, q: { role?: Rol; state?: AdminAccountState; q?: string; page?: number; limit?: number }): Promise<{ items: AdminAccountSummary[]; page: number; limit: number; total: number }>;
-  get(actor: ActorContext, role: Rol, profileId: string): Promise<AdminAccountDetail>;
-  suspend(actor: ActorContext, role: Rol, profileId: string): Promise<AdminAccountDetail>;
-  reactivate(actor: ActorContext, role: Rol, profileId: string): Promise<AdminAccountDetail>;
-  editCredentials(actor: ActorContext, role: Rol, profileId: string, changes: CredentialChanges): Promise<void>;
-  remove(actor: ActorContext, role: Rol, profileId: string): Promise<{ outcome: 'deleted' | 'anonymized' }>;
-  createAdmin(actor: ActorContext, input: Omit<CreateAccountInput, 'role' | 'zoneId' | 'withinTransaction' | 'level'> & { level: Exclude<NivelAdmin, 'superadmin'> }): Promise<AdminAccountDetail>;
-  changeAdminLevel(actor: ActorContext, adminId: string, level: Exclude<NivelAdmin, 'superadmin'>): Promise<AdminAccountDetail>;
+  list(actor: ActorContext, q: { role?: Role; state?: AdminAccountState; q?: string; page?: number; limit?: number }): Promise<{ items: AdminAccountSummary[]; page: number; limit: number; total: number }>;
+  get(actor: ActorContext, role: Role, profileId: string): Promise<AdminAccountDetail>;
+  suspend(actor: ActorContext, role: Role, profileId: string): Promise<AdminAccountDetail>;
+  reactivate(actor: ActorContext, role: Role, profileId: string): Promise<AdminAccountDetail>;
+  editCredentials(actor: ActorContext, role: Role, profileId: string, changes: CredentialChanges): Promise<void>;
+  remove(actor: ActorContext, role: Role, profileId: string): Promise<{ outcome: 'deleted' | 'anonymized' }>;
+  createAdmin(actor: ActorContext, input: Omit<CreateAccountInput, 'role' | 'zoneId' | 'withinTransaction' | 'level'> & { level: Exclude<AdminLevel, 'superadmin'> }): Promise<AdminAccountDetail>;
+  changeAdminLevel(actor: ActorContext, adminId: string, level: Exclude<AdminLevel, 'superadmin'>): Promise<AdminAccountDetail>;
 }
 
 /** Contrato de identity para la administración (CP6.1): activar responsables invitados y verificar personal. */

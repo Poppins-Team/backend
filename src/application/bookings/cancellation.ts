@@ -1,7 +1,7 @@
 import { cancellationPreview, type CancellationPenalties, type CancellationPreview } from '../../domain/bookings/cancellation-policy.js';
 import type { BookingTransitions } from '../../domain/bookings/repositories/bookings.js';
-import type { UnidadDeTrabajo } from '../../domain/common/unit-of-work.js';
-import { Conflicto, NoEncontrado } from '../../shared/errors.js';
+import type { UnitOfWork } from '../../domain/common/unit-of-work.js';
+import { Conflict, NotFound } from '../../shared/errors.js';
 import type { EnqueueEvent } from '../audit/contract.js';
 import type { CatalogBookingSupply } from '../catalog/contract.js';
 import type { CancellationSettlement } from '../payments/contract.js';
@@ -12,7 +12,7 @@ export interface BookingCancellationDeps {
   settlement: CancellationSettlement;
   supply: Pick<CatalogBookingSupply, 'releaseSlot'>;
   enqueue: EnqueueEvent;
-  unitOfWork: UnidadDeTrabajo;
+  unitOfWork: UnitOfWork;
   penalties: CancellationPenalties;
 }
 
@@ -29,7 +29,7 @@ const toView = (p: CancellationPreview): CancellationView => (p.allowed
  * monto (por ejemplo, el personal arrancó mientras decidía), 409 con la vista previa nueva y nada cambia.
  */
 export function createBookingCancellationService(deps: BookingCancellationDeps): BookingCancellationService {
-  const notFound = () => new NoEncontrado('Reserva no encontrada', 'reserva_no_encontrada');
+  const notFound = () => new NotFound('Reserva no encontrada', 'booking_not_found');
 
   return {
     async preview(actor, bookingId) {
@@ -40,7 +40,7 @@ export function createBookingCancellationService(deps: BookingCancellationDeps):
     },
 
     async cancel(actor, bookingId, input) {
-      return deps.unitOfWork.ejecutar(async (tx) => {
+      return deps.unitOfWork.run(async (tx) => {
         const b = await deps.bookings.payable(bookingId, tx);
         if (!b || b.householdId !== actor.profileId) throw notFound();
         const charge = PAID.has(b.state) ? await deps.settlement.approvedCharge(bookingId, tx) : null;
@@ -48,11 +48,11 @@ export function createBookingCancellationService(deps: BookingCancellationDeps):
 
         if (!p.allowed) {
           throw p.reason === 'en_ejecucion'
-            ? new Conflicto('El servicio ya empezó o terminó: no se puede cancelar. Abra un ticket de soporte', 'cancelacion_no_permitida')
-            : new Conflicto('La reserva ya está cancelada', 'reserva_cancelada');
+            ? new Conflict('El servicio ya empezó o terminó: no se puede cancelar. Abra un ticket de soporte', 'cancellation_not_allowed')
+            : new Conflict('La reserva ya está cancelada', 'booking_cancelled');
         }
         if (p.retainedCents !== input.acceptedRetainedCents) {
-          throw new Conflicto('La penalidad cambió; revise la nueva vista previa', 'penalidad_cambio', {
+          throw new Conflict('La penalidad cambió; revise la nueva vista previa', 'penalty_changed', {
             vistaPrevia: {
               estado: p.state, porcentaje: p.percent, montoCobradoCentavos: p.chargedCents,
               montoRetenidoCentavos: p.retainedCents, montoReembolsoCentavos: p.refundCents,
@@ -61,7 +61,7 @@ export function createBookingCancellationService(deps: BookingCancellationDeps):
         }
 
         const done = await deps.bookings.cancelFrom(bookingId, CANCELLABLE, input.reason, tx);
-        if (!done) throw new Conflicto('La reserva cambió de estado; intente de nuevo', 'reserva_no_cancelable');
+        if (!done) throw new Conflict('La reserva cambió de estado; intente de nuevo', 'booking_not_cancellable');
         await deps.supply.releaseSlot(done.slotId, tx);
         if (charge) await deps.settlement.settle(bookingId, p.retainedCents, tx);
         await deps.enqueue({ eventType: 'reserva_cancelada', aggregate: 'reserva', aggregateId: bookingId, payload: { porHogar: true } }, tx);

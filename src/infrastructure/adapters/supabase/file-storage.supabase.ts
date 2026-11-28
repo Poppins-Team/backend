@@ -1,54 +1,54 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { ErrorInterno, ServicioExternoNoDisponible, type ErrorAplicacion } from '../../../shared/errors.js';
-import { SEGUNDOS_URL_FIRMADA, type AlmacenArchivos, type Bucket } from '../../../domain/common/file-storage.js';
+import { InternalError, ExternalServiceUnavailable, type AppError } from '../../../shared/errors.js';
+import { SIGNED_URL_SECONDS, type FileStorage, type Bucket } from '../../../domain/common/file-storage.js';
 
-function traducirErrorStorage(e: unknown): ErrorAplicacion {
+function translateStorageError(e: unknown): AppError {
   const err = (typeof e === 'object' && e !== null ? e : {}) as { status?: number; statusCode?: string | number; name?: string };
-  const estado = Number(err.status ?? err.statusCode ?? NaN);
-  if (Number.isNaN(estado) || estado >= 500 || err.name === 'TimeoutError' || err.name === 'AbortError' || err.name === 'StorageUnknownError') {
-    return new ServicioExternoNoDisponible('El almacén de archivos no está disponible', 'almacen_no_disponible', e);
+  const status = Number(err.status ?? err.statusCode ?? NaN);
+  if (Number.isNaN(status) || status >= 500 || err.name === 'TimeoutError' || err.name === 'AbortError' || err.name === 'StorageUnknownError') {
+    return new ExternalServiceUnavailable('El almacén de archivos no está disponible', 'storage_unavailable', e);
   }
-  return new ErrorInterno(undefined, undefined, e);
+  return new InternalError(undefined, undefined, e);
 }
 
-/** Adaptador de `AlmacenArchivos` sobre Supabase Storage con buckets privados (D-10, RS-16). */
-export class AlmacenArchivosSupabase implements AlmacenArchivos {
-  constructor(private readonly cliente: SupabaseClient) {}
+/** Adaptador de `FileStorage` sobre Supabase Storage con buckets privados (D-10, RS-16). */
+export class SupabaseFileStorage implements FileStorage {
+  constructor(private readonly client: SupabaseClient) {}
 
-  async subir(bucket: Bucket, ruta: string, contenido: Buffer, tipoContenido: string): Promise<void> {
-    const { error } = await this.envolver(() =>
-      this.cliente.storage.from(bucket).upload(ruta, contenido, { contentType: tipoContenido, upsert: false, cacheControl: 'no-store' }),
+  async upload(bucket: Bucket, path: string, content: Buffer, contentType: string): Promise<void> {
+    const { error } = await this.wrap(() =>
+      this.client.storage.from(bucket).upload(path, content, { contentType: contentType, upsert: false, cacheControl: 'no-store' }),
     );
-    if (error) throw traducirErrorStorage(error);
+    if (error) throw translateStorageError(error);
   }
 
-  async eliminar(bucket: Bucket, rutas: readonly string[]): Promise<void> {
-    if (rutas.length === 0) return;
-    const { error } = await this.envolver(() => this.cliente.storage.from(bucket).remove([...rutas]));
-    if (error) throw traducirErrorStorage(error);
+  async delete(bucket: Bucket, routes: readonly string[]): Promise<void> {
+    if (routes.length === 0) return;
+    const { error } = await this.wrap(() => this.client.storage.from(bucket).remove([...routes]));
+    if (error) throw translateStorageError(error);
   }
 
-  async urlFirmada(bucket: Bucket, ruta: string, segundos = SEGUNDOS_URL_FIRMADA): Promise<string> {
-    const { data, error } = await this.envolver(() => this.cliente.storage.from(bucket).createSignedUrl(ruta, segundos));
-    if (error || !data) throw traducirErrorStorage(error);
+  async signedUrl(bucket: Bucket, path: string, seconds = SIGNED_URL_SECONDS): Promise<string> {
+    const { data, error } = await this.wrap(() => this.client.storage.from(bucket).createSignedUrl(path, seconds));
+    if (error || !data) throw translateStorageError(error);
     return data.signedUrl;
   }
 
-  async existe(bucket: Bucket, ruta: string): Promise<boolean> {
-    const { data, error } = await this.envolver(() => this.cliente.storage.from(bucket).exists(ruta));
+  async exists(bucket: Bucket, path: string): Promise<boolean> {
+    const { data, error } = await this.wrap(() => this.client.storage.from(bucket).exists(path));
     if (error) {
-      const estado = Number((error as { status?: number; statusCode?: string | number }).status ?? (error as { statusCode?: string | number }).statusCode);
-      if (estado === 400 || estado === 404) return false;
-      throw traducirErrorStorage(error);
+      const status = Number((error as { status?: number; statusCode?: string | number }).status ?? (error as { statusCode?: string | number }).statusCode);
+      if (status === 400 || status === 404) return false;
+      throw translateStorageError(error);
     }
     return data;
   }
 
-  private async envolver<T>(llamada: () => Promise<T>): Promise<T> {
+  private async wrap<T>(call: () => Promise<T>): Promise<T> {
     try {
-      return await llamada();
+      return await call();
     } catch (e) {
-      throw traducirErrorStorage(e);
+      throw translateStorageError(e);
     }
   }
 }

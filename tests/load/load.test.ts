@@ -6,9 +6,9 @@ import path from 'node:path';
 import autocannon from 'autocannon';
 import express from 'express';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { crearApp } from '../../src/app.js';
-import { crearContenedor, type Contenedor } from '../../src/composition/container.js';
-import { loggerNulo } from '../../src/shared/log.js';
+import { createApp } from '../../src/app.js';
+import { createContainer, type Container } from '../../src/composition/container.js';
+import { nullLogger } from '../../src/shared/log.js';
 import type { TestCompany, TestHousehold, TestSlot } from '../support/factories.js';
 import { startTestRun, type TestRunContext } from '../support/test-run-context.js';
 
@@ -30,7 +30,7 @@ import { startTestRun, type TestRunContext } from '../support/test-run-context.j
  * Los límites por IP se prueban aparte (S8). Aquí cada petición trae su propia IP (`X-Forwarded-For` con
  * `trust proxy` = 1): 40 usuarios reales no comparten una IP, y la prueba mide latencia, no el limitador.
  *
- * Solo corre con POPPINS_LOAD=1 (`npm run verificar -- --completo --carga`).
+ * Solo corre con POPPINS_LOAD=1 (`npm run verify -- --full --load`).
  */
 const CONNECTIONS = 40;
 const DURATION_S = 60;
@@ -55,7 +55,7 @@ interface Sample { ms: number; status: number }
 interface PhaseResult { result: autocannon.Result; samples: Map<Endpoint, Sample[]> }
 
 let run: TestRunContext;
-let container: Contenedor;
+let container: Container;
 let server: http.Server;
 /** Cupos de gran capacidad donde agenda la carga (para registrar lo creado antes de limpiar). */
 let loadSlots: string[] = [];
@@ -95,8 +95,8 @@ function summarize(p: PhaseResult) {
 
 beforeAll(async () => {
   run = await startTestRun();
-  container = crearContenedor(run.config);
-  const app = crearApp({ casos: container.casos, http: { ...container.http, confiarEnProxy: 1 }, logger: loggerNulo });
+  container = createContainer(run.config);
+  const app = createApp({ cases: container.cases, http: { ...container.http, trustProxy: 1 }, logger: nullLogger });
 
   // Datos: 5 empresas certificadas en la zona que ofrecen la categoría; la primera recibe las reservas en 10 cupos
   // de gran capacidad y tiene 25 reservas confirmadas para su listado.
@@ -195,7 +195,7 @@ afterAll(async () => {
   // el pool de la API (espera a que terminen sus consultas) y recién entonces se registra lo que creó la carga.
   server?.closeAllConnections();
   if (server?.listening) await new Promise<void>((resolve) => server.close(() => resolve()));
-  await container?.cerrar();
+  await container?.close();
   if (loadSlots.length > 0) {
     const created = await run.pool.query<{ id: string }>('select id_reserva as id from public.reserva where id_cupo = any($1::uuid[])', [loadSlots]);
     for (const r of created.rows) run.registry.addRow('public.reserva', r.id);

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createHouseholdTicketService } from '../../../src/application/support/household-tickets.js';
 import type { TicketType } from '../../../src/domain/support/repositories/tickets.js';
-import type { Transaccion, UnidadDeTrabajo } from '../../../src/domain/common/unit-of-work.js';
+import type { Transaction, UnitOfWork } from '../../../src/domain/common/unit-of-work.js';
 import type { OpenTicket } from '../../../src/application/support/contract.js';
 import type { Tickets, TicketDetail } from '../../../src/domain/support/repositories/tickets.js';
 
@@ -50,8 +50,8 @@ describe('householdTickets service', () => {
         addManagerMessage: vi.fn(),
       };
 
-      const mockUnitOfWork: UnidadDeTrabajo = {
-        ejecutar: vi.fn(async <T>(work: (tx: Transaccion) => Promise<T>) => work({ tipo: 'transaccion' } as Transaccion)) as UnidadDeTrabajo['ejecutar'],
+      const mockUnitOfWork: UnitOfWork = {
+        run: vi.fn(async <T>(work: (tx: Transaction) => Promise<T>) => work({ type: 'transaction' } as Transaction)) as UnitOfWork['run'],
       };
 
       const service = createHouseholdTicketService({
@@ -94,8 +94,8 @@ describe('householdTickets service', () => {
         addManagerMessage: vi.fn(),
       };
 
-      const mockUnitOfWork: UnidadDeTrabajo = {
-        ejecutar: vi.fn(async <T>(work: (tx: Transaccion) => Promise<T>) => work({ tipo: 'transaccion' } as Transaccion)) as UnidadDeTrabajo['ejecutar'],
+      const mockUnitOfWork: UnitOfWork = {
+        run: vi.fn(async <T>(work: (tx: Transaction) => Promise<T>) => work({ type: 'transaction' } as Transaction)) as UnitOfWork['run'],
       };
 
       const service = createHouseholdTicketService({
@@ -111,8 +111,8 @@ describe('householdTickets service', () => {
         bookingId: 'otra-reserva',
         description: 'Problema',
       })).rejects.toMatchObject({
-        estadoHttp: 404,
-        codigo: 'reserva_no_encontrada',
+        httpStatus: 404,
+        code: 'booking_not_found',
       });
 
       expect(mockOpenTicket).not.toHaveBeenCalled();
@@ -131,8 +131,8 @@ describe('householdTickets service', () => {
         addManagerMessage: vi.fn(),
       };
 
-      const mockUnitOfWork: UnidadDeTrabajo = {
-        ejecutar: vi.fn(async <T>(work: (tx: Transaccion) => Promise<T>) => work({ tipo: 'transaccion' } as Transaccion)) as UnidadDeTrabajo['ejecutar'],
+      const mockUnitOfWork: UnitOfWork = {
+        run: vi.fn(async <T>(work: (tx: Transaction) => Promise<T>) => work({ type: 'transaction' } as Transaction)) as UnitOfWork['run'],
       };
 
       const service = createHouseholdTicketService({
@@ -144,8 +144,8 @@ describe('householdTickets service', () => {
       });
 
       await expect(service.get(actor, 'ticket-no-existe')).rejects.toMatchObject({
-        estadoHttp: 404,
-        codigo: 'ticket_no_encontrado',
+        httpStatus: 404,
+        code: 'ticket_not_found',
       });
     });
   });
@@ -176,8 +176,8 @@ describe('householdTickets service', () => {
         addManagerMessage: vi.fn(),
       };
 
-      const mockUnitOfWork: UnidadDeTrabajo = {
-        ejecutar: ((work: (tx: { tipo: 'transaccion' }) => Promise<unknown>) => work({ tipo: 'transaccion' })) as UnidadDeTrabajo['ejecutar'],
+      const mockUnitOfWork: UnitOfWork = {
+        run: ((work: (tx: { type: 'transaction' }) => Promise<unknown>) => work({ type: 'transaction' })) as UnitOfWork['run'],
       };
 
       const service1 = createHouseholdTicketService({
@@ -189,8 +189,8 @@ describe('householdTickets service', () => {
       });
 
       await expect(service1.addMessage(actor, 'ticket-resuelto', 'Mensaje de seguimiento')).rejects.toMatchObject({
-        estadoHttp: 409,
-        codigo: 'ticket_resuelto',
+        httpStatus: 409,
+        code: 'ticket_resolved',
       });
       expect(mockTickets.addHouseholdMessage).not.toHaveBeenCalled();
 
@@ -199,7 +199,7 @@ describe('householdTickets service', () => {
       vi.mocked(mockTickets.getForHousehold).mockResolvedValue({ ...(await mockTickets.getForHousehold('hogar-1', 'x'))!, state: 'abierto' });
       vi.mocked(mockTickets.addHouseholdMessage).mockResolvedValue(added);
       await expect(service1.addMessage(actor, 'ticket-resuelto', 'Sigo esperando')).resolves.toEqual(added);
-      expect(mockTickets.addHouseholdMessage).toHaveBeenCalledWith('ticket-resuelto', actor.profileId, 'Sigo esperando', { tipo: 'transaccion' });
+      expect(mockTickets.addHouseholdMessage).toHaveBeenCalledWith('ticket-resuelto', actor.profileId, 'Sigo esperando', { type: 'transaction' });
     });
   });
 
@@ -215,8 +215,8 @@ describe('householdTickets service', () => {
         addManagerMessage: vi.fn(),
       };
 
-      const mockUnitOfWork: UnidadDeTrabajo = {
-        ejecutar: vi.fn(async <T>(work: (tx: Transaccion) => Promise<T>) => work({ tipo: 'transaccion' } as Transaccion)) as UnidadDeTrabajo['ejecutar'],
+      const mockUnitOfWork: UnitOfWork = {
+        run: vi.fn(async <T>(work: (tx: Transaction) => Promise<T>) => work({ type: 'transaction' } as Transaction)) as UnitOfWork['run'],
       };
 
       const service = createHouseholdTicketService({

@@ -3,7 +3,7 @@ import type { BookingCancellationService, CancellationView } from '../../../../a
 import type { TrackingService } from '../../../../application/tracking/contract.js';
 import { resourceId } from '../../params.js';
 import { getActor } from '../../request-context.js';
-import { esquemaCancelar } from '../../schemas/bookings/follow-up.schema.js';
+import { cancelSchema } from '../../schemas/bookings/follow-up.schema.js';
 import { parseBody } from '../../validation.js';
 
 const toCancellationResponse = (v: CancellationView) => ({
@@ -35,7 +35,7 @@ export function cancellationPreviewController(cancellations: BookingCancellation
 export function cancelBookingController(cancellations: BookingCancellationService): RequestHandler {
   return async (req, res) => {
     const id = resourceId(req);
-    const b = parseBody(esquemaCancelar, req);
+    const b = parseBody(cancelSchema, req);
     const result = await cancellations.cancel(getActor(res), id, { reason: b.motivo, acceptedRetainedCents: b.montoRetenidoAceptadoCentavos });
     res.json(toCancellationResponse(result));
   };

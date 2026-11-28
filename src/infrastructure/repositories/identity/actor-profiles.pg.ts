@@ -1,23 +1,23 @@
 import type { Pool } from 'pg';
-import type { Mandato } from '../../../shared/mandate.js';
-import { RepositorioPg } from '../pg-repository.js';
+import type { Mandate } from '../../../shared/mandate.js';
+import { PgRepository } from '../pg-repository.js';
 import type { ActorProfiles, ActorProfileRecord } from '../../../domain/identity/repositories/actor-profiles.js';
-import type { Rol } from '../../../domain/identity/roles.js';
-import { NIVELES_ADMIN } from '../../../domain/identity/roles.js';
-import { aEnum } from '../../db/enums.js';
+import type { Role } from '../../../domain/identity/roles.js';
+import { ADMIN_LEVELS } from '../../../domain/identity/roles.js';
+import { toEnum } from '../../db/enums.js';
 
 /** Solo lectura (§5.3). */
-export const MANDATO: Mandato = 'L';
+export const MANDATE: Mandate = 'L';
 
-export class ActorProfilesPg extends RepositorioPg implements ActorProfiles {
+export class ActorProfilesPg extends PgRepository implements ActorProfiles {
   constructor(pool: Pool) {
     super(pool);
   }
 
-  async find(role: Rol, profileId: string): Promise<ActorProfileRecord | null> {
+  async find(role: Role, profileId: string): Promise<ActorProfileRecord | null> {
     switch (role) {
       case 'hogar': {
-        const { rows } = await this.consultar<{ id_usuario: string; id_auth: string; estado_cuenta: string }>(
+        const { rows } = await this.query<{ id_usuario: string; id_auth: string; estado_cuenta: string }>(
           undefined,
           'select id_usuario, id_auth, estado_cuenta from public.usuario where id_usuario = $1',
           [profileId]
@@ -27,11 +27,11 @@ export class ActorProfilesPg extends RepositorioPg implements ActorProfiles {
         return {
           profileId: row.id_usuario,
           authId: row.id_auth,
-          accountStatus: this.traducirEstadoCuenta(aEnum(row.estado_cuenta, ['activa', 'suspendida'], 'estado_cuenta_usuario')),
+          accountStatus: this.translateAccountStatus(toEnum(row.estado_cuenta, ['activa', 'suspendida'], 'estado_cuenta_usuario')),
         };
       }
       case 'responsable': {
-        const { rows } = await this.consultar<{
+        const { rows } = await this.query<{
           profile_id: string;
           auth_id: string;
           estado_cuenta: string;
@@ -50,13 +50,13 @@ export class ActorProfilesPg extends RepositorioPg implements ActorProfiles {
         return {
           profileId: row.profile_id,
           authId: row.auth_id,
-          accountStatus: this.traducirEstadoResponsable(aEnum(row.estado_cuenta, ['invitado', 'activo', 'suspendido'], 'estado_cuenta_responsable')),
+          accountStatus: this.translateManagerStatus(toEnum(row.estado_cuenta, ['invitado', 'activo', 'suspendido'], 'estado_cuenta_responsable')),
           companyId: row.company_id,
-          companyStatus: this.traducirEstadoEmpresa(aEnum(row.estado_operativo, ['pendiente', 'certificada', 'suspendida'], 'estado_operativo_empresa')),
+          companyStatus: this.translateCompanyStatus(toEnum(row.estado_operativo, ['pendiente', 'certificada', 'suspendida'], 'estado_operativo_empresa')),
         };
       }
       case 'personal': {
-        const { rows } = await this.consultar<{
+        const { rows } = await this.query<{
           profile_id: string;
           auth_id: string;
           estado_cuenta: string;
@@ -77,14 +77,14 @@ export class ActorProfilesPg extends RepositorioPg implements ActorProfiles {
         return {
           profileId: row.profile_id,
           authId: row.auth_id,
-          accountStatus: this.traducirEstadoCuenta(aEnum(row.estado_cuenta, ['activa', 'suspendida'], 'estado_cuenta_personal')),
+          accountStatus: this.translateAccountStatus(toEnum(row.estado_cuenta, ['activa', 'suspendida'], 'estado_cuenta_personal')),
           companyId: row.company_id,
-          companyStatus: this.traducirEstadoEmpresa(aEnum(row.estado_operativo, ['pendiente', 'certificada', 'suspendida'], 'estado_operativo_empresa')),
-          verificationStatus: this.traducirVerificacion(aEnum(row.estado_verificacion, ['pendiente', 'aprobada', 'rechazada'], 'estado_verificacion')),
+          companyStatus: this.translateCompanyStatus(toEnum(row.estado_operativo, ['pendiente', 'certificada', 'suspendida'], 'estado_operativo_empresa')),
+          verificationStatus: this.translateVerification(toEnum(row.estado_verificacion, ['pendiente', 'aprobada', 'rechazada'], 'estado_verificacion')),
         };
       }
       case 'administrador': {
-        const { rows } = await this.consultar<{
+        const { rows } = await this.query<{
           profile_id: string;
           auth_id: string;
           nivel_permiso: string;
@@ -99,31 +99,31 @@ export class ActorProfilesPg extends RepositorioPg implements ActorProfiles {
           profileId: row.profile_id,
           authId: row.auth_id,
           accountStatus: 'active',
-          level: aEnum(row.nivel_permiso, NIVELES_ADMIN, 'nivel_permiso_admin'),
+          level: toEnum(row.nivel_permiso, ADMIN_LEVELS, 'nivel_permiso_admin'),
         };
       }
     }
   }
 
-  private traducirEstadoCuenta(estado: 'activa' | 'suspendida'): 'active' | 'suspended' {
-    return estado === 'activa' ? 'active' : 'suspended';
+  private translateAccountStatus(status: 'activa' | 'suspendida'): 'active' | 'suspended' {
+    return status === 'activa' ? 'active' : 'suspended';
   }
 
-  private traducirEstadoResponsable(estado: 'invitado' | 'activo' | 'suspendido'): 'invited' | 'active' | 'suspended' {
-    if (estado === 'invitado') return 'invited';
-    if (estado === 'activo') return 'active';
+  private translateManagerStatus(status: 'invitado' | 'activo' | 'suspendido'): 'invited' | 'active' | 'suspended' {
+    if (status === 'invitado') return 'invited';
+    if (status === 'activo') return 'active';
     return 'suspended';
   }
 
-  private traducirEstadoEmpresa(estado: 'pendiente' | 'certificada' | 'suspendida'): 'pending' | 'certified' | 'suspended' {
-    if (estado === 'pendiente') return 'pending';
-    if (estado === 'certificada') return 'certified';
+  private translateCompanyStatus(status: 'pendiente' | 'certificada' | 'suspendida'): 'pending' | 'certified' | 'suspended' {
+    if (status === 'pendiente') return 'pending';
+    if (status === 'certificada') return 'certified';
     return 'suspended';
   }
 
-  private traducirVerificacion(estado: 'pendiente' | 'aprobada' | 'rechazada'): 'pending' | 'verified' | 'rejected' {
-    if (estado === 'pendiente') return 'pending';
-    if (estado === 'aprobada') return 'verified';
+  private translateVerification(status: 'pendiente' | 'aprobada' | 'rechazada'): 'pending' | 'verified' | 'rejected' {
+    if (status === 'pendiente') return 'pending';
+    if (status === 'aprobada') return 'verified';
     return 'rejected';
   }
 }

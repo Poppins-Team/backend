@@ -5,13 +5,13 @@ import { createCompanyManagementService } from '../../../src/application/catalog
 import type { CompanyAdmin, CompanyOperationalStatus, CompanyProfileAdmin } from '../../../src/domain/catalog/repositories/company-admin.js';
 import type { ActorContext } from '../../../src/domain/identity/actor.js';
 import { FileInspectorSharp } from '../../../src/infrastructure/adapters/file-inspector.js';
-import { AlmacenMemoria } from '../../support/doubles/other-doubles.js';
+import { InMemoryStorage } from '../../support/doubles/other-doubles.js';
 import { minimalPdf, pngImage } from '../../support/files.js';
 
 /** Gestión de la empresa (CP4.1) con dobles: empresa en memoria, almacén en memoria y el inspector real. */
 const actor: ActorContext = { authId: 'a-1', role: 'responsable', profileId: 'r-1', aal: 'aal1', accountStatus: 'active', companyId: 'e-1', companyStatus: 'certified' };
 
-let storage: AlmacenMemoria;
+let storage: InMemoryStorage;
 let profile: CompanyProfileAdmin;
 let failSetLogo: boolean;
 let opened: { companyId: string; documents: readonly VerificationDocument[] }[];
@@ -62,14 +62,14 @@ function service() {
     openVerification: async (companyId, documents) => { opened.push({ companyId, documents }); return `v-${opened.length}`; },
     storage, fileInspector: new FileInspectorSharp(),
     enqueue: async (e) => { events.push(e); },
-    unitOfWork: { ejecutar: (work) => work({ tipo: 'transaccion' }) },
+    unitOfWork: { run: (work) => work({ type: 'transaction' }) },
   });
 }
 
 const withStatus = (status: CompanyOperationalStatus) => { profile.status = status; };
 
 beforeEach(() => {
-  storage = new AlmacenMemoria();
+  storage = new InMemoryStorage();
   failSetLogo = false;
   opened = [];
   events = [];
@@ -86,10 +86,10 @@ describe('gestión de la empresa', () => {
     const svc = service();
     const view = await svc.setLogo(actor, await pngImage());
     expect(profile.logoPath).toMatch(/^empresas\/e-1\/logo-[0-9a-f-]+\.png$/);
-    expect([...storage.archivos.keys()]).toEqual([`perfiles/${profile.logoPath}`]);
+    expect([...storage.files.keys()]).toEqual([`perfiles/${profile.logoPath}`]);
     expect(view.logoUrl).toContain(profile.logoPath);
     expect(view).not.toHaveProperty('logoPath');
-    await expect(svc.setLogo(actor, minimalPdf())).rejects.toMatchObject({ estadoHttp: 400, codigo: 'logo_no_imagen' });
+    await expect(svc.setLogo(actor, minimalPdf())).rejects.toMatchObject({ httpStatus: 400, code: 'logo_not_image' });
   });
 
   it('PR-41-002 · un logo nuevo borra el anterior del almacén; si la base falla, el archivo recién subido se borra (compensación) [D-10]', async () => {
@@ -97,18 +97,18 @@ describe('gestión de la empresa', () => {
     await svc.setLogo(actor, await pngImage());
     const first = profile.logoPath!;
     await svc.setLogo(actor, await pngImage());
-    expect([...storage.archivos.keys()]).toEqual([`perfiles/${profile.logoPath}`]);
+    expect([...storage.files.keys()]).toEqual([`perfiles/${profile.logoPath}`]);
     expect(profile.logoPath).not.toBe(first);
     failSetLogo = true;
     await expect(svc.setLogo(actor, await pngImage())).rejects.toThrow('la base falló');
-    expect([...storage.archivos.keys()]).toEqual([`perfiles/${profile.logoPath}`]);
+    expect([...storage.files.keys()]).toEqual([`perfiles/${profile.logoPath}`]);
   });
 
   it('PR-41-003 · zonas: una zona con personal no se borra (409 zona_con_personal); una de otra empresa es 404 al editar y al borrar [CP4.1, RS-07]', async () => {
     const svc = service();
-    await expect(svc.deleteZone(actor, 'z-b')).rejects.toMatchObject({ estadoHttp: 409, codigo: 'zona_con_personal' });
-    await expect(svc.deleteZone(actor, 'z-x')).rejects.toMatchObject({ estadoHttp: 404, codigo: 'zona_no_encontrada' });
-    await expect(svc.updateZone(actor, 'z-x', { zone: 'Mía' })).rejects.toMatchObject({ estadoHttp: 404 });
+    await expect(svc.deleteZone(actor, 'z-b')).rejects.toMatchObject({ httpStatus: 409, code: 'zone_has_staff' });
+    await expect(svc.deleteZone(actor, 'z-x')).rejects.toMatchObject({ httpStatus: 404, code: 'zone_not_found' });
+    await expect(svc.updateZone(actor, 'z-x', { zone: 'Mía' })).rejects.toMatchObject({ httpStatus: 404 });
     await svc.deleteZone(actor, 'z-a');
     expect((await svc.listZones(actor)).map((z) => z.zoneId)).toEqual(['z-b']);
   });
@@ -116,25 +116,25 @@ describe('gestión de la empresa', () => {
   it('PR-41-004 · servicios y adicionales: una categoría o un adicional inexistente es 404; quitar uno que no se ofrece es 404 [CP4.1]', async () => {
     const svc = service();
     expect(await svc.putService(actor, 'cat-1', { priceCents: 100_000, durationMinutes: 120 })).toMatchObject({ categoryId: 'cat-1' });
-    await expect(svc.putService(actor, 'cat-9', { priceCents: 1, durationMinutes: 60 })).rejects.toMatchObject({ estadoHttp: 404, codigo: 'categoria_no_encontrada' });
-    await expect(svc.deleteService(actor, 'cat-9')).rejects.toMatchObject({ estadoHttp: 404, codigo: 'servicio_no_encontrado' });
-    await expect(svc.putAddon(actor, 'ad-9', 1)).rejects.toMatchObject({ estadoHttp: 404, codigo: 'adicional_no_encontrado' });
-    await expect(svc.deleteAddon(actor, 'ad-9')).rejects.toMatchObject({ estadoHttp: 404 });
+    await expect(svc.putService(actor, 'cat-9', { priceCents: 1, durationMinutes: 60 })).rejects.toMatchObject({ httpStatus: 404, code: 'category_not_found' });
+    await expect(svc.deleteService(actor, 'cat-9')).rejects.toMatchObject({ httpStatus: 404, code: 'service_not_found' });
+    await expect(svc.putAddon(actor, 'ad-9', 1)).rejects.toMatchObject({ httpStatus: 404, code: 'addon_not_found' });
+    await expect(svc.deleteAddon(actor, 'ad-9')).rejects.toMatchObject({ httpStatus: 404 });
   });
 
   it('PR-41-005 · reenvío de documentos: con la empresa pendiente abre una verificación nueva con un documento de cada tipo y encola verificacion_pendiente; certificada → 409; incompleto → 400 [CP4.1, D-30]', async () => {
     withStatus('pendiente');
     const svc = service();
     const docs = [{ type: 'rnc', content: minimalPdf() }, { type: 'poliza', content: await pngImage() }, { type: 'representante_legal', content: minimalPdf() }];
-    await expect(svc.resubmitDocuments(actor, docs.slice(0, 2))).rejects.toMatchObject({ estadoHttp: 400, codigo: 'documentos_incompletos' });
+    await expect(svc.resubmitDocuments(actor, docs.slice(0, 2))).rejects.toMatchObject({ httpStatus: 400, code: 'incomplete_documents' });
     const result = await svc.resubmitDocuments(actor, docs);
     expect(result.status).toBe('pendiente');
     expect(opened).toHaveLength(1);
     expect(opened[0]!.documents.map((d) => d.type).sort()).toEqual(['poliza', 'representante_legal', 'rnc']);
-    expect(storage.archivos.size).toBe(3);
+    expect(storage.files.size).toBe(3);
     expect(events).toEqual([{ eventType: 'verificacion_pendiente', aggregate: 'empresa', aggregateId: 'e-1' }]);
 
     withStatus('certificada');
-    await expect(svc.resubmitDocuments(actor, docs)).rejects.toMatchObject({ estadoHttp: 409, codigo: 'empresa_no_pendiente' });
+    await expect(svc.resubmitDocuments(actor, docs)).rejects.toMatchObject({ httpStatus: 409, code: 'company_not_pending' });
   });
 });

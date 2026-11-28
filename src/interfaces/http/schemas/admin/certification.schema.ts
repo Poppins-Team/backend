@@ -11,14 +11,14 @@ const page = {
 };
 const text = z.string().trim().min(3).max(1000);
 
-export const esquemaConsultaEmpresasAdmin = z.strictObject({ estado: companyStates.optional(), ...page }).meta({ id: 'ConsultaEmpresasAdmin' });
-export const esquemaConsultaVerificaciones = z
+export const adminCompaniesQuerySchema = z.strictObject({ estado: companyStates.optional(), ...page }).meta({ id: 'ConsultaEmpresasAdmin' });
+export const verificationsQuerySchema = z
   .strictObject({ tipo: subjects.optional(), estado: verificationStates.optional(), ...page })
   .meta({ id: 'ConsultaVerificaciones' });
 
-export const esquemaObservaciones = z.strictObject({ observaciones: text }).meta({ id: 'Observaciones' });
-export const esquemaMotivoSuspension = z.strictObject({ motivo: text }).meta({ id: 'MotivoSuspension' });
-export const esquemaSinDatos = z.strictObject({}).meta({ id: 'SinDatos' });
+export const observationsSchema = z.strictObject({ observaciones: text }).meta({ id: 'Observaciones' });
+export const suspensionReasonSchema = z.strictObject({ motivo: text }).meta({ id: 'MotivoSuspension' });
+export const noDataSchema = z.strictObject({}).meta({ id: 'SinDatos' });
 
 const companySummary = {
   idEmpresa: z.uuid(), razonSocial: z.string(), nombreComercial: z.string(), rnc: z.string(), estado: companyStates,
@@ -30,11 +30,11 @@ const verification = z.object({
   documentos: z.array(documentRef),
 });
 
-export const esquemaPaginaEmpresasAdmin = z
+export const adminCompaniesPageSchema = z
   .object({ elementos: z.array(z.object(companySummary)), pagina: z.number().int(), limite: z.number().int(), total: z.number().int() })
   .meta({ id: 'PaginaEmpresasAdmin' });
 
-export const esquemaEmpresaAdmin = z
+export const adminCompanySchema = z
   .object({
     ...companySummary,
     correoEmpresarial: z.string(), telefono: z.string(), direccionFiscal: z.string(), descripcion: z.string().nullable(),
@@ -46,7 +46,7 @@ export const esquemaEmpresaAdmin = z
   })
   .meta({ id: 'EmpresaAdmin' });
 
-export const esquemaPaginaVerificaciones = z
+export const verificationsPageSchema = z
   .object({
     elementos: z.array(z.object({
       tipo: subjects, idVerificacion: z.uuid(), idSujeto: z.uuid(), nombre: z.string(), idEmpresa: z.uuid(), empresa: z.string(),
@@ -56,7 +56,7 @@ export const esquemaPaginaVerificaciones = z
   })
   .meta({ id: 'PaginaVerificaciones' });
 
-export const esquemaVerificacionPersonalAdmin = z
+export const adminStaffVerificationSchema = z
   .object({
     idVerificacion: z.uuid(), estado: verificationStates, observaciones: z.string().nullable(), fechaEnvio: iso, fechaDecision: iso.nullable(),
     vigente: z.boolean().describe('Es el envío más reciente del personal'),
@@ -69,6 +69,6 @@ export const esquemaVerificacionPersonalAdmin = z
   })
   .meta({ id: 'VerificacionPersonalAdmin' });
 
-export const esquemaUrlDocumento = z
+export const documentUrlSchema = z
   .object({ url: z.string(), expiraEnSegundos: z.number().int() })
   .meta({ id: 'UrlDocumento' });

@@ -2,14 +2,14 @@ import type { RequestHandler } from 'express';
 import type { CompanyInsightsService } from '../../../../application/company_operations/contract.js';
 import { resourceId } from '../../params.js';
 import { getActor } from '../../request-context.js';
-import { esquemaConsultaMetricas, esquemaConsultaPagosEmpresa, esquemaConsultaResenasEmpresa } from '../../schemas/company/insights.schema.js';
+import { metricsQuerySchema, companyPaymentsQuerySchema, companyReviewsQuerySchema } from '../../schemas/company/insights.schema.js';
 import { parseQuery } from '../../validation.js';
 
 type Handler = (svc: CompanyInsightsService) => RequestHandler;
 
 /** `GET /empresa/metricas`: JSON o, con `formato=csv`, un archivo CSV para descargar. */
 export const metricsController: Handler = (svc) => async (req, res) => {
-  const q = parseQuery(esquemaConsultaMetricas, req);
+  const q = parseQuery(metricsQuerySchema, req);
   const range = { ...(q.desde ? { from: q.desde } : {}), ...(q.hasta ? { to: q.hasta } : {}) };
   if (q.formato === 'csv') {
     const csv = await svc.metricsCsv(getActor(res), range);
@@ -30,7 +30,7 @@ export const metricsController: Handler = (svc) => async (req, res) => {
 };
 
 export const companyPaymentsController: Handler = (svc) => async (req, res) => {
-  const q = parseQuery(esquemaConsultaPagosEmpresa, req);
+  const q = parseQuery(companyPaymentsQuerySchema, req);
   const page = await svc.payments(getActor(res), {
     ...(q.estadoLiquidacion ? { settlementState: q.estadoLiquidacion } : {}),
     ...(q.pagina !== undefined ? { page: q.pagina } : {}), ...(q.limite !== undefined ? { limit: q.limite } : {}),
@@ -46,7 +46,7 @@ export const companyPaymentsController: Handler = (svc) => async (req, res) => {
 };
 
 export const companyReviewsController: Handler = (svc) => async (req, res) => {
-  const q = parseQuery(esquemaConsultaResenasEmpresa, req);
+  const q = parseQuery(companyReviewsQuerySchema, req);
   const page = await svc.reviews(getActor(res), { ...(q.pagina !== undefined ? { page: q.pagina } : {}), ...(q.limite !== undefined ? { limit: q.limite } : {}) });
   res.json({
     elementos: page.items.map((r) => ({

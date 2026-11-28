@@ -4,23 +4,23 @@ import type {
   AdminCompanyDetail, AdminCompanySummary, AdminStaffVerificationDetail, AdminVerificationSummary, CompanyOperationalState, VerificationSubject,
 } from '../../domain/administration/repositories/review-queries.js';
 import type { VerificationState } from '../../domain/administration/repositories/company-verifications.js';
-import type { Transaccion } from '../../domain/common/unit-of-work.js';
+import type { Transaction } from '../../domain/common/unit-of-work.js';
 import type { ActorContext } from '../../domain/identity/actor.js';
 export type { CompanyOperationalState, VerificationDocument, VerificationRecord };
 export { COMPANY_DOCUMENT_TYPES, type CompanyDocumentType, type VerificationState } from '../../domain/administration/repositories/company-verifications.js';
 
 /** Contrato del módulo administration: abre la verificación `pendiente` de una empresa con sus documentos. */
-export type OpenCompanyVerification = (companyId: string, documents: readonly VerificationDocument[], tx: Transaccion) => Promise<string>;
+export type OpenCompanyVerification = (companyId: string, documents: readonly VerificationDocument[], tx: Transaction) => Promise<string>;
 
 export { STAFF_DOCUMENT_TYPES, type StaffDocumentType, type StaffVerificationDocument } from '../../domain/administration/repositories/staff-verifications.js';
 
 /** Abre una verificación `pendiente` del personal con sus documentos (D-31: cada envío es una fila nueva). */
-export type OpenStaffVerification = (staffId: string, documents: readonly StaffVerificationDocument[], tx: Transaccion) => Promise<string>;
+export type OpenStaffVerification = (staffId: string, documents: readonly StaffVerificationDocument[], tx: Transaction) => Promise<string>;
 /** Historial de verificación del personal, sin las rutas de los documentos. */
-export type StaffVerificationHistory = (staffId: string, tx?: Transaccion) => Promise<VerificationRecord[]>;
+export type StaffVerificationHistory = (staffId: string, tx?: Transaction) => Promise<VerificationRecord[]>;
 
 /** Historial de verificación de una empresa (CP4.1), sin las rutas de los documentos. */
-export type CompanyVerificationHistory = (companyId: string, tx?: Transaccion) => Promise<VerificationRecord[]>;
+export type CompanyVerificationHistory = (companyId: string, tx?: Transaction) => Promise<VerificationRecord[]>;
 
 export type {
   AdminCompanyDetail, AdminCompanySummary, AdminStaffVerificationDetail, AdminVerificationSummary, DocumentRef, VerificationSubject,

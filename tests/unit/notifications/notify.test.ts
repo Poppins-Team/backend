@@ -2,17 +2,17 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { createNotificationService } from '../../../src/application/notifications/notification-service.js';
 import { createNotify } from '../../../src/application/notifications/notify.js';
 import type { ActorContext } from '../../../src/domain/identity/actor.js';
-import type { EstadoEnvio, MensajePush } from '../../../src/domain/notifications/ports.js';
+import type { DeliveryStatus, PushMessage } from '../../../src/domain/notifications/ports.js';
 import type { NotificationRecord, Recipient } from '../../../src/domain/notifications/repositories/notifications.js';
 import type { NotificationEvent } from '../../../src/domain/notifications/repositories/preferences.js';
-import { loggerNulo } from '../../../src/shared/log.js';
+import { nullLogger } from '../../../src/shared/log.js';
 
 /** `notificar` y las notificaciones propias (CP7.1) con dobles en memoria. */
 interface Row { id: string; recipient: Recipient; event: NotificationEvent; message: string; state: string | null; read: boolean }
 
 let rows: Row[];
-let pushes: MensajePush[];
-let pushAnswer: EstadoEnvio | 'lanza';
+let pushes: PushMessage[];
+let pushAnswer: DeliveryStatus | 'lanza';
 let prefs: Map<string, Partial<Record<NotificationEvent, boolean>>>;
 
 const BOOKING = { code: 'PP-ABC123', householdId: 'h-1', staffId: 's-1', managerIds: ['m-1', 'm-2'] };
@@ -34,8 +34,8 @@ function notify() {
       incident: async () => ({ bookingCode: BOOKING.code, managerIds: ['m-1'] }),
     },
     preferences: { stored: async (id) => prefs.get(id) ?? {} },
-    push: { enviar: async (m) => { if (pushAnswer === 'lanza') throw new Error('caído'); pushes.push(m); return pushAnswer; } },
-    logger: loggerNulo,
+    push: { send: async (m) => { if (pushAnswer === 'lanza') throw new Error('caído'); pushes.push(m); return pushAnswer; } },
+    logger: nullLogger,
   });
 }
 
@@ -77,7 +77,7 @@ describe('notificar', () => {
     prefs.set('h-1', { reserva_confirmada: false });
     await notify()({ eventType: 'reserva_confirmada', aggregate: 'reserva', aggregateId: 'r-1', payload: {} });
     expect(rows.find((r) => r.recipient.id === 'h-1')).toMatchObject({ state: 'silenciado' });
-    expect(pushes.map((p) => p.destinatario.id).sort()).toEqual(['m-1', 'm-2']);
+    expect(pushes.map((p) => p.recipient.id).sort()).toEqual(['m-1', 'm-2']);
     rows = [];
     pushes = [];
     await notify()({ eventType: 'pago_procesado', aggregate: 'reserva', aggregateId: 'r-1', payload: {} });
@@ -89,10 +89,10 @@ describe('notificar', () => {
     await notify()({ eventType: 'reembolso_procesado', aggregate: 'reserva', aggregateId: 'r-1', payload: { montoCentavos: 123_456, calle: 'Calle Falsa 123' } });
     await notify()({ eventType: 'personal_en_camino', aggregate: 'reserva', aggregateId: 'r-1', payload: { etaMinutos: 20 } });
     for (const p of pushes) {
-      const text = `${p.titulo} ${p.cuerpo} ${JSON.stringify(p.datos)}`;
+      const text = `${p.title} ${p.body} ${JSON.stringify(p.data)}`;
       expect(text).not.toMatch(/123456|1234\.56|1\.234|RD\$|Calle Falsa/);
     }
-    expect(pushes[1]!.cuerpo).toContain('20 minutos');
+    expect(pushes[1]!.body).toContain('20 minutos');
     pushAnswer = 'lanza';
     rows = [];
     await notify()({ eventType: 'pago_procesado', aggregate: 'reserva', aggregateId: 'r-1', payload: {} });
@@ -124,6 +124,6 @@ describe('notificaciones propias', () => {
     await svc.markRead(actor('personal'), 'n-1');
     expect(await svc.markAllRead(actor('administrador'))).toEqual({ updated: 3 });
     expect(calls.map((c) => c.type)).toEqual(['usuario', 'responsable', 'personal', 'administrador']);
-    await expect(svc.markRead(actor('hogar'), 'n-ajena')).rejects.toMatchObject({ estadoHttp: 404, codigo: 'notificacion_no_encontrada' });
+    await expect(svc.markRead(actor('hogar'), 'n-ajena')).rejects.toMatchObject({ httpStatus: 404, code: 'notification_not_found' });
   });
 });

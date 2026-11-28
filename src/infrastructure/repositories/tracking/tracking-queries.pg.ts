@@ -2,19 +2,19 @@ import type { Pool } from 'pg';
 import type {
   RealtimeSnapshot, RealtimeSnapshots, TrackingQueries, TrackingView,
 } from '../../../domain/tracking/repositories/tracking-queries.js';
-import type { Mandato } from '../../../shared/mandate.js';
-import { RepositorioPg } from '../pg-repository.js';
+import type { Mandate } from '../../../shared/mandate.js';
+import { PgRepository } from '../pg-repository.js';
 
 /** Seguimiento del hogar (módulo tracking, §5.3): solo lectura; la fuente tras una desconexión es PostgreSQL (RF-06). */
-export const MANDATO: Mandato = 'L';
+export const MANDATE: Mandate = 'L';
 
-export class TrackingQueriesPg extends RepositorioPg implements TrackingQueries, RealtimeSnapshots {
+export class TrackingQueriesPg extends PgRepository implements TrackingQueries, RealtimeSnapshots {
   constructor(pool: Pool) {
     super(pool);
   }
 
   async snapshot(bookingId: string): Promise<RealtimeSnapshot | null> {
-    const r = (await this.consultar<{ estado_reserva: string; evento: string | null; eta_minutos: number | null; fecha: Date }>(undefined,
+    const r = (await this.query<{ estado_reserva: string; evento: string | null; eta_minutos: number | null; fecha: Date }>(undefined,
       `select r.estado_reserva::text as estado_reserva, s.evento_seguimiento::text as evento, s.eta_minutos,
               coalesce(s.fecha_evento, r.fecha_actualizacion) as fecha
          from public.reserva r
@@ -26,7 +26,7 @@ export class TrackingQueriesPg extends RepositorioPg implements TrackingQueries,
 
   async forHousehold(householdId: string, bookingId: string): Promise<TrackingView | null> {
     // Del personal solo se leen nombre y foto: `documento_identidad` nunca sale de la base (RS-15).
-    const row = (await this.consultar<{
+    const row = (await this.query<{
       estado_reserva: string; nombre_comercial: string; telefono_contacto: string;
       nombres: string | null; apellidos: string | null; foto_url: string | null; id_personal: string | null;
     }>(undefined,
@@ -37,7 +37,7 @@ export class TrackingQueriesPg extends RepositorioPg implements TrackingQueries,
         where r.id_reserva = $2 and r.id_usuario = $1`, [householdId, bookingId])).rows[0];
     if (!row) return null;
 
-    const milestones = (await this.consultar<{ evento_seguimiento: string; eta_minutos: number | null; fecha_evento: Date }>(undefined,
+    const milestones = (await this.query<{ evento_seguimiento: string; eta_minutos: number | null; fecha_evento: Date }>(undefined,
       `select evento_seguimiento, eta_minutos, fecha_evento from public.seguimiento
         where id_reserva = $1 order by fecha_evento, id_seguimiento`, [bookingId])).rows;
 

@@ -3,12 +3,12 @@ import type { VerificationRecord } from '../../../../application/administration/
 import type {
   CompanyManagementService, CompanyOperationalStatus, CompanyProfileView, CompanyZone, OfferedAddon, OfferedService,
 } from '../../../../application/catalog/contract.js';
-import { ErrorValidacion } from '../../../../shared/errors.js';
+import { ValidationError } from '../../../../shared/errors.js';
 import { uploadedFile } from '../../middlewares/uploads.js';
 import { resourceId } from '../../params.js';
 import { getActor } from '../../request-context.js';
 import {
-  esquemaCambioPerfilEmpresa, esquemaCambioZona, esquemaNuevaZona, esquemaPrecioAdicional, esquemaPrecioServicio, LOGO_FIELD,
+  companyProfileChangeSchema, zoneChangeSchema, newZoneSchema, addonPriceSchema, servicePriceSchema, LOGO_FIELD,
 } from '../../schemas/company/company.schema.js';
 import { DOCUMENT_FIELDS } from '../../schemas/identity/registration.schema.js';
 import { parseBody } from '../../validation.js';
@@ -37,7 +37,7 @@ export const getCompanyProfileController: Handler = (svc) => async (_req, res) =
 };
 
 export const updateCompanyProfileController: Handler = (svc) => async (req, res) => {
-  const b = parseBody(esquemaCambioPerfilEmpresa, req);
+  const b = parseBody(companyProfileChangeSchema, req);
   res.json(toProfile(await svc.updateProfile(getActor(res), {
     ...(b.nombreComercial !== undefined ? { tradeName: b.nombreComercial } : {}),
     ...(b.descripcion !== undefined ? { description: b.descripcion } : {}),
@@ -49,7 +49,7 @@ export const updateCompanyProfileController: Handler = (svc) => async (req, res)
 
 export const setCompanyLogoController: Handler = (svc) => async (req, res) => {
   const content = uploadedFile(req, LOGO_FIELD);
-  if (!content) throw new ErrorValidacion('Adjunte la imagen en el campo logo', undefined, 'logo_requerido');
+  if (!content) throw new ValidationError('Adjunte la imagen en el campo logo', undefined, 'logo_required');
   res.json(toProfile(await svc.setLogo(getActor(res), content)));
 };
 
@@ -58,13 +58,13 @@ export const listZonesController: Handler = (svc) => async (_req, res) => {
 };
 
 export const addZoneController: Handler = (svc) => async (req, res) => {
-  const b = parseBody(esquemaNuevaZona, req);
+  const b = parseBody(newZoneSchema, req);
   res.status(201).json(toZone(await svc.addZone(getActor(res), { zone: b.zona, province: b.provincia })));
 };
 
 export const updateZoneController: Handler = (svc) => async (req, res) => {
   const id = resourceId(req);
-  const b = parseBody(esquemaCambioZona, req);
+  const b = parseBody(zoneChangeSchema, req);
   res.json(toZone(await svc.updateZone(getActor(res), id, {
     ...(b.zona !== undefined ? { zone: b.zona } : {}), ...(b.provincia !== undefined ? { province: b.provincia } : {}),
   })));
@@ -81,7 +81,7 @@ export const listServicesController: Handler = (svc) => async (_req, res) => {
 
 export const putServiceController: Handler = (svc) => async (req, res) => {
   const id = resourceId(req);
-  const b = parseBody(esquemaPrecioServicio, req);
+  const b = parseBody(servicePriceSchema, req);
   res.json(toService(await svc.putService(getActor(res), id, { priceCents: b.precioCentavos, durationMinutes: b.duracionMinutos })));
 };
 
@@ -96,7 +96,7 @@ export const listAddonsController: Handler = (svc) => async (_req, res) => {
 
 export const putAddonController: Handler = (svc) => async (req, res) => {
   const id = resourceId(req);
-  const b = parseBody(esquemaPrecioAdicional, req);
+  const b = parseBody(addonPriceSchema, req);
   res.json(toAddon(await svc.putAddon(getActor(res), id, b.precioCentavos)));
 };
 

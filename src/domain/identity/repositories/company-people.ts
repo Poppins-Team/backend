@@ -1,4 +1,4 @@
-import type { Transaccion } from '../../common/unit-of-work.js';
+import type { Transaction } from '../../common/unit-of-work.js';
 
 /** Enum `estado_disponibilidad_personal`. */
 export const STAFF_AVAILABILITY = ['disponible', 'no_disponible', 'vacaciones'] as const;
@@ -43,10 +43,10 @@ export interface StaffChanges {
  */
 export interface CompanyPeople {
   listStaff(companyId: string): Promise<StaffMember[]>;
-  getStaff(companyId: string, staffId: string, tx?: Transaccion): Promise<StaffMember | null>;
+  getStaff(companyId: string, staffId: string, tx?: Transaction): Promise<StaffMember | null>;
   /** `zone_not_in_company` si la zona nueva no es de la empresa (la FK solo garantiza que existe). */
-  updateStaff(companyId: string, staffId: string, changes: StaffChanges, tx: Transaccion): Promise<'ok' | 'not_found' | 'zone_not_in_company'>;
+  updateStaff(companyId: string, staffId: string, changes: StaffChanges, tx: Transaction): Promise<'ok' | 'not_found' | 'zone_not_in_company'>;
   listManagers(companyId: string): Promise<Manager[]>;
   /** D-31: un reenvío de documentos tras un rechazo vuelve a dejar al personal `pendiente` de verificación. */
-  markVerificationPending(companyId: string, staffId: string, tx: Transaccion): Promise<void>;
+  markVerificationPending(companyId: string, staffId: string, tx: Transaction): Promise<void>;
 }

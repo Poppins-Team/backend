@@ -2,11 +2,11 @@ import type { RequestHandler } from 'express';
 import type {
   AdminCompanyDetail, AdminCompanySummary, AdminStaffVerificationDetail, CertificationService, VerificationRecord,
 } from '../../../../application/administration/contract.js';
-import { NoEncontrado } from '../../../../shared/errors.js';
+import { NotFound } from '../../../../shared/errors.js';
 import { resourceId } from '../../params.js';
 import { getActor } from '../../request-context.js';
 import {
-  esquemaConsultaEmpresasAdmin, esquemaConsultaVerificaciones, esquemaMotivoSuspension, esquemaObservaciones, esquemaSinDatos,
+  adminCompaniesQuerySchema, verificationsQuerySchema, suspensionReasonSchema, observationsSchema, noDataSchema,
 } from '../../schemas/admin/certification.schema.js';
 import { parseBody, parseQuery } from '../../validation.js';
 
@@ -51,7 +51,7 @@ const toStaffVerification = (v: AdminStaffVerificationDetail) => ({
 type Handler = (svc: CertificationService) => RequestHandler;
 
 export const listCompaniesAdminController: Handler = (svc) => async (req, res) => {
-  const q = parseQuery(esquemaConsultaEmpresasAdmin, req);
+  const q = parseQuery(adminCompaniesQuerySchema, req);
   const p = await svc.listCompanies(getActor(res), { ...(q.estado ? { state: q.estado } : {}), ...paging(q) });
   res.json({ elementos: p.items.map(toSummary), pagina: p.page, limite: p.limit, total: p.total });
 };
@@ -62,30 +62,30 @@ export const getCompanyAdminController: Handler = (svc) => async (req, res) => {
 
 export const certifyCompanyController: Handler = (svc) => async (req, res) => {
   const id = resourceId(req);
-  parseBody(esquemaSinDatos, req);
+  parseBody(noDataSchema, req);
   res.json(toDetail(await svc.certify(getActor(res), id)));
 };
 
 export const rejectCompanyController: Handler = (svc) => async (req, res) => {
   const id = resourceId(req);
-  const b = parseBody(esquemaObservaciones, req);
+  const b = parseBody(observationsSchema, req);
   res.json(toDetail(await svc.reject(getActor(res), id, b.observaciones)));
 };
 
 export const suspendCompanyController: Handler = (svc) => async (req, res) => {
   const id = resourceId(req);
-  const b = parseBody(esquemaMotivoSuspension, req);
+  const b = parseBody(suspensionReasonSchema, req);
   res.json(toDetail(await svc.suspend(getActor(res), id, b.motivo)));
 };
 
 export const reactivateCompanyController: Handler = (svc) => async (req, res) => {
   const id = resourceId(req);
-  parseBody(esquemaSinDatos, req);
+  parseBody(noDataSchema, req);
   res.json(toDetail(await svc.reactivate(getActor(res), id)));
 };
 
 export const listVerificationsController: Handler = (svc) => async (req, res) => {
-  const q = parseQuery(esquemaConsultaVerificaciones, req);
+  const q = parseQuery(verificationsQuerySchema, req);
   const p = await svc.listVerifications(getActor(res), { ...(q.tipo ? { subject: q.tipo } : {}), ...(q.estado ? { state: q.estado } : {}), ...paging(q) });
   res.json({
     elementos: p.items.map((v) => ({
@@ -102,20 +102,20 @@ export const getStaffVerificationController: Handler = (svc) => async (req, res)
 
 export const approveStaffController: Handler = (svc) => async (req, res) => {
   const id = resourceId(req);
-  parseBody(esquemaSinDatos, req);
+  parseBody(noDataSchema, req);
   res.json(toStaffVerification(await svc.approveStaff(getActor(res), id)));
 };
 
 export const rejectStaffController: Handler = (svc) => async (req, res) => {
   const id = resourceId(req);
-  const b = parseBody(esquemaObservaciones, req);
+  const b = parseBody(observationsSchema, req);
   res.json(toStaffVerification(await svc.rejectStaff(getActor(res), id, b.observaciones)));
 };
 
 /** `:tipo` es `empresa` o `personal`; cualquier otro valor es un documento que no existe (404, RS-07). */
 export const documentUrlController: Handler = (svc) => async (req, res) => {
   const subject = req.params.tipo;
-  if (subject !== 'empresa' && subject !== 'personal') throw new NoEncontrado('Documento no encontrado', 'documento_no_encontrado');
+  if (subject !== 'empresa' && subject !== 'personal') throw new NotFound('Documento no encontrado', 'document_not_found');
   const r = await svc.documentUrl(getActor(res), subject, resourceId(req));
   res.set('Cache-Control', 'no-store').json({ url: r.url, expiraEnSegundos: r.expiresInSeconds });
 };

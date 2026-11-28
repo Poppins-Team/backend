@@ -6,6 +6,7 @@ Realtime). Construido con ORDEN-CC-BACKEND-1 hasta las pruebas; no incluye despl
 | Documento | Para qué |
 |---|---|
 | `docs/client-guide.md` | Para quien construye las apps: autenticación, cabeceras, errores, paginación, pago y tiempo real |
+| `docs/error-code-renames.md` | Códigos de error antes y después del cambio a inglés (2026-11-27) |
 | `docs/openapi.yaml` | El contrato de cada ruta (lo genera `npm run openapi`) |
 | `docs/architecture.md` y `docs/mandate.md` | Capas, módulos y quién escribe cada tabla |
 | `docs/supabase-setup.md` | Lo que Randy deja configurado en Supabase antes del piloto |
@@ -19,7 +20,7 @@ Realtime). Construido con ORDEN-CC-BACKEND-1 hasta las pruebas; no incluye despl
   (`docs/supabase-setup.md`).
 - El certificado raíz de Supabase (Dashboard > Database > SSL Configuration > Download certificate), guardado en
   `certs/prod-ca-2021.crt` (carpeta ignorada por git).
-- Para `npm run verificar`: el binario de gitleaks en el PATH o en `.tools/` (ignorada por git). No hace falta Docker.
+- Para `npm run verify`: el binario de gitleaks en el PATH o en `.tools/` (ignorada por git). No hace falta Docker.
 
 ## Configuración (`.env`)
 
@@ -28,14 +29,14 @@ tiene un valor inválido, y dice cuál sin mostrar su valor.
 
 | Grupo | Variables |
 |---|---|
-| Entorno | `NODE_ENV`, `PUERTO`, `NIVEL_LOG` |
+| Entorno | `NODE_ENV`, `PORT`, `LOG_LEVEL` |
 | Supabase | `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (solo la usa `src/infrastructure/`) |
-| Base de datos | `DATABASE_URL` (rol `poppins_api` por el pooler en modo sesión), `DATABASE_CA_RUTA`, `DATABASE_POOL_MAX`, `DATABASE_STATEMENT_TIMEOUT_MS` |
+| Base de datos | `DATABASE_URL` (rol `poppins_api` por el pooler en modo sesión), `DATABASE_CA_PATH`, `DATABASE_POOL_MAX`, `DATABASE_STATEMENT_TIMEOUT_MS` |
 | JWT | `JWT_ISSUER`, `JWT_AUDIENCE`, `JWT_JWKS_URL` (o `JWT_SECRET` si el proyecto usa HS256) |
-| Cifrado | `CIFRADO_LLAVE`: 32 bytes en base64 (`node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`) |
-| HTTP | `CORS_ORIGENES`, `LIMITE_GLOBAL_POR_MINUTO`, `CONFIAR_EN_PROXY` |
-| Negocio | `COMISION_POR_DEFECTO`, `ITBIS_TASA`, `PENALIDAD_CANCELACION_CONFIRMADA`, `PENALIDAD_CANCELACION_EN_CAMINO`, `PUNCTUALITY_TOLERANCE_MINUTES`, `SLA_HORAS_ALTA/MEDIA/BAJA` |
-| Auth y pagos | `AUTH_CORREO_CONFIRMADO_AL_CREAR`, `PAGOS_PROVEEDOR` (`simulador`), `PASARELA_SECRETO_FIRMA` |
+| Cifrado | `ENCRYPTION_KEY`: 32 bytes en base64 (`node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`) |
+| HTTP | `CORS_ORIGINS`, `GLOBAL_RATE_LIMIT_PER_MINUTE`, `TRUST_PROXY` |
+| Negocio | `DEFAULT_COMMISSION`, `ITBIS_RATE`, `CONFIRMED_CANCELLATION_PENALTY`, `EN_ROUTE_CANCELLATION_PENALTY`, `PUNCTUALITY_TOLERANCE_MINUTES`, `SLA_HOURS_HIGH/MEDIA/BAJA` |
+| Auth y pagos | `AUTH_CONFIRM_EMAIL_ON_CREATE`, `PAYMENTS_PROVIDER` (`simulador`), `GATEWAY_SIGNATURE_SECRET` |
 
 Cada variable está explicada en `.env.example`.
 
@@ -43,7 +44,7 @@ Cada variable está explicada en `.env.example`.
 
 ```
 npm ci                      # dependencias exactas del package-lock.json
-npm run dev                 # API en modo desarrollo (recarga al guardar), en http://localhost:<PUERTO>
+npm run dev                 # API en modo desarrollo (recarga al guardar), en http://localhost:<PORT>
 npm run worker              # worker: outbox, retenciones vencidas e idempotencia (otra terminal)
 
 npm run build               # compila a dist/
@@ -68,10 +69,10 @@ npm run start:worker        # worker compilado
 | `npm run typecheck` | `tsc` sin emitir |
 | `npm run lint` | ESLint |
 | `npm test` | Toda la batería de vitest, sin la carga |
-| `npm run test:unitarias` / `test:arquitectura` / `test:api` | Una parte de la batería, sin red |
-| `npm run verificar` | Tabla de métricas de la orden (ver abajo) |
-| `npm run registrar-pruebas -- --cp CPx.y --titulo "…"` | Agrega la sección del checkpoint a `TESTS-PERFORMED.md` y regenera la matriz (`--carga` incluye la carga) |
-| `npm run limpiar-pruebas [-- <ID_CORRIDA>]` | Lista o borra lo que dejó una corrida de pruebas cortada |
+| `npm run test:unit` / `test:architecture` / `test:api` | Una parte de la batería, sin red |
+| `npm run verify` | Tabla de métricas de la orden (ver abajo) |
+| `npm run record-tests -- --cp CPx.y --title "…"` | Agrega la sección del checkpoint a `TESTS-PERFORMED.md` y regenera la matriz (`--load` incluye la carga) |
+| `npm run clean-tests [-- <ID_CORRIDA>]` | Lista o borra lo que dejó una corrida de pruebas cortada |
 | `npm run create-superadmin` | Crea el primer superadmin (interactivo) |
 | `npm run openapi` | Regenera `docs/openapi.yaml` desde las rutas y los esquemas |
 | `npm run depcruise` | Reglas de capas (A1–A6) con dependency-cruiser |
@@ -83,15 +84,15 @@ de la corrida (`prueba-<fecha>-<6 caracteres>`) y se borra por id al terminar.
 
 ```
 npm test                                       # ~12 min: unitarias, API, seguridad, arquitectura, integración y concurrencia
-npm run verificar                              # rápido: sin red, con las métricas de capas y seguridad básicas
-npm run verificar -- --completo                # todo, con cobertura, npm audit, gitleaks y la matriz (Q5)
-npm run verificar -- --completo --carga        # además la carga (40 usuarios, ~3 min más)
-npm run limpiar-pruebas                        # si una corrida se cortó: lista las pendientes
+npm run verify                              # rápido: sin red, con las métricas de capas y seguridad básicas
+npm run verify -- --full                # todo, con cobertura, npm audit, gitleaks y la matriz (Q5)
+npm run verify -- --full --load        # además la carga (40 usuarios, ~3 min más)
+npm run clean-tests                        # si una corrida se cortó: lista las pendientes
 ```
 
 - **Carpetas:** `tests/unit` (dobles en memoria, reloj falso), `tests/api` (la app HTTP con dobles),
   `tests/security` (baterías S1–S4 sobre todas las rutas), `tests/architecture` (capas y SQL), `tests/integration`
-  (Supabase real), `tests/concurrency` y `tests/load` (solo con `POPPINS_LOAD=1`, lo pone `--carga`).
+  (Supabase real), `tests/concurrency` y `tests/load` (solo con `POPPINS_LOAD=1`, lo pone `--load`).
 - **Nombres:** `PR-<cp>-<nnn> · qué verifica [requisitos]`. Los corchetes alimentan la matriz de
   `TESTS-PERFORMED.md`.
 - **Lo que queda en la base:** solo la bitácora, los administradores de prueba que la bitácora referencia

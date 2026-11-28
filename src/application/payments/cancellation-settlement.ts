@@ -1,5 +1,5 @@
 import type { Payments } from '../../domain/payments/repositories/payments.js';
-import { porcentajeDe } from '../../shared/money.js';
+import { percentOf } from '../../shared/money.js';
 import type { EnqueueEvent } from '../audit/contract.js';
 import type { CancellationSettlement } from './contract.js';
 
@@ -23,7 +23,7 @@ export function createCancellationSettlement(deps: CancellationSettlementDeps): 
       const charge = await deps.payments.approvedCharge(bookingId, tx);
       if (!charge) return { refundCents: 0 };
       const rate = (await deps.payments.commissionRate(bookingId, tx)) ?? deps.defaultCommission;
-      const commissionCents = porcentajeDe(retainedCents, rate, 'abajo');
+      const commissionCents = percentOf(retainedCents, rate, 'abajo');
       const refundCents = charge.chargedCents - retainedCents;
       await deps.payments.settleCancellation(bookingId, {
         commissionCents, netCents: retainedCents - commissionCents, refundCents, fullRefund: retainedCents === 0,

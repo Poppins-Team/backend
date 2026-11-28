@@ -1,6 +1,6 @@
 import type { RequestHandler } from 'express';
 import type { AccessMethod, RouteGate, RouteRole } from '../../../application/identity/contract.js';
-import type { NivelAdmin } from '../../../domain/identity/roles.js';
+import type { AdminLevel } from '../../../domain/identity/roles.js';
 
 /**
  * Declaración de rutas (CP2.1, punto 5). Toda ruta declara quién puede usarla; el router guarda estos metadatos
@@ -15,7 +15,7 @@ export interface RouteDefinition {
   /** Camino relativo a /api/v1; empieza con '/'. */
   path: string;
   roles: readonly RouteRole[];
-  levels?: readonly NivelAdmin[];
+  levels?: readonly AdminLevel[];
   /** Consulta a Auth que la sesión siga activa antes de atender (RS-04). Siempre en las rutas aal2. */
   sensitive: boolean;
   aal2: boolean;
@@ -29,7 +29,7 @@ export interface RouteInput {
   method: HttpMethod;
   path: string;
   roles: readonly RouteRole[];
-  levels?: readonly NivelAdmin[];
+  levels?: readonly AdminLevel[];
   sensitive?: boolean;
   aal2?: boolean;
   gate?: RouteGate;

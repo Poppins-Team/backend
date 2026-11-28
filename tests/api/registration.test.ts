@@ -1,7 +1,7 @@
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import type { ProfileService, RegistrationService } from '../../src/application/identity/contract.js';
-import { crearAppPrueba } from '../support/http/test-app.js';
+import { createTestApp } from '../support/http/test-app.js';
 import { minimalPdf } from '../support/files.js';
 
 /** Registro y /yo por HTTP con casos de uso falsos (sin red). */
@@ -27,7 +27,7 @@ function app() {
     acceptPolicy: async () => undefined,
     requestErasure: async () => ({ ticketCode: 'TCK-1' }),
   };
-  const { app: express } = crearAppPrueba({
+  const { app: express } = createTestApp({
     identity: {
       registration, profile,
       authenticate: async () => ({ kind: 'actor', actor: { authId: 'a', role: 'hogar', profileId: '00000000-0000-4000-8000-000000000001', aal: 'aal1', accountStatus: 'active' } }),
@@ -36,8 +36,8 @@ function app() {
   return { express, calls };
 }
 
-const company = (a: ReturnType<typeof app>['express'], datos: unknown) => request(a).post('/api/v1/registro/empresa')
-  .field('datos', typeof datos === 'string' ? datos : JSON.stringify(datos))
+const company = (a: ReturnType<typeof app>['express'], data: unknown) => request(a).post('/api/v1/registro/empresa')
+  .field('datos', typeof data === 'string' ? data : JSON.stringify(data))
   .attach('rnc', minimalPdf(), 'rnc.pdf').attach('poliza', minimalPdf(), 'poliza.pdf').attach('representante_legal', minimalPdf(), 'rep.pdf');
 
 describe('registro y /yo por HTTP', () => {
@@ -46,7 +46,7 @@ describe('registro y /yo por HTTP', () => {
     for (const extra of [{ rol: 'administrador' }, { estado: 'activa' }, { id_perfil: 'x' }]) {
       const res = await request(express).post('/api/v1/registro/hogar').send({ ...validHousehold, ...extra });
       expect(res.status, JSON.stringify(extra)).toBe(400);
-      expect(res.body.error.codigo).toBe('validacion');
+      expect(res.body.error.codigo).toBe('validation_error');
       expect(res.body.error.detalles.campos[0].problema).toBe('campo no permitido');
     }
     const { versionPolitica: _v, ...withoutConsent } = validHousehold;
@@ -70,16 +70,16 @@ describe('registro y /yo por HTTP', () => {
     const big = await request(express).post('/api/v1/registro/empresa').field('datos', JSON.stringify(validCompany))
       .attach('rnc', Buffer.alloc(5 * 1024 * 1024 + 1, 1), 'grande.pdf');
     expect(big.status).toBe(413);
-    expect(big.body.error.codigo).toBe('archivo_demasiado_grande');
+    expect(big.body.error.codigo).toBe('file_too_large');
 
     const unexpected = await request(express).post('/api/v1/registro/empresa').field('datos', JSON.stringify(validCompany))
       .attach('virus', minimalPdf(), 'x.pdf');
     expect(unexpected.status).toBe(400);
-    expect(unexpected.body.error.codigo).toBe('subida_invalida');
+    expect(unexpected.body.error.codigo).toBe('invalid_upload');
 
     const notJson = await company(express, '{no es json');
     expect(notJson.status).toBe(400);
-    expect(notJson.body.error.codigo).toBe('json_invalido');
+    expect(notJson.body.error.codigo).toBe('invalid_json');
     expect(calls).toEqual([]);
   });
 
@@ -88,6 +88,6 @@ describe('registro y /yo por HTTP', () => {
     for (let i = 0; i < 10; i++) expect((await request(express).post('/api/v1/registro/hogar').send(validHousehold)).status).toBe(201);
     const limited = await request(express).post('/api/v1/registro/hogar').send(validHousehold);
     expect(limited.status).toBe(429);
-    expect(limited.body.error.codigo).toBe('limite_excedido');
+    expect(limited.body.error.codigo).toBe('rate_limit_exceeded');
   });
 });

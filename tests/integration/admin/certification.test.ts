@@ -2,31 +2,31 @@ import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import type { Express } from 'express';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { crearApp } from '../../../src/app.js';
-import { crearContenedor, type Contenedor } from '../../../src/composition/container.js';
-import { CifradorCampos } from '../../../src/infrastructure/db/field-cipher.js';
+import { createApp } from '../../../src/app.js';
+import { createContainer, type Container } from '../../../src/composition/container.js';
+import { FieldCipher } from '../../../src/infrastructure/db/field-cipher.js';
 import { DOCUMENT_PATH_CONTEXT } from '../../../src/infrastructure/repositories/administration/company-verifications.pg.js';
 import { STAFF_DOCUMENT_PATH_CONTEXT } from '../../../src/infrastructure/repositories/administration/staff-verifications.pg.js';
-import { loggerNulo } from '../../../src/shared/log.js';
+import { nullLogger } from '../../../src/shared/log.js';
 import type { TestAdmin, TestCompany, TestStaff } from '../../support/factories.js';
 import { minimalPdf, pngImage } from '../../support/files.js';
 import { startTestRun, type TestRunContext } from '../../support/test-run-context.js';
 
 /** Certificación de empresas y verificación de personal de punta a punta (CP6.1, "Completo cuando"). */
 let run: TestRunContext;
-let container: Contenedor;
+let container: Container;
 let app: Express;
-let cipher: CifradorCampos;
+let cipher: FieldCipher;
 
 beforeAll(async () => {
   run = await startTestRun();
-  container = crearContenedor(run.config);
-  app = crearApp({ casos: container.casos, http: container.http, logger: loggerNulo });
-  cipher = new CifradorCampos(run.config.cifradoLlave);
+  container = createContainer(run.config);
+  app = createApp({ cases: container.cases, http: container.http, logger: nullLogger });
+  cipher = new FieldCipher(run.config.encryptionKey);
 }, 60_000);
 
 afterAll(async () => {
-  await container?.cerrar();
+  await container?.close();
   await run.finish();
 }, 180_000);
 
@@ -46,11 +46,11 @@ async function pendingCompany(): Promise<{ company: TestCompany; verificationId:
     'insert into public.verificacion_empresa (id_empresa) values ($1) returning id_verificacion_empresa as id', [company.companyId])).rows[0]!.id;
   run.registry.addRow('public.verificacion_empresa', verificationId);
   const path = `empresas/${company.companyId}/rnc-${randomUUID()}.pdf`;
-  await container.adaptadores.almacen.subir('documentos-verificacion', path, minimalPdf(), 'application/pdf');
+  await container.adapters.storage.upload('documentos-verificacion', path, minimalPdf(), 'application/pdf');
   run.registry.addFile('documentos-verificacion', path);
   const documentId = (await run.pool.query<{ id: string }>(
     `insert into public.documento_verificacion_empresa (id_verificacion_empresa, tipo, archivo_url) values ($1, 'rnc', $2)
-     returning id_documento_empresa as id`, [verificationId, cipher.cifrar(path, DOCUMENT_PATH_CONTEXT)])).rows[0]!.id;
+     returning id_documento_empresa as id`, [verificationId, cipher.encrypt(path, DOCUMENT_PATH_CONTEXT)])).rows[0]!.id;
   run.registry.addRow('public.documento_verificacion_empresa', documentId);
   return { company, verificationId, documentId };
 }
@@ -63,11 +63,11 @@ async function pendingStaff(company: TestCompany): Promise<{ staff: TestStaff; v
     'insert into public.verificacion_personal (id_personal) values ($1) returning id_verificacion_personal as id', [staff.profileId])).rows[0]!.id;
   run.registry.addRow('public.verificacion_personal', verificationId);
   const path = `empresas/${company.companyId}/personal/${randomUUID()}.png`;
-  await container.adaptadores.almacen.subir('documentos-verificacion', path, await pngImage(), 'image/png');
+  await container.adapters.storage.upload('documentos-verificacion', path, await pngImage(), 'image/png');
   run.registry.addFile('documentos-verificacion', path);
   const documentId = (await run.pool.query<{ id: string }>(
     `insert into public.documento_verificacion_personal (id_verificacion_personal, tipo, archivo_url) values ($1, 'cedula', $2)
-     returning id_documento_personal as id`, [verificationId, cipher.cifrar(path, STAFF_DOCUMENT_PATH_CONTEXT)])).rows[0]!.id;
+     returning id_documento_personal as id`, [verificationId, cipher.encrypt(path, STAFF_DOCUMENT_PATH_CONTEXT)])).rows[0]!.id;
   run.registry.addRow('public.documento_verificacion_personal', documentId);
   return { staff, verificationId, documentId };
 }
@@ -150,7 +150,7 @@ describe('certificación y verificación contra Supabase real', () => {
     expect((await request(app).get(api('/empresa/perfil')).set(manager)).status).toBe(200);
     const write = await request(app).post(api('/empresa/zonas')).set(manager).send({ zona: 'Naco', provincia: 'Distrito Nacional' });
     expect(write.status).toBe(403);
-    expect(write.body.error.codigo).toBe('empresa_suspendida');
+    expect(write.body.error.codigo).toBe('company_suspended');
 
     expect((await request(app).post(api(`/admin/empresas/${company.companyId}/reactivar`)).set(h)).body.estado).toBe('certificada');
     expect((await auditRows(operations.profileId, company.companyId)).map((r) => r.accion)).toEqual(['suspender_empresa', 'reactivar_empresa']);

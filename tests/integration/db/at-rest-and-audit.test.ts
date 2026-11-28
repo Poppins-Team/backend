@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { CifradorCampos } from '../../../src/infrastructure/db/field-cipher.js';
+import { FieldCipher } from '../../../src/infrastructure/db/field-cipher.js';
 import { startTestRun, type TestRunContext } from '../../support/test-run-context.js';
 
 /**
@@ -54,7 +54,7 @@ describe('cifrado en reposo y bitácora (CP8.1)', () => {
     const plain: string[] = [];
     for (const [table, column] of ENCRYPTED_COLUMNS) {
       const r = await run.pool.query<{ v: string }>(`select ${column} as v from ${table} where ${column} is not null`);
-      for (const row of r.rows) if (!CifradorCampos.estaCifrado(row.v)) plain.push(`${table}.${column}`);
+      for (const row of r.rows) if (!FieldCipher.isEncrypted(row.v)) plain.push(`${table}.${column}`);
     }
     expect(plain).toEqual([]);
   });

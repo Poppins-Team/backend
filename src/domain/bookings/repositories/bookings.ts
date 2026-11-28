@@ -1,4 +1,4 @@
-import type { Transaccion } from '../../common/unit-of-work.js';
+import type { Transaction } from '../../common/unit-of-work.js';
 
 /** Enum `estado_reserva` (§7.1). */
 export const BOOKING_STATES = ['agendada', 'confirmada', 'en_camino', 'en_ejecucion', 'completada', 'cancelada'] as const;
@@ -54,9 +54,9 @@ export interface BookingDetail extends BookingSummary {
 /** Reservas (módulo bookings, mandato **LE**). Las lecturas del hogar se filtran por `id_usuario` (RS-07). */
 export interface Bookings {
   /** Lanza Conflicto `codigo_repetido` si el código ya existe (se reintenta con otro). */
-  insert(booking: NewBooking, tx: Transaccion): Promise<void>;
+  insert(booking: NewBooking, tx: Transaction): Promise<void>;
   listForHousehold(householdId: string, filter: { state?: BookingState; limit: number; offset: number }): Promise<{ items: BookingSummary[]; total: number }>;
-  getForHousehold(householdId: string, bookingId: string, tx?: Transaccion): Promise<BookingDetail | null>;
+  getForHousehold(householdId: string, bookingId: string, tx?: Transaction): Promise<BookingDetail | null>;
 }
 
 /** Lo que el pago necesita de una reserva (CP3.4). */
@@ -75,15 +75,15 @@ export interface PayableBooking {
  * devuelve false si la reserva ya no estaba `agendada` (otra transición ganó).
  */
 export interface BookingTransitions {
-  payable(bookingId: string, tx?: Transaccion): Promise<PayableBooking | null>;
-  confirmPaid(bookingId: string, tx: Transaccion): Promise<boolean>;
+  payable(bookingId: string, tx?: Transaction): Promise<PayableBooking | null>;
+  confirmPaid(bookingId: string, tx: Transaction): Promise<boolean>;
   /** Cancela una reserva agendada (`pago_no_aprobado` o `retencion_vencida`) y devuelve su cupo para liberarlo. */
-  cancelUnpaid(bookingId: string, reason: string, tx: Transaccion): Promise<{ slotId: string } | null>;
+  cancelUnpaid(bookingId: string, reason: string, tx: Transaction): Promise<{ slotId: string } | null>;
   /** Reservas agendadas creadas antes de `createdBefore` (su retención venció). */
   /** `onlyBookingIds`: solo esas reservas (las pruebas no tocan reservas ajenas de la base compartida). */
   expiredHolds(createdBefore: Date, limit: number, onlyBookingIds?: readonly string[]): Promise<{ bookingId: string }[]>;
   /** Cancela si la reserva está en uno de `from`; devuelve su cupo o null si ya no estaba (otra transición ganó). */
-  cancelFrom(bookingId: string, from: readonly BookingState[], reason: string, tx: Transaccion): Promise<{ slotId: string } | null>;
+  cancelFrom(bookingId: string, from: readonly BookingState[], reason: string, tx: Transaction): Promise<{ slotId: string } | null>;
 }
 
 /** Respuesta guardada para una `Idempotency-Key` (RN-09, RS-20). Vive en `interno.idempotencia` (módulo bookings). */
@@ -100,7 +100,7 @@ export interface IdempotentRecord {
 export interface IdempotencyStore {
   find(key: string, authId: string, route: string): Promise<IdempotentRecord | null>;
   /** Dentro de la transacción del negocio. Lanza Conflicto `idempotencia_en_curso` si otra petición ya la guardó. */
-  save(record: IdempotentRecord, tx: Transaccion): Promise<void>;
+  save(record: IdempotentRecord, tx: Transaction): Promise<void>;
 }
 
 /** Limpieza del worker (CP7.2): borra las respuestas guardadas ya vencidas (24 h). Devuelve cuántas. */

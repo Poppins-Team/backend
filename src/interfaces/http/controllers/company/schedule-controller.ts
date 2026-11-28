@@ -2,7 +2,7 @@ import type { RequestHandler } from 'express';
 import type { AgendaBooking, CompanySlot, ScheduleService } from '../../../../application/company_operations/contract.js';
 import { resourceId } from '../../params.js';
 import { getActor } from '../../request-context.js';
-import { esquemaCambioCupo, esquemaConsultaAgenda, esquemaConsultaCuposEmpresa, esquemaNuevoCupo } from '../../schemas/company/schedule.schema.js';
+import { slotChangeSchema, scheduleQuerySchema, companySlotsQuerySchema, newSlotSchema } from '../../schemas/company/schedule.schema.js';
 import { parseBody, parseQuery } from '../../validation.js';
 
 const toSlot = (s: CompanySlot) => ({
@@ -17,7 +17,7 @@ const toBooking = (b: AgendaBooking) => ({
 type Handler = (svc: ScheduleService) => RequestHandler;
 
 export const listSlotsController: Handler = (svc) => async (req, res) => {
-  const q = parseQuery(esquemaConsultaCuposEmpresa, req);
+  const q = parseQuery(companySlotsQuerySchema, req);
   const page = await svc.listSlots(getActor(res), {
     ...(q.desde ? { from: q.desde } : {}), ...(q.hasta ? { to: q.hasta } : {}),
     ...(q.pagina !== undefined ? { page: q.pagina } : {}), ...(q.limite !== undefined ? { limit: q.limite } : {}),
@@ -26,13 +26,13 @@ export const listSlotsController: Handler = (svc) => async (req, res) => {
 };
 
 export const createSlotController: Handler = (svc) => async (req, res) => {
-  const b = parseBody(esquemaNuevoCupo, req);
+  const b = parseBody(newSlotSchema, req);
   res.status(201).json(toSlot(await svc.createSlot(getActor(res), { startsAt: b.inicio, endsAt: b.fin, capacity: b.capacidad })));
 };
 
 export const updateSlotController: Handler = (svc) => async (req, res) => {
   const id = resourceId(req);
-  const b = parseBody(esquemaCambioCupo, req);
+  const b = parseBody(slotChangeSchema, req);
   res.json(toSlot(await svc.updateSlot(getActor(res), id, {
     ...(b.inicio ? { startsAt: b.inicio } : {}), ...(b.fin ? { endsAt: b.fin } : {}), ...(b.capacidad !== undefined ? { capacity: b.capacidad } : {}),
   })));
@@ -43,9 +43,9 @@ export const deleteSlotController: Handler = (svc) => async (req, res) => {
   res.status(204).end();
 };
 
-export const agendaController: Handler = (svc) => async (req, res) => {
-  const q = parseQuery(esquemaConsultaAgenda, req);
-  const a = await svc.agenda(getActor(res), { ...(q.desde ? { from: q.desde } : {}), ...(q.hasta ? { to: q.hasta } : {}), ...(q.vista ? { view: q.vista } : {}) });
+export const scheduleController: Handler = (svc) => async (req, res) => {
+  const q = parseQuery(scheduleQuerySchema, req);
+  const a = await svc.schedule(getActor(res), { ...(q.desde ? { from: q.desde } : {}), ...(q.hasta ? { to: q.hasta } : {}), ...(q.vista ? { view: q.vista } : {}) });
   res.json({
     desde: a.from.toISOString(), hasta: a.to.toISOString(), vista: a.view,
     cupos: a.slots.map((s) => ({

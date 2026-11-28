@@ -1,10 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import type { StaffAssignmentDetail, StaffBookingLock, StaffBookings } from '../../domain/bookings/repositories/staff-bookings.js';
 import type { FileInspector } from '../../domain/common/file-inspector.js';
-import type { AlmacenArchivos } from '../../domain/common/file-storage.js';
-import type { Transaccion, UnidadDeTrabajo } from '../../domain/common/unit-of-work.js';
-import { Conflicto, ErrorValidacion, NoEncontrado } from '../../shared/errors.js';
-import { normalizarPaginacion } from '../../shared/pagination.js';
+import type { FileStorage } from '../../domain/common/file-storage.js';
+import type { Transaction, UnitOfWork } from '../../domain/common/unit-of-work.js';
+import { Conflict, ValidationError, NotFound } from '../../shared/errors.js';
+import { normalizePagination } from '../../shared/pagination.js';
 import type { EnqueueEvent } from '../audit/contract.js';
 import type { StaffIncidentRecords } from '../support/contract.js';
 import type { RecordTrackingEvents } from '../tracking/contract.js';
@@ -14,10 +14,10 @@ export interface FieldOperationsDeps {
   bookings: StaffBookings;
   tracking: RecordTrackingEvents;
   incidents: StaffIncidentRecords;
-  storage: Pick<AlmacenArchivos, 'subir' | 'eliminar' | 'urlFirmada'>;
+  storage: Pick<FileStorage, 'upload' | 'delete' | 'signedUrl'>;
   fileInspector: FileInspector;
   enqueue: EnqueueEvent;
-  unitOfWork: UnidadDeTrabajo;
+  unitOfWork: UnitOfWork;
   newId?: () => string;
 }
 
@@ -27,7 +27,7 @@ const FULL_ADDRESS = new Set(['confirmada', 'en_camino', 'en_ejecucion', 'comple
 /** Una incidencia se reporta en campo: en camino o ejecutando (CP5.1). */
 const INCIDENT_STATES = new Set(['en_camino', 'en_ejecucion']);
 
-const notAllowed = (message: string, code = 'transicion_no_permitida') => new Conflicto(message, code);
+const notAllowed = (message: string, code = 'transition_not_allowed') => new Conflict(message, code);
 
 /**
  * Operación en campo del personal (CP5.1, §7.1). Cada acción bloquea la reserva, la valida contra su estado, la
@@ -36,7 +36,7 @@ const notAllowed = (message: string, code = 'transicion_no_permitida') => new Co
  */
 export function createFieldOperationsService(deps: FieldOperationsDeps): FieldOperationsService {
   const newId = deps.newId ?? randomUUID;
-  const notFound = () => new NoEncontrado('Asignación no encontrada', 'asignacion_no_encontrada');
+  const notFound = () => new NotFound('Asignación no encontrada', 'assignment_not_found');
 
   async function view(d: StaffAssignmentDetail): Promise<StaffAssignmentView> {
     const { evidencePaths, address, ...rest } = d;
@@ -44,7 +44,7 @@ export function createFieldOperationsService(deps: FieldOperationsDeps): FieldOp
     return {
       ...rest,
       address: full ? address : { alias: null, street: null, sector: address.sector, city: null },
-      evidenceUrls: await Promise.all(evidencePaths.map((p) => deps.storage.urlFirmada(EVIDENCE_BUCKET, p))),
+      evidenceUrls: await Promise.all(evidencePaths.map((p) => deps.storage.signedUrl(EVIDENCE_BUCKET, p))),
     };
   }
 
@@ -55,7 +55,7 @@ export function createFieldOperationsService(deps: FieldOperationsDeps): FieldOp
   }
 
   /** La reserva del personal, bloqueada; ajena o inexistente → 404. */
-  async function locked(staffId: string, bookingId: string, tx: Transaccion): Promise<StaffBookingLock> {
+  async function locked(staffId: string, bookingId: string, tx: Transaction): Promise<StaffBookingLock> {
     const b = await deps.bookings.lockForStaff(staffId, bookingId, tx);
     if (!b) throw notFound();
     return b;
@@ -67,19 +67,19 @@ export function createFieldOperationsService(deps: FieldOperationsDeps): FieldOp
 
   return {
     async list(actor, q) {
-      const page = normalizarPaginacion({ ...(q.page !== undefined ? { pagina: q.page } : {}), ...(q.limit !== undefined ? { limite: q.limit } : {}) });
-      const result = await deps.bookings.listForStaff(actor.profileId, q.state ? { state: q.state } : {}, { limit: page.limite, offset: page.desplazamiento });
-      return { ...result, page: page.pagina, limit: page.limite };
+      const page = normalizePagination({ ...(q.page !== undefined ? { page: q.page } : {}), ...(q.limit !== undefined ? { limit: q.limit } : {}) });
+      const result = await deps.bookings.listForStaff(actor.profileId, q.state ? { state: q.state } : {}, { limit: page.limit, offset: page.offset });
+      return { ...result, page: page.page, limit: page.limit };
     },
 
     get: (actor, bookingId) => reload(actor.profileId, bookingId),
 
     async confirmReception(actor, bookingId) {
       const staffId = actor.profileId;
-      await deps.unitOfWork.ejecutar(async (tx) => {
+      await deps.unitOfWork.run(async (tx) => {
         const b = await locked(staffId, bookingId, tx);
         if (b.state !== 'confirmada') throw notAllowed('Solo se confirma la recepción de una reserva confirmada');
-        if (b.receptionConfirmedAt) throw notAllowed('La recepción ya estaba confirmada', 'recepcion_ya_confirmada');
+        if (b.receptionConfirmedAt) throw notAllowed('La recepción ya estaba confirmada', 'reception_already_confirmed');
         if (!(await deps.bookings.confirmReception(bookingId, staffId, tx))) throw notAllowed('La reserva cambió; intente de nuevo');
         await deps.tracking.record({ bookingId, staffId, type: 'recepcion_confirmada' }, tx);
         await deps.enqueue({ eventType: 'recepcion_confirmada', aggregate: 'reserva', aggregateId: bookingId, payload: { idPersonal: staffId } }, tx);
@@ -89,10 +89,10 @@ export function createFieldOperationsService(deps: FieldOperationsDeps): FieldOp
 
     async startTrip(actor, bookingId, etaMinutes) {
       const staffId = actor.profileId;
-      await deps.unitOfWork.ejecutar(async (tx) => {
+      await deps.unitOfWork.run(async (tx) => {
         const b = await locked(staffId, bookingId, tx);
         if (b.state !== 'confirmada') throw notAllowed('Solo se inicia el trayecto de una reserva confirmada');
-        if (!b.receptionConfirmedAt) throw notAllowed('Confirme primero la recepción de la asignación', 'recepcion_no_confirmada');
+        if (!b.receptionConfirmedAt) throw notAllowed('Confirme primero la recepción de la asignación', 'reception_not_confirmed');
         if (!(await deps.bookings.startTrip(bookingId, staffId, tx))) throw notAllowed('La reserva cambió; intente de nuevo');
         await deps.tracking.record({ bookingId, staffId, type: 'en_camino', etaMinutes }, tx);
         await deps.enqueue({ eventType: 'personal_en_camino', aggregate: 'reserva', aggregateId: bookingId, payload: { etaMinutos: etaMinutes } }, tx);
@@ -102,7 +102,7 @@ export function createFieldOperationsService(deps: FieldOperationsDeps): FieldOp
 
     async registerArrival(actor, bookingId) {
       const staffId = actor.profileId;
-      await deps.unitOfWork.ejecutar(async (tx) => {
+      await deps.unitOfWork.run(async (tx) => {
         const b = await locked(staffId, bookingId, tx);
         if (b.state !== 'en_camino') throw notAllowed('Solo se registra la llegada con el trayecto iniciado');
         if (!(await deps.bookings.registerArrival(bookingId, staffId, tx))) throw notAllowed('La reserva cambió; intente de nuevo');
@@ -122,12 +122,12 @@ export function createFieldOperationsService(deps: FieldOperationsDeps): FieldOp
       if (!current) throw notFound();
       requireCompleteable(current.state);
       if (input.photos.length < MIN_EVIDENCE_PHOTOS || input.photos.length > MAX_EVIDENCE_PHOTOS) {
-        throw new ErrorValidacion(`Adjunte entre ${MIN_EVIDENCE_PHOTOS} y ${MAX_EVIDENCE_PHOTOS} fotos de evidencia`, undefined, 'evidencias_invalidas');
+        throw new ValidationError(`Adjunte entre ${MIN_EVIDENCE_PHOTOS} y ${MAX_EVIDENCE_PHOTOS} fotos de evidencia`, undefined, 'invalid_evidence');
       }
       // D-10: tipo real por contenido; las imágenes se reescriben sin EXIF ni GPS. Un PDF no es una foto.
       const inspected = await Promise.all(input.photos.map((p) => deps.fileInspector.inspectDocument(p)));
       if (inspected.some((f) => f.mime === 'application/pdf')) {
-        throw new ErrorValidacion('La evidencia debe ser una foto JPG o PNG', undefined, 'evidencia_no_imagen');
+        throw new ValidationError('La evidencia debe ser una foto JPG o PNG', undefined, 'evidence_not_image');
       }
 
       const uploaded: string[] = [];
@@ -135,10 +135,10 @@ export function createFieldOperationsService(deps: FieldOperationsDeps): FieldOp
         for (const file of inspected) {
           // Todo lo de una empresa vive bajo su carpeta (como sus documentos y su logo).
           const path = `empresas/${actor.companyId}/reservas/${bookingId}/${newId()}.${file.extension}`;
-          await deps.storage.subir(EVIDENCE_BUCKET, path, file.content, file.mime);
+          await deps.storage.upload(EVIDENCE_BUCKET, path, file.content, file.mime);
           uploaded.push(path);
         }
-        await deps.unitOfWork.ejecutar(async (tx) => {
+        await deps.unitOfWork.run(async (tx) => {
           const b = await locked(staffId, bookingId, tx);
           requireCompleteable(b.state);
           if (!(await deps.bookings.complete(bookingId, staffId, { closingNotes: input.closingNotes, evidencePaths: uploaded }, tx))) {
@@ -150,7 +150,7 @@ export function createFieldOperationsService(deps: FieldOperationsDeps): FieldOp
           await deps.enqueue({ eventType: 'servicio_completado', aggregate: 'reserva', aggregateId: bookingId, payload: { evidencias: uploaded.length } }, tx);
         });
       } catch (e) {
-        if (uploaded.length > 0) await deps.storage.eliminar(EVIDENCE_BUCKET, uploaded).catch(() => undefined);
+        if (uploaded.length > 0) await deps.storage.delete(EVIDENCE_BUCKET, uploaded).catch(() => undefined);
         throw e;
       }
       return reload(staffId, bookingId);
@@ -158,24 +158,24 @@ export function createFieldOperationsService(deps: FieldOperationsDeps): FieldOp
 
     async reportIncident(actor, bookingId, input) {
       const staffId = actor.profileId;
-      const incidentId = await deps.unitOfWork.ejecutar(async (tx) => {
+      const incidentId = await deps.unitOfWork.run(async (tx) => {
         const b = await locked(staffId, bookingId, tx);
         if (!INCIDENT_STATES.has(b.state)) {
-          throw notAllowed('Una incidencia se reporta en camino o durante el servicio', 'incidencia_no_permitida');
+          throw notAllowed('Una incidencia se reporta en camino o durante el servicio', 'incident_not_allowed');
         }
         const id = await deps.incidents.open({ bookingId, staffId, type: input.type, description: input.description }, tx);
         await deps.enqueue({ eventType: 'incidencia_reportada', aggregate: 'incidencia', aggregateId: id, payload: { idReserva: bookingId, tipo: input.type } }, tx);
         return id;
       });
       const incident = await deps.incidents.getForStaff(staffId, incidentId);
-      if (!incident) throw new NoEncontrado('Incidencia no encontrada', 'incidencia_no_encontrada');
+      if (!incident) throw new NotFound('Incidencia no encontrada', 'incident_not_found');
       return incident;
     },
 
     async listIncidents(actor, q) {
-      const page = normalizarPaginacion({ ...(q.page !== undefined ? { pagina: q.page } : {}), ...(q.limit !== undefined ? { limite: q.limit } : {}) });
-      const result = await deps.incidents.listForStaff(actor.profileId, q.state ? { state: q.state } : {}, { limit: page.limite, offset: page.desplazamiento });
-      return { ...result, page: page.pagina, limit: page.limite };
+      const page = normalizePagination({ ...(q.page !== undefined ? { page: q.page } : {}), ...(q.limit !== undefined ? { limit: q.limit } : {}) });
+      const result = await deps.incidents.listForStaff(actor.profileId, q.state ? { state: q.state } : {}, { limit: page.limit, offset: page.offset });
+      return { ...result, page: page.page, limit: page.limit };
     },
   };
 }

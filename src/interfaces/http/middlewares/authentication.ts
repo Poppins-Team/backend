@@ -1,6 +1,6 @@
 import type { RequestHandler, Response } from 'express';
 import type { Authenticate, CheckActiveSession } from '../../../application/identity/contract.js';
-import { NoAutenticado, Prohibido } from '../../../shared/errors.js';
+import { Unauthenticated, Forbidden } from '../../../shared/errors.js';
 import { getAccessToken, setAuthentication } from '../request-context.js';
 
 /** `Bearer` + un espacio + un JWT de tres partes en base64url (RS-01). Cualquier otra forma se rechaza. */
@@ -8,7 +8,7 @@ const BEARER_JWT = /^Bearer ([A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*)$/;
 
 /** RFC 6750: un 401 indica al cliente el esquema esperado. */
 function challengeOn401(res: Response, error: unknown): void {
-  if ((error as { estadoHttp?: unknown } | null)?.estadoHttp === 401) res.set('WWW-Authenticate', 'Bearer');
+  if ((error as { httpStatus?: unknown } | null)?.httpStatus === 401) res.set('WWW-Authenticate', 'Bearer');
 }
 
 /**
@@ -20,14 +20,14 @@ export function authenticateRequest(authenticate: Authenticate, options: { allow
     const match = BEARER_JWT.exec(req.get('authorization') ?? '');
     if (!match?.[1]) {
       res.set('WWW-Authenticate', 'Bearer');
-      next(new NoAutenticado());
+      next(new Unauthenticated());
       return;
     }
     const token = match[1];
     try {
       const result = await authenticate(token);
       if (result.kind === 'unregistered' && !options.allowUnregistered) {
-        next(new Prohibido('Complete su registro para continuar', 'registro_incompleto'));
+        next(new Forbidden('Complete su registro para continuar', 'registration_incomplete'));
         return;
       }
       setAuthentication(res, result, token);

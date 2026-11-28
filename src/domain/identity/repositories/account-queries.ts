@@ -1,4 +1,4 @@
-import type { NivelAdmin, Rol } from '../roles.js';
+import type { AdminLevel, Role } from '../roles.js';
 
 /**
  * Estado de la cuenta normalizado para el administrador: `invitada` solo existe para responsables. El administrador no
@@ -7,13 +7,13 @@ import type { NivelAdmin, Rol } from '../roles.js';
 export type AdminAccountState = 'activa' | 'suspendida' | 'invitada';
 
 export interface AdminAccountSummary {
-  role: Rol;
+  role: Role;
   profileId: string;
   firstNames: string;
   lastNames: string;
   email: string;
   state: AdminAccountState | null;
-  level: NivelAdmin | null;
+  level: AdminLevel | null;
   companyId: string | null;
   companyName: string | null;
   createdAt: Date;
@@ -49,6 +49,6 @@ export interface AdminAccountDetail extends AdminAccountSummary {
 
 /** Cuentas vistas por el administrador (módulo identity, mandato **L**, CP6.2). */
 export interface AdminAccountQueries {
-  list(filter: { role?: Rol; state?: AdminAccountState; q?: string }, page: { limit: number; offset: number }): Promise<{ items: AdminAccountSummary[]; total: number }>;
-  detail(role: Rol, profileId: string): Promise<AdminAccountDetail | null>;
+  list(filter: { role?: Role; state?: AdminAccountState; q?: string }, page: { limit: number; offset: number }): Promise<{ items: AdminAccountSummary[]; total: number }>;
+  detail(role: Role, profileId: string): Promise<AdminAccountDetail | null>;
 }

@@ -3,7 +3,7 @@ import type { AuditEvent, OutboxEvent } from '../../../src/application/audit/con
 import { createAdminPaymentsService } from '../../../src/application/payments/admin-payments.js';
 import type { ActorContext } from '../../../src/domain/identity/actor.js';
 import type { AdminPaymentDetail, PaymentState, ReconciliationRow, SettlementState } from '../../../src/domain/payments/repositories/admin-payments.js';
-import { Conflicto, ServicioExternoNoDisponible } from '../../../src/shared/errors.js';
+import { Conflict, ExternalServiceUnavailable } from '../../../src/shared/errors.js';
 
 /** Pagos para la administración (CP6.3) con dobles: pagos en memoria y una pasarela configurable. */
 const finance: ActorContext = { authId: 'a-1', role: 'administrador', profileId: 'adm-f', aal: 'aal2', accountStatus: 'active', level: 'finanzas' };
@@ -61,15 +61,15 @@ function service() {
       markSettled: async (ids) => { for (const id of ids) payments.get(id)!.settlement = 'liquidada'; },
     },
     gateway: {
-      reembolsar: async (d) => {
-        if (gatewayAnswer === 'caida') throw new ServicioExternoNoDisponible('La pasarela de pago no respondió', 'pasarela_no_disponible');
-        if (gatewayAnswer === 'aprobado') gatewayRefunds.push({ referencia: d.referencia, monto: d.monto });
-        return { resultado: gatewayAnswer, referenciaReembolso: d.referenciaReembolso };
+      refund: async (d) => {
+        if (gatewayAnswer === 'caida') throw new ExternalServiceUnavailable('La pasarela de pago no respondió', 'gateway_unavailable');
+        if (gatewayAnswer === 'aprobado') gatewayRefunds.push({ referencia: d.reference, monto: d.amount });
+        return { result: gatewayAnswer, refundReference: d.refundReference };
       },
-      consultar: async (ref) => {
+      query: async (ref) => {
         const r = remote.get(ref);
-        if (!r) throw new Conflicto('La pasarela no conoce esa referencia', 'referencia_desconocida');
-        return { referencia: ref, resultado: r.resultado, monto: r.monto, fecha: new Date() };
+        if (!r) throw new Conflict('La pasarela no conoce esa referencia', 'unknown_reference');
+        return { reference: ref, result: r.resultado, amount: r.monto, date: new Date() };
       },
     },
     companyStatus: {
@@ -78,13 +78,13 @@ function service() {
     },
     enqueue: async (e) => { events.push(e); },
     audit: async (e) => { audits.push(e); },
-    unitOfWork: { ejecutar: (work) => work({ tipo: 'transaccion' } as never) },
+    unitOfWork: { run: (work) => work({ type: 'transaction' } as never) },
     timeZone: 'America/Santo_Domingo',
     defaultCommission: 15,
   });
 }
 
-const codeOf = async (p: Promise<unknown>) => p.then(() => 'ok', (e: { codigo?: string; estadoHttp?: number }) => `${e.estadoHttp}:${e.codigo}`);
+const codeOf = async (p: Promise<unknown>) => p.then(() => 'ok', (e: { code?: string; httpStatus?: number }) => `${e.httpStatus}:${e.code}`);
 
 beforeEach(() => {
   payments = new Map([
@@ -114,13 +114,13 @@ describe('pagos para la administración', () => {
   });
 
   it('PR-63-002 · un reembolso que excede lo cobrado, sobre un pago no aprobado o rechazado por la pasarela es 409 y nada cambia; si la pasarela no responde, 503 [RN-17, S14, S9]', async () => {
-    expect(await codeOf(service().refund(finance, 'p-1', { amountCents: 100_001, reason: 'Demasiado' }))).toBe('409:reembolso_excede');
-    expect(await codeOf(service().refund(finance, 'p-3', { amountCents: 1, reason: 'Pendiente' }))).toBe('409:pago_no_reembolsable');
+    expect(await codeOf(service().refund(finance, 'p-1', { amountCents: 100_001, reason: 'Demasiado' }))).toBe('409:refund_exceeds_charge');
+    expect(await codeOf(service().refund(finance, 'p-3', { amountCents: 1, reason: 'Pendiente' }))).toBe('409:payment_not_refundable');
     gatewayAnswer = 'rechazado';
-    expect(await codeOf(service().refund(finance, 'p-1', { amountCents: 1_000, reason: 'Rechazado' }))).toBe('409:reembolso_rechazado');
+    expect(await codeOf(service().refund(finance, 'p-1', { amountCents: 1_000, reason: 'Rechazado' }))).toBe('409:refund_rejected');
     gatewayAnswer = 'caida';
-    expect(await codeOf(service().refund(finance, 'p-1', { amountCents: 1_000, reason: 'Caída' }))).toBe('503:pasarela_no_disponible');
-    expect(await codeOf(service().refund(finance, 'p-x', { amountCents: 1_000, reason: 'No existe' }))).toBe('404:pago_no_encontrado');
+    expect(await codeOf(service().refund(finance, 'p-1', { amountCents: 1_000, reason: 'Caída' }))).toBe('503:gateway_unavailable');
+    expect(await codeOf(service().refund(finance, 'p-x', { amountCents: 1_000, reason: 'No existe' }))).toBe('404:payment_not_found');
     expect(payments.get('p-1')!.refunded).toBe(0);
     expect(events).toEqual([]);
     expect(audits).toEqual([]);
@@ -139,18 +139,18 @@ describe('pagos para la administración', () => {
     // p-1 no tiene tasa propia: 15 % de los 90.000 retenidos = 13.500 de comisión y 76.500 de neto.
     await service().refund(finance, 'p-1', { amountCents: 10_000, reason: 'Comisión general' });
     expect(payments.get('p-1')).toMatchObject({ refunded: 10_000, commission: 13_500, net: 76_500 });
-    expect(await codeOf(service().refund(finance, 'p-5', { amountCents: 1_000, reason: 'Ya liquidado' }))).toBe('409:pago_liquidado');
+    expect(await codeOf(service().refund(finance, 'p-5', { amountCents: 1_000, reason: 'Ya liquidado' }))).toBe('409:payment_settled');
     expect(gatewayRefunds.map((g) => g.referencia)).not.toContain('REF-5');
   });
 
   it('PR-63-003 · liquidar: solo aprobados de reservas completadas y por liquidar; si uno no lo es, 409 con su id y no se liquida ninguno [CP6.3, S9, S15]', async () => {
-    const mixed = await service().settle(finance, ['p-1', 'p-2', 'p-x']).catch((e: { codigo: string; detalles: unknown }) => e);
-    expect(mixed).toMatchObject({ codigo: 'pagos_no_liquidables', detalles: { idsPago: ['p-2', 'p-x'] } });
+    const mixed = await service().settle(finance, ['p-1', 'p-2', 'p-x']).catch((e: { code: string; detalles: unknown }) => e);
+    expect(mixed).toMatchObject({ code: 'payments_not_settleable', details: { idsPago: ['p-2', 'p-x'] } });
     expect(payments.get('p-1')!.settlement).toBe('por_liquidar');
     expect(await service().settle(finance, ['p-1', 'p-1'])).toEqual({ settled: 1 });
     expect(payments.get('p-1')!.settlement).toBe('liquidada');
     expect(audits.map((a) => [a.action, a.entityId])).toEqual([['liquidar_pago', 'p-1']]);
-    expect(await codeOf(service().settle(finance, ['p-1']))).toBe('409:pagos_no_liquidables');
+    expect(await codeOf(service().settle(finance, ['p-1']))).toBe('409:payments_not_settleable');
   });
 
   it('PR-63-004 · la conciliación detecta un monto distinto, un estado distinto y una referencia que la pasarela no conoce, y queda en la bitácora [CP6.3, S14, S15]', async () => {
@@ -170,6 +170,6 @@ describe('pagos para la administración', () => {
     await service().setCommission(finance, 'e-1', null);
     expect(commission.get('e-1')).toBeNull();
     expect(audits.map((a) => a.detail)).toEqual([{ tasaComision: '12.5' }, { tasaComision: 'general' }]);
-    expect(await codeOf(service().setCommission(finance, 'e-x', 10))).toBe('404:empresa_no_encontrada');
+    expect(await codeOf(service().setCommission(finance, 'e-x', 10))).toBe('404:company_not_found');
   });
 });

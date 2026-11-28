@@ -1,15 +1,15 @@
-import type { UnidadDeTrabajo } from '../../domain/common/unit-of-work.js';
+import type { UnitOfWork } from '../../domain/common/unit-of-work.js';
 import type { HouseholdData } from '../../domain/identity/repositories/household-data.js';
-import { NoEncontrado } from '../../shared/errors.js';
+import { NotFound } from '../../shared/errors.js';
 import type { HouseholdDataService } from './contract.js';
 
 /**
  * Direcciones y teléfonos del hogar (CP3.2). Un solo principal por tipo de dato: el primero nace principal, marcar
  * otro desmarca el anterior en la misma transacción y borrar el principal promueve al más antiguo.
  */
-export function createHouseholdDataService(deps: { data: HouseholdData; unitOfWork: UnidadDeTrabajo }): HouseholdDataService {
+export function createHouseholdDataService(deps: { data: HouseholdData; unitOfWork: UnitOfWork }): HouseholdDataService {
   const notFound = (what: 'Dirección' | 'Teléfono') =>
-    new NoEncontrado(what === 'Dirección' ? 'Dirección no encontrada' : 'Teléfono no encontrado', 'no_encontrado');
+    new NotFound(what === 'Dirección' ? 'Dirección no encontrada' : 'Teléfono no encontrado', 'not_found');
 
   return {
     listAddresses: (actor) => deps.data.listAddresses(actor.profileId),
@@ -19,7 +19,7 @@ export function createHouseholdDataService(deps: { data: HouseholdData; unitOfWo
     },
 
     async addAddress(actor, input) {
-      const id = await deps.unitOfWork.ejecutar(async (tx) => {
+      const id = await deps.unitOfWork.run(async (tx) => {
         const first = (await deps.data.countAddresses(actor.profileId, tx)) === 0;
         const isPrimary = first || input.isPrimary === true;
         if (isPrimary) await deps.data.clearPrimaryAddress(actor.profileId, tx);
@@ -29,7 +29,7 @@ export function createHouseholdDataService(deps: { data: HouseholdData; unitOfWo
     },
 
     async updateAddress(actor, addressId, changes) {
-      await deps.unitOfWork.ejecutar(async (tx) => {
+      await deps.unitOfWork.run(async (tx) => {
         if (changes.isPrimary === true) await deps.data.clearPrimaryAddress(actor.profileId, tx);
         // No se puede dejar al hogar sin principal desmarcándola: solo se cambia marcando otra.
         const { isPrimary, ...rest } = changes;
@@ -40,7 +40,7 @@ export function createHouseholdDataService(deps: { data: HouseholdData; unitOfWo
     },
 
     async deleteAddress(actor, addressId) {
-      await deps.unitOfWork.ejecutar(async (tx) => {
+      await deps.unitOfWork.run(async (tx) => {
         const current = await deps.data.getAddress(actor.profileId, addressId);
         if (!current || !(await deps.data.deleteAddress(actor.profileId, addressId, tx))) throw notFound('Dirección');
         if (current.isPrimary) {
@@ -57,7 +57,7 @@ export function createHouseholdDataService(deps: { data: HouseholdData; unitOfWo
     },
 
     async addPhone(actor, input) {
-      const id = await deps.unitOfWork.ejecutar(async (tx) => {
+      const id = await deps.unitOfWork.run(async (tx) => {
         const first = (await deps.data.countPhones(actor.profileId, tx)) === 0;
         const isPrimary = first || input.isPrimary === true;
         if (isPrimary) await deps.data.clearPrimaryPhone(actor.profileId, tx);
@@ -67,7 +67,7 @@ export function createHouseholdDataService(deps: { data: HouseholdData; unitOfWo
     },
 
     async updatePhone(actor, phoneId, changes) {
-      await deps.unitOfWork.ejecutar(async (tx) => {
+      await deps.unitOfWork.run(async (tx) => {
         if (changes.isPrimary === true) await deps.data.clearPrimaryPhone(actor.profileId, tx);
         const { isPrimary, ...rest } = changes;
         const ok = await deps.data.updatePhone(actor.profileId, phoneId, isPrimary === true ? { ...rest, isPrimary } : rest, tx);
@@ -77,7 +77,7 @@ export function createHouseholdDataService(deps: { data: HouseholdData; unitOfWo
     },
 
     async deletePhone(actor, phoneId) {
-      await deps.unitOfWork.ejecutar(async (tx) => {
+      await deps.unitOfWork.run(async (tx) => {
         const current = await deps.data.getPhone(actor.profileId, phoneId);
         if (!current || !(await deps.data.deletePhone(actor.profileId, phoneId, tx))) throw notFound('Teléfono');
         if (current.isPrimary) {

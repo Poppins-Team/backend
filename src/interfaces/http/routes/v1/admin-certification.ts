@@ -1,4 +1,4 @@
-import type { CasosDeUso } from '../../../../application/use-cases.js';
+import type { UseCases } from '../../../../application/use-cases.js';
 import { levelsFor } from '../../../../application/identity/contract.js';
 import {
   approveStaffController, certifyCompanyController, documentUrlController, getCompanyAdminController, getStaffVerificationController,
@@ -11,8 +11,8 @@ import { route, type RouteDefinition } from '../route.js';
  * Administración: certificación de empresas y verificación de personal (CP6.1, §6.4). Todo /admin exige aal2
  * (D-34). Ver un documento es sensible: se consulta Auth antes de firmar la URL (RS-04).
  */
-export function adminCertificationRoutes(casos: CasosDeUso): RouteDefinition[] {
-  const svc = casos.admin.certification;
+export function adminCertificationRoutes(cases: UseCases): RouteDefinition[] {
+  const svc = cases.admin.certification;
   const admin = ['administrador'] as const;
   const levels = levelsFor('certify_companies');
   const r = (method: 'get' | 'post', path: string, handler: RouteDefinition['handler']) => route({ method, path, roles: admin, levels, aal2: true, handler });

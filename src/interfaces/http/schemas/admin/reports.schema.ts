@@ -7,7 +7,7 @@ const page = {
   limite: z.coerce.number().int().min(1).max(50).optional(),
 };
 
-export const esquemaConsultaReporte = z
+export const reportQuerySchema = z
   .strictObject({
     desde: z.coerce.date().optional(), hasta: z.coerce.date().optional(),
     formato: z.enum(['json', 'csv']).optional().describe('csv: text/csv con las celdas protegidas contra fórmulas'),
@@ -20,7 +20,7 @@ const incomeRow = z.object({
 });
 const countRow = z.object({ clave: z.string(), cantidad: z.number().int() });
 
-export const esquemaReporte = z
+export const reportSchema = z
   .object({
     tipo: z.enum(['ingresos', 'reservas', 'calificaciones', 'empresas']), desde: iso, hasta: iso,
     porCategoria: z.array(incomeRow).optional().describe('ingresos'),
@@ -32,37 +32,37 @@ export const esquemaReporte = z
   .meta({ id: 'Reporte' });
 
 const name = z.string().trim().min(1).max(100);
-export const esquemaNuevaCategoria = z
+export const newCategorySchema = z
   .strictObject({
     nombre: name, descripcion: z.string().trim().max(1000).nullable().optional(),
     precioReferencialCentavos: z.number().int().min(0).max(100_000_000).nullable().optional(),
     duracionReferencialMinutos: z.number().int().min(1).max(24 * 60).nullable().optional(),
   })
   .meta({ id: 'NuevaCategoria' });
-export const esquemaCambioCategoria = esquemaNuevaCategoria.partial()
+export const categoryChangeSchema = newCategorySchema.partial()
   .refine((b) => Object.keys(b).length > 0, { message: 'Indique al menos un campo' })
   .meta({ id: 'CambioCategoria' });
 
-export const esquemaCategoriaAdmin = z
+export const adminCategorySchema = z
   .object({
     idCategoria: z.uuid(), nombre: z.string(), descripcion: z.string().nullable(), precioReferencialCentavos: z.number().int().nullable(),
     duracionReferencialMinutos: z.number().int().nullable(), fechaCreacion: iso,
   })
   .meta({ id: 'CategoriaAdmin' });
-export const esquemaListaCategoriasAdmin = z.array(esquemaCategoriaAdmin).meta({ id: 'ListaCategoriasAdmin' });
+export const adminCategoriesListSchema = z.array(adminCategorySchema).meta({ id: 'ListaCategoriasAdmin' });
 
-export const esquemaAdicional = z.strictObject({ nombre: name }).meta({ id: 'Adicional' });
-export const esquemaAdicionalAdmin = z.object({ idServicioAdicional: z.uuid(), nombre: z.string() }).meta({ id: 'AdicionalAdmin' });
-export const esquemaListaAdicionalesAdmin = z.array(esquemaAdicionalAdmin).meta({ id: 'ListaAdicionalesAdmin' });
+export const addonSchema = z.strictObject({ nombre: name }).meta({ id: 'Adicional' });
+export const adminAddonSchema = z.object({ idServicioAdicional: z.uuid(), nombre: z.string() }).meta({ id: 'AdicionalAdmin' });
+export const adminAddonsListSchema = z.array(adminAddonSchema).meta({ id: 'ListaAdicionalesAdmin' });
 
-export const esquemaConsultaBitacora = z
+export const auditLogQuerySchema = z
   .strictObject({
     desde: z.coerce.date().optional(), hasta: z.coerce.date().optional(), idAdministrador: z.uuid().optional(),
     accion: z.string().trim().min(1).max(100).optional(), ...page,
   })
   .meta({ id: 'ConsultaBitacora' });
 
-export const esquemaPaginaBitacora = z
+export const auditLogPageSchema = z
   .object({
     elementos: z.array(z.object({
       idBitacora: z.uuid(), idAdministrador: z.uuid(), administrador: z.string(), accion: z.string(), entidad: z.string(),

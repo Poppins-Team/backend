@@ -1,60 +1,60 @@
-import type { Mandato } from '../shared/mandate.js';
+import type { Mandate } from '../shared/mandate.js';
 
 /** Módulos de §5.1 (nombres en inglés: son las carpetas de src/application, src/domain y src/infrastructure/repositories). */
-export const MODULOS = ['identity', 'catalog', 'bookings', 'payments', 'tracking', 'reviews', 'support',
+export const MODULES = ['identity', 'catalog', 'bookings', 'payments', 'tracking', 'reviews', 'support',
   'company_operations', 'administration', 'notifications', 'reports', 'audit'] as const;
-export type Modulo = (typeof MODULOS)[number];
+export type Module = (typeof MODULES)[number];
 
-export interface DuenoTabla { modulo: Modulo; mandato: Mandato; }
+export interface TableOwner { module: Module; mandate: Mandate; }
 
 /** Anexo B. Clave: nombre de tabla sin esquema para `public`; con prefijo `interno.` para el esquema interno. */
-export const DUENOS_TABLAS: Readonly<Record<string, DuenoTabla>> = {
+export const TABLE_OWNERS: Readonly<Record<string, TableOwner>> = {
   // identidad
-  'usuario': { modulo: 'identity', mandato: 'LE' },
-  'telefono_usuario': { modulo: 'identity', mandato: 'LE' },
-  'direccion': { modulo: 'identity', mandato: 'LE' },
-  'responsable_empresa': { modulo: 'identity', mandato: 'LE' },
-  'personal': { modulo: 'identity', mandato: 'LE' },
-  'telefono_personal': { modulo: 'identity', mandato: 'LE' },
-  'administrador': { modulo: 'identity', mandato: 'LE' },
-  'interno.consentimiento': { modulo: 'identity', mandato: 'LE' },
+  'usuario': { module: 'identity', mandate: 'LE' },
+  'telefono_usuario': { module: 'identity', mandate: 'LE' },
+  'direccion': { module: 'identity', mandate: 'LE' },
+  'responsable_empresa': { module: 'identity', mandate: 'LE' },
+  'personal': { module: 'identity', mandate: 'LE' },
+  'telefono_personal': { module: 'identity', mandate: 'LE' },
+  'administrador': { module: 'identity', mandate: 'LE' },
+  'interno.consentimiento': { module: 'identity', mandate: 'LE' },
   // catalogo
-  'empresa': { modulo: 'catalog', mandato: 'LE' },
-  'zona_empresa': { modulo: 'catalog', mandato: 'LE' },
-  'categoria_servicio': { modulo: 'catalog', mandato: 'LE' },
-  'servicio_adicional': { modulo: 'catalog', mandato: 'LE' },
-  'servicio_empresa': { modulo: 'catalog', mandato: 'LE' },
-  'empresa_servicio_adicional': { modulo: 'catalog', mandato: 'LE' },
-  'cupo': { modulo: 'catalog', mandato: 'LE' },
-  'personal_categoria': { modulo: 'catalog', mandato: 'LE' },
-  'horario_personal': { modulo: 'catalog', mandato: 'LE' },
+  'empresa': { module: 'catalog', mandate: 'LE' },
+  'zona_empresa': { module: 'catalog', mandate: 'LE' },
+  'categoria_servicio': { module: 'catalog', mandate: 'LE' },
+  'servicio_adicional': { module: 'catalog', mandate: 'LE' },
+  'servicio_empresa': { module: 'catalog', mandate: 'LE' },
+  'empresa_servicio_adicional': { module: 'catalog', mandate: 'LE' },
+  'cupo': { module: 'catalog', mandate: 'LE' },
+  'personal_categoria': { module: 'catalog', mandate: 'LE' },
+  'horario_personal': { module: 'catalog', mandate: 'LE' },
   // reservas
-  'reserva': { modulo: 'bookings', mandato: 'LE' },
-  'reserva_servicio_adicional': { modulo: 'bookings', mandato: 'LE' },
-  'evidencia_reserva': { modulo: 'bookings', mandato: 'LE' },
-  'interno.idempotencia': { modulo: 'bookings', mandato: 'LE' },
+  'reserva': { module: 'bookings', mandate: 'LE' },
+  'reserva_servicio_adicional': { module: 'bookings', mandate: 'LE' },
+  'evidencia_reserva': { module: 'bookings', mandate: 'LE' },
+  'interno.idempotencia': { module: 'bookings', mandate: 'LE' },
   // pagos
-  'pago': { modulo: 'payments', mandato: 'LE' },
-  'metodo_pago': { modulo: 'payments', mandato: 'LE' },
-  'interno.intento_pago': { modulo: 'payments', mandato: 'LE' },
+  'pago': { module: 'payments', mandate: 'LE' },
+  'metodo_pago': { module: 'payments', mandate: 'LE' },
+  'interno.intento_pago': { module: 'payments', mandate: 'LE' },
   // seguimiento
-  'seguimiento': { modulo: 'tracking', mandato: 'LE' },
+  'seguimiento': { module: 'tracking', mandate: 'LE' },
   // resenas
-  'resena': { modulo: 'reviews', mandato: 'LE' },
-  'resena_etiqueta': { modulo: 'reviews', mandato: 'LE' },
+  'resena': { module: 'reviews', mandate: 'LE' },
+  'resena_etiqueta': { module: 'reviews', mandate: 'LE' },
   // soporte
-  'incidencia': { modulo: 'support', mandato: 'LE' },
-  'ticket_soporte': { modulo: 'support', mandato: 'LE' },
-  'mensaje_ticket': { modulo: 'support', mandato: 'LE' },
+  'incidencia': { module: 'support', mandate: 'LE' },
+  'ticket_soporte': { module: 'support', mandate: 'LE' },
+  'mensaje_ticket': { module: 'support', mandate: 'LE' },
   // notificaciones
-  'notificacion': { modulo: 'notifications', mandato: 'LE' },
-  'preferencia_notificacion': { modulo: 'notifications', mandato: 'LE' },
+  'notificacion': { module: 'notifications', mandate: 'LE' },
+  'preferencia_notificacion': { module: 'notifications', mandate: 'LE' },
   // administracion
-  'verificacion_empresa': { modulo: 'administration', mandato: 'LE' },
-  'documento_verificacion_empresa': { modulo: 'administration', mandato: 'LE' },
-  'verificacion_personal': { modulo: 'administration', mandato: 'LE' },
-  'documento_verificacion_personal': { modulo: 'administration', mandato: 'LE' },
+  'verificacion_empresa': { module: 'administration', mandate: 'LE' },
+  'documento_verificacion_empresa': { module: 'administration', mandate: 'LE' },
+  'verificacion_personal': { module: 'administration', mandate: 'LE' },
+  'documento_verificacion_personal': { module: 'administration', mandate: 'LE' },
   // auditoria
-  'bitacora_auditoria': { modulo: 'audit', mandato: 'I' },
-  'interno.outbox': { modulo: 'audit', mandato: 'LE' },
+  'bitacora_auditoria': { module: 'audit', mandate: 'I' },
+  'interno.outbox': { module: 'audit', mandate: 'LE' },
 };

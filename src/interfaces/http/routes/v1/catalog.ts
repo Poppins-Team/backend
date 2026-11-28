@@ -1,12 +1,12 @@
-﻿import type { CasosDeUso } from '../../../../application/use-cases.js';
+﻿import type { UseCases } from '../../../../application/use-cases.js';
 import {
   addonsController, categoriesController, companyProfileController, compareController, freeSlotsController,
 } from '../../controllers/catalog/catalog-controller.js';
 import { route, type RouteDefinition } from '../route.js';
 
 /** Catálogo público y comparación de empresas para el hogar (CP3.1). */
-export function catalogRoutes(casos: CasosDeUso): RouteDefinition[] {
-  const catalog = casos.catalog;
+export function catalogRoutes(cases: UseCases): RouteDefinition[] {
+  const catalog = cases.catalog;
   return [
     route({ method: 'get', path: '/catalogo/categorias', roles: ['anonymous'], handler: categoriesController(catalog) }),
     route({ method: 'get', path: '/catalogo/servicios-adicionales', roles: ['anonymous'], handler: addonsController(catalog) }),

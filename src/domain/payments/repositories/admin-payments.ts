@@ -1,4 +1,4 @@
-import type { Transaccion } from '../../common/unit-of-work.js';
+import type { Transaction } from '../../common/unit-of-work.js';
 import type { PaymentMethodType } from './payment-methods.js';
 
 export type PaymentState = 'pendiente' | 'aprobado' | 'rechazado' | 'reembolsado';
@@ -30,16 +30,16 @@ export interface SettlementCandidate {
  * solo se acumula `monto_reembolsado` y se marca la liquidación.
  */
 export interface AdminPaymentChanges {
-  lockForRefund(paymentId: string, tx: Transaccion): Promise<RefundablePayment | null>;
+  lockForRefund(paymentId: string, tx: Transaction): Promise<RefundablePayment | null>;
   /**
    * Suma `amountCents` a `monto_reembolsado` y deja la comisión y el neto recalculados sobre lo retenido (misma regla
    * que §7.4); con `full` pasa a `reembolsado`.
    */
-  recordRefund(paymentId: string, r: { amountCents: number; full: boolean; commissionCents: number; netCents: number }, tx: Transaccion): Promise<void>;
+  recordRefund(paymentId: string, r: { amountCents: number; full: boolean; commissionCents: number; netCents: number }, tx: Transaction): Promise<void>;
   /** Bloquea los pagos pedidos (los que existan) con el estado de su reserva. */
-  lockForSettlement(paymentIds: readonly string[], tx: Transaccion): Promise<SettlementCandidate[]>;
+  lockForSettlement(paymentIds: readonly string[], tx: Transaction): Promise<SettlementCandidate[]>;
   /** `liquidada` + `fecha_liquidacion` para los pagos dados. */
-  markSettled(paymentIds: readonly string[], tx: Transaccion): Promise<void>;
+  markSettled(paymentIds: readonly string[], tx: Transaction): Promise<void>;
 }
 
 export interface AdminPaymentSummary {

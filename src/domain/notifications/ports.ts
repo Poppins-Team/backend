@@ -1,33 +1,33 @@
 /** Valores de `estado_envio` (§7.3). */
-export type EstadoEnvio = 'enviado' | 'silenciado' | 'sin_canal' | 'error';
+export type DeliveryStatus = 'enviado' | 'silenciado' | 'sin_canal' | 'error';
 
-export interface DestinatarioPush {
-  tipo: 'usuario' | 'responsable' | 'personal' | 'administrador';
+export interface PushRecipient {
+  type: 'usuario' | 'responsable' | 'personal' | 'administrador';
   id: string;
 }
 
 /** El texto de un push nunca lleva la dirección completa ni montos (RS-17). */
-export interface MensajePush {
-  destinatario: DestinatarioPush;
-  titulo: string;
-  cuerpo: string;
-  datos?: Record<string, string>;
+export interface PushMessage {
+  recipient: PushRecipient;
+  title: string;
+  body: string;
+  data?: Record<string, string>;
 }
 
-export interface MensajeCorreo {
-  para: string;
-  asunto: string;
-  texto: string;
+export interface EmailMessage {
+  for: string;
+  subject: string;
+  text: string;
 }
 
 /**
- * Puertos `ServicioPush` y `ServicioCorreo` (§5.4, D-14). Nunca bloquean la operación de negocio: no lanzan;
+ * Puertos `PushService` y `EmailService` (§5.4, D-14). Nunca bloquean la operación de negocio: no lanzan;
  * devuelven el estado del envío.
  */
-export interface ServicioPush {
-  enviar(mensaje: MensajePush): Promise<EstadoEnvio>;
+export interface PushService {
+  send(message: PushMessage): Promise<DeliveryStatus>;
 }
 
-export interface ServicioCorreo {
-  enviar(mensaje: MensajeCorreo): Promise<EstadoEnvio>;
+export interface EmailService {
+  send(message: EmailMessage): Promise<DeliveryStatus>;
 }

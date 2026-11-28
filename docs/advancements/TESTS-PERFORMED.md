@@ -47,7 +47,7 @@ Resumen: 453 pruebas · 453 pasan · 27 defectos encontrados y corregidos · cob
 | RS-23 | PR-12-012, PR-12-013, PR-12-021 | ✅ |
 | RS-24 | PR-15-002 | ✅ |
 | RS-25 | — (fuera de esta orden: operación del proyecto (§13): otra orden) | ➖ |
-| RS-26 | métrica S20: `npm audit` en `npm run verificar -- --completo` | ✅ |
+| RS-26 | métrica S20: `npm audit` en `npm run verify -- --full` | ✅ |
 | RS-27 | — (fuera de esta orden: operación del proyecto (§13): otra orden) | ➖ |
 | RS-28 | — (fuera de esta orden: no aplica al backend: app móvil (frontend)) | ➖ |
 | RN-02 | PR-13-001, PR-36-001, PR-36-002, PR-36-003, PR-36-010, PR-36-011, PR-36-012 | ✅ |
@@ -1229,3 +1229,17 @@ defectos del backend).
 aplicación 96,5 %, auth 100 %) · Q3 0/0 · Q4 5/5 · **Q5 40/40 requisitos** · Q6 8/8 · Q7 ✅ · A1–A6 · S1–S21 ·
 P1 (ajustado) · P2–P6 · P7 12,3 min (+ carga 2,6 min). Todo en verde.
 **Datos de prueba que quedaron:** solo los de la bitácora (ver "Cierre de la orden").
+
+## Refactor a inglés (PENDING §1) — 2026-11-27
+
+Sin pruebas nuevas ni IDs nuevos: los `PR-…` se conservan. Cambian los nombres de los identificadores, los códigos
+de error (tabla en `docs/error-code-renames.md`), los logs, las variables de entorno, los scripts (`npm run verify`,
+`record-tests`, `clean-tests`) y las reglas de dependency-cruiser. Las pruebas que citaban esos nombres se
+actualizaron; lo que comprueban es lo mismo.
+
+**Re-prueba:** `npm run verify -- --full --load`: Q1 449/449 (las mismas 449 de CP9.1) · Q2 94,2 % (dominio 97,7 %,
+aplicación 96,5 %, auth 100 %) · Q3 0/0 · Q4 5/5 · Q5 40/40 · Q6 8/8 · A1–A6 · S1–S21 · P1 (ajustado) · P2–P6 ·
+P7 13,1 min (+ carga 2,7 min). Todo en verde. Después, unitarias, API, seguridad, arquitectura y pagos (303/303)
+tras los últimos ajustes de comentarios y del `motivo` guardado del intento de pago.
+**Defectos:** ninguno.
+**Datos de prueba que quedaron:** ninguno nuevo (`clean-tests`: "No hay corridas pendientes de limpiar").

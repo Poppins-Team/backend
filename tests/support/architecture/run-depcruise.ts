@@ -5,9 +5,9 @@ import { fileURLToPath } from 'url';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-export interface Violacion { regla: string; desde: string; hacia: string; }
+export interface Violation { rule: string; from: string; to: string; }
 
-interface Violation {
+interface DepcruiseViolation {
   from: string;
   to: string;
   rule: { name: string; severity: string };
@@ -15,30 +15,30 @@ interface Violation {
 
 interface DepcruiseOutput {
   summary: {
-    violations: Violation[];
+    violations: DepcruiseViolation[];
   };
 }
 
-export function correrDepcruise(): Violacion[] {
-  const ruta = path.join('node_modules', 'dependency-cruiser', 'bin', 'dependency-cruise.mjs');
-  let salida = '';
-  let errores = '';
+export function runDepcruise(): Violation[] {
+  const binPath = path.join('node_modules', 'dependency-cruiser', 'bin', 'dependency-cruise.mjs');
+  let output = '';
+  let errors = '';
   try {
-    salida = execFileSync(process.execPath, [ruta, 'src', '--config', '.dependency-cruiser.cjs', '--output-type', 'json'],
+    output = execFileSync(process.execPath, [binPath, 'src', '--config', '.dependency-cruiser.cjs', '--output-type', 'json'],
       { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, cwd: path.join(__dirname, '../../..') });
   } catch (e: unknown) {
     // Con violaciones, dependency-cruiser puede salir con código ≠ 0: el JSON sigue en stdout.
     const err = e as { stdout?: string; stderr?: string };
-    salida = err.stdout ?? '';
-    errores = err.stderr ?? '';
+    output = err.stdout ?? '';
+    errors = err.stderr ?? '';
   }
   let parsed: DepcruiseOutput;
   try {
-    parsed = JSON.parse(salida) as DepcruiseOutput;
+    parsed = JSON.parse(output) as DepcruiseOutput;
   } catch {
-    throw new Error('dependency-cruiser no devolvió JSON válido:\n' + errores.split('\n').slice(0, 10).join('\n'));
+    throw new Error('dependency-cruiser no devolvió JSON válido:\n' + errors.split('\n').slice(0, 10).join('\n'));
   }
   return (parsed.summary?.violations ?? [])
     .filter((v) => v.rule?.severity === 'error')
-    .map((v) => ({ regla: v.rule.name, desde: v.from, hacia: v.to }));
+    .map((v) => ({ rule: v.rule.name, from: v.from, to: v.to }));
 }

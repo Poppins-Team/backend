@@ -1,15 +1,15 @@
 import { randomInt } from 'node:crypto';
 import type { Pool } from 'pg';
-import type { Transaccion } from '../../../domain/common/unit-of-work.js';
+import type { Transaction } from '../../../domain/common/unit-of-work.js';
 import type {
   AdminTicketDetail, AdminTickets, AdminTicketSummary, NewTicket, TicketDetail, TicketMessage, TicketPriority, TicketSummary, Tickets, TicketState, TicketType,
 } from '../../../domain/support/repositories/tickets.js';
-import type { Mandato } from '../../../shared/mandate.js';
-import { Conflicto } from '../../../shared/errors.js';
-import { RepositorioPg } from '../pg-repository.js';
+import type { Mandate } from '../../../shared/mandate.js';
+import { Conflict } from '../../../shared/errors.js';
+import { PgRepository } from '../pg-repository.js';
 
 /** Tickets y sus mensajes (módulo support, §5.3). */
-export const MANDATO: Mandato = 'LE';
+export const MANDATE: Mandate = 'LE';
 
 /** Código legible para el cliente: `TK-` + 6 caracteres Crockford (§7.2). */
 const ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
@@ -28,16 +28,16 @@ const OWNER_CONDITION = {
 } as const;
 type TicketOwner = keyof typeof OWNER_CONDITION;
 
-export class TicketsPg extends RepositorioPg implements Tickets, AdminTickets {
+export class TicketsPg extends PgRepository implements Tickets, AdminTickets {
   constructor(pool: Pool, private readonly newCode: () => string = ticketCode) {
     super(pool);
   }
 
-  async open(t: NewTicket, tx: Transaccion): Promise<{ ticketId: string; code: string }> {
+  async open(t: NewTicket, tx: Transaction): Promise<{ ticketId: string; code: string }> {
     // `on conflict do nothing`: un código repetido no aborta la transacción; se reintenta con otro.
     for (let attempt = 0; attempt < 5; attempt++) {
       const code = this.newCode();
-      const r = await this.consultar<{ id: string }>(tx,
+      const r = await this.query<{ id: string }>(tx,
         `insert into public.ticket_soporte (id_usuario, id_responsable, id_reserva, codigo_ticket, tipo, prioridad, sla_vencimiento)
          values ($1, $2, $3, $4, $5::public.tipo_ticket, $6::public.prioridad_ticket, $7)
          on conflict (codigo_ticket) do nothing
@@ -45,16 +45,16 @@ export class TicketsPg extends RepositorioPg implements Tickets, AdminTickets {
         [t.householdId ?? null, t.managerId ?? null, t.bookingId ?? null, code, t.type, t.priority, t.slaDue]);
       const ticketId = r.rows[0]?.id;
       if (!ticketId) continue;
-      await this.consultar(tx,
+      await this.query(tx,
         `insert into public.mensaje_ticket (id_ticket, id_usuario, id_responsable, contenido) values ($1, $2, $3, $4)`,
         [ticketId, t.householdId ?? null, t.managerId ?? null, t.firstMessage]);
       return { ticketId, code };
     }
-    throw new Conflicto('No se pudo generar el código del ticket', 'codigo_repetido');
+    throw new Conflict('No se pudo generar el código del ticket', 'duplicate_code');
   }
 
   async listForHousehold(householdId: string, page: { limit: number; offset: number }): Promise<{ items: TicketSummary[]; total: number }> {
-    const r = await this.consultar<{
+    const r = await this.query<{
       id_ticket: string; codigo_ticket: string; tipo: string; prioridad: string; estado_ticket: TicketState;
       id_reserva: string | null; sla_vencimiento: Date | null; fecha_creacion: Date; fecha_actualizacion: Date;
       total: string;
@@ -83,14 +83,14 @@ export class TicketsPg extends RepositorioPg implements Tickets, AdminTickets {
     return { items, total };
   }
 
-  async getForHousehold(householdId: string, ticketId: string, tx?: Transaccion): Promise<TicketDetail | null> {
+  async getForHousehold(householdId: string, ticketId: string, tx?: Transaction): Promise<TicketDetail | null> {
     return this.loadDetail(ticketId, 'household', householdId, tx);
   }
 
-  async addHouseholdMessage(ticketId: string, householdId: string, content: string, tx: Transaccion): Promise<TicketMessage> {
+  async addHouseholdMessage(ticketId: string, householdId: string, content: string, tx: Transaction): Promise<TicketMessage> {
     // Si soporte ya había respondido, el ticket vuelve a quedar en proceso.
-    await this.consultar(tx, "update public.ticket_soporte set estado_ticket = 'en_proceso' where id_ticket = $1 and estado_ticket = 'respondido'", [ticketId]);
-    const r = await this.consultar<{ id_mensaje: string; fecha_creacion: Date }>(tx,
+    await this.query(tx, "update public.ticket_soporte set estado_ticket = 'en_proceso' where id_ticket = $1 and estado_ticket = 'respondido'", [ticketId]);
+    const r = await this.query<{ id_mensaje: string; fecha_creacion: Date }>(tx,
       'insert into public.mensaje_ticket (id_ticket, id_usuario, contenido) values ($1, $2, $3) returning id_mensaje, fecha_creacion',
       [ticketId, householdId, content]);
     const row = r.rows[0]!;
@@ -98,7 +98,7 @@ export class TicketsPg extends RepositorioPg implements Tickets, AdminTickets {
   }
 
   async listForCompany(companyId: string, page: { limit: number; offset: number }): Promise<{ items: TicketSummary[]; total: number }> {
-    const r = await this.consultar<{
+    const r = await this.query<{
       id_ticket: string; codigo_ticket: string; tipo: string; prioridad: string; estado_ticket: TicketState;
       id_reserva: string | null; sla_vencimiento: Date | null; fecha_creacion: Date; fecha_actualizacion: Date; total: string;
     }>(undefined,
@@ -117,13 +117,13 @@ export class TicketsPg extends RepositorioPg implements Tickets, AdminTickets {
     };
   }
 
-  async getForCompany(companyId: string, ticketId: string, tx?: Transaccion): Promise<TicketDetail | null> {
+  async getForCompany(companyId: string, ticketId: string, tx?: Transaction): Promise<TicketDetail | null> {
     return this.loadDetail(ticketId, 'company', companyId, tx);
   }
 
-  async addManagerMessage(ticketId: string, managerId: string, content: string, tx: Transaccion): Promise<TicketMessage> {
-    await this.consultar(tx, "update public.ticket_soporte set estado_ticket = 'en_proceso' where id_ticket = $1 and estado_ticket = 'respondido'", [ticketId]);
-    const r = await this.consultar<{ id_mensaje: string; fecha_creacion: Date }>(tx,
+  async addManagerMessage(ticketId: string, managerId: string, content: string, tx: Transaction): Promise<TicketMessage> {
+    await this.query(tx, "update public.ticket_soporte set estado_ticket = 'en_proceso' where id_ticket = $1 and estado_ticket = 'respondido'", [ticketId]);
+    const r = await this.query<{ id_mensaje: string; fecha_creacion: Date }>(tx,
       'insert into public.mensaje_ticket (id_ticket, id_responsable, contenido) values ($1, $2, $3) returning id_mensaje, fecha_creacion',
       [ticketId, managerId, content]);
     const row = r.rows[0]!;
@@ -142,7 +142,7 @@ export class TicketsPg extends RepositorioPg implements Tickets, AdminTickets {
                           or ($3::text = 'por_vencer' and t.estado_ticket <> 'resuelto' and t.sla_vencimiento >= $4::timestamptz and t.sla_vencimiento < $5::timestamptz))`;
     const params = [filter.state ?? null, filter.priority ?? null, filter.sla ?? null, now, warnUntil];
     const [rows, count] = await Promise.all([
-      this.consultar<{
+      this.query<{
         id_ticket: string; codigo_ticket: string; tipo: TicketType; prioridad: TicketPriority; estado_ticket: TicketState; id_reserva: string | null;
         sla_vencimiento: Date | null; fecha_creacion: Date; fecha_actualizacion: Date; id_usuario: string | null; id_administrador: string | null;
       }>(undefined,
@@ -151,7 +151,7 @@ export class TicketsPg extends RepositorioPg implements Tickets, AdminTickets {
            from public.ticket_soporte t ${where}
           order by t.sla_vencimiento nulls last, t.fecha_creacion, t.id_ticket
           limit $6 offset $7`, [...params, page.limit, page.offset]),
-      this.consultar<{ n: number }>(undefined, `select count(*)::int as n from public.ticket_soporte t ${where}`, params),
+      this.query<{ n: number }>(undefined, `select count(*)::int as n from public.ticket_soporte t ${where}`, params),
     ]);
     return {
       total: count.rows[0]?.n ?? 0,
@@ -163,10 +163,10 @@ export class TicketsPg extends RepositorioPg implements Tickets, AdminTickets {
     };
   }
 
-  async getForAdmin(ticketId: string, tx?: Transaccion): Promise<AdminTicketDetail | null> {
+  async getForAdmin(ticketId: string, tx?: Transaction): Promise<AdminTicketDetail | null> {
     const detail = await this.loadDetail(ticketId, 'admin', ticketId, tx);
     if (!detail) return null;
-    const who = (await this.consultar<{ id_usuario: string | null; id_responsable: string | null; id_administrador: string | null }>(tx,
+    const who = (await this.query<{ id_usuario: string | null; id_responsable: string | null; id_administrador: string | null }>(tx,
       'select id_usuario, id_responsable, id_administrador from public.ticket_soporte where id_ticket = $1', [ticketId])).rows[0]!;
     return {
       ...detail, openedBy: who.id_usuario !== null ? 'hogar' : 'empresa', householdId: who.id_usuario, managerId: who.id_responsable,
@@ -174,36 +174,36 @@ export class TicketsPg extends RepositorioPg implements Tickets, AdminTickets {
     };
   }
 
-  async lockForAdmin(ticketId: string, tx: Transaccion): Promise<{ state: TicketState; householdId: string | null; managerId: string | null } | null> {
-    const r = (await this.consultar<{ estado_ticket: TicketState; id_usuario: string | null; id_responsable: string | null }>(tx,
+  async lockForAdmin(ticketId: string, tx: Transaction): Promise<{ state: TicketState; householdId: string | null; managerId: string | null } | null> {
+    const r = (await this.query<{ estado_ticket: TicketState; id_usuario: string | null; id_responsable: string | null }>(tx,
       'select estado_ticket, id_usuario, id_responsable from public.ticket_soporte where id_ticket = $1 for update', [ticketId])).rows[0];
     return r ? { state: r.estado_ticket, householdId: r.id_usuario, managerId: r.id_responsable } : null;
   }
 
-  async assign(ticketId: string, adminId: string, tx: Transaccion): Promise<void> {
-    await this.consultar(tx,
+  async assign(ticketId: string, adminId: string, tx: Transaction): Promise<void> {
+    await this.query(tx,
       `update public.ticket_soporte set id_administrador = $2,
               estado_ticket = case when estado_ticket = 'abierto' then 'en_proceso'::public.estado_ticket else estado_ticket end
         where id_ticket = $1`, [ticketId, adminId]);
   }
 
-  async addAdminMessage(ticketId: string, adminId: string, content: string, tx: Transaccion): Promise<TicketMessage> {
-    await this.consultar(tx, "update public.ticket_soporte set estado_ticket = 'respondido' where id_ticket = $1", [ticketId]);
-    const r = await this.consultar<{ id_mensaje: string; fecha_creacion: Date }>(tx,
+  async addAdminMessage(ticketId: string, adminId: string, content: string, tx: Transaction): Promise<TicketMessage> {
+    await this.query(tx, "update public.ticket_soporte set estado_ticket = 'respondido' where id_ticket = $1", [ticketId]);
+    const r = await this.query<{ id_mensaje: string; fecha_creacion: Date }>(tx,
       'insert into public.mensaje_ticket (id_ticket, id_administrador, contenido) values ($1, $2, $3) returning id_mensaje, fecha_creacion',
       [ticketId, adminId, content]);
     const row = r.rows[0]!;
     return { messageId: row.id_mensaje, author: 'soporte', content, createdAt: row.fecha_creacion };
   }
 
-  async resolve(ticketId: string, resolution: string, tx: Transaccion): Promise<void> {
-    await this.consultar(tx,
+  async resolve(ticketId: string, resolution: string, tx: Transaction): Promise<void> {
+    await this.query(tx,
       "update public.ticket_soporte set estado_ticket = 'resuelto', resolucion = $2, fecha_resolucion = now() where id_ticket = $1", [ticketId, resolution]);
   }
 
   /** Detalle con su hilo, si la condición de `owner` (con el dueño en `$2`) se cumple; si no, null (RS-07). */
-  private async loadDetail(ticketId: string, owner: TicketOwner, ownerId: string, tx?: Transaccion): Promise<TicketDetail | null> {
-    const t = (await this.consultar<{
+  private async loadDetail(ticketId: string, owner: TicketOwner, ownerId: string, tx?: Transaction): Promise<TicketDetail | null> {
+    const t = (await this.query<{
       codigo_ticket: string; tipo: string; prioridad: string; estado_ticket: TicketState; id_reserva: string | null;
       sla_vencimiento: Date | null; fecha_creacion: Date; fecha_actualizacion: Date; resolucion: string | null; fecha_resolucion: Date | null;
     }>(tx,
@@ -211,7 +211,7 @@ export class TicketsPg extends RepositorioPg implements Tickets, AdminTickets {
               t.resolucion, t.fecha_resolucion
          from public.ticket_soporte t where t.id_ticket = $1 and ${OWNER_CONDITION[owner]}`, [ticketId, ownerId])).rows[0];
     if (!t) return null;
-    const messages = (await this.consultar<{ id_mensaje: string; contenido: string; fecha_creacion: Date; id_responsable: string | null; id_administrador: string | null }>(tx,
+    const messages = (await this.query<{ id_mensaje: string; contenido: string; fecha_creacion: Date; id_responsable: string | null; id_administrador: string | null }>(tx,
       `select id_mensaje, contenido, fecha_creacion, id_responsable, id_administrador
          from public.mensaje_ticket where id_ticket = $1 order by fecha_creacion, id_mensaje`, [ticketId])).rows;
     return {

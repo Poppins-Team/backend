@@ -4,11 +4,11 @@
  */
 import fs from 'node:fs';
 import readline from 'node:readline';
-import { crearAdaptadores } from '../src/composition/adapters.js';
-import { cargarConfiguracion, ErrorConfiguracion } from '../src/config/config.js';
-import { RelojSistema } from '../src/infrastructure/adapters/system-clock.js';
-import { crearPool } from '../src/infrastructure/db/pool.js';
-import { loggerNulo } from '../src/shared/log.js';
+import { createAdapters } from '../src/composition/adapters.js';
+import { loadConfig, ConfigError } from '../src/config/config.js';
+import { SystemClock } from '../src/infrastructure/adapters/system-clock.js';
+import { createPool } from '../src/infrastructure/db/pool.js';
+import { nullLogger } from '../src/shared/log.js';
 import { createSuperadmin, InvalidSuperadminInputError, SuperadminAlreadyExistsError } from './support/superadmin.js';
 import { SuperadminStorePg } from './support/superadmin-store.pg.js';
 
@@ -33,7 +33,7 @@ function ask(question: string, hidden = false): Promise<string> {
 
 async function main(): Promise<number> {
   if (fs.existsSync('.env')) process.loadEnvFile('.env');
-  const config = cargarConfiguracion(process.env);
+  const config = loadConfig(process.env);
 
   console.log('Crear el primer superadmin de Poppins. Ctrl+C para cancelar.\n');
   const email = await ask('Correo: ');
@@ -47,14 +47,14 @@ async function main(): Promise<number> {
     return 1;
   }
 
-  const pool = crearPool({
-    url: config.bd.url, caRuta: config.bd.caRuta, tamano: 2, statementTimeoutMs: config.bd.statementTimeoutMs, logger: loggerNulo,
+  const pool = createPool({
+    url: config.db.url, caPath: config.db.caPath, size: 2, statementTimeoutMs: config.db.statementTimeoutMs, logger: nullLogger,
   });
   try {
-    const adapters = crearAdaptadores(config, loggerNulo, new RelojSistema());
+    const adapters = createAdapters(config, nullLogger, new SystemClock());
     const { adminId } = await createSuperadmin(
       { email, password, firstNames, lastNames, policyVersion },
-      { auth: adapters.administradorAuth, store: new SuperadminStorePg(pool) },
+      { auth: adapters.authAdmin, store: new SuperadminStorePg(pool) },
     );
     console.log(`\nSuperadmin creado (id_administrador ${adminId}).`);
     console.log('Siguiente paso: iniciar sesión y enrolar el segundo factor TOTP; sin él no entra a /admin (D-34).');
@@ -67,7 +67,7 @@ async function main(): Promise<number> {
 main().then(
   (code) => process.exit(code),
   (e: unknown) => {
-    if (e instanceof ErrorConfiguracion || e instanceof InvalidSuperadminInputError || e instanceof SuperadminAlreadyExistsError) {
+    if (e instanceof ConfigError || e instanceof InvalidSuperadminInputError || e instanceof SuperadminAlreadyExistsError) {
       console.error(e.message);
     } else {
       // Sin detalles internos ni secretos: solo el mensaje.

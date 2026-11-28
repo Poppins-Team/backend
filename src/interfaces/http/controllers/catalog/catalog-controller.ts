@@ -2,7 +2,7 @@
 import type { CatalogService } from '../../../../application/catalog/contract.js';
 import { resourceId } from '../../params.js';
 import { getActor } from '../../request-context.js';
-import { esquemaConsultaComparacion, esquemaConsultaCupos, esquemaConsultaFicha } from '../../schemas/catalog/catalog.schema.js';
+import { comparisonQuerySchema, slotsQuerySchema, profileQuerySchema } from '../../schemas/catalog/catalog.schema.js';
 import { parseQuery } from '../../validation.js';
 
 /** `GET /catalogo/categorias` (público). */
@@ -28,7 +28,7 @@ export function addonsController(catalog: CatalogService): RequestHandler {
 /** `GET /hogar/empresas`: la comparación (RF-02). */
 export function compareController(catalog: CatalogService): RequestHandler {
   return async (req, res) => {
-    const q = parseQuery(esquemaConsultaComparacion, req);
+    const q = parseQuery(comparisonQuerySchema, req);
     const page = await catalog.compare(getActor(res).profileId, {
       categoryId: q.categoria, addressId: q.id_direccion,
       ...(q.fecha_desde ? { from: q.fecha_desde } : {}), ...(q.fecha_hasta ? { to: q.fecha_hasta } : {}),
@@ -51,7 +51,7 @@ export function compareController(catalog: CatalogService): RequestHandler {
 /** `GET /hogar/empresas/:id`: la ficha (RF-03). */
 export function companyProfileController(catalog: CatalogService): RequestHandler {
   return async (req, res) => {
-    const q = parseQuery(esquemaConsultaFicha, req);
+    const q = parseQuery(profileQuerySchema, req);
     const { profile: p, reviews } = await catalog.companyProfile(resourceId(req), {
       ...(q.pagina !== undefined ? { page: q.pagina } : {}), ...(q.limite !== undefined ? { limit: q.limite } : {}),
     });
@@ -73,7 +73,7 @@ export function companyProfileController(catalog: CatalogService): RequestHandle
 /** `GET /hogar/empresas/:id/cupos`. */
 export function freeSlotsController(catalog: CatalogService): RequestHandler {
   return async (req, res) => {
-    const q = parseQuery(esquemaConsultaCupos, req);
+    const q = parseQuery(slotsQuerySchema, req);
     const slots = await catalog.freeSlots(resourceId(req), q.categoria, q.desde, q.hasta);
     res.json({ elementos: slots.map((s) => ({ idCupo: s.slotId, inicio: s.startsAt.toISOString(), fin: s.endsAt.toISOString(), capacidadLibre: s.freeCapacity })) });
   };

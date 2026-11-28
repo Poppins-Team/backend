@@ -5,8 +5,8 @@ import { createReportsService } from '../../../src/application/reports/admin-rep
 import type { CategoryRecord } from '../../../src/domain/catalog/repositories/catalog-admin.js';
 import type { ActorContext } from '../../../src/domain/identity/actor.js';
 import { csvCell, toCsv } from '../../../src/shared/csv.js';
-import { Conflicto } from '../../../src/shared/errors.js';
-import { RelojFalso } from '../../support/doubles/fake-clock.js';
+import { Conflict } from '../../../src/shared/errors.js';
+import { FakeClock } from '../../support/doubles/fake-clock.js';
 
 /** Reportes, CSV seguro y catálogo (CP6.5) con dobles en memoria. */
 const admin: ActorContext = { authId: 'a-1', role: 'administrador', profileId: 'adm-1', aal: 'aal2', accountStatus: 'active', level: 'operaciones' };
@@ -28,7 +28,7 @@ function reports() {
       ratingTrend: async () => [{ period: '2026-11', reviews: 2, average: 4.5 }],
       companiesByState: async () => [{ key: 'certificada', count: 1 }],
     },
-    clock: new RelojFalso(NOW),
+    clock: new FakeClock(NOW),
     timeZone: 'America/Santo_Domingo',
   });
 }
@@ -52,8 +52,8 @@ describe('reportes y CSV', () => {
     const r = await reports().report(admin, 'ingresos', {});
     expect(ranges[0]).toEqual({ from: new Date(NOW.getTime() - 30 * 86_400_000), to: NOW });
     expect(r).toMatchObject({ type: 'ingresos', income: { totals: { grossCents: 300_000 } } });
-    await expect(reports().report(admin, 'reservas', { from: NOW, to: new Date(NOW.getTime() - 1) })).rejects.toMatchObject({ estadoHttp: 400, codigo: 'rango_invalido' });
-    await expect(reports().report(admin, 'reservas', { from: new Date(NOW.getTime() - 367 * 86_400_000), to: NOW })).rejects.toMatchObject({ estadoHttp: 400 });
+    await expect(reports().report(admin, 'reservas', { from: NOW, to: new Date(NOW.getTime() - 1) })).rejects.toMatchObject({ httpStatus: 400, code: 'invalid_range' });
+    await expect(reports().report(admin, 'reservas', { from: new Date(NOW.getTime() - 367 * 86_400_000), to: NOW })).rejects.toMatchObject({ httpStatus: 400 });
   });
 
   it('PR-65-003 · el CSV de ingresos trae categoría, método y total, con la categoría peligrosa escapada; los demás tipos también salen en CSV [CP6.5]', async () => {
@@ -77,7 +77,7 @@ describe('catálogo general', () => {
         listCategories: async () => [...categories.values()],
         getCategory: async (id) => categories.get(id) ?? null,
         createCategory: async (input) => {
-          if ([...categories.values()].some((c) => c.name === input.name)) throw new Conflicto('Ya existe una categoría con ese nombre', 'nombre_repetido');
+          if ([...categories.values()].some((c) => c.name === input.name)) throw new Conflict('Ya existe una categoría con ese nombre', 'duplicate_name');
           const id = `c-${categories.size + 1}`;
           categories.set(id, { categoryId: id, name: input.name, description: input.description ?? null, referencePriceCents: input.referencePriceCents ?? null, referenceDurationMinutes: input.referenceDurationMinutes ?? null, createdAt: new Date() });
           return id;
@@ -101,7 +101,7 @@ describe('catálogo general', () => {
         deleteAddon: async () => 'not_found',
       },
       audit: async (e) => { audits.push(e); },
-      unitOfWork: { ejecutar: (work) => work({ tipo: 'transaccion' } as never) },
+      unitOfWork: { run: (work) => work({ type: 'transaction' } as never) },
     });
   }
 
@@ -114,13 +114,13 @@ describe('catálogo general', () => {
   it('PR-65-004 · crear, editar y borrar una categoría deja la bitácora; una en uso no se borra (409) y un nombre repetido es 409 [CP6.5, S15]', async () => {
     const created = await catalog().createCategory(admin, { name: 'Profunda', referenceDurationMinutes: 240 });
     expect(created).toMatchObject({ name: 'Profunda', referenceDurationMinutes: 240 });
-    await expect(catalog().createCategory(admin, { name: 'Profunda' })).rejects.toMatchObject({ estadoHttp: 409, codigo: 'nombre_repetido' });
+    await expect(catalog().createCategory(admin, { name: 'Profunda' })).rejects.toMatchObject({ httpStatus: 409, code: 'duplicate_name' });
     expect((await catalog().updateCategory(admin, created.categoryId, { name: 'Muy profunda' })).name).toBe('Muy profunda');
     inUse.add(created.categoryId);
-    await expect(catalog().deleteCategory(admin, created.categoryId)).rejects.toMatchObject({ estadoHttp: 409, codigo: 'en_uso' });
+    await expect(catalog().deleteCategory(admin, created.categoryId)).rejects.toMatchObject({ httpStatus: 409, code: 'in_use' });
     inUse.clear();
     await catalog().deleteCategory(admin, created.categoryId);
-    await expect(catalog().deleteCategory(admin, created.categoryId)).rejects.toMatchObject({ estadoHttp: 404 });
+    await expect(catalog().deleteCategory(admin, created.categoryId)).rejects.toMatchObject({ httpStatus: 404 });
     expect(audits.map((a) => a.action)).toEqual(['crear_categoria', 'editar_categoria', 'eliminar_categoria']);
   });
 });

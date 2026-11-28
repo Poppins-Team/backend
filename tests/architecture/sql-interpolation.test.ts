@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { listarArchivosTs } from '../support/architecture/files.js';
+import { listTsFiles } from '../support/architecture/files.js';
 import { scanSqlInterpolations } from '../support/architecture/sql-interpolation-scanner.js';
 
 const ROOT = process.cwd();
@@ -51,7 +51,7 @@ describe('escáner de SQL concatenado (S6)', () => {
   });
 
   it('PR-81-002 · en src/ no hay SQL concatenado: todo lo interpolado en una consulta es texto fijo del código [S6, RS-09, A5]', () => {
-    const files = listarArchivosTs(path.join(ROOT, 'src'));
+    const files = listTsFiles(path.join(ROOT, 'src'));
     expect(files.length).toBeGreaterThan(50);
     const found = scanSqlInterpolations(files, ROOT);
     expect(found.map((f) => `${f.file}:${f.line} \${${f.expression}}`)).toEqual([]);

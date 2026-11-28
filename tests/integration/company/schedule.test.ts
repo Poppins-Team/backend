@@ -1,21 +1,21 @@
 import request from 'supertest';
 import type { Express } from 'express';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { crearApp } from '../../../src/app.js';
-import { crearContenedor, type Contenedor } from '../../../src/composition/container.js';
-import { loggerNulo } from '../../../src/shared/log.js';
+import { createApp } from '../../../src/app.js';
+import { createContainer, type Container } from '../../../src/composition/container.js';
+import { nullLogger } from '../../../src/shared/log.js';
 import type { TestCompany } from '../../support/factories.js';
 import { startTestRun, type TestRunContext } from '../../support/test-run-context.js';
 
 /** Agenda y cupos de punta a punta (CP4.3, "Completo cuando"). */
 let run: TestRunContext;
-let container: Contenedor;
+let container: Container;
 let app: Express;
 
 beforeAll(async () => {
   run = await startTestRun();
-  container = crearContenedor(run.config);
-  app = crearApp({ casos: container.casos, http: container.http, logger: loggerNulo });
+  container = createContainer(run.config);
+  app = createApp({ cases: container.cases, http: container.http, logger: nullLogger });
 }, 60_000);
 
 afterAll(async () => {
@@ -24,7 +24,7 @@ afterAll(async () => {
   for (const r of (await run.pool.query<{ id: string }>('select id_cupo as id from public.cupo where id_empresa = any($1::uuid[])', [companies])).rows) {
     run.registry.addRow('public.cupo', r.id);
   }
-  await container?.cerrar();
+  await container?.close();
   await run.finish();
 }, 180_000);
 
@@ -48,7 +48,7 @@ describe('agenda y cupos contra Supabase real', () => {
     const slotId: string = created.body.idCupo;
     const dup = await request(app).post(api('/empresa/cupos')).set(h).send({ ...range(3), capacidad: 1 });
     expect(dup.status).toBe(409);
-    expect(dup.body.error.codigo).toBe('cupo_duplicado');
+    expect(dup.body.error.codigo).toBe('duplicate_slot');
     expect((await request(app).post(api('/empresa/cupos')).set(h).send({ ...range(-1), capacidad: 1 })).status).toBe(400);
 
     const listed = await request(app).get(api('/empresa/cupos')).set(h);
@@ -67,14 +67,14 @@ describe('agenda y cupos contra Supabase real', () => {
     const h = await auth(company);
     const below = await request(app).patch(api(`/empresa/cupos/${slot.slotId}`)).set(h).send({ capacidad: 1 });
     expect(below.status).toBe(409);
-    expect(below.body.error.codigo).toBe('capacidad_menor_que_ocupados');
+    expect(below.body.error.codigo).toBe('capacity_below_occupied');
     expect((await request(app).patch(api(`/empresa/cupos/${slot.slotId}`)).set(h).send({ capacidad: 2 })).body).toMatchObject({ capacidad: 2, ocupados: 2, libres: 0 });
     const moved = await request(app).patch(api(`/empresa/cupos/${slot.slotId}`)).set(h).send(range(9));
     expect(moved.status).toBe(409);
-    expect(moved.body.error.codigo).toBe('cupo_con_reservas');
+    expect(moved.body.error.codigo).toBe('slot_has_bookings');
     const removed = await request(app).delete(api(`/empresa/cupos/${slot.slotId}`)).set(h);
     expect(removed.status).toBe(409);
-    expect(removed.body.error.codigo).toBe('cupo_con_reservas');
+    expect(removed.body.error.codigo).toBe('slot_has_bookings');
     const intruder = await auth(other);
     expect((await request(app).patch(api(`/empresa/cupos/${slot.slotId}`)).set(intruder).send({ capacidad: 9 })).status).toBe(404);
     expect((await request(app).delete(api(`/empresa/cupos/${slot.slotId}`)).set(intruder)).status).toBe(404);
@@ -91,20 +91,20 @@ describe('agenda y cupos contra Supabase real', () => {
     const empty = await request(app).post(api('/empresa/cupos')).set(h).send({ ...range(4), capacidad: 3 });
     expect(empty.status).toBe(201);
 
-    const agenda = await request(app).get(api('/empresa/agenda')).set(h).query({ vista: 'semana' });
-    expect(agenda.status).toBe(200);
-    const agendaFree = Object.fromEntries(agenda.body.cupos.map((s: { idCupo: string; libres: number }) => [s.idCupo, s.libres]));
-    expect(agendaFree).toEqual({ [busy.slotId]: 1, [empty.body.idCupo]: 3 });
-    const busyInAgenda = agenda.body.cupos.find((s: { idCupo: string }) => s.idCupo === busy.slotId);
-    expect(busyInAgenda.reservas.map((b: { idReserva: string }) => b.idReserva)).toEqual([unassigned.bookingId]);
-    expect(agenda.body.sinAsignar.map((b: { idReserva: string }) => b.idReserva)).toEqual([unassigned.bookingId]);
+    const schedule = await request(app).get(api('/empresa/agenda')).set(h).query({ vista: 'semana' });
+    expect(schedule.status).toBe(200);
+    const scheduleFree = Object.fromEntries(schedule.body.cupos.map((s: { idCupo: string; libres: number }) => [s.idCupo, s.libres]));
+    expect(scheduleFree).toEqual({ [busy.slotId]: 1, [empty.body.idCupo]: 3 });
+    const busyInSchedule = schedule.body.cupos.find((s: { idCupo: string }) => s.idCupo === busy.slotId);
+    expect(busyInSchedule.reservas.map((b: { idReserva: string }) => b.idReserva)).toEqual([unassigned.bookingId]);
+    expect(schedule.body.sinAsignar.map((b: { idReserva: string }) => b.idReserva)).toEqual([unassigned.bookingId]);
 
     const household = await run.factory.household();
     const token = (await run.factory.session(household)).accessToken;
     const seen = await request(app).get(api(`/hogar/empresas/${company.companyId}/cupos`)).set('Authorization', `Bearer ${token}`)
-      .query({ categoria: category, desde: agenda.body.desde, hasta: agenda.body.hasta });
+      .query({ categoria: category, desde: schedule.body.desde, hasta: schedule.body.hasta });
     expect(seen.status).toBe(200);
     const householdFree = Object.fromEntries(seen.body.elementos.map((s: { idCupo: string; capacidadLibre: number }) => [s.idCupo, s.capacidadLibre]));
-    expect(householdFree).toEqual(agendaFree);
+    expect(householdFree).toEqual(scheduleFree);
   }, 120_000);
 });

@@ -1,41 +1,41 @@
-import { ServicioExternoNoDisponible } from '../../../shared/errors.js';
-import type { EventoTiempoReal, PublicadorTiempoReal } from '../../../domain/tracking/ports.js';
-import { fetchConLimite } from './client.js';
+import { ExternalServiceUnavailable } from '../../../shared/errors.js';
+import type { RealtimeEvent, RealtimePublisher } from '../../../domain/tracking/ports.js';
+import { fetchWithTimeout } from './client.js';
 
 /**
  * Publica por la API REST de broadcast de Supabase Realtime en el canal **privado** `reserva:<id>` (D-16). Usa la
  * llave service_role, así que no depende de las políticas del canal; los suscriptores sí (M-003).
  */
-export class PublicadorTiempoRealSupabase implements PublicadorTiempoReal {
+export class SupabaseRealtimePublisher implements RealtimePublisher {
   private readonly fetch: typeof fetch;
 
   constructor(
     private readonly urlSupabase: string,
-    private readonly llaveServiceRole: string,
-    limiteMs = 5000,
+    private readonly serviceRoleKey: string,
+    timeoutMs = 5000,
   ) {
-    this.fetch = fetchConLimite(limiteMs);
+    this.fetch = fetchWithTimeout(timeoutMs);
   }
 
-  async publicar(idReserva: string, evento: EventoTiempoReal): Promise<void> {
-    let respuesta: Response;
+  async publish(bookingId: string, event: RealtimeEvent): Promise<void> {
+    let response: Response;
     try {
-      respuesta = await this.fetch(`${this.urlSupabase}/realtime/v1/api/broadcast`, {
+      response = await this.fetch(`${this.urlSupabase}/realtime/v1/api/broadcast`, {
         method: 'POST',
         headers: {
-          apikey: this.llaveServiceRole,
-          Authorization: `Bearer ${this.llaveServiceRole}`,
+          apikey: this.serviceRoleKey,
+          Authorization: `Bearer ${this.serviceRoleKey}`,
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          messages: [{ topic: `reserva:${idReserva}`, event: evento.evento, payload: evento.carga, private: true }],
+          messages: [{ topic: `reserva:${bookingId}`, event: event.event, payload: event.payload, private: true }],
         }),
       });
     } catch (e) {
-      throw new ServicioExternoNoDisponible('Realtime no está disponible', 'realtime_no_disponible', e);
+      throw new ExternalServiceUnavailable('Realtime no está disponible', 'realtime_unavailable', e);
     }
-    if (!respuesta.ok) {
-      throw new ServicioExternoNoDisponible('Realtime rechazó la publicación', 'realtime_no_disponible', new Error(`HTTP ${respuesta.status}`));
+    if (!response.ok) {
+      throw new ExternalServiceUnavailable('Realtime rechazó la publicación', 'realtime_unavailable', new Error(`HTTP ${response.status}`));
     }
   }
 }

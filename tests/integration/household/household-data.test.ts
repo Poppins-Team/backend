@@ -1,25 +1,25 @@
 import request from 'supertest';
 import type { Express } from 'express';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { crearApp } from '../../../src/app.js';
-import { crearContenedor, type Contenedor } from '../../../src/composition/container.js';
-import { loggerNulo } from '../../../src/shared/log.js';
+import { createApp } from '../../../src/app.js';
+import { createContainer, type Container } from '../../../src/composition/container.js';
+import { nullLogger } from '../../../src/shared/log.js';
 import type { TestHousehold } from '../../support/factories.js';
 import { startTestRun, type TestRunContext } from '../../support/test-run-context.js';
 
 /** Datos del hogar de punta a punta con la app real (CP3.2). Lo que crea la API se anota para la limpieza. */
 let run: TestRunContext;
-let container: Contenedor;
+let container: Container;
 let app: Express;
 
 beforeAll(async () => {
   run = await startTestRun();
-  container = crearContenedor(run.config);
-  app = crearApp({ casos: container.casos, http: container.http, logger: loggerNulo });
+  container = createContainer(run.config);
+  app = createApp({ cases: container.cases, http: container.http, logger: nullLogger });
 }, 60_000);
 
 afterAll(async () => {
-  await container?.cerrar();
+  await container?.close();
   await run.finish();
 }, 120_000);
 
@@ -83,8 +83,8 @@ describe('datos del hogar contra Supabase real', () => {
     expect(tokenized.status).toBe(200);
     const { token } = tokenized.body as { token: string };
 
-    expect((await me.post('/hogar/metodos-pago', { tipo: 'tarjeta_credito', token, ultimosDigitos: '0000' })).body.error.codigo).toBe('token_no_coincide');
-    expect((await me.post('/hogar/metodos-pago', { tipo: 'tarjeta_credito', token: 'tok_sim_inventado000000000', ultimosDigitos: '4242' })).body.error.codigo).toBe('token_invalido');
+    expect((await me.post('/hogar/metodos-pago', { tipo: 'tarjeta_credito', token, ultimosDigitos: '0000' })).body.error.codigo).toBe('token_mismatch');
+    expect((await me.post('/hogar/metodos-pago', { tipo: 'tarjeta_credito', token: 'tok_sim_inventado000000000', ultimosDigitos: '4242' })).body.error.codigo).toBe('invalid_token');
     expect((await me.post('/hogar/metodos-pago', { tipo: 'tarjeta_credito', numero: '4242424242424242', ultimosDigitos: '4242' })).status).toBe(400);
 
     const created = await me.post('/hogar/metodos-pago', { tipo: 'tarjeta_credito', token, ultimosDigitos: '4242', vencimiento: '12/29' });

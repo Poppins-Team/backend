@@ -1,5 +1,5 @@
 import type { ActorContext } from './actor.js';
-import type { NivelAdmin, Rol } from './roles.js';
+import type { AdminLevel, Role } from './roles.js';
 
 /**
  * Jerarquía de gestión de cuentas (§6.2, D-21) como política pura: `canManageAccount(actor, acción, objetivo)`.
@@ -20,9 +20,9 @@ export type AccountAction = 'create' | 'edit_credentials' | 'suspend' | 'reactiv
 export const ACCOUNT_ACTIONS: readonly AccountAction[] = ['create', 'edit_credentials', 'suspend', 'reactivate', 'delete'];
 
 export interface AccountTarget {
-  role: Rol;
+  role: Role;
   /** Obligatorio si el objetivo es administrador. */
-  level?: NivelAdmin;
+  level?: AdminLevel;
   /** Empresa del objetivo (responsable o personal). */
   companyId?: string;
 }

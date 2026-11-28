@@ -1,20 +1,20 @@
 import fs from 'node:fs';
-import { crearApp } from './app.js';
-import { crearContenedor } from './composition/container.js';
-import { cargarConfiguracion, ErrorConfiguracion } from './config/config.js';
+import { createApp } from './app.js';
+import { createContainer } from './composition/container.js';
+import { loadConfig, ConfigError } from './config/config.js';
 
-const inicio = process.hrtime.bigint();
+const start = process.hrtime.bigint();
 
 // Lee `.env` si existe. Las variables ya definidas en el entorno tienen prioridad.
-if (process.env.POPPINS_SIN_ARCHIVO_ENV !== '1' && fs.existsSync('.env')) {
+if (process.env.POPPINS_NO_ENV_FILE !== '1' && fs.existsSync('.env')) {
   process.loadEnvFile('.env');
 }
 
 let config;
 try {
-  config = cargarConfiguracion(process.env);
+  config = loadConfig(process.env);
 } catch (e) {
-  if (e instanceof ErrorConfiguracion) {
+  if (e instanceof ConfigError) {
     // Solo nombres de variables y problemas, nunca valores.
     console.error(e.message);
     process.exit(1);
@@ -22,23 +22,23 @@ try {
   throw e;
 }
 
-const contenedor = crearContenedor(config);
-const app = crearApp(contenedor);
+const container = createContainer(config);
+const app = createApp(container);
 
-const servidor = app.listen(config.puerto, () => {
-  const direccion = servidor.address();
-  const puerto = typeof direccion === 'object' && direccion ? direccion.port : config.puerto;
-  const arranqueMs = Math.round(Number(process.hrtime.bigint() - inicio) / 1e6);
-  contenedor.logger.info({ puerto, arranqueMs, entorno: config.entorno }, 'API Poppins escuchando');
+const server = app.listen(config.port, () => {
+  const address = server.address();
+  const port = typeof address === 'object' && address ? address.port : config.port;
+  const startupMs = Math.round(Number(process.hrtime.bigint() - start) / 1e6);
+  container.logger.info({ port, startupMs, environment: config.environment }, 'Poppins API listening');
 });
 
-function apagar(senal: string): void {
-  contenedor.logger.info({ senal }, 'apagando la API');
-  servidor.close(() => {
-    contenedor.cerrar().finally(() => process.exit(0));
+function shutdown(signal: string): void {
+  container.logger.info({ signal }, 'shutting down the API');
+  server.close(() => {
+    container.close().finally(() => process.exit(0));
   });
   // Si alguna conexión no se cierra a tiempo, se fuerza la salida.
   setTimeout(() => process.exit(1), 10_000).unref();
 }
-process.on('SIGTERM', () => apagar('SIGTERM'));
-process.on('SIGINT', () => apagar('SIGINT'));
+process.on('SIGTERM', () => shutdown('SIGTERM'));
+process.on('SIGINT', () => shutdown('SIGINT'));

@@ -1,11 +1,11 @@
 import { describe, expect, it, beforeEach, vi } from 'vitest';
-import type { Transaccion } from '../../../src/domain/common/unit-of-work.js';
+import type { Transaction } from '../../../src/domain/common/unit-of-work.js';
 import type { PayableBooking, BookingTransitions } from '../../../src/domain/bookings/repositories/bookings.js';
 import type { AttemptResult, PaymentAttempt, Payments, PaymentView } from '../../../src/domain/payments/repositories/payments.js';
 import type { PaymentMethodType } from '../../../src/domain/payments/repositories/payment-methods.js';
 
 import { createCheckoutService } from '../../../src/application/payments/checkout.js';
-import { PasarelaSimulada } from '../../../src/infrastructure/adapters/simulated-gateway.js';
+import { SimulatedGateway } from '../../../src/infrastructure/adapters/simulated-gateway.js';
 import type { EnqueueEvent } from '../../../src/application/audit/contract.js';
 
 // D-25: máximo 3 intentos por reserva y 5 por cuenta en la última hora.
@@ -23,7 +23,7 @@ interface MockState {
 
 // Estado compartido para todos los tests
 let mockState: MockState;
-let gateway: PasarelaSimulada;
+let gateway: SimulatedGateway;
 
 function createFreshMocks(): MockState {
   const now = new Date('2026-12-01T10:00:00Z');
@@ -65,10 +65,10 @@ let gatewaySpy: ReturnType<typeof vi.spyOn>;
 
 beforeEach(() => {
   // Create gateway with clock pointing to mockState.now
-  gateway = new PasarelaSimulada({
-    secretoFirma: 'x'.repeat(40),
+  gateway = new SimulatedGateway({
+    signatureSecret: 'x'.repeat(40),
     urlBaseApi: 'http://api',
-    reloj: { ahora: () => mockState.now },
+    clock: { now: () => mockState.now },
   });
 
   checkoutService = createCheckoutService({
@@ -79,42 +79,42 @@ beforeEach(() => {
     enqueue: makeEnqueueEvent(),
     gateway,
     unitOfWork: {
-      ejecutar: async <T>(work: (tx: Transaccion) => Promise<T>): Promise<T> => {
-        const txObj: Transaccion = { tipo: 'transaccion' };
+      run: async <T>(work: (tx: Transaction) => Promise<T>): Promise<T> => {
+        const txObj: Transaction = { type: 'transaction' };
         return work(txObj);
       },
     },
-    clock: { ahora: () => mockState.now },
+    clock: { now: () => mockState.now },
     defaultCommission: 15,
     newReference: nextReference,
   });
 
-  gatewaySpy = vi.spyOn(gateway, 'crearSesion');
+  gatewaySpy = vi.spyOn(gateway, 'createSession');
 });
 
 function makePaymentsRepo(): Payments {
   const state = mockState;
 
   return {
-    countAttempts: async (bookingId: string, _tx?: Transaccion) =>
+    countAttempts: async (bookingId: string, _tx?: Transaction) =>
       state.attempts.filter((a) => a.bookingId === bookingId).length,
 
-    countHouseholdAttemptsSince: async (householdId: string, since: Date, _tx?: Transaccion) =>
+    countHouseholdAttemptsSince: async (householdId: string, since: Date, _tx?: Transaction) =>
       state.attempts.filter((a) => a.householdId === householdId && a.createdAt >= since).length,
 
     findAttemptByKey: async (householdId: string, idempotencyKey: string) =>
       state.attempts.find((a) => a.householdId === householdId && a.idempotencyKey === idempotencyKey) ?? null,
 
-    findAttemptByReference: async (reference: string, _tx?: Transaccion) =>
+    findAttemptByReference: async (reference: string, _tx?: Transaction) =>
       state.attempts.find((a) => a.reference === reference) ?? null,
 
-    pendingAttempts: async (bookingId: string, _tx?: Transaccion) =>
+    pendingAttempts: async (bookingId: string, _tx?: Transaction) =>
       state.attempts.filter((a) => a.bookingId === bookingId && (a.result === 'pendiente' || a.result === 'sin_respuesta')),
 
     listAttempts: async (bookingId: string) =>
       state.attempts.filter((a) => a.bookingId === bookingId),
 
-    insertAttempt: async (a: { bookingId: string; householdId: string; reference: string; idempotencyKey: string }, _tx?: Transaccion) => {
+    insertAttempt: async (a: { bookingId: string; householdId: string; reference: string; idempotencyKey: string }, _tx?: Transaction) => {
       state.attempts.push({
         attemptId: `attempt-${state.attempts.length + 1}`,
         bookingId: a.bookingId,
@@ -127,7 +127,7 @@ function makePaymentsRepo(): Payments {
       });
     },
 
-    setAttemptResult: async (reference: string, result: AttemptResult, reason: string | null, _tx?: Transaccion) => {
+    setAttemptResult: async (reference: string, result: AttemptResult, reason: string | null, _tx?: Transaction) => {
       const attempt = state.attempts.find((a) => a.reference === reference);
       if (attempt) {
         attempt.result = result;
@@ -135,7 +135,7 @@ function makePaymentsRepo(): Payments {
       }
     },
 
-    upsertPendingPayment: async (p: { bookingId: string; amountCents: number; methodType: PaymentMethodType; methodId: string | null; reference: string }, _tx?: Transaccion) => {
+    upsertPendingPayment: async (p: { bookingId: string; amountCents: number; methodType: PaymentMethodType; methodId: string | null; reference: string }, _tx?: Transaction) => {
       state.paymentsByBooking.set(p.bookingId, {
         state: 'pendiente',
         chargedCents: 0,
@@ -145,7 +145,7 @@ function makePaymentsRepo(): Payments {
       });
     },
 
-    approvePayment: async (bookingId: string, p: { reference: string; transactionDate: Date; commissionCents: number; netCents: number }, _tx?: Transaccion) => {
+    approvePayment: async (bookingId: string, p: { reference: string; transactionDate: Date; commissionCents: number; netCents: number }, _tx?: Transaction) => {
       const payment = state.paymentsByBooking.get(bookingId);
       if (payment) {
         payment.state = 'aprobado';
@@ -156,19 +156,19 @@ function makePaymentsRepo(): Payments {
       state.netByBooking.set(bookingId, p.netCents);
     },
 
-    rejectPayment: async (bookingId: string, _tx?: Transaccion) => {
+    rejectPayment: async (bookingId: string, _tx?: Transaction) => {
       const payment = state.paymentsByBooking.get(bookingId);
       if (payment) {
         payment.state = 'rechazado';
       }
     },
 
-    countRejectedAttempts: async (bookingId: string, _tx?: Transaccion) =>
+    countRejectedAttempts: async (bookingId: string, _tx?: Transaction) =>
       state.attempts.filter((a) => a.bookingId === bookingId && a.result === 'rechazado').length,
 
     getPayment: async (bookingId: string) => state.paymentsByBooking.get(bookingId) ?? null,
 
-    commissionRate: async (_bookingId: string, _tx?: Transaccion) => {
+    commissionRate: async (_bookingId: string, _tx?: Transaction) => {
       return null;
     },
 
@@ -182,7 +182,7 @@ function makeBookingsRepo(): BookingTransitions {
   const state = mockState;
 
   return {
-    payable: async (bookingId: string, _tx?: Transaccion) => {
+    payable: async (bookingId: string, _tx?: Transaction) => {
       const b = state.bookings.get(bookingId);
       if (!b) return null;
       // Devuelve la reserva si existe (el intento de pago la referencia)
@@ -190,7 +190,7 @@ function makeBookingsRepo(): BookingTransitions {
       return b as PayableBooking;
     },
 
-    confirmPaid: async (bookingId: string, _tx?: Transaccion) => {
+    confirmPaid: async (bookingId: string, _tx?: Transaction) => {
       const b = state.bookings.get(bookingId);
       if (!b) return false;
       // Solo confirma si está en estado 'agendada'
@@ -201,7 +201,7 @@ function makeBookingsRepo(): BookingTransitions {
 
     cancelFrom: async () => { throw new Error('unused: cancelFrom'); },
 
-    cancelUnpaid: async (bookingId: string, _reason: string, _tx?: Transaccion) => {
+    cancelUnpaid: async (bookingId: string, _reason: string, _tx?: Transaction) => {
       const b = state.bookings.get(bookingId);
       if (!b || b.state !== 'agendada') return null;
       b.state = 'cancelada';
@@ -234,7 +234,7 @@ function makeMethodsRepo() {
 function makeSupplyRepo() {
   const releasedSlots = mockState.releasedSlots;
   return {
-    releaseSlot: async (slotId: string, _tx?: Transaccion) => {
+    releaseSlot: async (slotId: string, _tx?: Transaction) => {
       releasedSlots.push(slotId);
     },
   };
@@ -242,7 +242,7 @@ function makeSupplyRepo() {
 
 function makeEnqueueEvent(): EnqueueEvent {
   const enqueuedEvents = mockState.enqueuedEvents;
-  return async (event: { eventType: string; aggregate: string; aggregateId: string }, _tx?: Transaccion): Promise<void> => {
+  return async (event: { eventType: string; aggregate: string; aggregateId: string }, _tx?: Transaction): Promise<void> => {
     enqueuedEvents.push(event);
   };
 }
@@ -329,7 +329,7 @@ describe('iniciar pago', () => {
         { paymentMethodId: 'm-1' },
         'key-003'
       )
-    ).rejects.toMatchObject({ estadoHttp: 409, codigo: 'idempotencia_distinta' });
+    ).rejects.toMatchObject({ httpStatus: 409, code: 'idempotency_mismatch' });
   });
 });
 
@@ -366,7 +366,7 @@ describe('límites', () => {
         { paymentMethodId: 'm-1' },
         'key-d'
       )
-    ).rejects.toMatchObject({ estadoHttp: 429, codigo: 'intentos_reserva' });
+    ).rejects.toMatchObject({ httpStatus: 429, code: 'booking_attempts_exceeded' });
 
     const callsAfter = gatewaySpy.mock.calls.length;
     expect(callsAfter).toBe(callsBefore);
@@ -396,7 +396,7 @@ describe('límites', () => {
         { paymentMethodId: 'm-1' },
         'key-f'
       )
-    ).rejects.toMatchObject({ estadoHttp: 429, codigo: 'intentos_cuenta' });
+    ).rejects.toMatchObject({ httpStatus: 429, code: 'account_attempts_exceeded' });
 
     // Avanzar 61 minutos para que se cumpla el límite por hora
     setMockNow(new Date(mockState.now.getTime() + 61 * 60 * 1000));
@@ -424,7 +424,7 @@ describe('validaciones', () => {
         { methodType: 'tarjeta_credito' },
         'key-004'
       )
-    ).rejects.toMatchObject({ estadoHttp: 404, codigo: 'reserva_no_encontrada' });
+    ).rejects.toMatchObject({ httpStatus: 404, code: 'booking_not_found' });
   });
 
   it('PR-34-007 · reserva confirmada lanza Conflicto reserva_no_pagable [RF-05, RS-07]', async () => {
@@ -439,7 +439,7 @@ describe('validaciones', () => {
         { paymentMethodId: 'm-1' },
         'key-005'
       )
-    ).rejects.toMatchObject({ estadoHttp: 409, codigo: 'reserva_no_pagable' });
+    ).rejects.toMatchObject({ httpStatus: 409, code: 'booking_not_payable' });
   });
 
   it('PR-34-008 · ahora = createdAt + 26 min lanza Conflicto retencion_vencida [RF-05, RS-07]', async () => {
@@ -455,7 +455,7 @@ describe('validaciones', () => {
         { paymentMethodId: 'm-1' },
         'key-006'
       )
-    ).rejects.toMatchObject({ estadoHttp: 409, codigo: 'retencion_vencida' });
+    ).rejects.toMatchObject({ httpStatus: 409, code: 'hold_expired' });
   });
 
   it('PR-34-009 · metodo m-9 lanza NoEncontrado metodo_no_encontrado [RF-05, RS-07]', async () => {
@@ -468,7 +468,7 @@ describe('validaciones', () => {
         { paymentMethodId: 'm-9' },
         'key-007'
       )
-    ).rejects.toMatchObject({ estadoHttp: 404, codigo: 'metodo_no_encontrado' });
+    ).rejects.toMatchObject({ httpStatus: 404, code: 'payment_method_not_found' });
   });
 
   it('PR-34-010 · con m-1 el pago se crea con methodId: m-1 [RF-05, RS-07]', async () => {
@@ -499,8 +499,8 @@ describe('aprobado', () => {
     );
 
     // Simular aprobacion en la pasarela
-    const { cuerpo, firma } = gateway.resolver(session.reference, 'aprobado');
-    await checkoutService.handleNotification(cuerpo, firma);
+    const { cuerpo: body, firma: signature } = gateway.resolve(session.reference, 'aprobado');
+    await checkoutService.handleNotification(body, signature);
 
     // Verificar estado
     expect(mockState.bookings.get('r-1')!.state).toBe('confirmada');
@@ -525,12 +525,12 @@ describe('no se confia en la notificacion', () => {
       'key-011'
     );
 
-    const { cuerpo, firma } = gateway.resolver(session.reference, 'aprobado');
-    const firmaAlterada = firma.slice(0, -1) + '0';
+    const { cuerpo: body, firma: signature } = gateway.resolve(session.reference, 'aprobado');
+    const tamperedSignature = signature.slice(0, -1) + '0';
 
-    await expect(checkoutService.handleNotification(cuerpo, firmaAlterada)).rejects.toMatchObject({
-      estadoHttp: 401,
-      codigo: 'firma_invalida',
+    await expect(checkoutService.handleNotification(body, tamperedSignature)).rejects.toMatchObject({
+      httpStatus: 401,
+      code: 'invalid_signature',
     });
 
     expect(mockState.bookings.get('r-1')!.state).toBe('agendada');
@@ -547,9 +547,9 @@ describe('no se confia en la notificacion', () => {
     );
 
     // La notificación se firma a las 10:00 y llega a las 10:06: fuera de la tolerancia de 5 minutos (repetición).
-    const { cuerpo, firma } = gateway.resolver(session.reference, 'aprobado');
+    const { cuerpo: body, firma: signature } = gateway.resolve(session.reference, 'aprobado');
     mockState.now = new Date('2026-12-01T10:06:00Z');
-    await expect(checkoutService.handleNotification(cuerpo, firma)).rejects.toMatchObject({ estadoHttp: 401, codigo: 'firma_invalida' });
+    await expect(checkoutService.handleNotification(body, signature)).rejects.toMatchObject({ httpStatus: 401, code: 'invalid_signature' });
     expect(mockState.bookings.get('r-1')!.state).toBe('agendada');
   });
 
@@ -562,7 +562,7 @@ describe('no se confia en la notificacion', () => {
       'key-014'
     );
     const forged = JSON.stringify({ referencia: session.reference, resultado: 'aprobado' });
-    const result = await checkoutService.handleNotification(forged, gateway.firmar(forged));
+    const result = await checkoutService.handleNotification(forged, gateway.sign(forged));
     expect(result.outcome).toBe('pendiente');
     expect(mockState.bookings.get('r-1')!.state).toBe('agendada');
     expect(mockState.enqueuedEvents).toEqual([]);
@@ -580,16 +580,16 @@ describe('duplicada', () => {
       'key-014'
     );
 
-    const { cuerpo, firma } = gateway.resolver(session.reference, 'aprobado');
+    const { cuerpo: body, firma: signature } = gateway.resolve(session.reference, 'aprobado');
 
     // Primera notificacion
-    const result1 = await checkoutService.handleNotification(cuerpo, firma);
+    const result1 = await checkoutService.handleNotification(body, signature);
     expect(result1.outcome).toBe('confirmada');
 
     const eventsAfterFirst = mockState.enqueuedEvents.length;
 
     // Segunda notificacion (misma notificacion)
-    const result2 = await checkoutService.handleNotification(cuerpo, firma);
+    const result2 = await checkoutService.handleNotification(body, signature);
     expect(result2.outcome).toBe('ya_procesado');
 
     // No se encolaron eventos adicionales
@@ -608,8 +608,8 @@ describe('rechazos', () => {
       { paymentMethodId: 'm-1' },
       'key-a'
     );
-    const { cuerpo: cuerpo1, firma: firma1 } = gateway.resolver(session1.reference, 'rechazado');
-    const result1 = await checkoutService.handleNotification(cuerpo1, firma1);
+    const { cuerpo: body1, firma: signature1 } = gateway.resolve(session1.reference, 'rechazado');
+    const result1 = await checkoutService.handleNotification(body1, signature1);
     expect(result1.outcome).toBe('rechazado');
     expect(mockState.bookings.get('r-1')!.state).toBe('agendada');
 
@@ -620,8 +620,8 @@ describe('rechazos', () => {
       { paymentMethodId: 'm-1' },
       'key-b'
     );
-    const { cuerpo: cuerpo2, firma: firma2 } = gateway.resolver(session2.reference, 'rechazado');
-    const result2 = await checkoutService.handleNotification(cuerpo2, firma2);
+    const { cuerpo: body2, firma: signature2 } = gateway.resolve(session2.reference, 'rechazado');
+    const result2 = await checkoutService.handleNotification(body2, signature2);
     expect(result2.outcome).toBe('rechazado');
     expect(mockState.bookings.get('r-1')!.state).toBe('agendada');
   });
@@ -637,8 +637,8 @@ describe('rechazos', () => {
         { paymentMethodId: 'm-1' },
         key
       );
-      const { cuerpo, firma } = gateway.resolver(session.reference, 'rechazado');
-      await checkoutService.handleNotification(cuerpo, firma);
+      const { cuerpo: body, firma: signature } = gateway.resolve(session.reference, 'rechazado');
+      await checkoutService.handleNotification(body, signature);
     }
 
     expect(mockState.bookings.get('r-1')!.state).toBe('cancelada');
@@ -648,10 +648,10 @@ describe('rechazos', () => {
 });
 
 describe('pasarela sin respuesta', () => {
-  it('PR-34-018 · fijarComportamiento(sin_respuesta) -> start lanza un error con estadoHttp 503 y el intento queda sin_respuesta; la reserva sigue agendada [RS-20]', async () => {
+  it('PR-34-018 · fijarComportamiento(sin_respuesta) -> start lanza un error con httpStatus 503 y el intento queda sin_respuesta; la reserva sigue agendada [RS-20]', async () => {
     createBooking('r-1', 'hogar-1', 200_000, 'cupo-1');
 
-    gateway.fijarComportamiento('sin_respuesta');
+    gateway.setBehavior('sin_respuesta');
 
     await expect(
       checkoutService.start(
@@ -660,7 +660,7 @@ describe('pasarela sin respuesta', () => {
         { paymentMethodId: 'm-1' },
         'key-016'
       )
-    ).rejects.toMatchObject({ estadoHttp: 503, codigo: 'pasarela_no_disponible' });
+    ).rejects.toMatchObject({ httpStatus: 503, code: 'gateway_unavailable' });
   });
 });
 
@@ -678,7 +678,7 @@ describe('expireHolds con reloj falso', () => {
       { paymentMethodId: 'm-1' },
       'key-a'
     );
-    gateway.resolver(sessionA.reference, 'aprobado');
+    gateway.resolve(sessionA.reference, 'aprobado');
     // NOTA: No llamamos a handleNotification aquí
 
     // B: solo start
@@ -727,7 +727,7 @@ describe('expireHolds con reloj falso', () => {
     );
 
     // Configurar pasarela sin respuesta
-    gateway.fijarComportamiento('sin_respuesta');
+    gateway.setBehavior('sin_respuesta');
 
     // Avanzar 26 minutos
     mockState.now = new Date('2026-12-01T10:26:00Z');
@@ -757,8 +757,8 @@ describe('expireHolds con reloj falso', () => {
     mockState.bookings.get('r-cancelada')!.state = 'cancelada';
 
     // Resolver y notificar como aprobado
-    const { cuerpo, firma } = gateway.resolver(session.reference, 'aprobado');
-    const result = await checkoutService.handleNotification(cuerpo, firma);
+    const { cuerpo: body, firma: signature } = gateway.resolve(session.reference, 'aprobado');
+    const result = await checkoutService.handleNotification(body, signature);
 
     expect(result.outcome).toBe('aprobado_sin_reserva');
 

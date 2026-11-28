@@ -1,21 +1,21 @@
 import request from 'supertest';
 import type { Express } from 'express';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { crearApp } from '../../../src/app.js';
-import { crearContenedor, type Contenedor } from '../../../src/composition/container.js';
-import { loggerNulo } from '../../../src/shared/log.js';
+import { createApp } from '../../../src/app.js';
+import { createContainer, type Container } from '../../../src/composition/container.js';
+import { nullLogger } from '../../../src/shared/log.js';
 import type { TestBooking, TestHousehold } from '../../support/factories.js';
 import { startTestRun, type TestRunContext } from '../../support/test-run-context.js';
 
 /** Reseñar de punta a punta (CP3.6, "Completo cuando"). */
 let run: TestRunContext;
-let container: Contenedor;
+let container: Container;
 let app: Express;
 
 beforeAll(async () => {
   run = await startTestRun();
-  container = crearContenedor(run.config);
-  app = crearApp({ casos: container.casos, http: container.http, logger: loggerNulo });
+  container = createContainer(run.config);
+  app = createApp({ cases: container.cases, http: container.http, logger: nullLogger });
 }, 60_000);
 
 afterAll(async () => {
@@ -24,7 +24,7 @@ afterAll(async () => {
   const reviews = (await run.pool.query<{ id: string }>('select id_resena as id from public.resena where id_reserva = any($1::uuid[])', [bookingIds])).rows.map((r) => r.id);
   for (const id of reviews) run.registry.addRow('public.resena', id);
   for (const r of (await run.pool.query<{ id: string }>('select id from interno.outbox where id_agregado = any($1::uuid[])', [reviews])).rows) run.registry.addRow('interno.outbox', r.id);
-  await container?.cerrar();
+  await container?.close();
   await run.finish();
 }, 180_000);
 
@@ -62,7 +62,7 @@ describe('reseñas contra Supabase real', () => {
     expect([a.status, b.status].sort()).toEqual([201, 409]);
     const again = await review(household, booking, { calificacion: 1 });
     expect(again.status).toBe(409);
-    expect(again.body.error).toMatchObject({ codigo: 'ya_resenada', mensaje: 'La reserva ya fue reseñada' });
+    expect(again.body.error).toMatchObject({ codigo: 'already_reviewed', mensaje: 'La reserva ya fue reseñada' });
     expect((await run.pool.query('select count(*)::int as n from public.resena where id_reserva = $1', [booking.bookingId])).rows[0]).toEqual({ n: 1 });
   }, 120_000);
 
@@ -72,7 +72,7 @@ describe('reseñas contra Supabase real', () => {
       const booking = await run.factory.booking(state, { household });
       const res = await review(household, booking, { calificacion: 5 });
       expect(res.status).toBe(409);
-      expect(res.body.error.codigo).toBe('reserva_no_completada');
+      expect(res.body.error.codigo).toBe('booking_not_completed');
     }
     const foreign = await run.factory.booking('completada');
     expect((await review(household, foreign, { calificacion: 5 })).status).toBe(404);

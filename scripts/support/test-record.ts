@@ -1,142 +1,142 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { REQUISITOS, type PruebaConEtiquetas } from './requirements.js';
+import { REQUIREMENTS, type TaggedTest } from './requirements.js';
 
-export interface SeccionCP {
+export interface CpSection {
   id: string;
-  tipo: string;
-  descripcion: string;
-  requisitos: string;
-  archivo: string;
-  resultado: string;
-  duracion: string;
+  type: string;
+  description: string;
+  requirements: string;
+  file: string;
+  result: string;
+  duration: string;
 }
 
-export function cpADigitos(cp: string): string {
-  const limpio = cp.replace(/^CP/i, '').trim();
-  if (limpio.includes('.')) {
-    const partes = limpio.split('.');
-    const p0 = partes[0] ?? '';
-    const p1 = partes[1] ?? '';
+export function cpToDigits(cp: string): string {
+  const clean = cp.replace(/^CP/i, '').trim();
+  if (clean.includes('.')) {
+    const parts = clean.split('.');
+    const p0 = parts[0] ?? '';
+    const p1 = parts[1] ?? '';
     if (p0 && p1) {
       return p0.padStart(1, '0') + p1.padStart(1, '0');
     }
   }
-  if (limpio.length === 1) {
-    return '0' + limpio;
+  if (clean.length === 1) {
+    return '0' + clean;
   }
-  return limpio;
+  return clean;
 }
 
-export function determinarTipoPrueba(archivo: string): string {
-  const normalizado = archivo.replace(/\\/g, '/');
-  if (normalizado.startsWith('tests/')) {
-    const partes = normalizado.split('/');
-    if (partes.length >= 2) {
-      const carpeta = partes[1] ?? '';
+export function determineTestType(file: string): string {
+  const normalized = file.replace(/\\/g, '/');
+  if (normalized.startsWith('tests/')) {
+    const parts = normalized.split('/');
+    if (parts.length >= 2) {
+      const folder = parts[1] ?? '';
       // Las carpetas van en inglés; la etiqueta que se escribe en el registro de pruebas sigue en español.
-      const etiquetas: Record<string, string> = {
+      const tags: Record<string, string> = {
         unit: 'unitaria', integration: 'integracion', api: 'api', security: 'seguridad',
-        architecture: 'arquitectura', concurrency: 'concurrencia', load: 'carga',
+        architecture: 'arquitectura', concurrency: 'concurrency_conflict', load: 'carga',
       };
-      const etiqueta = etiquetas[carpeta];
-      if (etiqueta) return etiqueta;
+      const tag = tags[folder];
+      if (tag) return tag;
     }
   }
   return 'otra';
 }
 
-function escaparTabla(texto: string): string {
-  return texto.replace(/\|/g, '\\|');
+function escapeTable(text: string): string {
+  return text.replace(/\|/g, '\\|');
 }
 
-export function armarSeccion(
+export function buildSection(
   cp: string,
-  titulo: string,
+  title: string,
   hashGit: string,
-  fecha: string,
-  corrida: string,
-  pruebas: Array<{
+  date: string,
+  run: string,
+  tests: Array<{
     id: string;
-    descripcion: string;
-    etiquetas: string[];
-    archivo: string;
-    estado: 'passed' | 'failed' | 'skipped';
-    duracionMs: number;
+    description: string;
+    tags: string[];
+    file: string;
+    status: 'passed' | 'failed' | 'skipped';
+    durationMs: number;
   }>,
-  defectos: string,
-  metricas: string,
-  datos: string
+  defects: string,
+  metrics: string,
+  data: string
 ): string {
-  const lineas: string[] = [];
-  const idCorridaStr = corrida ? corrida : '—';
-  lineas.push(`### ${cp} — ${titulo} · sobre ${hashGit} · ${fecha} · corrida ${idCorridaStr}`);
-  lineas.push('');
-  lineas.push('| ID | Tipo | Qué verifica | Requisitos | Archivo | Resultado | Duración |');
-  lineas.push('|---|---|---|---|---|---|---|');
+  const lines: string[] = [];
+  const runIdStr = run ? run : '—';
+  lines.push(`### ${cp} — ${title} · sobre ${hashGit} · ${date} · corrida ${runIdStr}`);
+  lines.push('');
+  lines.push('| ID | Tipo | Qué verifica | Requisitos | Archivo | Resultado | Duración |');
+  lines.push('|---|---|---|---|---|---|---|');
 
-  const pruebasOrdenadas = [...pruebas].sort((a, b) => a.id.localeCompare(b.id));
+  const sortedTests = [...tests].sort((a, b) => a.id.localeCompare(b.id));
 
-  for (const p of pruebasOrdenadas) {
-    const tipo = determinarTipoPrueba(p.archivo);
-    let resIcono = '⏭️ omitida';
-    if (p.estado === 'passed') resIcono = '✅ pasa';
-    else if (p.estado === 'failed') resIcono = '❌ falla';
+  for (const p of sortedTests) {
+    const type = determineTestType(p.file);
+    let resIcon = '⏭️ omitida';
+    if (p.status === 'passed') resIcon = '✅ pasa';
+    else if (p.status === 'failed') resIcon = '❌ falla';
 
-    const reqsStr = p.etiquetas.join(', ');
-    lineas.push(
-      `| ${p.id} | ${tipo} | ${escaparTabla(p.descripcion)} | ${escaparTabla(reqsStr)} | ${escaparTabla(p.archivo)} | ${resIcono} | ${p.duracionMs} ms |`
+    const reqsStr = p.tags.join(', ');
+    lines.push(
+      `| ${p.id} | ${type} | ${escapeTable(p.description)} | ${escapeTable(reqsStr)} | ${escapeTable(p.file)} | ${resIcon} | ${p.durationMs} ms |`
     );
   }
 
-  lineas.push('');
-  lineas.push(`**Defectos encontrados y corregidos:** ${defectos.trim() ? defectos.trimEnd() : 'ninguno'}`);
+  lines.push('');
+  lines.push(`**Defectos encontrados y corregidos:** ${defects.trim() ? defects.trimEnd() : 'ninguno'}`);
   // Una tabla de defectos necesita una línea en blanco detrás para que el siguiente párrafo no se lea como fila.
-  if (defectos.includes('\n')) lineas.push('');
-  lineas.push(`**Métricas del checkpoint:** ${metricas || '—'}`);
-  lineas.push(`**Datos de prueba que quedaron:** ${datos || 'ninguno'}`);
+  if (defects.includes('\n')) lines.push('');
+  lines.push(`**Métricas del checkpoint:** ${metrics || '—'}`);
+  lines.push(`**Datos de prueba que quedaron:** ${data || 'ninguno'}`);
 
-  return lineas.join('\n');
+  return lines.join('\n');
 }
 
 /**
  * Matriz requisito → pruebas. Junta las secciones ya registradas con las etiquetas de la corrida actual (`actuales`):
  * así una etiqueta agregada después a una prueba vieja cuenta. Siempre lista los requisitos del catálogo (CP9.1):
- * sin prueba (❌), medidos por una métrica de `verificar` o fuera de esta orden, con su motivo.
+ * sin prueba (❌), medidos por una métrica de `verify` o fuera de esta orden, con su motivo.
  */
-export function regenerarMatriz(contenidoMarkdown: string, actuales: readonly PruebaConEtiquetas[] = []): string {
-  const lineas = contenidoMarkdown.split('\n');
-  const mapaResultados = new Map<string, { requisitos: string[]; pasa: boolean; esFallaExplicita: boolean }>();
+export function regenerateMatrix(markdownContent: string, current: readonly TaggedTest[] = []): string {
+  const lines = markdownContent.split('\n');
+  const resultsMap = new Map<string, { requisitos: string[]; pasa: boolean; esFallaExplicita: boolean }>();
 
-  for (const linea of lineas) {
-    const trimLine = linea.trim();
+  for (const line of lines) {
+    const trimLine = line.trim();
     if (trimLine.startsWith('|') && trimLine.includes('PR-')) {
-      const celdas = trimLine.split('|').map((c) => c.trim());
-      const c1 = celdas[1] ?? '';
-      if (celdas.length >= 7 && c1.startsWith('PR-')) {
+      const cells = trimLine.split('|').map((c) => c.trim());
+      const c1 = cells[1] ?? '';
+      if (cells.length >= 7 && c1.startsWith('PR-')) {
         const id = c1;
-        const reqsRaw = celdas[4] ?? '';
+        const reqsRaw = cells[4] ?? '';
         const reqs = reqsRaw ? reqsRaw.split(',').map((r) => r.trim()).filter(Boolean) : [];
-        const resStr = celdas[6] ?? '';
-        const pasa = resStr.includes('✅');
-        const esFallaExplicita = resStr.includes('❌');
+        const resStr = cells[6] ?? '';
+        const passes = resStr.includes('✅');
+        const isExplicitFailure = resStr.includes('❌');
 
-        mapaResultados.set(id, { requisitos: reqs, pasa, esFallaExplicita });
+        resultsMap.set(id, { requisitos: reqs, pasa: passes, esFallaExplicita: isExplicitFailure });
       }
     }
   }
 
-  const regexNotaRePrueba = /-\s*(PR-\d{2,3}-\d{3})\s*(✅|❌)/g;
+  const retestNoteRegex = /-\s*(PR-\d{2,3}-\d{3})\s*(✅|❌)/g;
   let match: RegExpExecArray | null;
-  while ((match = regexNotaRePrueba.exec(contenidoMarkdown)) !== null) {
+  while ((match = retestNoteRegex.exec(markdownContent)) !== null) {
     const id = match[1] ?? '';
-    const icono = match[2] ?? '';
-    const prev = mapaResultados.get(id);
-    if (prev && id && icono) {
-      if (icono === '✅') {
+    const icon = match[2] ?? '';
+    const prev = resultsMap.get(id);
+    if (prev && id && icon) {
+      if (icon === '✅') {
         prev.pasa = true;
         prev.esFallaExplicita = false;
-      } else if (icono === '❌') {
+      } else if (icon === '❌') {
         prev.pasa = false;
         prev.esFallaExplicita = true;
       }
@@ -144,22 +144,22 @@ export function regenerarMatriz(contenidoMarkdown: string, actuales: readonly Pr
   }
 
   // La corrida actual manda: sus etiquetas y su resultado reemplazan a los de la sección donde se registró la prueba.
-  for (const p of actuales) {
-    const prev = mapaResultados.get(p.id);
-    const pasa = p.estado === 'passed';
-    const requisitos = [...new Set([...(prev?.requisitos ?? []), ...p.etiquetas])];
-    mapaResultados.set(p.id, { requisitos, pasa, esFallaExplicita: p.estado === 'failed' });
+  for (const p of current) {
+    const prev = resultsMap.get(p.id);
+    const passes = p.status === 'passed';
+    const requirements = [...new Set([...(prev?.requisitos ?? []), ...p.tags])];
+    resultsMap.set(p.id, { requisitos: requirements, pasa: passes, esFallaExplicita: p.status === 'failed' });
   }
 
-  const mapaReqPruebas = new Map<string, { ids: Set<string>; pasaTodo: boolean; algunaFalla: boolean }>();
+  const reqTestsMap = new Map<string, { ids: Set<string>; pasaTodo: boolean; algunaFalla: boolean }>();
 
-  for (const [id, info] of mapaResultados.entries()) {
+  for (const [id, info] of resultsMap.entries()) {
     for (const req of info.requisitos) {
       if (!req) continue;
-      if (!mapaReqPruebas.has(req)) {
-        mapaReqPruebas.set(req, { ids: new Set(), pasaTodo: true, algunaFalla: false });
+      if (!reqTestsMap.has(req)) {
+        reqTestsMap.set(req, { ids: new Set(), pasaTodo: true, algunaFalla: false });
       }
-      const entry = mapaReqPruebas.get(req);
+      const entry = reqTestsMap.get(req);
       if (entry) {
         entry.ids.add(id);
         if (!info.pasa) {
@@ -172,7 +172,7 @@ export function regenerarMatriz(contenidoMarkdown: string, actuales: readonly Pr
     }
   }
 
-  function prefijoPeso(req: string): number {
+  function weightPrefix(req: string): number {
     if (req.startsWith('RF-')) return 1;
     if (req.startsWith('RNF-')) return 2;
     if (req.startsWith('RD-')) return 3;
@@ -182,128 +182,128 @@ export function regenerarMatriz(contenidoMarkdown: string, actuales: readonly Pr
   }
 
   // Requisitos del catálogo que no tienen prueba: también van en la matriz, con su estado.
-  const filasEspeciales = new Map<string, string>();
-  for (const r of REQUISITOS) {
-    if (mapaReqPruebas.has(r.id)) continue;
-    if (r.alcance.tipo === 'backend') filasEspeciales.set(r.id, `| ${r.id} | — | ❌ sin prueba |`);
-    else if (r.alcance.tipo === 'metrica') filasEspeciales.set(r.id, `| ${r.id} | métrica ${r.alcance.metrica}: ${r.alcance.detalle} | ✅ |`);
-    else filasEspeciales.set(r.id, `| ${r.id} | — (fuera de esta orden: ${r.alcance.motivo}) | ➖ |`);
+  const specialRows = new Map<string, string>();
+  for (const r of REQUIREMENTS) {
+    if (reqTestsMap.has(r.id)) continue;
+    if (r.scope.type === 'backend') specialRows.set(r.id, `| ${r.id} | — | ❌ sin prueba |`);
+    else if (r.scope.type === 'metric') specialRows.set(r.id, `| ${r.id} | métrica ${r.scope.metric}: ${r.scope.detail} | ✅ |`);
+    else specialRows.set(r.id, `| ${r.id} | — (fuera de esta orden: ${r.scope.reason}) | ➖ |`);
   }
 
-  const reqsOrdenados = Array.from(new Set([...mapaReqPruebas.keys(), ...filasEspeciales.keys()])).sort((a, b) => {
-    const pesoA = prefijoPeso(a);
-    const pesoB = prefijoPeso(b);
-    if (pesoA !== pesoB) return pesoA - pesoB;
+  const sortedReqs = Array.from(new Set([...reqTestsMap.keys(), ...specialRows.keys()])).sort((a, b) => {
+    const weightA = weightPrefix(a);
+    const weightB = weightPrefix(b);
+    if (weightA !== weightB) return weightA - weightB;
     return a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
   });
 
-  const lineasMatriz: string[] = [];
-  lineasMatriz.push('## Matriz requisito → pruebas');
-  lineasMatriz.push('');
-  lineasMatriz.push('| Requisito | Pruebas | Estado |');
-  lineasMatriz.push('|---|---|---|');
+  const matrixLines: string[] = [];
+  matrixLines.push('## Matriz requisito → pruebas');
+  matrixLines.push('');
+  matrixLines.push('| Requisito | Pruebas | Estado |');
+  matrixLines.push('|---|---|---|');
 
-  for (const req of reqsOrdenados) {
-    const especial = filasEspeciales.get(req);
-    if (especial) {
-      lineasMatriz.push(especial);
+  for (const req of sortedReqs) {
+    const special = specialRows.get(req);
+    if (special) {
+      matrixLines.push(special);
       continue;
     }
-    const entry = mapaReqPruebas.get(req);
+    const entry = reqTestsMap.get(req);
     if (entry) {
-      const idsLista = Array.from(entry.ids).sort((a, b) =>
+      const idList = Array.from(entry.ids).sort((a, b) =>
         a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' })
       );
-      const idsStr = idsLista.join(', ');
-      let estadoIcono = '🟡';
+      const idsStr = idList.join(', ');
+      let statusIcon = '🟡';
       if (entry.pasaTodo) {
-        estadoIcono = '✅';
+        statusIcon = '✅';
       } else if (entry.algunaFalla) {
-        estadoIcono = '❌';
+        statusIcon = '❌';
       }
-      lineasMatriz.push(`| ${req} | ${idsStr} | ${estadoIcono} |`);
+      matrixLines.push(`| ${req} | ${idsStr} | ${statusIcon} |`);
     }
   }
 
-  const textoMatrizNuevo = lineasMatriz.join('\n') + '\n';
-  const regexMatriz = /## Matriz requisito → pruebas\n[\s\S]*?(?=\n## |$)/;
-  if (regexMatriz.test(contenidoMarkdown)) {
-    return contenidoMarkdown.replace(regexMatriz, textoMatrizNuevo);
+  const newMatrixText = matrixLines.join('\n') + '\n';
+  const regexMatrix = /## Matriz requisito → pruebas\n[\s\S]*?(?=\n## |$)/;
+  if (regexMatrix.test(markdownContent)) {
+    return markdownContent.replace(regexMatrix, newMatrixText);
   } else {
-    if (contenidoMarkdown.includes('## Registro por checkpoint')) {
-      return contenidoMarkdown.replace('## Registro por checkpoint', textoMatrizNuevo + '\n\n## Registro por checkpoint');
+    if (markdownContent.includes('## Registro por checkpoint')) {
+      return markdownContent.replace('## Registro por checkpoint', newMatrixText + '\n\n## Registro por checkpoint');
     }
-    return contenidoMarkdown + '\n\n' + textoMatrizNuevo;
+    return markdownContent + '\n\n' + newMatrixText;
   }
 }
 
-export function regenerarCabecera(
-  contenidoMarkdown: string,
-  cpUltimo: string,
+export function regenerateHeader(
+  markdownContent: string,
+  lastCp: string,
   hashGit: string,
-  fecha: string
+  date: string
 ): string {
-  const lineas = contenidoMarkdown.split('\n');
-  const mapaResultados = new Map<string, { pasa: boolean }>();
+  const lines = markdownContent.split('\n');
+  const resultsMap = new Map<string, { pasa: boolean }>();
   // Defectos distintos: un mismo DEF-xx-yy aparece también en la matriz y en las tablas de re-prueba (CP8.3, CP9.1).
-  const defectos = new Set<string>();
+  const defects = new Set<string>();
 
-  for (const linea of lineas) {
-    const trimLine = linea.trim();
+  for (const line of lines) {
+    const trimLine = line.trim();
     const def = /^\| (DEF-\d+-\d+)\b/.exec(trimLine);
-    if (def?.[1]) defectos.add(def[1]);
+    if (def?.[1]) defects.add(def[1]);
     if (trimLine.startsWith('|') && trimLine.includes('PR-')) {
-      const celdas = trimLine.split('|').map((c) => c.trim());
-      const c1 = celdas[1] ?? '';
-      if (celdas.length >= 7 && c1.startsWith('PR-')) {
+      const cells = trimLine.split('|').map((c) => c.trim());
+      const c1 = cells[1] ?? '';
+      if (cells.length >= 7 && c1.startsWith('PR-')) {
         const id = c1;
-        const resStr = celdas[6] ?? '';
-        const pasa = resStr.includes('✅');
-        mapaResultados.set(id, { pasa });
+        const resStr = cells[6] ?? '';
+        const passes = resStr.includes('✅');
+        resultsMap.set(id, { pasa: passes });
       }
     }
   }
 
-  const regexNotaRePrueba = /-\s*(PR-\d{2,3}-\d{3})\s*(✅|❌)/g;
+  const retestNoteRegex = /-\s*(PR-\d{2,3}-\d{3})\s*(✅|❌)/g;
   let match: RegExpExecArray | null;
-  while ((match = regexNotaRePrueba.exec(contenidoMarkdown)) !== null) {
+  while ((match = retestNoteRegex.exec(markdownContent)) !== null) {
     const id = match[1] ?? '';
-    const icono = match[2] ?? '';
-    const prev = mapaResultados.get(id);
-    if (prev && id && icono) {
-      prev.pasa = icono === '✅';
+    const icon = match[2] ?? '';
+    const prev = resultsMap.get(id);
+    if (prev && id && icon) {
+      prev.pasa = icon === '✅';
     }
   }
 
-  const n = mapaResultados.size;
+  const n = resultsMap.size;
   let p = 0;
-  for (const info of mapaResultados.values()) {
+  for (const info of resultsMap.values()) {
     if (info.pasa) p++;
   }
 
-  let pctCobertura = '—';
-  const rutaCoverage = path.join(process.cwd(), 'coverage', 'coverage-summary.json');
-  if (fs.existsSync(rutaCoverage)) {
+  let pctCoverage = '—';
+  const coveragePath = path.join(process.cwd(), 'coverage', 'coverage-summary.json');
+  if (fs.existsSync(coveragePath)) {
     try {
-      const covData = JSON.parse(fs.readFileSync(rutaCoverage, 'utf8'));
+      const covData = JSON.parse(fs.readFileSync(coveragePath, 'utf8'));
       if (covData && covData.total && covData.total.lines && typeof covData.total.lines.pct === 'number') {
-        pctCobertura = `${covData.total.lines.pct}`;
+        pctCoverage = `${covData.total.lines.pct}`;
       }
     } catch {
       // Ignorar
     }
   }
 
-  const lineaResumen = `Resumen: ${n} pruebas · ${p} pasan · ${defectos.size} defectos encontrados y corregidos · cobertura ${pctCobertura} % líneas`;
-  const lineaUltima = `Última actualización: ${cpUltimo} · sobre ${hashGit} · ${fecha}`;
+  const summaryLine = `Resumen: ${n} pruebas · ${p} pasan · ${defects.size} defectos encontrados y corregidos · cobertura ${pctCoverage} % líneas`;
+  const lastLine = `Última actualización: ${lastCp} · sobre ${hashGit} · ${date}`;
 
-  let nuevo = contenidoMarkdown;
-  if (/^Resumen:.*$/m.test(nuevo)) {
-    nuevo = nuevo.replace(/^Resumen:.*$/m, lineaResumen);
+  let updated = markdownContent;
+  if (/^Resumen:.*$/m.test(updated)) {
+    updated = updated.replace(/^Resumen:.*$/m, summaryLine);
   }
-  if (/^Última actualización:.*$/m.test(nuevo)) {
-    nuevo = nuevo.replace(/^Última actualización:.*$/m, lineaUltima);
+  if (/^Última actualización:.*$/m.test(updated)) {
+    updated = updated.replace(/^Última actualización:.*$/m, lastLine);
   }
 
-  return nuevo;
+  return updated;
 }

@@ -1,30 +1,30 @@
-import { esCentavos, type Centavos } from '../../shared/money.js';
+import { isCents, type Cents } from '../../shared/money.js';
 
 /**
  * Conversión exacta entre `numeric(12,2)` (pg lo devuelve como texto) y centavos enteros (D-18). Sin flotantes.
  */
-const FORMATO_NUMERIC = /^(-?)(\d+)(?:\.(\d{1,2}))?$/;
+const NUMERIC_FORMAT = /^(-?)(\d+)(?:\.(\d{1,2}))?$/;
 
-export function numericACentavos(valor: string): Centavos;
-export function numericACentavos(valor: string | null): Centavos | null;
-export function numericACentavos(valor: string | null): Centavos | null {
-  if (valor === null) return null;
-  const m = FORMATO_NUMERIC.exec(valor.trim());
+export function numericToCents(value: string): Cents;
+export function numericToCents(value: string | null): Cents | null;
+export function numericToCents(value: string | null): Cents | null {
+  if (value === null) return null;
+  const m = NUMERIC_FORMAT.exec(value.trim());
   if (!m) throw new RangeError('Valor numeric con formato inesperado');
-  const [, signo, enteros = '0', decimales = ''] = m;
-  const centavos = Number(enteros) * 100 + Number(decimales.padEnd(2, '0'));
-  if (!Number.isSafeInteger(centavos)) throw new RangeError('Monto fuera de rango');
-  return signo === '-' ? -centavos : centavos;
+  const [, sign, integers = '0', decimals = ''] = m;
+  const cents = Number(integers) * 100 + Number(decimals.padEnd(2, '0'));
+  if (!Number.isSafeInteger(cents)) throw new RangeError('Monto fuera de rango');
+  return sign === '-' ? -cents : cents;
 }
 
-export function centavosANumeric(centavos: Centavos): string;
-export function centavosANumeric(centavos: Centavos | null): string | null;
-export function centavosANumeric(centavos: Centavos | null): string | null {
-  if (centavos === null) return null;
-  if (!esCentavos(centavos)) throw new RangeError('Los centavos deben ser un entero');
-  const signo = centavos < 0 ? '-' : '';
-  const absoluto = Math.abs(centavos);
-  const enteros = Math.floor(absoluto / 100);
-  const decimales = String(absoluto % 100).padStart(2, '0');
-  return `${signo}${enteros}.${decimales}`;
+export function centsToNumeric(cents: Cents): string;
+export function centsToNumeric(cents: Cents | null): string | null;
+export function centsToNumeric(cents: Cents | null): string | null {
+  if (cents === null) return null;
+  if (!isCents(cents)) throw new RangeError('Los centavos deben ser un entero');
+  const sign = cents < 0 ? '-' : '';
+  const absolute = Math.abs(cents);
+  const integers = Math.floor(absolute / 100);
+  const decimals = String(absolute % 100).padStart(2, '0');
+  return `${sign}${integers}.${decimals}`;
 }

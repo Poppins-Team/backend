@@ -6,7 +6,7 @@ import type { CatalogAdminService, CatalogService, CompanyManagementService } fr
 import type { ReportsService } from './reports/contract.js';
 import type { AuditLogService } from './audit/contract.js';
 import type { CompanyBookingService, CompanyInsightsService, ScheduleService, TeamService } from './company_operations/contract.js';
-import type { ConsultarPreparacion, ConsultarSalud } from './health/contract.js';
+import type { ReadinessQuery, HealthQuery } from './health/contract.js';
 import type {
   AccountService, AdminAccountsService, Authenticate, Authorize, CheckActiveSession, HouseholdDataService, ProfileService, RegistrationService,
 } from './identity/contract.js';
@@ -15,8 +15,8 @@ import type { NotificationService, PreferencesService } from './notifications/co
 import type { AdminPaymentsService, CheckoutService, GatewaySimulator, PaymentMethodService } from './payments/contract.js';
 
 /** Agregado de contratos que recibe la capa de interfaces (lo arma `composition/container.ts`). */
-export interface CasosDeUso {
-  salud: { consultar: ConsultarSalud; consultarPreparacion: ConsultarPreparacion };
+export interface UseCases {
+  health: { query: HealthQuery; queryReadiness: ReadinessQuery };
   identity: {
     authenticate: Authenticate; authorize: Authorize; checkActiveSession: CheckActiveSession;
     accounts: AccountService; registration: RegistrationService; profile: ProfileService; householdData: HouseholdDataService;

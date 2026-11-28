@@ -1,5 +1,5 @@
 import type { RequestHandler } from 'express';
-import { ErrorValidacion } from '../../../shared/errors.js';
+import { ValidationError } from '../../../shared/errors.js';
 
 /**
  * RN-13 / CP5.1: la posición del personal viaja solo por Realtime; ninguna ruta la recibe. Este guardia corre en
@@ -33,8 +33,8 @@ export function rejectLocationFields(): RequestHandler {
       next();
       return;
     }
-    next(new ErrorValidacion('La API no recibe ubicaciones (RN-13)', {
-      campos: found.map((campo) => ({ campo, problema: 'campo no permitido: la ubicación no pasa por la API' })),
-    }, 'validacion'));
+    next(new ValidationError('La API no recibe ubicaciones (RN-13)', {
+      campos: found.map((field) => ({ campo: field, problema: 'campo no permitido: la ubicación no pasa por la API' })),
+    }, 'validation_error'));
   };
 }

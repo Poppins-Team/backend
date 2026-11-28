@@ -14,7 +14,7 @@ orden (`S…`, `A…`, `Q…`) o un archivo.
 | Escaneo | Métrica | Resultado | Cómo repetirlo |
 |---|---|---|---|
 | `npm audit` | S20 | 0 vulnerabilidades (ni críticas, ni altas, ni moderadas, ni bajas) | `npm audit` |
-| gitleaks sobre el historial de todas las ramas | S17 | 0 hallazgos | `.tools/gitleaks.exe git . --redact --log-opts="--all"` (también lo corre `npm run verificar`) |
+| gitleaks sobre el historial de todas las ramas | S17 | 0 hallazgos | `.tools/gitleaks.exe git . --redact --log-opts="--all"` (también lo corre `npm run verify`) |
 | Canarios en los logs | S16 | Un token, una contraseña, un documento y una tarjeta de prueba no aparecen en los logs | PR-12-010 |
 | SQL concatenado (escáner de AST nuevo) | S6 | 0 hallazgos en `src/` | PR-81-001 y PR-81-002 (`tests/architecture/sql-interpolation.test.ts`) |
 | Análisis dinámico (OWASP ZAP baseline) | — | **Pendiente:** ZAP no está instalado y el proyecto no usa Docker (decisión de Randy). No bloquea | Instalar ZAP y correr `zap-baseline` contra `http://localhost:<puerto>` con la API local |

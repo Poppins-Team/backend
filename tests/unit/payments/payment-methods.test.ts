@@ -25,8 +25,8 @@ function fakes() {
   };
   const vault = new Map([['tok_a', '4242'], ['tok_b', '1111']]);
   const service = createPaymentMethodService({
-    methods, gateway: { consultarToken: async (t) => (vault.has(t) ? { ultimosDigitos: vault.get(t)! } : null) },
-    unitOfWork: { ejecutar: (work) => work({ tipo: 'transaccion' }) },
+    methods, gateway: { queryToken: async (t) => (vault.has(t) ? { lastDigits: vault.get(t)! } : null) },
+    unitOfWork: { run: (work) => work({ type: 'transaction' }) },
   });
   return { rows, service };
 }
@@ -35,9 +35,9 @@ describe('métodos de pago', () => {
   it('PR-32-002 · el alta exige un token que la pasarela conozca y cuyos últimos dígitos coincidan; nada se guarda si no [RN-08, S10]', async () => {
     const { rows, service } = fakes();
     await expect(service.add(actor, { type: 'tarjeta_credito', gatewayToken: 'tok_desconocido', lastDigits: '4242' }))
-      .rejects.toMatchObject({ estadoHttp: 400, codigo: 'token_invalido' });
+      .rejects.toMatchObject({ httpStatus: 400, code: 'invalid_token' });
     await expect(service.add(actor, { type: 'tarjeta_credito', gatewayToken: 'tok_a', lastDigits: '9999' }))
-      .rejects.toMatchObject({ estadoHttp: 400, codigo: 'token_no_coincide' });
+      .rejects.toMatchObject({ httpStatus: 400, code: 'token_mismatch' });
     expect(rows).toEqual([]);
     const created = await service.add(actor, { type: 'tarjeta_credito', gatewayToken: 'tok_a', lastDigits: '4242' });
     expect(created).toMatchObject({ lastDigits: '4242', isDefault: true });
@@ -54,7 +54,7 @@ describe('métodos de pago', () => {
     await service.remove(actor, b.paymentMethodId);
     expect((await service.list(actor)).map((m) => [m.paymentMethodId, m.isDefault])).toEqual([[a.paymentMethodId, true]]);
     const other: ActorContext = { ...actor, profileId: 'hogar-2' };
-    await expect(service.get(other, a.paymentMethodId)).rejects.toMatchObject({ estadoHttp: 404 });
-    await expect(service.remove(other, a.paymentMethodId)).rejects.toMatchObject({ estadoHttp: 404 });
+    await expect(service.get(other, a.paymentMethodId)).rejects.toMatchObject({ httpStatus: 404 });
+    await expect(service.remove(other, a.paymentMethodId)).rejects.toMatchObject({ httpStatus: 404 });
   });
 });

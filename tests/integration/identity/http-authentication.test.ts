@@ -6,12 +6,12 @@ import { createAuthorize } from '../../../src/application/identity/authorize.js'
 import { createCheckActiveSession } from '../../../src/application/identity/check-active-session.js';
 import { ActorProfilesPg } from '../../../src/infrastructure/repositories/identity/actor-profiles.pg.js';
 import { ManagerActivationPg } from '../../../src/infrastructure/repositories/identity/manager-activation.pg.js';
-import { correlacion } from '../../../src/interfaces/http/middlewares/correlation.js';
-import { manejadorErrores } from '../../../src/interfaces/http/middlewares/error-handler.js';
+import { correlationId } from '../../../src/interfaces/http/middlewares/correlation.js';
+import { errorHandler } from '../../../src/interfaces/http/middlewares/error-handler.js';
 import { getActor } from '../../../src/interfaces/http/request-context.js';
 import { mountRoutes } from '../../../src/interfaces/http/routes/mount.js';
 import { route } from '../../../src/interfaces/http/routes/route.js';
-import { loggerNulo } from '../../../src/shared/log.js';
+import { nullLogger } from '../../../src/shared/log.js';
 import { startTestRun, type TestRunContext } from '../../support/test-run-context.js';
 
 /**
@@ -24,9 +24,9 @@ let app: Express;
 beforeAll(async () => {
   run = await startTestRun();
   const identity = {
-    authenticate: createAuthenticate({ tokenVerifier: run.adapters.verificadorToken, profiles: new ActorProfilesPg(run.pool) }),
+    authenticate: createAuthenticate({ tokenVerifier: run.adapters.tokenVerifier, profiles: new ActorProfilesPg(run.pool) }),
     authorize: createAuthorize({ managerActivation: new ManagerActivationPg(run.pool) }),
-    checkActiveSession: createCheckActiveSession({ authAdmin: run.adapters.administradorAuth }),
+    checkActiveSession: createCheckActiveSession({ authAdmin: run.adapters.authAdmin }),
   };
   const router = Router();
   mountRoutes(router, [
@@ -34,9 +34,9 @@ beforeAll(async () => {
     route({ method: 'post', path: '/sensible-prueba', roles: ['hogar', 'responsable', 'personal', 'administrador'], sensitive: true, handler: (_req, res) => { res.json({ ok: true }); } }),
   ], identity);
   app = express();
-  app.use(correlacion());
+  app.use(correlationId());
   app.use('/api/v1', router);
-  app.use(manejadorErrores(loggerNulo));
+  app.use(errorHandler(nullLogger));
 }, 60_000);
 
 afterAll(async () => {
@@ -63,12 +63,12 @@ describe('autenticación HTTP contra Supabase real', () => {
     const { accessToken } = await run.factory.session(company.manager);
     await request(app).post('/api/v1/sensible-prueba').set('Authorization', `Bearer ${accessToken}`).expect(200);
 
-    await run.adapters.administradorAuth.suspender(company.manager.authId);
+    await run.adapters.authAdmin.suspend(company.manager.authId);
 
     // La firma del JWT sigue siendo válida hasta que vence: por eso las rutas sensibles consultan a Auth.
     await request(app).get('/api/v1/yo-prueba').set('Authorization', `Bearer ${accessToken}`).expect(200);
     const sensitive = await request(app).post('/api/v1/sensible-prueba').set('Authorization', `Bearer ${accessToken}`);
     expect(sensitive.status).toBe(401);
-    expect(sensitive.body.error.codigo).toBe('sesion_revocada');
+    expect(sensitive.body.error.codigo).toBe('session_revoked');
   }, 120_000);
 });

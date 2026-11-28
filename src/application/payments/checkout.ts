@@ -1,11 +1,11 @@
 import { randomUUID } from 'node:crypto';
-import type { UnidadDeTrabajo } from '../../domain/common/unit-of-work.js';
-import type { PasarelaPago } from '../../domain/payments/payment-gateway.js';
+import type { UnitOfWork } from '../../domain/common/unit-of-work.js';
+import type { PaymentGateway } from '../../domain/payments/payment-gateway.js';
 import type { PaymentMethods } from '../../domain/payments/repositories/payment-methods.js';
 import type { Payments } from '../../domain/payments/repositories/payments.js';
-import type { Reloj } from '../../shared/clock.js';
-import { Conflicto, esErrorAplicacion, LimiteExcedido, NoEncontrado } from '../../shared/errors.js';
-import { porcentajeDe } from '../../shared/money.js';
+import type { Clock } from '../../shared/clock.js';
+import { Conflict, isAppError, RateLimitExceeded, NotFound } from '../../shared/errors.js';
+import { percentOf } from '../../shared/money.js';
 import type { EnqueueEvent } from '../audit/contract.js';
 import { HOLD_MINUTES, type BookingPaymentTransitions } from '../bookings/contract.js';
 import type { CatalogBookingSupply } from '../catalog/contract.js';
@@ -22,9 +22,9 @@ export interface CheckoutDeps {
   bookings: BookingPaymentTransitions;
   supply: Pick<CatalogBookingSupply, 'releaseSlot'>;
   enqueue: EnqueueEvent;
-  gateway: PasarelaPago;
-  unitOfWork: UnidadDeTrabajo;
-  clock: Reloj;
+  gateway: PaymentGateway;
+  unitOfWork: UnitOfWork;
+  clock: Clock;
   /** D-26: comisión por defecto (porcentaje) si la empresa no tiene una propia. */
   defaultCommission: number;
   newReference?: () => string;
@@ -38,12 +38,12 @@ export interface CheckoutDeps {
 export function createCheckoutService(deps: CheckoutDeps): CheckoutService {
   const newReference = deps.newReference ?? (() => `PAY-${randomUUID()}`);
   const holdEnd = (createdAt: Date) => new Date(createdAt.getTime() + HOLD_MINUTES * 60_000);
-  const notFound = () => new NoEncontrado('Reserva no encontrada', 'reserva_no_encontrada');
+  const notFound = () => new NotFound('Reserva no encontrada', 'booking_not_found');
 
   /** Aplica el resultado verdadero (el de la consulta S2S) a un intento. Idempotente por referencia. */
   async function applyResult(reference: string, result: 'aprobado' | 'rechazado' | 'pendiente', date: Date | null): Promise<NotificationOutcome> {
     if (result === 'pendiente') return 'pendiente';
-    return deps.unitOfWork.ejecutar(async (tx) => {
+    return deps.unitOfWork.run(async (tx) => {
       const attempt = await deps.payments.findAttemptByReference(reference, tx);
       if (!attempt) return 'ignorado';
       if (attempt.result === 'aprobado' || attempt.result === 'rechazado') return 'ya_procesado';
@@ -53,9 +53,9 @@ export function createCheckoutService(deps: CheckoutDeps): CheckoutService {
       if (result === 'aprobado') {
         await deps.payments.setAttemptResult(reference, 'aprobado', null, tx);
         const rate = (await deps.payments.commissionRate(booking.bookingId, tx)) ?? deps.defaultCommission;
-        const commissionCents = porcentajeDe(booking.totalCents, rate, 'abajo');
+        const commissionCents = percentOf(booking.totalCents, rate, 'abajo');
         await deps.payments.approvePayment(booking.bookingId, {
-          reference, transactionDate: date ?? deps.clock.ahora(), commissionCents, netCents: booking.totalCents - commissionCents,
+          reference, transactionDate: date ?? deps.clock.now(), commissionCents, netCents: booking.totalCents - commissionCents,
         }, tx);
         if (await deps.bookings.confirmPaid(booking.bookingId, tx)) {
           await deps.enqueue({ eventType: 'reserva_confirmada', aggregate: 'reserva', aggregateId: booking.bookingId }, tx);
@@ -84,15 +84,15 @@ export function createCheckoutService(deps: CheckoutDeps): CheckoutService {
 
   async function openSession(reference: string, amountCents: number, code: string, token: string | undefined, createdAt: Date) {
     try {
-      const session = await deps.gateway.crearSesion({
-        referencia: reference, monto: amountCents, moneda: 'DOP', descripcion: `Reserva ${code}`, ...(token ? { tokenMetodo: token } : {}),
+      const session = await deps.gateway.createSession({
+        reference: reference, amount: amountCents, currency: 'DOP', description: `Reserva ${code}`, ...(token ? { methodToken: token } : {}),
       });
       const end = holdEnd(createdAt);
-      return { reference, payUrl: session.urlPagina, expiresAt: session.expira < end ? session.expira : end };
+      return { reference, payUrl: session.pageUrl, expiresAt: session.expiresAt < end ? session.expiresAt : end };
     } catch (e) {
       // La pasarela no contestó: el intento queda sin respuesta y la expiración lo concilia después.
-      if (esErrorAplicacion(e) && e.estadoHttp === 503) {
-        await deps.unitOfWork.ejecutar((tx) => deps.payments.setAttemptResult(reference, 'sin_respuesta', 'pasarela_no_disponible', tx));
+      if (isAppError(e) && e.httpStatus === 503) {
+        await deps.unitOfWork.run((tx) => deps.payments.setAttemptResult(reference, 'sin_respuesta', 'pasarela_no_disponible', tx));
       }
       throw e;
     }
@@ -103,7 +103,7 @@ export function createCheckoutService(deps: CheckoutDeps): CheckoutService {
       // Reenvío con la misma clave: la misma referencia y la misma sesión (la pasarela es idempotente por referencia).
       const previous = await deps.payments.findAttemptByKey(actor.profileId, key);
       if (previous) {
-        if (previous.bookingId !== bookingId) throw new Conflicto('La Idempotency-Key ya se usó con otra reserva', 'idempotencia_distinta');
+        if (previous.bookingId !== bookingId) throw new Conflict('La Idempotency-Key ya se usó con otra reserva', 'idempotency_mismatch');
         const booking = await deps.bookings.payable(bookingId);
         if (!booking) throw notFound();
         const method = input.paymentMethodId ? await deps.methods.gatewayToken(actor.profileId, input.paymentMethodId) : null;
@@ -111,25 +111,25 @@ export function createCheckoutService(deps: CheckoutDeps): CheckoutService {
       }
 
       const method = input.paymentMethodId ? await deps.methods.gatewayToken(actor.profileId, input.paymentMethodId) : null;
-      if (input.paymentMethodId && !method) throw new NoEncontrado('Método de pago no encontrado', 'metodo_no_encontrado');
+      if (input.paymentMethodId && !method) throw new NotFound('Método de pago no encontrado', 'payment_method_not_found');
       const methodType = method?.type ?? input.methodType;
-      if (!methodType) throw new Conflicto('Indique un método de pago', 'metodo_requerido');
+      if (!methodType) throw new Conflict('Indique un método de pago', 'payment_method_required');
 
       const reference = newReference();
-      const booking = await deps.unitOfWork.ejecutar(async (tx) => {
+      const booking = await deps.unitOfWork.run(async (tx) => {
         const b = await deps.bookings.payable(bookingId, tx);
         if (!b || b.householdId !== actor.profileId) throw notFound();
-        if (b.state !== 'agendada') throw new Conflicto('La reserva no está pendiente de pago', 'reserva_no_pagable');
-        if (holdEnd(b.createdAt).getTime() <= deps.clock.ahora().getTime()) {
-          throw new Conflicto('Venció el tiempo para pagar esta reserva', 'retencion_vencida');
+        if (b.state !== 'agendada') throw new Conflict('La reserva no está pendiente de pago', 'booking_not_payable');
+        if (holdEnd(b.createdAt).getTime() <= deps.clock.now().getTime()) {
+          throw new Conflict('Venció el tiempo para pagar esta reserva', 'hold_expired');
         }
         // D-25: los límites se cuentan con la reserva bloqueada y sin llamar a la pasarela.
         if ((await deps.payments.countAttempts(bookingId, tx)) >= MAX_ATTEMPTS_PER_BOOKING) {
-          throw new LimiteExcedido('Se alcanzó el máximo de intentos de pago para esta reserva', 'intentos_reserva');
+          throw new RateLimitExceeded('Se alcanzó el máximo de intentos de pago para esta reserva', 'booking_attempts_exceeded');
         }
-        const since = new Date(deps.clock.ahora().getTime() - 3_600_000);
+        const since = new Date(deps.clock.now().getTime() - 3_600_000);
         if ((await deps.payments.countHouseholdAttemptsSince(actor.profileId, since, tx)) >= MAX_ATTEMPTS_PER_HOUR) {
-          throw new LimiteExcedido('Demasiados intentos de pago en la última hora', 'intentos_cuenta');
+          throw new RateLimitExceeded('Demasiados intentos de pago en la última hora', 'account_attempts_exceeded');
         }
         await deps.payments.insertAttempt({ bookingId, householdId: actor.profileId, reference, idempotencyKey: key }, tx);
         await deps.payments.upsertPendingPayment({
@@ -148,30 +148,30 @@ export function createCheckoutService(deps: CheckoutDeps): CheckoutService {
     },
 
     async handleNotification(rawBody, signature) {
-      const notified = deps.gateway.verificarNotificacion(rawBody, signature);
+      const notified = deps.gateway.verifyNotification(rawBody, signature);
       // Nunca se confía en el contenido de la notificación: manda la consulta de servidor a servidor.
-      const truth = await deps.gateway.consultar(notified.referencia);
-      return { reference: notified.referencia, outcome: await applyResult(notified.referencia, truth.resultado, truth.fecha) };
+      const truth = await deps.gateway.query(notified.reference);
+      return { reference: notified.reference, outcome: await applyResult(notified.reference, truth.result, truth.date) };
     },
 
     async expireHolds(scope) {
       let confirmed = 0;
       let cancelled = 0;
-      const before = new Date(deps.clock.ahora().getTime() - HOLD_MINUTES * 60_000);
+      const before = new Date(deps.clock.now().getTime() - HOLD_MINUTES * 60_000);
       for (const { bookingId } of await deps.bookings.expiredHolds(before, 100, scope?.onlyBookingIds)) {
         // Antes de cancelar se pregunta a la pasarela por los intentos que no tienen resultado.
         let approved = false;
         for (const attempt of await deps.payments.pendingAttempts(bookingId)) {
           try {
-            const truth = await deps.gateway.consultar(attempt.reference);
-            const outcome = await applyResult(attempt.reference, truth.resultado, truth.fecha);
+            const truth = await deps.gateway.query(attempt.reference);
+            const outcome = await applyResult(attempt.reference, truth.result, truth.date);
             if (outcome === 'confirmada') { approved = true; break; }
           } catch (e) {
-            if (!esErrorAplicacion(e)) throw e; // pasarela sin respuesta o referencia desconocida: se cancela igual
+            if (!isAppError(e)) throw e; // pasarela sin respuesta o referencia desconocida: se cancela igual
           }
         }
         if (approved) { confirmed++; continue; }
-        const done = await deps.unitOfWork.ejecutar(async (tx) => {
+        const done = await deps.unitOfWork.run(async (tx) => {
           const result = await deps.bookings.cancelUnpaid(bookingId, 'retencion_vencida', tx);
           if (!result) return false;
           await deps.supply.releaseSlot(result.slotId, tx);

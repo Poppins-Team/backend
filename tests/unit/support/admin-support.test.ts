@@ -8,7 +8,7 @@ import type { ActorContext } from '../../../src/domain/identity/actor.js';
 import type { ReviewView } from '../../../src/domain/reviews/repositories/reviews.js';
 import type { AdminIncident, IncidentState } from '../../../src/domain/support/repositories/incidents.js';
 import type { AdminTicketDetail, TicketState } from '../../../src/domain/support/repositories/tickets.js';
-import { RelojFalso } from '../../support/doubles/fake-clock.js';
+import { FakeClock } from '../../support/doubles/fake-clock.js';
 
 /** Soporte, moderación y cancelación por intervención (CP6.4) con dobles en memoria. */
 const support: ActorContext = { authId: 'a-1', role: 'administrador', profileId: 'adm-s', aal: 'aal2', accountStatus: 'active', level: 'soporte' };
@@ -21,8 +21,8 @@ let settled: number[];
 let events: OutboxEvent[];
 let audits: AuditEvent[];
 let listArgs: unknown[];
-const clock = new RelojFalso(new Date('2026-11-23T12:00:00Z'));
-const uow = { ejecutar: <T>(work: (tx: never) => Promise<T>) => work({ tipo: 'transaccion' } as never) };
+const clock = new FakeClock(new Date('2026-11-23T12:00:00Z'));
+const uow = { run: <T>(work: (tx: never) => Promise<T>) => work({ type: 'transaction' } as never) };
 
 const ticketDetail = (): AdminTicketDetail => ({
   ticketId: 't-1', code: 'TK-AAAAAA', type: 'cobro_incorrecto', priority: 'alta', state: ticket.state, bookingId: null, slaDue: null,
@@ -60,7 +60,7 @@ function supportService() {
   });
 }
 
-const codeOf = async (p: Promise<unknown>) => p.then(() => 'ok', (e: { codigo?: string; estadoHttp?: number }) => `${e.estadoHttp}:${e.codigo}`);
+const codeOf = async (p: Promise<unknown>) => p.then(() => 'ok', (e: { code?: string; httpStatus?: number }) => `${e.httpStatus}:${e.code}`);
 
 beforeEach(() => {
   ticket = { state: 'abierto', assigned: null, messages: [], resolution: null };
@@ -87,10 +87,10 @@ describe('soporte para la administración', () => {
 
   it('PR-64-002 · un ticket resuelto no se asigna, no se responde ni se vuelve a resolver (409); uno inexistente es 404 [S9, RS-07]', async () => {
     ticket.state = 'resuelto';
-    expect(await codeOf(supportService().assignTicket(support, 't-1'))).toBe('409:ticket_resuelto');
-    expect(await codeOf(supportService().replyTicket(support, 't-1', 'hola'))).toBe('409:ticket_resuelto');
-    expect(await codeOf(supportService().resolveTicket(support, 't-1', 'otra vez'))).toBe('409:ticket_resuelto');
-    expect(await codeOf(supportService().getTicket(support, 't-x'))).toBe('404:ticket_no_encontrado');
+    expect(await codeOf(supportService().assignTicket(support, 't-1'))).toBe('409:ticket_resolved');
+    expect(await codeOf(supportService().replyTicket(support, 't-1', 'hola'))).toBe('409:ticket_resolved');
+    expect(await codeOf(supportService().resolveTicket(support, 't-1', 'otra vez'))).toBe('409:ticket_resolved');
+    expect(await codeOf(supportService().getTicket(support, 't-x'))).toBe('404:ticket_not_found');
     expect(events).toEqual([]);
     expect(audits).toEqual([]);
   });
@@ -103,7 +103,7 @@ describe('soporte para la administración', () => {
   it('PR-64-004 · incidencias: cambiar el estado deja la bitácora con el estado nuevo; una inexistente es 404 sin bitácora [CP6.4, S15]', async () => {
     expect((await supportService().setIncidentState(support, 'i-1', 'resuelta')).state).toBe('resuelta');
     expect(audits).toEqual([expect.objectContaining({ action: 'cambiar_estado_incidencia', entityId: 'i-1', detail: { estado: 'resuelta' } })]);
-    expect(await codeOf(supportService().setIncidentState(support, 'i-x', 'resuelta'))).toBe('404:incidencia_no_encontrada');
+    expect(await codeOf(supportService().setIncidentState(support, 'i-x', 'resuelta'))).toBe('404:incident_not_found');
     expect(audits).toHaveLength(1);
   });
 
@@ -124,7 +124,7 @@ describe('soporte para la administración', () => {
     expect(hidden).toMatchObject({ moderation: 'oculta', comment });
     expect((await svc.moderate(support, 'rs-1', 'visible')).moderation).toBe('visible');
     expect(audits.map((a) => a.detail)).toEqual([{ estado: 'oculta' }, { estado: 'visible' }]);
-    expect(await codeOf(svc.moderate(support, 'rs-x', 'oculta'))).toBe('404:resena_no_encontrada');
+    expect(await codeOf(svc.moderate(support, 'rs-x', 'oculta'))).toBe('404:review_not_found');
   });
 
   it('PR-64-006 · cancelar por intervención: desde en_camino libera el cupo, reembolsa el 100 % (nada retenido) y deja la bitácora con el motivo; en ejecución → 409 [§7.1, §7.4, S9, S15]', async () => {
@@ -150,7 +150,7 @@ describe('soporte para la administración', () => {
     expect(audits).toEqual([expect.objectContaining({ action: 'cancelar_reserva', entityId: 'r-1', detail: { motivo: 'La empresa no llegó' } })]);
 
     booking.state = 'en_ejecucion';
-    expect(await codeOf(svc.cancel(support, 'r-1', 'Tarde'))).toBe('409:cancelacion_no_permitida');
-    expect(await codeOf(svc.cancel(support, 'r-x', 'No existe'))).toBe('404:reserva_no_encontrada');
+    expect(await codeOf(svc.cancel(support, 'r-1', 'Tarde'))).toBe('409:cancellation_not_allowed');
+    expect(await codeOf(svc.cancel(support, 'r-x', 'No existe'))).toBe('404:booking_not_found');
   });
 });

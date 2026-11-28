@@ -1,4 +1,4 @@
-import type { Transaccion } from '../../common/unit-of-work.js';
+import type { Transaction } from '../../common/unit-of-work.js';
 
 /**
  * Cambios de identidad que dispara una decisión de administración (módulo identity, mandato **LE**, CP6.1): activar
@@ -6,6 +6,6 @@ import type { Transaccion } from '../../common/unit-of-work.js';
  */
 export interface AdminIdentityChanges {
   /** Pasa a `activo` a los responsables `invitado` de la empresa. Devuelve cuántos. */
-  activateInvitedManagers(companyId: string, tx: Transaccion): Promise<number>;
-  setStaffVerification(staffId: string, status: 'aprobada' | 'rechazada', tx: Transaccion): Promise<void>;
+  activateInvitedManagers(companyId: string, tx: Transaction): Promise<number>;
+  setStaffVerification(staffId: string, status: 'aprobada' | 'rechazada', tx: Transaction): Promise<void>;
 }

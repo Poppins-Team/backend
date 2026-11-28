@@ -1,9 +1,9 @@
 import { fileTypeFromBuffer } from 'file-type';
 import sharp from 'sharp';
 import { DOCUMENT_TYPES, type DocumentMime, type FileInspector, type InspectedFile } from '../../domain/common/file-inspector.js';
-import { ErrorValidacion } from '../../shared/errors.js';
+import { ValidationError } from '../../shared/errors.js';
 
-const notAllowed = () => new ErrorValidacion('Solo se aceptan archivos PDF, JPG o PNG', undefined, 'tipo_archivo_no_permitido');
+const notAllowed = () => new ValidationError('Solo se aceptan archivos PDF, JPG o PNG', undefined, 'file_type_not_allowed');
 
 /**
  * `file-type` decide el tipo por los bytes (un ejecutable renombrado a .pdf no pasa) y `sharp` reescribe las

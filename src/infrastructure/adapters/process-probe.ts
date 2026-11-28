@@ -1,9 +1,9 @@
-import type { SondaComponente } from '../../domain/health/ports.js';
+import type { ComponentProbe } from '../../domain/health/ports.js';
 
-export class SondaProceso implements SondaComponente {
-  readonly nombre = 'proceso';
+export class ProcessProbe implements ComponentProbe {
+  readonly name = 'proceso';
 
-  async comprobar(): Promise<boolean> {
+  async check(): Promise<boolean> {
     return true;
   }
 }

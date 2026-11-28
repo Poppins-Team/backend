@@ -2,20 +2,20 @@ import { randomUUID } from 'node:crypto';
 import express, { Router, type Express } from 'express';
 import type { AuthenticationResult } from '../../../src/application/identity/contract.js';
 import { createAuthorize } from '../../../src/application/identity/authorize.js';
-import type { CasosDeUso } from '../../../src/application/use-cases.js';
+import type { UseCases } from '../../../src/application/use-cases.js';
 import type { ActorContext } from '../../../src/domain/identity/actor.js';
 import { ADMIN_CAPABILITIES, levelsFor, type AdminCapability } from '../../../src/domain/identity/authorization.js';
 import { ensureOwnedBy, foundOrNotFound } from '../../../src/domain/identity/ownership.js';
-import { NIVELES_ADMIN, type NivelAdmin } from '../../../src/domain/identity/roles.js';
-import { correlacion } from '../../../src/interfaces/http/middlewares/correlation.js';
-import { manejadorErrores } from '../../../src/interfaces/http/middlewares/error-handler.js';
+import { ADMIN_LEVELS, type AdminLevel } from '../../../src/domain/identity/roles.js';
+import { correlationId } from '../../../src/interfaces/http/middlewares/correlation.js';
+import { errorHandler } from '../../../src/interfaces/http/middlewares/error-handler.js';
 import { resourceId } from '../../../src/interfaces/http/params.js';
 import { getActor } from '../../../src/interfaces/http/request-context.js';
 import { mountRoutes } from '../../../src/interfaces/http/routes/mount.js';
 import { route, type RouteDefinition } from '../../../src/interfaces/http/routes/route.js';
-import { NoAutenticado } from '../../../src/shared/errors.js';
-import { loggerNulo } from '../../../src/shared/log.js';
-import { RUTAS_DOCUMENTADAS } from '../../../src/interfaces/http/openapi/document.js';
+import { Unauthenticated } from '../../../src/shared/errors.js';
+import { nullLogger } from '../../../src/shared/log.js';
+import { DOCUMENTED_ROUTES } from '../../../src/interfaces/http/openapi/document.js';
 import { fakeCases as baseFakeCases } from '../doubles/fake-cases.js';
 
 /**
@@ -39,7 +39,7 @@ export const BATTERY_ACTORS: readonly BatteryActor[] = [
   { name: 'hogar', token: 'aaa.hogar.zzz', actor: actorFor('hogar') },
   { name: 'responsable', token: 'aaa.responsable.zzz', actor: actorFor('responsable', { companyId: COMPANY, companyStatus: 'certified' }) },
   { name: 'personal', token: 'aaa.personal.zzz', actor: actorFor('personal', { companyId: COMPANY, companyStatus: 'certified', verificationStatus: 'verified' }) },
-  ...NIVELES_ADMIN.map((level) => ({
+  ...ADMIN_LEVELS.map((level) => ({
     name: `administrador-${level}`, token: `aaa.admin-${level}.zzz`, actor: actorFor('administrador', { level, aal: 'aal2' }),
   })),
 ];
@@ -77,7 +77,7 @@ export function probeRoutes(): RouteDefinition[] {
   ];
 }
 
-export function fakeCases(): CasosDeUso {
+export function fakeCases(): UseCases {
   const results = new Map<string, AuthenticationResult>(
     [...BATTERY_ACTORS, ADMIN_AAL1].map((a) => [a.token, { kind: 'actor', actor: a.actor }]),
   );
@@ -89,7 +89,7 @@ export function fakeCases(): CasosDeUso {
       ...base.identity,
       authenticate: async (token) => {
         const r = results.get(token);
-        if (!r) throw new NoAutenticado('Token inválido o vencido', 'token_invalido');
+        if (!r) throw new Unauthenticated('Token inválido o vencido', 'invalid_token');
         return r;
       },
       authorize: createAuthorize({ managerActivation: { activateInvited: async () => true } }),
@@ -98,14 +98,14 @@ export function fakeCases(): CasosDeUso {
   };
 }
 
-export function buildBatteryApp(routes: readonly RouteDefinition[], cases: CasosDeUso): Express {
+export function buildBatteryApp(routes: readonly RouteDefinition[], cases: UseCases): Express {
   const router = Router();
   mountRoutes(router, routes, cases.identity);
   const app = express();
-  app.use(correlacion());
+  app.use(correlationId());
   app.use(express.json());
   app.use('/api/v1', router);
-  app.use(manejadorErrores(loggerNulo));
+  app.use(errorHandler(nullLogger));
   return app;
 }
 
@@ -114,8 +114,8 @@ export function concretePath(path: string): string {
   return path.replace(/:[A-Za-z_]+/g, () => randomUUID());
 }
 
-export function levelsAllowed(r: RouteDefinition): readonly NivelAdmin[] {
-  return r.levels ?? NIVELES_ADMIN;
+export function levelsAllowed(r: RouteDefinition): readonly AdminLevel[] {
+  return r.levels ?? ADMIN_LEVELS;
 }
 
 /**
@@ -124,11 +124,11 @@ export function levelsAllowed(r: RouteDefinition): readonly NivelAdmin[] {
  * en rutas que exigen parámetros (`?categoria=…`).
  */
 export function sampleQuery(r: RouteDefinition): Record<string, string> {
-  const doc = RUTAS_DOCUMENTADAS.find((d) => d.metodo === r.method && d.camino === r.path.replace(/:([A-Za-z_]+)/g, '{$1}'));
-  if (!doc?.consulta) return {};
+  const doc = DOCUMENTED_ROUTES.find((d) => d.method === r.method && d.path === r.path.replace(/:([A-Za-z_]+)/g, '{$1}'));
+  if (!doc?.query) return {};
   const candidates = [randomUUID(), '1', 'true', '2030-01-01T00:00:00.000Z', 'recomendado'];
   const query: Record<string, string> = {};
-  for (const [name, schema] of Object.entries(doc.consulta.shape)) {
+  for (const [name, schema] of Object.entries(doc.query.shape)) {
     const field = schema as { safeParse: (v: unknown) => { success: boolean } };
     if (field.safeParse(undefined).success) continue;
     const value = candidates.find((c) => field.safeParse(c).success);
@@ -139,12 +139,12 @@ export function sampleQuery(r: RouteDefinition): Record<string, string> {
 
 /** Cuerpo de ejemplo documentado de la ruta (válido para su esquema), para que la batería llegue al caso de uso. */
 export function sampleBody(r: RouteDefinition): object | null {
-  const doc = RUTAS_DOCUMENTADAS.find((d) => d.metodo === r.method && d.camino === r.path.replace(/:([A-Za-z_]+)/g, '{$1}'));
-  return (doc?.ejemplo as object | undefined) ?? null;
+  const doc = DOCUMENTED_ROUTES.find((d) => d.method === r.method && d.path === r.path.replace(/:([A-Za-z_]+)/g, '{$1}'));
+  return (doc?.example as object | undefined) ?? null;
 }
 
 /** Cabeceras obligatorias documentadas de la ruta (por ejemplo Idempotency-Key), con un valor de prueba válido. */
 export function sampleHeaders(r: RouteDefinition): Record<string, string> {
-  const doc = RUTAS_DOCUMENTADAS.find((d) => d.metodo === r.method && d.camino === r.path.replace(/:([A-Za-z_]+)/g, '{$1}'));
-  return Object.fromEntries((doc?.cabeceras ?? []).filter((c) => c.requerida).map((c) => [c.nombre, `prueba-${randomUUID()}`]));
+  const doc = DOCUMENTED_ROUTES.find((d) => d.method === r.method && d.path === r.path.replace(/:([A-Za-z_]+)/g, '{$1}'));
+  return Object.fromEntries((doc?.headers ?? []).filter((c) => c.required).map((c) => [c.name, `prueba-${randomUUID()}`]));
 }

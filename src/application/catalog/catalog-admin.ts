@@ -1,23 +1,23 @@
 import type { CatalogAdmin, CatalogDeleteResult } from '../../domain/catalog/repositories/catalog-admin.js';
-import type { UnidadDeTrabajo } from '../../domain/common/unit-of-work.js';
-import { Conflicto, NoEncontrado } from '../../shared/errors.js';
+import type { UnitOfWork } from '../../domain/common/unit-of-work.js';
+import { Conflict, NotFound } from '../../shared/errors.js';
 import type { RecordAudit } from '../audit/contract.js';
 import type { CatalogAdminService } from './contract.js';
 
 export interface CatalogAdminDeps {
   catalog: CatalogAdmin;
   audit: RecordAudit;
-  unitOfWork: UnidadDeTrabajo;
+  unitOfWork: UnitOfWork;
 }
 
 /** Catálogo general (CP6.5). Cada escritura y su fila de bitácora van en la misma transacción. */
 export function createCatalogAdminService(deps: CatalogAdminDeps): CatalogAdminService {
-  const categoryNotFound = () => new NoEncontrado('Categoría no encontrada', 'categoria_no_encontrada');
-  const addonNotFound = () => new NoEncontrado('Servicio adicional no encontrado', 'adicional_no_encontrado');
+  const categoryNotFound = () => new NotFound('Categoría no encontrada', 'category_not_found');
+  const addonNotFound = () => new NotFound('Servicio adicional no encontrado', 'addon_not_found');
 
   function checkDelete(result: CatalogDeleteResult, notFound: () => Error, what: string): void {
     if (result === 'not_found') throw notFound();
-    if (result === 'in_use') throw new Conflicto(`${what} está en uso y no se puede borrar`, 'en_uso');
+    if (result === 'in_use') throw new Conflict(`${what} está en uso y no se puede borrar`, 'in_use');
   }
 
   async function category(id: string) {
@@ -37,7 +37,7 @@ export function createCatalogAdminService(deps: CatalogAdminDeps): CatalogAdminS
     getCategory: (_actor, id) => category(id),
 
     async createCategory(actor, input) {
-      const id = await deps.unitOfWork.ejecutar(async (tx) => {
+      const id = await deps.unitOfWork.run(async (tx) => {
         const created = await deps.catalog.createCategory(input, tx);
         await deps.audit({ actor, action: 'crear_categoria', entity: 'categoria_servicio', entityId: created }, tx);
         return created;
@@ -46,7 +46,7 @@ export function createCatalogAdminService(deps: CatalogAdminDeps): CatalogAdminS
     },
 
     async updateCategory(actor, id, changes) {
-      await deps.unitOfWork.ejecutar(async (tx) => {
+      await deps.unitOfWork.run(async (tx) => {
         if (!(await deps.catalog.updateCategory(id, changes, tx))) throw categoryNotFound();
         await deps.audit({ actor, action: 'editar_categoria', entity: 'categoria_servicio', entityId: id }, tx);
       });
@@ -54,7 +54,7 @@ export function createCatalogAdminService(deps: CatalogAdminDeps): CatalogAdminS
     },
 
     async deleteCategory(actor, id) {
-      await deps.unitOfWork.ejecutar(async (tx) => {
+      await deps.unitOfWork.run(async (tx) => {
         checkDelete(await deps.catalog.deleteCategory(id, tx), categoryNotFound, 'La categoría');
         await deps.audit({ actor, action: 'eliminar_categoria', entity: 'categoria_servicio', entityId: id }, tx);
       });
@@ -64,7 +64,7 @@ export function createCatalogAdminService(deps: CatalogAdminDeps): CatalogAdminS
     getAddon: (_actor, id) => addon(id),
 
     async createAddon(actor, name) {
-      const id = await deps.unitOfWork.ejecutar(async (tx) => {
+      const id = await deps.unitOfWork.run(async (tx) => {
         const created = await deps.catalog.createAddon(name, tx);
         await deps.audit({ actor, action: 'crear_servicio_adicional', entity: 'servicio_adicional', entityId: created }, tx);
         return created;
@@ -73,7 +73,7 @@ export function createCatalogAdminService(deps: CatalogAdminDeps): CatalogAdminS
     },
 
     async updateAddon(actor, id, name) {
-      await deps.unitOfWork.ejecutar(async (tx) => {
+      await deps.unitOfWork.run(async (tx) => {
         if (!(await deps.catalog.updateAddon(id, name, tx))) throw addonNotFound();
         await deps.audit({ actor, action: 'editar_servicio_adicional', entity: 'servicio_adicional', entityId: id }, tx);
       });
@@ -81,7 +81,7 @@ export function createCatalogAdminService(deps: CatalogAdminDeps): CatalogAdminS
     },
 
     async deleteAddon(actor, id) {
-      await deps.unitOfWork.ejecutar(async (tx) => {
+      await deps.unitOfWork.run(async (tx) => {
         checkDelete(await deps.catalog.deleteAddon(id, tx), addonNotFound, 'El servicio adicional');
         await deps.audit({ actor, action: 'eliminar_servicio_adicional', entity: 'servicio_adicional', entityId: id }, tx);
       });

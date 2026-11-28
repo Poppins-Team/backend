@@ -1,11 +1,11 @@
 import type { Request, RequestHandler } from 'express';
 import type { Manager, StaffDetail, StaffView, TeamService } from '../../../../application/company_operations/contract.js';
-import { ErrorValidacion } from '../../../../shared/errors.js';
+import { ValidationError } from '../../../../shared/errors.js';
 import { uploadedFile } from '../../middlewares/uploads.js';
 import { resourceId } from '../../params.js';
 import { getActor } from '../../request-context.js';
 import {
-  esquemaCambioPersonal, esquemaCredencialesPersonal, esquemaInvitarResponsable, esquemaNuevoPersonal, STAFF_DOCUMENT_FIELDS,
+  staffChangeSchema, staffCredentialsSchema, inviteManagerSchema, newStaffSchema, STAFF_DOCUMENT_FIELDS,
 } from '../../schemas/company/team.schema.js';
 import { parseBody } from '../../validation.js';
 
@@ -39,7 +39,7 @@ export const listManagersController: Handler = (svc) => async (_req, res) => {
 };
 
 export const inviteManagerController: Handler = (svc) => async (req, res) => {
-  const b = parseBody(esquemaInvitarResponsable, req);
+  const b = parseBody(inviteManagerSchema, req);
   res.status(201).json(toManager(await svc.inviteManager(getActor(res), {
     firstNames: b.nombres, lastNames: b.apellidos, email: b.correo, password: b.contrasena, policyVersion: b.versionPolitica,
   })));
@@ -55,9 +55,9 @@ export const createStaffController: Handler = (svc) => async (req, res) => {
   try {
     raw = JSON.parse(typeof req.body?.datos === 'string' ? req.body.datos : '');
   } catch {
-    throw new ErrorValidacion('El campo datos debe ser JSON', undefined, 'json_invalido');
+    throw new ValidationError('El campo datos debe ser JSON', undefined, 'invalid_json');
   }
-  const b = parseBody(esquemaNuevoPersonal, { body: raw } as Request);
+  const b = parseBody(newStaffSchema, { body: raw } as Request);
   const staff = await svc.createStaff(getActor(res), {
     firstNames: b.nombres, lastNames: b.apellidos, email: b.correo, password: b.contrasena, policyVersion: b.versionPolitica,
     zoneId: b.idZona, categoryIds: b.categorias, schedule: b.horarios.map((h) => ({ day: h.dia, start: h.horaInicio, end: h.horaFin })),
@@ -71,7 +71,7 @@ export const getStaffController: Handler = (svc) => async (req, res) => {
 
 export const updateStaffController: Handler = (svc) => async (req, res) => {
   const id = resourceId(req);
-  const b = parseBody(esquemaCambioPersonal, req);
+  const b = parseBody(staffChangeSchema, req);
   res.json(toDetail(await svc.updateStaff(getActor(res), id, {
     ...(b.nombres !== undefined ? { firstNames: b.nombres } : {}),
     ...(b.apellidos !== undefined ? { lastNames: b.apellidos } : {}),
@@ -84,7 +84,7 @@ export const updateStaffController: Handler = (svc) => async (req, res) => {
 
 export const staffCredentialsController: Handler = (svc) => async (req, res) => {
   const id = resourceId(req);
-  const b = parseBody(esquemaCredencialesPersonal, req);
+  const b = parseBody(staffCredentialsSchema, req);
   await svc.editStaffCredentials(getActor(res), id, { ...(b.correo ? { email: b.correo } : {}), ...(b.contrasena ? { password: b.contrasena } : {}) });
   res.status(204).end();
 };

@@ -2,14 +2,14 @@ import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { createAuthenticate } from '../../src/application/identity/authenticate.js';
-import type { CasosDeUso } from '../../src/application/use-cases.js';
+import type { UseCases } from '../../src/application/use-cases.js';
 import type { ActorProfileRecord } from '../../src/domain/identity/repositories/actor-profiles.js';
-import type { TokenVerificado } from '../../src/domain/identity/ports.js';
-import { NIVELES_ADMIN, type Rol } from '../../src/domain/identity/roles.js';
-import { RUTAS_DOCUMENTADAS } from '../../src/interfaces/http/openapi/document.js';
+import type { VerifiedToken } from '../../src/domain/identity/ports.js';
+import { ADMIN_LEVELS, type Role } from '../../src/domain/identity/roles.js';
+import { DOCUMENTED_ROUTES } from '../../src/interfaces/http/openapi/document.js';
 import { v1Routes } from '../../src/interfaces/http/routes/v1/index.js';
 import type { RouteDefinition } from '../../src/interfaces/http/routes/route.js';
-import { NoAutenticado } from '../../src/shared/errors.js';
+import { Unauthenticated } from '../../src/shared/errors.js';
 import {
   buildBatteryApp, concretePath, fakeCases, levelsAllowed, sampleBody, sampleHeaders, sampleQuery,
 } from '../support/security/access-battery.js';
@@ -22,24 +22,24 @@ import {
  */
 
 const COMPANY = randomUUID();
-type Identity = { token: string; role?: Rol; profile?: ActorProfileRecord; aal?: 'aal1' | 'aal2'; metadata?: Record<string, unknown> };
+type Identity = { token: string; role?: Role; profile?: ActorProfileRecord; aal?: 'aal1' | 'aal2'; metadata?: Record<string, unknown> };
 
-const tokens = new Map<string, TokenVerificado>();
-const profiles = new Map<string, { role: Rol; record: ActorProfileRecord }>();
+const tokens = new Map<string, VerifiedToken>();
+const profiles = new Map<string, { role: Role; record: ActorProfileRecord }>();
 /** Tokens válidos por firma cuya sesión Auth ya no está activa (ban o contraseña cambiada). */
 const revoked = new Set<string>();
 
-function identity(name: string, role: Rol, record: Partial<ActorProfileRecord> = {}, aal: 'aal1' | 'aal2' = 'aal1'): Identity {
+function identity(name: string, role: Role, record: Partial<ActorProfileRecord> = {}, aal: 'aal1' | 'aal2' = 'aal1'): Identity {
   const authId = randomUUID();
   const profile: ActorProfileRecord = { profileId: randomUUID(), authId, accountStatus: 'active', ...record };
   const token = `aaa.${name}.zzz`;
-  tokens.set(token, { idAuth: authId, aal, appMetadata: { rol: role, id_perfil: profile.profileId }, idSesion: randomUUID(), expira: new Date(Date.now() + 3_600_000) });
+  tokens.set(token, { idAuth: authId, aal, appMetadata: { rol: role, id_perfil: profile.profileId }, sessionId: randomUUID(), expiresAt: new Date(Date.now() + 3_600_000) });
   profiles.set(profile.profileId, { role, record: profile });
   return { token, role, profile, aal };
 }
 function rawToken(name: string, metadata: Record<string, unknown>, authId = randomUUID()): string {
   const token = `aaa.${name}.zzz`;
-  tokens.set(token, { idAuth: authId, aal: 'aal1', appMetadata: metadata as TokenVerificado['appMetadata'], idSesion: randomUUID(), expira: new Date(Date.now() + 3_600_000) });
+  tokens.set(token, { idAuth: authId, aal: 'aal1', appMetadata: metadata as VerifiedToken['appMetadata'], sessionId: randomUUID(), expiresAt: new Date(Date.now() + 3_600_000) });
   return token;
 }
 
@@ -48,14 +48,14 @@ const ACTIVE = [
   identity('hogar', 'hogar'),
   identity('responsable', 'responsable', company),
   identity('personal', 'personal', { ...company, verificationStatus: 'verified' }),
-  ...NIVELES_ADMIN.map((level) => identity(`admin-${level}`, 'administrador', { level }, 'aal2')),
+  ...ADMIN_LEVELS.map((level) => identity(`admin-${level}`, 'administrador', { level }, 'aal2')),
 ];
 const SUSPENDED = [
   identity('hogar-suspendido', 'hogar', { accountStatus: 'suspended' }),
   identity('responsable-suspendido', 'responsable', { ...company, accountStatus: 'suspended' }),
   identity('personal-suspendido', 'personal', { ...company, verificationStatus: 'verified', accountStatus: 'suspended' }),
 ];
-const BANNED_ADMINS = NIVELES_ADMIN.map((level) => {
+const BANNED_ADMINS = ADMIN_LEVELS.map((level) => {
   const id = identity(`admin-${level}-baneado`, 'administrador', { level }, 'aal2');
   revoked.add(id.token);
   return id;
@@ -70,7 +70,7 @@ const MISMATCHED = [
   rawToken('perfil-mal-formado', { rol: 'hogar', id_perfil: 'no-es-uuid' }),
 ];
 
-function batteryCases(): CasosDeUso {
+function batteryCases(): UseCases {
   const base = fakeCases();
   return {
     ...base,
@@ -78,9 +78,9 @@ function batteryCases(): CasosDeUso {
       ...base.identity,
       authenticate: createAuthenticate({
         tokenVerifier: {
-          verificar: async (t) => {
+          verify: async (t) => {
             const v = tokens.get(t);
-            if (!v) throw new NoAutenticado('Token inválido o vencido', 'token_invalido');
+            if (!v) throw new Unauthenticated('Token inválido o vencido', 'invalid_token');
             return v;
           },
         },
@@ -92,7 +92,7 @@ function batteryCases(): CasosDeUso {
         },
       }),
       checkActiveSession: async (t) => {
-        if (revoked.has(t)) throw new NoAutenticado('La sesión ya no es válida', 'sesion_revocada');
+        if (revoked.has(t)) throw new Unauthenticated('La sesión ya no es válida', 'session_revoked');
       },
     },
   };
@@ -113,10 +113,10 @@ function battery() {
 const label = (r: RouteDefinition) => `${r.method.toUpperCase()} ${r.path}`;
 /** Rutas multipart (subidas): su cuerpo no es JSON; sus campos de texto los cubren PR-24-010 y PR-42-004. */
 const isMultipart = (r: RouteDefinition) => {
-  const doc = RUTAS_DOCUMENTADAS.find((d) => d.metodo === r.method && d.camino === r.path.replace(/:([A-Za-z_]+)/g, '{$1}'));
-  return Boolean(doc?.archivos ?? doc?.archivosVarios ?? doc?.textos);
+  const doc = DOCUMENTED_ROUTES.find((d) => d.method === r.method && d.path === r.path.replace(/:([A-Za-z_]+)/g, '{$1}'));
+  return Boolean(doc?.files ?? doc?.multiFiles ?? doc?.texts);
 };
-const DENIAL_CODES = ['prohibido', 'aal2_requerido', 'registro_incompleto', 'cuenta_suspendida', 'cuenta_inactiva', 'sesion_revocada', 'token_invalido', 'no_autenticado'];
+const DENIAL_CODES = ['forbidden', 'aal2_required', 'registration_incomplete', 'account_suspended', 'account_inactive', 'session_revoked', 'invalid_token', 'unauthenticated'];
 
 describe('batería final de autorización (CP8.1)', () => {
   it('PR-81-003 · una credencial sin rol recibe 403 registro_incompleto en toda ruta salvo las que la admiten, donde sí pasa [S2, D-33, RS-06]', async () => {
@@ -129,7 +129,7 @@ describe('batería final de autorización (CP8.1)', () => {
         expect([401, 403], label(r)).not.toContain(res.status);
       } else {
         expect(res.status, label(r)).toBe(403);
-        expect(res.body.error.codigo, label(r)).toBe('registro_incompleto');
+        expect(res.body.error.codigo, label(r)).toBe('registration_incomplete');
       }
     }
   });
@@ -140,7 +140,7 @@ describe('batería final de autorización (CP8.1)', () => {
       for (const r of protectedRoutes) {
         const res = await call(r, s.token);
         expect(res.status, `${s.token} → ${label(r)}`).toBe(403);
-        expect(res.body.error.codigo).toBe('cuenta_suspendida');
+        expect(res.body.error.codigo).toBe('account_suspended');
       }
     }
   });
@@ -154,7 +154,7 @@ describe('batería final de autorización (CP8.1)', () => {
       for (const r of adminRoutes.filter((x) => levelsAllowed(x).includes(a.profile!.level!))) {
         const res = await call(r, a.token);
         expect(res.status, `${a.token} → ${label(r)}`).toBe(401);
-        expect(res.body.error.codigo).toBe('sesion_revocada');
+        expect(res.body.error.codigo).toBe('session_revoked');
       }
     }
   });
@@ -204,7 +204,7 @@ describe('batería final de autorización (CP8.1)', () => {
         // `:rol` es un enum que se valida antes que el cuerpo: se le da un valor válido.
         const res = await call(r, actor.token, { ...body, ...extra }, concretePath(r.path.replace(':rol', 'hogar')));
         expect(res.status, `${label(r)} + ${Object.keys(extra)[0]}`).toBe(400);
-        expect(res.body.error.codigo, label(r)).toBe('validacion');
+        expect(res.body.error.codigo, label(r)).toBe('validation_error');
       }
       checked++;
     }
@@ -217,6 +217,6 @@ describe('batería final de autorización (CP8.1)', () => {
     for (let i = 0; i < 30; i++) expect((await call(book)).status).toBe(401);
     const limited = await call(book, ACTIVE[0]!.token);
     expect(limited.status).toBe(429);
-    expect(limited.body.error.codigo).toBe('limite_excedido');
+    expect(limited.body.error.codigo).toBe('rate_limit_exceeded');
   });
 });

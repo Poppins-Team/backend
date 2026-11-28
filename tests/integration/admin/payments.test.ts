@@ -1,28 +1,28 @@
 import request from 'supertest';
 import type { Express } from 'express';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { crearApp } from '../../../src/app.js';
-import { crearContenedor, type Contenedor } from '../../../src/composition/container.js';
+import { createApp } from '../../../src/app.js';
+import { createContainer, type Container } from '../../../src/composition/container.js';
 import { BUSINESS_TIME_ZONE } from '../../../src/shared/time-zone.js';
-import { loggerNulo } from '../../../src/shared/log.js';
+import { nullLogger } from '../../../src/shared/log.js';
 import type { TestAdmin, TestBooking } from '../../support/factories.js';
 import { startTestRun, type TestRunContext } from '../../support/test-run-context.js';
 
 /** Pagos para la administración de punta a punta (CP6.3, "Completo cuando"). */
 let run: TestRunContext;
-let container: Contenedor;
+let container: Container;
 let app: Express;
 
 beforeAll(async () => {
   run = await startTestRun();
-  container = crearContenedor(run.config);
-  app = crearApp({ casos: container.casos, http: container.http, logger: loggerNulo });
+  container = createContainer(run.config);
+  app = createApp({ cases: container.cases, http: container.http, logger: nullLogger });
 }, 60_000);
 
 afterAll(async () => {
   const bookings = run.registry.rows('public.reserva');
   for (const r of (await run.pool.query<{ id: string }>('select id from interno.outbox where id_agregado = any($1::uuid[])', [bookings])).rows) run.registry.addRow('interno.outbox', r.id);
-  await container?.cerrar();
+  await container?.close();
   await run.finish();
 }, 180_000);
 
@@ -36,8 +36,8 @@ const auditActions = async (adminId: string, entityId: string) => (await run.poo
 
 /** La pasarela simulada conoce el cobro de la fábrica (misma referencia) por `amountCents`, aprobado. */
 async function knownToGateway(b: TestBooking, amountCents = b.priceCents): Promise<void> {
-  await container.adaptadores.pasarela.crearSesion({ referencia: reference(b), monto: amountCents, moneda: 'DOP', descripcion: 'Prueba' });
-  container.adaptadores.pasarela.resolver(reference(b), 'aprobado');
+  await container.adapters.gateway.createSession({ reference: reference(b), amount: amountCents, currency: 'DOP', description: 'Prueba' });
+  container.adapters.gateway.resolve(reference(b), 'aprobado');
 }
 
 describe('pagos para la administración contra Supabase real', () => {
@@ -58,7 +58,7 @@ describe('pagos para la administración contra Supabase real', () => {
     expect(partial.body).toMatchObject({ estado: 'aprobado', reembolsadoCentavos: 40_000 });
     const excess = await request(app).post(api(`/admin/pagos/${booking.paymentId}/reembolsar`)).set(h).send({ montoCentavos: 80_001, motivo: 'Demasiado' });
     expect(excess.status).toBe(409);
-    expect(excess.body.error.codigo).toBe('reembolso_excede');
+    expect(excess.body.error.codigo).toBe('refund_exceeds_charge');
     expect(await payment(booking)).toMatchObject({ estado: 'aprobado', monto_reembolsado: '400.00' });
     expect(await auditActions(finance.profileId, booking.paymentId!)).toEqual(['reembolsar_pago']);
     const events = (await run.pool.query<{ tipo_evento: string }>("select tipo_evento from interno.outbox where id_agregado = $1", [booking.bookingId])).rows;
@@ -83,7 +83,7 @@ describe('pagos para la administración contra Supabase real', () => {
     await run.pool.query("update public.pago set estado_liquidacion = 'liquidada', fecha_liquidacion = now() where id_pago = $1", [settled.paymentId]);
     const refused = await request(app).post(api(`/admin/pagos/${settled.paymentId}/reembolsar`)).set(h).send({ montoCentavos: 1_000, motivo: 'Ya liquidado' });
     expect(refused.status).toBe(409);
-    expect(refused.body.error.codigo).toBe('pago_liquidado');
+    expect(refused.body.error.codigo).toBe('payment_settled');
     expect((await payment(settled)).monto_reembolsado).toBe('0.00');
   }, 180_000);
 

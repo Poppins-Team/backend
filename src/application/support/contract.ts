@@ -1,4 +1,4 @@
-import type { Transaccion } from '../../domain/common/unit-of-work.js';
+import type { Transaction } from '../../domain/common/unit-of-work.js';
 import type { ActorContext } from '../../domain/identity/actor.js';
 import type {
   AdminTicketDetail, AdminTicketSummary, TicketDetail, TicketMessage, TicketPriority, TicketState, TicketSummary, TicketType,
@@ -16,7 +16,7 @@ export interface OpenTicketInput {
 }
 
 /** Contrato del módulo support: abre un ticket; la prioridad y el SLA lo fija el servidor (D-38). */
-export type OpenTicket = (input: OpenTicketInput, tx: Transaccion) => Promise<{ ticketId: string; code: string }>;
+export type OpenTicket = (input: OpenTicketInput, tx: Transaction) => Promise<{ ticketId: string; code: string }>;
 
 /**
  * Tickets de la empresa (CP4.5): los que abrieron sus responsables y los de sus reservas (§6.5). Lo de otra empresa
