@@ -34,14 +34,21 @@ export class BookingSupplyPg extends RepositorioPg implements BookingSupply {
     };
   }
 
-  async occupySlot(slotId: string, companyId: string, tx: Transaccion): Promise<{ startsAt: Date } | null> {
-    // RN-10: un solo UPDATE condicional. Con dos hogares por el último lugar, solo uno ve 1 fila afectada.
-    const r = await this.consultar<{ fecha_hora_inicio: Date }>(tx,
+  async slotStart(slotId: string, companyId: string): Promise<Date | null> {
+    const r = await this.consultar<{ fecha_hora_inicio: Date }>(undefined,
+      `select fecha_hora_inicio from public.cupo
+        where id_cupo = $1 and id_empresa = $2 and cupos_ocupados < capacidad and fecha_hora_inicio > now()`, [slotId, companyId]);
+    return r.rows[0]?.fecha_hora_inicio ?? null;
+  }
+
+  async occupySlot(slotId: string, companyId: string, startsAt: Date, tx: Transaccion): Promise<boolean> {
+    // RN-10: un solo UPDATE condicional. Con dos hogares por el último lugar, solo uno ve 1 fila afectada; el otro
+    // espera el bloqueo de la fila, vuelve a evaluar la condición con el valor ya confirmado y no afecta ninguna.
+    const r = await this.consultar(tx,
       `update public.cupo set cupos_ocupados = cupos_ocupados + 1
         where id_cupo = $1 and id_empresa = $2 and cupos_ocupados < capacidad and fecha_hora_inicio > now()
-        returning fecha_hora_inicio`, [slotId, companyId]);
-    const row = r.rows[0];
-    return row ? { startsAt: row.fecha_hora_inicio } : null;
+          and fecha_hora_inicio = $3`, [slotId, companyId, startsAt]);
+    return (r.rowCount ?? 0) > 0;
   }
 
   async releaseSlot(slotId: string, tx: Transaccion): Promise<void> {

@@ -42,12 +42,15 @@ export function createCatalogService(deps: { queries: ComparisonQueries; clock: 
     },
 
     async companyProfile(companyId, reviews) {
-      const profile = await deps.queries.companyProfile(companyId);
-      if (!profile) throw companyNotFound();
       const { pagina, limite, desplazamiento } = normalizarPaginacion({
         ...(reviews.page !== undefined ? { pagina: reviews.page } : {}), ...(reviews.limit !== undefined ? { limite: reviews.limit } : {}),
       });
-      const page = await deps.queries.companyReviews(companyId, limite, desplazamiento);
+      // En paralelo (CP8.2): las reseñas de una empresa que no existe o no está certificada se descartan con el 404.
+      const [profile, page] = await Promise.all([
+        deps.queries.companyProfile(companyId),
+        deps.queries.companyReviews(companyId, limite, desplazamiento),
+      ]);
+      if (!profile) throw companyNotFound();
       return { profile, reviews: { items: page.items, page: pagina, limit: limite, total: page.total } };
     },
 

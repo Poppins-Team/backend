@@ -115,39 +115,48 @@ export class ComparisonQueriesPg extends RepositorioPg implements ComparisonQuer
     };
   }
 
+  /**
+   * Ficha en UNA consulta (CP8.2): antes eran 5 en serie y cada ida y vuelta hasta ca-central-1 cuesta ~65 ms.
+   * Los precios viajan como texto (`numeric::text`) para no perder decimales en el JSON.
+   */
   async companyProfile(companyId: string): Promise<CompanyProfile | null> {
-    const company = (await this.consultar<{ id_empresa: string; nombre_comercial: string; descripcion: string | null; logo_url: string | null; calificacion_promedio: string; total_resenas: number }>(
-      undefined,
-      `select id_empresa, nombre_comercial, descripcion, logo_url, calificacion_promedio, total_resenas
-         from public.empresa where id_empresa = $1 and estado_operativo = 'certificada'`, [companyId])).rows[0];
+    const company = (await this.consultar<{
+      id_empresa: string; nombre_comercial: string; descripcion: string | null; logo_url: string | null; calificacion_promedio: string; total_resenas: number;
+      servicios: { id_categoria: string; nombre: string; precio: string; duracion_estimada: number }[];
+      adicionales: { id_servicio_adicional: string; nombre: string; precio: string }[];
+      zonas: { zona: string; provincia: string }[];
+      distribucion: Record<string, number>;
+    }>(undefined,
+      `select e.id_empresa, e.nombre_comercial, e.descripcion, e.logo_url, e.calificacion_promedio, e.total_resenas,
+              coalesce((select json_agg(json_build_object('id_categoria', se.id_categoria, 'nombre', c.nombre, 'precio', se.precio::text,
+                                                          'duracion_estimada', se.duracion_estimada) order by c.nombre, se.id_categoria)
+                          from public.servicio_empresa se join public.categoria_servicio c using (id_categoria)
+                         where se.id_empresa = e.id_empresa), '[]'::json) as servicios,
+              coalesce((select json_agg(json_build_object('id_servicio_adicional', a.id_servicio_adicional, 'nombre', a.nombre, 'precio', esa.precio::text)
+                                        order by a.nombre, a.id_servicio_adicional)
+                          from public.empresa_servicio_adicional esa join public.servicio_adicional a using (id_servicio_adicional)
+                         where esa.id_empresa = e.id_empresa), '[]'::json) as adicionales,
+              coalesce((select json_agg(json_build_object('zona', z.zona, 'provincia', z.provincia) order by z.provincia, z.zona, z.id_zona_empresa)
+                          from public.zona_empresa z where z.id_empresa = e.id_empresa), '[]'::json) as zonas,
+              coalesce((select json_object_agg(d.calificacion, d.n)
+                          from (select r.calificacion, count(*)::int as n
+                                  from public.resena r join public.reserva rv on rv.id_reserva = r.id_reserva
+                                 where rv.id_empresa = e.id_empresa and r.estado_moderacion <> 'oculta'
+                                 group by r.calificacion) d), '{}'::json) as distribucion
+         from public.empresa e where e.id_empresa = $1 and e.estado_operativo = 'certificada'`, [companyId])).rows[0];
     if (!company) return null;
 
-    const services = await this.consultar<{ id_categoria: string; nombre: string; precio: string; duracion_estimada: number }>(undefined,
-      `select se.id_categoria, c.nombre, se.precio, se.duracion_estimada
-         from public.servicio_empresa se join public.categoria_servicio c using (id_categoria)
-        where se.id_empresa = $1 order by c.nombre, se.id_categoria`, [companyId]);
-    const addons = await this.consultar<{ id_servicio_adicional: string; nombre: string; precio: string }>(undefined,
-      `select a.id_servicio_adicional, a.nombre, esa.precio
-         from public.empresa_servicio_adicional esa join public.servicio_adicional a using (id_servicio_adicional)
-        where esa.id_empresa = $1 order by a.nombre, a.id_servicio_adicional`, [companyId]);
-    const zones = await this.consultar<{ zona: string; provincia: string }>(undefined,
-      'select zona, provincia from public.zona_empresa where id_empresa = $1 order by provincia, zona, id_zona_empresa', [companyId]);
-    const distribution = await this.consultar<{ calificacion: number; n: number }>(undefined,
-      `select r.calificacion, count(*)::int as n
-         from public.resena r join public.reserva rv on rv.id_reserva = r.id_reserva
-        where rv.id_empresa = $1 and r.estado_moderacion <> 'oculta' group by r.calificacion`, [companyId]);
-
     const ratingDistribution: CompanyProfile['ratingDistribution'] = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
-    for (const d of distribution.rows) {
-      const key = String(d.calificacion) as keyof CompanyProfile['ratingDistribution'];
-      if (key in ratingDistribution) ratingDistribution[key] = d.n;
+    for (const [rating, n] of Object.entries(company.distribucion)) {
+      const key = rating as keyof CompanyProfile['ratingDistribution'];
+      if (key in ratingDistribution) ratingDistribution[key] = n;
     }
     return {
       companyId: company.id_empresa, tradeName: company.nombre_comercial, description: company.descripcion, logoUrl: company.logo_url,
       rating: Number(company.calificacion_promedio), reviewCount: company.total_resenas,
-      services: services.rows.map((s) => ({ categoryId: s.id_categoria, categoryName: s.nombre, priceCents: numericACentavos(s.precio), durationMinutes: s.duracion_estimada })),
-      addons: addons.rows.map((a) => ({ addonId: a.id_servicio_adicional, name: a.nombre, priceCents: numericACentavos(a.precio) })),
-      zones: zones.rows.map((z) => ({ zone: z.zona, province: z.provincia })),
+      services: company.servicios.map((s) => ({ categoryId: s.id_categoria, categoryName: s.nombre, priceCents: numericACentavos(s.precio), durationMinutes: s.duracion_estimada })),
+      addons: company.adicionales.map((a) => ({ addonId: a.id_servicio_adicional, name: a.nombre, priceCents: numericACentavos(a.precio) })),
+      zones: company.zonas.map((z) => ({ zone: z.zona, province: z.provincia })),
       ratingDistribution,
     };
   }

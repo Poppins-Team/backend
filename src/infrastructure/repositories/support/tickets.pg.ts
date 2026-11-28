@@ -17,6 +17,17 @@ export function ticketCode(): string {
   return `TK-${Array.from({ length: 6 }, () => ALPHABET[randomInt(ALPHABET.length)]).join('')}`;
 }
 
+/**
+ * Condición de dueño de un ticket, con el id del dueño en `$2` (RS-07). Es un mapa fijo para que en el SQL solo se
+ * interpole texto del código (S6).
+ */
+const OWNER_CONDITION = {
+  household: 't.id_usuario = $2',
+  company: companyOwns('$2'),
+  admin: 't.id_ticket = $2',
+} as const;
+type TicketOwner = keyof typeof OWNER_CONDITION;
+
 export class TicketsPg extends RepositorioPg implements Tickets, AdminTickets {
   constructor(pool: Pool, private readonly newCode: () => string = ticketCode) {
     super(pool);
@@ -73,7 +84,7 @@ export class TicketsPg extends RepositorioPg implements Tickets, AdminTickets {
   }
 
   async getForHousehold(householdId: string, ticketId: string, tx?: Transaccion): Promise<TicketDetail | null> {
-    return this.loadDetail(ticketId, 't.id_usuario = $2', householdId, tx);
+    return this.loadDetail(ticketId, 'household', householdId, tx);
   }
 
   async addHouseholdMessage(ticketId: string, householdId: string, content: string, tx: Transaccion): Promise<TicketMessage> {
@@ -107,7 +118,7 @@ export class TicketsPg extends RepositorioPg implements Tickets, AdminTickets {
   }
 
   async getForCompany(companyId: string, ticketId: string, tx?: Transaccion): Promise<TicketDetail | null> {
-    return this.loadDetail(ticketId, companyOwns('$2'), companyId, tx);
+    return this.loadDetail(ticketId, 'company', companyId, tx);
   }
 
   async addManagerMessage(ticketId: string, managerId: string, content: string, tx: Transaccion): Promise<TicketMessage> {
@@ -153,7 +164,7 @@ export class TicketsPg extends RepositorioPg implements Tickets, AdminTickets {
   }
 
   async getForAdmin(ticketId: string, tx?: Transaccion): Promise<AdminTicketDetail | null> {
-    const detail = await this.loadDetail(ticketId, 't.id_ticket = $2', ticketId, tx);
+    const detail = await this.loadDetail(ticketId, 'admin', ticketId, tx);
     if (!detail) return null;
     const who = (await this.consultar<{ id_usuario: string | null; id_responsable: string | null; id_administrador: string | null }>(tx,
       'select id_usuario, id_responsable, id_administrador from public.ticket_soporte where id_ticket = $1', [ticketId])).rows[0]!;
@@ -190,15 +201,15 @@ export class TicketsPg extends RepositorioPg implements Tickets, AdminTickets {
       "update public.ticket_soporte set estado_ticket = 'resuelto', resolucion = $2, fecha_resolucion = now() where id_ticket = $1", [ticketId, resolution]);
   }
 
-  /** Detalle con su hilo, si `owner` (condición sobre `t` con el dueño en `$2`) se cumple; si no, null (RS-07). */
-  private async loadDetail(ticketId: string, owner: string, ownerId: string, tx?: Transaccion): Promise<TicketDetail | null> {
+  /** Detalle con su hilo, si la condición de `owner` (con el dueño en `$2`) se cumple; si no, null (RS-07). */
+  private async loadDetail(ticketId: string, owner: TicketOwner, ownerId: string, tx?: Transaccion): Promise<TicketDetail | null> {
     const t = (await this.consultar<{
       codigo_ticket: string; tipo: string; prioridad: string; estado_ticket: TicketState; id_reserva: string | null;
       sla_vencimiento: Date | null; fecha_creacion: Date; fecha_actualizacion: Date; resolucion: string | null; fecha_resolucion: Date | null;
     }>(tx,
       `select t.codigo_ticket, t.tipo, t.prioridad, t.estado_ticket, t.id_reserva, t.sla_vencimiento, t.fecha_creacion, t.fecha_actualizacion,
               t.resolucion, t.fecha_resolucion
-         from public.ticket_soporte t where t.id_ticket = $1 and ${owner}`, [ticketId, ownerId])).rows[0];
+         from public.ticket_soporte t where t.id_ticket = $1 and ${OWNER_CONDITION[owner]}`, [ticketId, ownerId])).rows[0];
     if (!t) return null;
     const messages = (await this.consultar<{ id_mensaje: string; contenido: string; fecha_creacion: Date; id_responsable: string | null; id_administrador: string | null }>(tx,
       `select id_mensaje, contenido, fecha_creacion, id_responsable, id_administrador

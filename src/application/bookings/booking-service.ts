@@ -45,6 +45,14 @@ export interface BookingServiceDeps {
  * Agendar (CP3.3, §7.1, RF-04): en una sola unidad de trabajo se bloquea el cupo de forma atómica, se calculan los
  * precios en el servidor (RN-07) y se congelan con la dirección; la misma `Idempotency-Key` nunca crea dos reservas.
  */
+const slotTaken = () => new Conflicto('El cupo ya no está disponible', 'cupo_no_disponible');
+
+/** El valor de un resultado de `Promise.allSettled`, o lanza su error. */
+function settled<T>(r: PromiseSettledResult<T>): T {
+  if (r.status === 'rejected') throw r.reason;
+  return r.value;
+}
+
 export function createBookingService(deps: BookingServiceDeps): BookingService {
   const newCode = deps.newCode ?? bookingCode;
   const newId = deps.newId ?? randomUUID;
@@ -68,15 +76,25 @@ export function createBookingService(deps: BookingServiceDeps): BookingService {
   return {
     async book(actor, input, key) {
       const hash = bodyHash(input);
-      const previous = await findStored(actor, key, hash);
+      // Las cuatro lecturas son independientes: van en paralelo (CP8.2, ~3 idas y vueltas menos hasta la base). Los
+      // resultados se revisan en el orden de siempre para que el error que gana no cambie (idempotencia, dirección,
+      // tarifa, cupo).
+      const [storedResult, addressResult, quoteResult, slotResult] = await Promise.allSettled([
+        findStored(actor, key, hash),
+        deps.addresses.getAddress(actor, input.addressId),
+        deps.supply.quote(input.companyId, input.categoryId, input.addonIds),
+        deps.supply.slotStart(input.slotId, input.companyId),
+      ]);
+      const previous = settled(storedResult);
       if (previous) return previous;
-
-      const address = await deps.addresses.getAddress(actor, input.addressId);
-      const quote = await deps.supply.quote(input.companyId, input.categoryId, input.addonIds);
+      const address = settled(addressResult);
+      const quote = settled(quoteResult);
       if (!quote) throw new Conflicto('La empresa no ofrece ese servicio ahora', 'servicio_no_disponible');
       if (quote.missingAddonIds.length > 0) {
         throw new ErrorValidacion('La empresa no ofrece algún adicional pedido', { adicionales: quote.missingAddonIds }, 'adicional_no_ofrecido');
       }
+      const startsAt = settled(slotResult);
+      if (!startsAt) throw slotTaken();
 
       // RN-07: todo lo calcula el servidor desde las tarifas vigentes; se ignora cualquier monto del cliente.
       const addonsSubtotalCents = quote.addons.reduce((sum, a) => sum + a.priceCents, 0);
@@ -86,13 +104,14 @@ export function createBookingService(deps: BookingServiceDeps): BookingService {
 
       for (let attempt = 1; ; attempt++) {
         try {
+          // DEF-82-01: el cupo se ocupa AL FINAL. El UPDATE bloquea la fila hasta el commit; antes iba primero y la
+          // retenía durante el insert y la idempotencia (~4 idas y vueltas): bajo carga, las reservas del mismo cupo
+          // esperaban ese bloqueo con una conexión del pool tomada. La FK de la reserva al cupo no choca con el UPDATE.
           await deps.unitOfWork.ejecutar(async (tx) => {
-            const slot = await deps.supply.occupySlot(input.slotId, input.companyId, tx);
-            if (!slot) throw new Conflicto('El cupo ya no está disponible', 'cupo_no_disponible');
             await deps.bookings.insert({
               bookingId, code: newCode(), householdId: actor.profileId, companyId: input.companyId, categoryId: input.categoryId,
               slotId: input.slotId, address: { alias: address.alias, street: address.street, sector: address.sector, city: address.city },
-              rooms: input.rooms ?? null, notes: input.notes ?? null, startsAt: slot.startsAt,
+              rooms: input.rooms ?? null, notes: input.notes ?? null, startsAt,
               categoryPriceCents: quote.categoryPriceCents, addons: quote.addons.map((a) => ({ addonId: a.addonId, priceCents: a.priceCents })),
               addonsSubtotalCents, subtotalCents, itbisCents, totalCents: subtotalCents + itbisCents,
             }, tx);
@@ -100,6 +119,7 @@ export function createBookingService(deps: BookingServiceDeps): BookingService {
               key, authId: actor.authId, route: BOOK_ROUTE, bodyHash: hash, status: 201, response: { bookingId },
               expiresAt: new Date(deps.clock.ahora().getTime() + IDEMPOTENCY_TTL_MS),
             }, tx);
+            if (!(await deps.supply.occupySlot(input.slotId, input.companyId, startsAt, tx))) throw slotTaken();
           });
           break;
         } catch (e) {

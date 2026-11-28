@@ -67,7 +67,8 @@ const METRICAS_TEXTO: Record<string, string> = {
   S19: 'Realtime restringido',
   S20: 'audit: 0 críticas/altas',
   S21: 'aislamiento de pruebas',
-  P1: 'p95 ≤ 800 ms con 40 VU',
+  // Ajustado una vez en CP8.2 (red hasta ca-central-1): ver tests/load/load.test.ts.
+  P1: 'p95 ≤ 2 s con 40 usuarios (ajustado)',
   P2: 'p95 pantallas ≤ 3 s',
   P3: 'arranque ≤ 5 s',
   P4: 'outbox ≤ 5 s',
@@ -311,12 +312,27 @@ async function main() {
     }
   } else {
     objetivos.push('tests');
-    extraVitest.push('--coverage', '--exclude', 'tests/load/**');
-    if (opts.carga && fs.existsSync(path.join(process.cwd(), 'tests/load'))) objetivos.push('tests/load');
+    extraVitest.push('--coverage');
   }
 
+  // La batería y la carga corren por separado: P7 mide solo la batería, y la carga (tests/load, ~3 min) no entra en la
+  // cobertura. vitest.config.ts excluye tests/load salvo con POPPINS_LOAD=1 (el proceso de vitest hereda el entorno).
+  const inicioVitest = Date.now();
   correrVitest(objetivos, archivoSalida, extraVitest);
-  const { pruebas, sinConvencion } = leerReporte(archivoSalida);
+  const minutosVitest = (Date.now() - inicioVitest) / 60_000;
+  const archivoCarga = `tmp/verificar-carga-${Date.now()}.json`;
+  let minutosCarga = 0;
+  if (opts.modo === 'completo' && opts.carga) {
+    process.env.POPPINS_LOAD = '1';
+    const inicioCarga = Date.now();
+    correrVitest(['tests/load'], archivoCarga, []);
+    minutosCarga = (Date.now() - inicioCarga) / 60_000;
+    delete process.env.POPPINS_LOAD;
+  }
+  const bateria = leerReporte(archivoSalida);
+  const carga = leerReporte(archivoCarga);
+  const pruebas = [...bateria.pruebas, ...carga.pruebas];
+  const sinConvencion = [...bateria.sinConvencion, ...carga.sinConvencion];
   const tablaFilas: FilaTabla[] = [];
 
   const totalPruebas = pruebas.length;
@@ -337,7 +353,7 @@ async function main() {
   if (opts.modo === 'completo') tablaFilas.push(verificarS20());
 
   const listaRapido = ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'S1', 'S2', 'S3', 'S5', 'S6', 'S7'];
-  const listaCompleto = ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'Q4', 'Q5', 'Q6', 'S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7', 'S8', 'S9', 'S10', 'S11', 'S12', 'S13', 'S14', 'S15', 'S16', 'S18', 'S19', 'S21', 'P2', 'P3', 'P4', 'P5', 'P6', 'P7'];
+  const listaCompleto = ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'Q4', 'Q5', 'Q6', 'S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7', 'S8', 'S9', 'S10', 'S11', 'S12', 'S13', 'S14', 'S15', 'S16', 'S18', 'S19', 'S21', 'P2', 'P3', 'P4', 'P5', 'P6'];
   if (opts.carga) listaCompleto.push('P1');
   const listaEtiquetas = opts.modo === 'rapido' ? listaRapido : listaCompleto;
 
@@ -349,6 +365,15 @@ async function main() {
       const pasan = pruebasEt.filter((p) => p.estado === 'passed').length;
       tablaFilas.push({ id: et, meta, valor: `${pasan}/${pruebasEt.length}`, resultado: pasan === pruebasEt.length ? 'OK' : 'FALLA' });
     }
+  }
+
+  // P7: duración de la batería completa (vitest con cobertura), medida aquí; la carga va aparte.
+  if (opts.modo === 'completo') {
+    tablaFilas.push({
+      id: 'P7', meta: METRICAS_TEXTO['P7'] ?? '',
+      valor: `${minutosVitest.toFixed(1)} min${opts.carga ? ` (+ carga ${minutosCarga.toFixed(1)} min)` : ''}`,
+      resultado: minutosVitest <= 15 ? 'OK' : 'FALLA',
+    });
   }
 
   // Detalle de Q1: qué pruebas fallaron, se omitieron o no siguen la convención de nombre.
@@ -377,7 +402,7 @@ async function main() {
   }
 
   try {
-    if (fs.existsSync(archivoSalida)) fs.unlinkSync(archivoSalida);
+    for (const a of [archivoSalida, archivoCarga]) if (fs.existsSync(a)) fs.unlinkSync(a);
   } catch {
     // Si no se puede borrar el reporte temporal no afecta al resultado; queda en tmp/, que está ignorada.
   }

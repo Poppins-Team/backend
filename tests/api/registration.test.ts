@@ -41,7 +41,7 @@ const company = (a: ReturnType<typeof app>['express'], datos: unknown) => reques
   .attach('rnc', minimalPdf(), 'rnc.pdf').attach('poliza', minimalPdf(), 'poliza.pdf').attach('representante_legal', minimalPdf(), 'rep.pdf');
 
 describe('registro y /yo por HTTP', () => {
-  it('PR-24-010 · rol, estado o cualquier campo no previsto en el cuerpo → 400, y sin versión de política no hay registro [S5, RS-08, RN-14]', async () => {
+  it('PR-24-010 · rol, estado o cualquier campo no previsto en el cuerpo → 400, y sin versión de política no hay registro [S5, S12, RS-08, RN-14]', async () => {
     const { express, calls } = app();
     for (const extra of [{ rol: 'administrador' }, { estado: 'activa' }, { id_perfil: 'x' }]) {
       const res = await request(express).post('/api/v1/registro/hogar').send({ ...validHousehold, ...extra });
