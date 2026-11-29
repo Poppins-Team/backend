@@ -22,6 +22,8 @@ let schedules: Map<string, WeeklySlot[]>;
 let verifications: { staffId: string; documents: readonly StaffVerificationDocument[] }[];
 let events: OutboxEvent[];
 let accountCalls: string[];
+/** Si el personal tiene una reserva en camino o en ejecución. */
+let activeWork = false;
 
 const member = (id: string, companyId: string, over: Partial<StaffMember> = {}): StaffMember & { companyId: string } => ({
   staffId: id, firstNames: 'Ana', lastNames: 'Gómez', email: `${id}@x.do`, photoPath: null, zoneId: 'z-1', zoneName: 'Naco',
@@ -89,6 +91,7 @@ function service() {
     verificationHistory: async (id) => verifications.filter((v) => v.staffId === id).map((v, i) => ({
       verificationId: `v-${i}`, state: 'pendiente' as const, observations: null, submittedAt: new Date(), decidedAt: null, documentTypes: v.documents.map((d) => d.type),
     })),
+    workload: { hasActiveWork: async () => activeWork },
     storage, fileInspector: new FileInspectorSharp(),
     enqueue: async (e) => { events.push(e); },
     unitOfWork: { run: (work) => work(TX) },
@@ -99,6 +102,7 @@ const docs = async () => [{ type: 'cedula', content: await pngImage() }, { type:
 const newStaff = { firstNames: 'Ana', lastNames: 'Gómez', email: 'ana@x.do', password: 'Ejemplo2026', policyVersion: '1.0', zoneId: 'z-1', categoryIds: ['cat-1'], schedule: [{ day: 1, start: '08:00', end: '17:00' }] };
 
 beforeEach(() => {
+  activeWork = false;
   storage = new InMemoryStorage();
   staff = new Map([['s-ajeno', member('s-ajeno', 'e-2')], ['s-verificado', member('s-verificado', 'e-1', { verificationStatus: 'aprobada' })]]);
   categories = new Map();
@@ -181,5 +185,18 @@ describe('equipo de la empresa', () => {
     const before = storage.files.size;
     await expect(svc.resubmitOwnDocuments(actor, await docs())).rejects.toMatchObject({ httpStatus: 404 });
     expect(storage.files.size).toBe(before);
+  });
+
+  it('PR-102-003 · el personal cambia su propia disponibilidad (la empresa lo ve); con una reserva en camino o en ejecución no pasa a no_disponible ni a vacaciones (409) pero sí a disponible; otros roles → 404 [CO-2]', async () => {
+    const self: ActorContext = { authId: 'a-s', role: 'personal', profileId: 's-verificado', aal: 'aal1', accountStatus: 'active', companyId: 'e-1', companyStatus: 'certified', verificationStatus: 'verified' };
+    const svc = service();
+    expect(await svc.updateOwnAvailability(self, 'vacaciones')).toMatchObject({ staffId: 's-verificado', availability: 'vacaciones', assignable: false });
+    expect((await svc.getStaff(actor, 's-verificado')).availability).toBe('vacaciones');
+    activeWork = true;
+    await expect(svc.updateOwnAvailability(self, 'no_disponible')).rejects.toMatchObject({ httpStatus: 409, code: 'staff_on_duty' });
+    await expect(svc.updateOwnAvailability(self, 'vacaciones')).rejects.toMatchObject({ httpStatus: 409, code: 'staff_on_duty' });
+    expect((await svc.getStaff(actor, 's-verificado')).availability).toBe('vacaciones');
+    expect(await svc.updateOwnAvailability(self, 'disponible')).toMatchObject({ availability: 'disponible', assignable: true });
+    await expect(svc.updateOwnAvailability(actor, 'vacaciones')).rejects.toMatchObject({ httpStatus: 404 });
   });
 });

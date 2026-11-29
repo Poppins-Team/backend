@@ -25,6 +25,9 @@ export interface CompanyBookingDetail extends CompanyBookingSummary {
   payment: { state: string; chargedCents: number; commissionCents: number; netCents: number; refundedCents: number } | null;
   assignedAt: Date | null;
   receptionConfirmedAt: Date | null;
+  /** DC-5: hora de llegada del personal y hora en que confirmó el inicio de la limpieza. */
+  arrivedAt: Date | null;
+  startedAt: Date | null;
   cancellationReason: string | null;
 }
 

@@ -55,8 +55,8 @@ const api = (path: string) => `/api/v1${path}`;
 const action = (b: TestBooking, what: string) => api(`/personal/asignaciones/${b.bookingId}/${what}`);
 
 const row = async (b: TestBooking) => (await run.pool.query<{
-  estado_reserva: string; fecha_confirmacion_recepcion: Date | null; hora_inicio_real: Date | null; hora_fin_real: Date | null; notas_cierre: string | null;
-}>('select estado_reserva, fecha_confirmacion_recepcion, hora_inicio_real, hora_fin_real, notas_cierre from public.reserva where id_reserva = $1', [b.bookingId])).rows[0]!;
+  estado_reserva: string; fecha_confirmacion_recepcion: Date | null; hora_llegada_real: Date | null; hora_inicio_real: Date | null; hora_fin_real: Date | null; notas_cierre: string | null;
+}>('select estado_reserva, fecha_confirmacion_recepcion, hora_llegada_real, hora_inicio_real, hora_fin_real, notas_cierre from public.reserva where id_reserva = $1', [b.bookingId])).rows[0]!;
 const milestones = async (b: TestBooking) => (await run.pool.query<{ id_personal: string; evento_seguimiento: string; eta_minutos: number | null }>(
   'select id_personal, evento_seguimiento, eta_minutos from public.seguimiento where id_reserva = $1 order by fecha_evento, id_seguimiento', [b.bookingId])).rows;
 const outbox = async (aggregateId: string) => (await run.pool.query<{ tipo_evento: string }>(
@@ -87,7 +87,12 @@ describe('operación en campo del personal contra Supabase real', () => {
     expect(trip.body.estado).toBe('en_camino');
     const arrival = await request(app).post(action(booking, 'registrar-llegada')).set(h);
     expect(arrival.status).toBe(200);
-    expect(arrival.body.estado).toBe('en_ejecucion');
+    // DC-5: la llegada deja la reserva en camino con su hora; el inicio es un segundo paso.
+    expect(arrival.body).toMatchObject({ estado: 'en_camino', horaLlegada: expect.any(String), horaInicio: null });
+    const start = await request(app).post(action(booking, 'iniciar-limpieza')).set(h);
+    expect(start.status).toBe(200);
+    expect(start.body).toMatchObject({ estado: 'en_ejecucion', horaLlegada: arrival.body.horaLlegada, horaInicio: expect.any(String) });
+    expect(new Date(start.body.horaInicio).getTime()).toBeGreaterThanOrEqual(new Date(start.body.horaLlegada).getTime());
 
     const done = await request(app).post(action(booking, 'completar')).set(h)
       .field('notasCierre', 'Cocina y baños listos')
@@ -99,6 +104,7 @@ describe('operación en campo del personal contra Supabase real', () => {
     const saved = await row(booking);
     expect(saved.estado_reserva).toBe('completada');
     expect(saved.fecha_confirmacion_recepcion).not.toBeNull();
+    expect(saved.hora_llegada_real).not.toBeNull();
     expect(saved.hora_inicio_real).not.toBeNull();
     expect(saved.hora_fin_real).not.toBeNull();
     expect(await milestones(booking)).toEqual([
@@ -109,13 +115,13 @@ describe('operación en campo del personal contra Supabase real', () => {
       { id_personal: staff.profileId, evento_seguimiento: 'fin_limpieza', eta_minutos: null },
       { id_personal: staff.profileId, evento_seguimiento: 'completada', eta_minutos: null },
     ]);
-    expect(await outbox(booking.bookingId)).toEqual(['recepcion_confirmada', 'personal_en_camino', 'servicio_iniciado', 'servicio_completado']);
+    expect(await outbox(booking.bookingId)).toEqual(['recepcion_confirmada', 'personal_en_camino', 'personal_llego', 'servicio_iniciado', 'servicio_completado']);
   }, 180_000);
 
   it('PR-51-016 · las evidencias: ruta cifrada en la base, bajo la carpeta de la empresa, sin EXIF y servidas solo con URL firmada [RS-15, RS-16, S10, S11]', async () => {
     const { company, staff, booking } = await assigned();
     await run.pool.query("update public.reserva set estado_reserva = 'en_camino', fecha_confirmacion_recepcion = now() where id_reserva = $1", [booking.bookingId]);
-    await run.pool.query("update public.reserva set estado_reserva = 'en_ejecucion', hora_inicio_real = now() where id_reserva = $1", [booking.bookingId]);
+    await run.pool.query("update public.reserva set estado_reserva = 'en_ejecucion', hora_llegada_real = now(), hora_inicio_real = now() where id_reserva = $1", [booking.bookingId]);
     const res = await request(app).post(action(booking, 'completar')).set(await auth(staff)).attach('fotos', await jpegWithExif(), 'foto.jpg');
     expect(res.status).toBe(200);
 
@@ -142,7 +148,7 @@ describe('operación en campo del personal contra Supabase real', () => {
     expect((await row(booking)).estado_reserva).toBe('confirmada');
 
     await run.pool.query("update public.reserva set estado_reserva = 'en_camino' where id_reserva = $1", [booking.bookingId]);
-    await run.pool.query("update public.reserva set estado_reserva = 'en_ejecucion', hora_inicio_real = now() where id_reserva = $1", [booking.bookingId]);
+    await run.pool.query("update public.reserva set estado_reserva = 'en_ejecucion', hora_llegada_real = now(), hora_inicio_real = now() where id_reserva = $1", [booking.bookingId]);
     const pdf = await request(app).post(action(booking, 'completar')).set(h).attach('fotos', minimalPdf(), 'foto.jpg');
     expect(pdf.status).toBe(400);
     expect(pdf.body.error.codigo).toBe('evidence_not_image');
@@ -211,5 +217,85 @@ describe('operación en campo del personal contra Supabase real', () => {
     expect(withPosition.status).toBe(400);
     expect((await row(booking)).estado_reserva).toBe('confirmada');
     expect((await milestones(booking)).map((m) => m.evento_seguimiento)).toEqual(['recepcion_confirmada']);
+  }, 180_000);
+
+  it('PR-102-004 · llegada e inicio en dos pasos: iniciar sin llegada → 409, llegar dos veces → 409, completar sin iniciar → 409; iniciar deja la hora de inicio igual o posterior a la llegada y los hitos llegada e inicio_limpieza en orden [DC-5, S9]', async () => {
+    const { staff, booking } = await assigned();
+    const h = await auth(staff);
+    await request(app).post(action(booking, 'confirmar-recepcion')).set(h);
+    await request(app).post(action(booking, 'iniciar-trayecto')).set(h).send({ etaMinutos: 10 });
+
+    const early = await request(app).post(action(booking, 'iniciar-limpieza')).set(h);
+    expect(early.status).toBe(409);
+    expect(early.body.error.codigo).toBe('arrival_not_registered');
+
+    expect((await request(app).post(action(booking, 'registrar-llegada')).set(h)).status).toBe(200);
+    const twice = await request(app).post(action(booking, 'registrar-llegada')).set(h);
+    expect(twice.status).toBe(409);
+    expect(twice.body.error.codigo).toBe('arrival_already_registered');
+    const notStarted = await request(app).post(action(booking, 'completar')).set(h).attach('fotos', await pngImage(), 'foto.png');
+    expect(notStarted.status).toBe(409);
+    let saved = await row(booking);
+    expect(saved.estado_reserva).toBe('en_camino');
+    expect(saved.hora_llegada_real).not.toBeNull();
+    expect(saved.hora_inicio_real).toBeNull();
+
+    expect((await request(app).post(action(booking, 'iniciar-limpieza')).set(h)).status).toBe(200);
+    expect((await request(app).post(action(booking, 'iniciar-limpieza')).set(h)).status).toBe(409);
+    saved = await row(booking);
+    expect(saved.estado_reserva).toBe('en_ejecucion');
+    expect(saved.hora_inicio_real!.getTime()).toBeGreaterThanOrEqual(saved.hora_llegada_real!.getTime());
+    const marks = await milestones(booking);
+    expect(marks.map((m) => m.evento_seguimiento)).toEqual(['recepcion_confirmada', 'en_camino', 'llegada', 'inicio_limpieza']);
+    expect(await outbox(booking.bookingId)).toEqual(['recepcion_confirmada', 'personal_en_camino', 'personal_llego', 'servicio_iniciado']);
+  }, 180_000);
+
+  it('PR-102-005 · la base rechaza, aunque se fuerce por SQL, una reserva en_ejecucion sin hora de llegada o con el inicio antes de la llegada (M-009) [DC-5]', async () => {
+    const { booking } = await assigned();
+    await run.pool.query("update public.reserva set estado_reserva = 'en_camino' where id_reserva = $1", [booking.bookingId]);
+    await expect(run.pool.query("update public.reserva set estado_reserva = 'en_ejecucion' where id_reserva = $1", [booking.bookingId]))
+      .rejects.toMatchObject({ code: '23514' });
+    await expect(run.pool.query("update public.reserva set hora_inicio_real = now() where id_reserva = $1", [booking.bookingId]))
+      .rejects.toMatchObject({ code: '23514' });
+    await expect(run.pool.query(
+      "update public.reserva set hora_llegada_real = now(), hora_inicio_real = now() - interval '1 hour' where id_reserva = $1", [booking.bookingId]))
+      .rejects.toMatchObject({ code: '23514' });
+    expect((await row(booking)).estado_reserva).toBe('en_camino');
+  }, 180_000);
+
+  it('PR-102-006 · el personal cambia su disponibilidad y la empresa la ve; con una reserva en camino no puede dejar de estar disponible (409); una quinta foto al completar → 400 [CO-2, DC-4]', async () => {
+    const { company, staff, booking } = await assigned();
+    const h = await auth(staff);
+    const changed = await request(app).patch(api('/personal/disponibilidad')).set(h).send({ estadoDisponibilidad: 'vacaciones' });
+    expect(changed.status).toBe(200);
+    expect(changed.body).toMatchObject({ idPersonal: staff.profileId, estadoDisponibilidad: 'vacaciones' });
+    const seen = await request(app).get(api(`/empresa/personal/${staff.profileId}`)).set({ Authorization: `Bearer ${(await run.factory.session(company.manager)).accessToken}` });
+    expect(seen.body.estadoDisponibilidad).toBe('vacaciones');
+    expect((await request(app).patch(api('/personal/disponibilidad')).set(h).send({ estadoDisponibilidad: 'disponible' })).status).toBe(200);
+    expect((await request(app).patch(api('/personal/disponibilidad')).set(h).send({ estadoDisponibilidad: 'descansando' })).status).toBe(400);
+
+    await request(app).post(action(booking, 'confirmar-recepcion')).set(h);
+    await request(app).post(action(booking, 'iniciar-trayecto')).set(h).send({ etaMinutos: 5 });
+    const blocked = await request(app).patch(api('/personal/disponibilidad')).set(h).send({ estadoDisponibilidad: 'no_disponible' });
+    expect(blocked.status).toBe(409);
+    expect(blocked.body.error.codigo).toBe('staff_on_duty');
+
+    await request(app).post(action(booking, 'registrar-llegada')).set(h);
+    await request(app).post(action(booking, 'iniciar-limpieza')).set(h);
+    const photo = await pngImage();
+    const five = await request(app).post(action(booking, 'completar')).set(h)
+      .attach('fotos', photo, '1.png').attach('fotos', photo, '2.png').attach('fotos', photo, '3.png').attach('fotos', photo, '4.png').attach('fotos', photo, '5.png');
+    expect(five.status).toBe(400);
+    expect((await row(booking)).estado_reserva).toBe('en_ejecucion');
+  }, 180_000);
+
+  it('PR-102-007 · GET /yo del personal y del responsable usa los valores del ER: aprobada, certificada, activa (los viejos no aparecen) [DC-11]', async () => {
+    const { company, staff } = await assigned();
+    const me = await request(app).get(api('/yo')).set(await auth(staff));
+    expect(me.status).toBe(200);
+    expect(me.body).toMatchObject({ rol: 'personal', estadoVerificacion: 'aprobada', estadoCuenta: 'activa', empresa: { estado: 'certificada' } });
+    expect(JSON.stringify(me.body)).not.toMatch(/"(pending|verified|certified|active|suspended)"/);
+    const manager = await request(app).get(api('/yo')).set({ Authorization: `Bearer ${(await run.factory.session(company.manager)).accessToken}` });
+    expect(manager.body).toMatchObject({ rol: 'responsable', estadoCuenta: 'activo', empresa: { estado: 'certificada' } });
   }, 180_000);
 });

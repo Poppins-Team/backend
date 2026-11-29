@@ -16,7 +16,7 @@ export const EVIDENCE_PATH_CONTEXT = 'evidencia_reserva.archivo_url';
 
 const SUMMARY_SELECT = `
   select r.id_reserva, r.codigo_reserva, r.estado_reserva, cu.fecha_hora_inicio, cu.fecha_hora_fin, c.nombre as categoria,
-         e.nombre_comercial, r.direccion_sector
+         e.nombre_comercial, r.direccion_sector, r.hora_llegada_real, r.hora_inicio_real
     from public.reserva r
     join public.cupo cu on cu.id_cupo = r.id_cupo
     join public.categoria_servicio c on c.id_categoria = r.id_categoria
@@ -24,12 +24,13 @@ const SUMMARY_SELECT = `
 
 interface SummaryRow {
   id_reserva: string; codigo_reserva: string; estado_reserva: BookingState; fecha_hora_inicio: Date; fecha_hora_fin: Date;
-  categoria: string; nombre_comercial: string; direccion_sector: string;
+  categoria: string; nombre_comercial: string; direccion_sector: string; hora_llegada_real: Date | null; hora_inicio_real: Date | null;
 }
 
 const toSummary = (r: SummaryRow): StaffAssignmentSummary => ({
   bookingId: r.id_reserva, code: r.codigo_reserva, state: r.estado_reserva, startsAt: r.fecha_hora_inicio, endsAt: r.fecha_hora_fin,
   categoryName: r.categoria, companyName: r.nombre_comercial, sector: r.direccion_sector,
+  arrivedAt: r.hora_llegada_real, startedAt: r.hora_inicio_real,
 });
 
 export class StaffBookingsPg extends PgRepository implements StaffBookings {
@@ -52,12 +53,12 @@ export class StaffBookingsPg extends PgRepository implements StaffBookings {
   async getForStaff(staffId: string, bookingId: string, tx?: Transaction): Promise<StaffAssignmentDetail | null> {
     const row = (await this.query<SummaryRow & {
       direccion_alias: string | null; direccion_calle: string; direccion_ciudad: string; cantidad_habitaciones: number | null; notas: string | null;
-      fecha_asignacion: Date | null; fecha_confirmacion_recepcion: Date | null; hora_inicio_real: Date | null; hora_fin_real: Date | null;
+      fecha_asignacion: Date | null; fecha_confirmacion_recepcion: Date | null; hora_fin_real: Date | null;
       notas_cierre: string | null;
     }>(tx,
       `select r.id_reserva, r.codigo_reserva, r.estado_reserva, cu.fecha_hora_inicio, cu.fecha_hora_fin, c.nombre as categoria,
               e.nombre_comercial, r.direccion_sector, r.direccion_alias, r.direccion_calle, r.direccion_ciudad, r.cantidad_habitaciones,
-              r.notas, r.fecha_asignacion, r.fecha_confirmacion_recepcion, r.hora_inicio_real, r.hora_fin_real, r.notas_cierre
+              r.notas, r.fecha_asignacion, r.fecha_confirmacion_recepcion, r.hora_llegada_real, r.hora_inicio_real, r.hora_fin_real, r.notas_cierre
          from public.reserva r
          join public.cupo cu on cu.id_cupo = r.id_cupo
          join public.categoria_servicio c on c.id_categoria = r.id_categoria
@@ -76,16 +77,22 @@ export class StaffBookingsPg extends PgRepository implements StaffBookings {
       address: { alias: row.direccion_alias, street: row.direccion_calle, sector: row.direccion_sector, city: row.direccion_ciudad },
       rooms: row.cantidad_habitaciones, notes: row.notas, addons: addons.rows.map((a) => a.nombre),
       assignedAt: row.fecha_asignacion, receptionConfirmedAt: row.fecha_confirmacion_recepcion,
-      currentStart: row.hora_inicio_real, currentEnd: row.hora_fin_real, closingNotes: row.notas_cierre,
+      currentEnd: row.hora_fin_real, closingNotes: row.notas_cierre,
       evidencePaths: evidence.rows.map((x) => this.cipher.decrypt(x.archivo_url, EVIDENCE_PATH_CONTEXT)),
     };
   }
 
   async lockForStaff(staffId: string, bookingId: string, tx: Transaction): Promise<StaffBookingLock | null> {
-    const r = (await this.query<{ estado_reserva: BookingState; fecha_confirmacion_recepcion: Date | null }>(tx,
-      `select estado_reserva, fecha_confirmacion_recepcion from public.reserva
+    const r = (await this.query<{ estado_reserva: BookingState; fecha_confirmacion_recepcion: Date | null; hora_llegada_real: Date | null }>(tx,
+      `select estado_reserva, fecha_confirmacion_recepcion, hora_llegada_real from public.reserva
         where id_reserva = $2 and id_personal = $1 for update`, [staffId, bookingId])).rows[0];
-    return r ? { bookingId, state: r.estado_reserva, receptionConfirmedAt: r.fecha_confirmacion_recepcion } : null;
+    return r ? { bookingId, state: r.estado_reserva, receptionConfirmedAt: r.fecha_confirmacion_recepcion, arrivedAt: r.hora_llegada_real } : null;
+  }
+
+  async hasActiveWork(staffId: string, tx?: Transaction): Promise<boolean> {
+    const r = await this.query<{ activa: boolean }>(tx,
+      "select exists (select 1 from public.reserva where id_personal = $1 and estado_reserva in ('en_camino', 'en_ejecucion')) as activa", [staffId]);
+    return r.rows[0]?.activa === true;
   }
 
   async confirmReception(bookingId: string, staffId: string, tx: Transaction): Promise<boolean> {
@@ -104,8 +111,15 @@ export class StaffBookingsPg extends PgRepository implements StaffBookings {
 
   async registerArrival(bookingId: string, staffId: string, tx: Transaction): Promise<boolean> {
     const r = await this.query(tx,
+      `update public.reserva set hora_llegada_real = now()
+        where id_reserva = $1 and id_personal = $2 and estado_reserva = 'en_camino' and hora_llegada_real is null`, [bookingId, staffId]);
+    return (r.rowCount ?? 0) > 0;
+  }
+
+  async startCleaning(bookingId: string, staffId: string, tx: Transaction): Promise<boolean> {
+    const r = await this.query(tx,
       `update public.reserva set estado_reserva = 'en_ejecucion', hora_inicio_real = now()
-        where id_reserva = $1 and id_personal = $2 and estado_reserva = 'en_camino'`, [bookingId, staffId]);
+        where id_reserva = $1 and id_personal = $2 and estado_reserva = 'en_camino' and hora_llegada_real is not null`, [bookingId, staffId]);
     return (r.rowCount ?? 0) > 0;
   }
 

@@ -16,7 +16,7 @@ const actor: ActorContext = {
 const other: ActorContext = { ...actor, authId: 'a-2', profileId: 'p-2' };
 
 interface MemBooking {
-  bookingId: string; staffId: string; state: BookingState; receptionConfirmedAt: Date | null; actualStart: Date | null; actualEnd: Date | null;
+  bookingId: string; staffId: string; state: BookingState; receptionConfirmedAt: Date | null; arrivedAt: Date | null; actualStart: Date | null; actualEnd: Date | null;
   closingNotes: string | null; evidencePaths: string[];
 }
 
@@ -31,9 +31,9 @@ let raceOnComplete: boolean;
 function detail(): StaffAssignmentDetail {
   return {
     bookingId: booking.bookingId, code: 'PP-AAAAAA', state: booking.state, startsAt: new Date('2030-01-01T14:00:00Z'), endsAt: new Date('2030-01-01T16:00:00Z'),
-    categoryName: 'General', companyName: 'Limpia', sector: 'Naco',
+    categoryName: 'General', companyName: 'Limpia', sector: 'Naco', arrivedAt: booking.arrivedAt, startedAt: booking.actualStart,
     address: { alias: 'Casa', street: 'Calle 1', sector: 'Naco', city: 'Santo Domingo' }, rooms: 3, notes: 'Tocar el timbre dos veces', addons: ['Nevera'],
-    assignedAt: new Date(), receptionConfirmedAt: booking.receptionConfirmedAt, currentStart: booking.actualStart, currentEnd: booking.actualEnd,
+    assignedAt: new Date(), receptionConfirmedAt: booking.receptionConfirmedAt, currentEnd: booking.actualEnd,
     closingNotes: booking.closingNotes, evidencePaths: [...booking.evidencePaths],
   };
 }
@@ -50,10 +50,12 @@ function service() {
     bookings: {
       listForStaff: async (staffId) => (staffId === booking.staffId ? { items: [detail()], total: 1 } : { items: [], total: 0 }),
       getForStaff: async (staffId, id) => (mine(staffId, id) ? detail() : null),
-      lockForStaff: async (staffId, id) => (mine(staffId, id) ? { bookingId: id, state: booking.state, receptionConfirmedAt: booking.receptionConfirmedAt } : null),
+      lockForStaff: async (staffId, id) => (mine(staffId, id) ? { bookingId: id, state: booking.state, receptionConfirmedAt: booking.receptionConfirmedAt, arrivedAt: booking.arrivedAt } : null),
+      hasActiveWork: async () => false,
       confirmReception: async (id, staffId) => !booking.receptionConfirmedAt && move('confirmada', staffId, id, { receptionConfirmedAt: new Date() }),
       startTrip: async (id, staffId) => !!booking.receptionConfirmedAt && move('confirmada', staffId, id, { state: 'en_camino' }),
-      registerArrival: async (id, staffId) => move('en_camino', staffId, id, { state: 'en_ejecucion', actualStart: new Date() }),
+      registerArrival: async (id, staffId) => !booking.arrivedAt && move('en_camino', staffId, id, { arrivedAt: new Date() }),
+      startCleaning: async (id, staffId) => !!booking.arrivedAt && move('en_camino', staffId, id, { state: 'en_ejecucion', actualStart: new Date() }),
       complete: async (id, staffId, input) => !raceOnComplete
         && move('en_ejecucion', staffId, id, { state: 'completada', actualEnd: new Date(), closingNotes: input.closingNotes, evidencePaths: [...input.evidencePaths] }),
     },
@@ -82,7 +84,7 @@ const codeOf = async (p: Promise<unknown>) => p.then(() => 'ok', (e: { code?: st
 const evidenceFiles = () => [...storage.files.keys()].filter((k) => k.startsWith('evidencias/'));
 
 beforeEach(() => {
-  booking = { bookingId: 'r-1', staffId: 'p-1', state: 'confirmada', receptionConfirmedAt: null, actualStart: null, actualEnd: null, closingNotes: null, evidencePaths: [] };
+  booking = { bookingId: 'r-1', staffId: 'p-1', state: 'confirmada', receptionConfirmedAt: null, arrivedAt: null, actualStart: null, actualEnd: null, closingNotes: null, evidencePaths: [] };
   tracking = [];
   events = [];
   incidents = [];
@@ -113,15 +115,43 @@ describe('operación en campo del personal', () => {
     expect(await codeOf(service().startTrip(actor, 'r-1', 20))).toBe('409:transition_not_allowed');
   });
 
-  it('PR-51-003 · registrar la llegada solo desde en_camino: pasa a en_ejecucion con hora de inicio y los hitos llegada e inicio_limpieza en orden [§7.1, S9]', async () => {
+  // OC-1 CO-2 (DC-5): antes registrar la llegada pasaba a en_ejecucion con los dos hitos; ahora son dos pasos. La prueba
+  // cambia por esa decisión (regla 7 de §3): la llegada deja la reserva en_camino y el inicio es la acción siguiente.
+  it('PR-51-003 · registrar la llegada solo desde en_camino: guarda la hora de llegada, deja el hito llegada, avisa al canal y la reserva sigue en_camino; una segunda llegada es 409 [DC-5, §7.1, S9]', async () => {
     expect(await codeOf(service().registerArrival(actor, 'r-1'))).toBe('409:transition_not_allowed');
     withState('en_camino', { receptionConfirmedAt: new Date() });
     const view = await service().registerArrival(actor, 'r-1');
+    expect(view.state).toBe('en_camino');
+    expect(view.arrivedAt).toBeInstanceOf(Date);
+    expect(view.startedAt).toBeNull();
+    expect(tracking).toEqual([{ staffId: 'p-1', type: 'llegada' }]);
+    expect(events.map((e) => e.eventType)).toEqual(['personal_llego']);
+    expect(await codeOf(service().registerArrival(actor, 'r-1'))).toBe('409:arrival_already_registered');
+  });
+
+  it('PR-102-001 · iniciar la limpieza exige la llegada (409) y pasa a en_ejecucion con hora de inicio no anterior a la llegada, hito inicio_limpieza y servicio_iniciado; repetirlo es 409 [DC-5, S9]', async () => {
+    withState('en_camino', { receptionConfirmedAt: new Date() });
+    expect(await codeOf(service().startCleaning(actor, 'r-1'))).toBe('409:arrival_not_registered');
+    expect(tracking).toEqual([]);
+    await service().registerArrival(actor, 'r-1');
+    tracking = [];
+    events = [];
+    const view = await service().startCleaning(actor, 'r-1');
     expect(view.state).toBe('en_ejecucion');
-    expect(view.currentStart).toBeInstanceOf(Date);
-    expect(tracking.map((t) => t.type)).toEqual(['llegada', 'inicio_limpieza']);
-    expect(tracking.every((t) => t.staffId === 'p-1')).toBe(true);
+    expect(view.startedAt!.getTime()).toBeGreaterThanOrEqual(view.arrivedAt!.getTime());
+    expect(tracking).toEqual([{ staffId: 'p-1', type: 'inicio_limpieza' }]);
     expect(events.map((e) => e.eventType)).toEqual(['servicio_iniciado']);
+    expect(await codeOf(service().startCleaning(actor, 'r-1'))).toBe('409:transition_not_allowed');
+    withState('confirmada', { arrivedAt: null, actualStart: null });
+    expect(await codeOf(service().startCleaning(actor, 'r-1'))).toBe('409:transition_not_allowed');
+  });
+
+  it('PR-102-002 · una reserva ajena responde 404 en iniciar-limpieza y registrar-llegada sin cambiar nada [RS-07, S3]', async () => {
+    withState('en_camino', { receptionConfirmedAt: new Date(), arrivedAt: new Date() });
+    expect(await codeOf(service().startCleaning(other, 'r-1'))).toBe('404:assignment_not_found');
+    expect(await codeOf(service().registerArrival(other, 'r-1'))).toBe('404:assignment_not_found');
+    expect(booking.state).toBe('en_camino');
+    expect(events).toEqual([]);
   });
 
   it('PR-51-004 · completar sin haber iniciado (confirmada o en_camino) es 409 y no sube ninguna foto [CP5.1, S9]', async () => {
@@ -134,11 +164,11 @@ describe('operación en campo del personal', () => {
     expect(tracking).toEqual([]);
   });
 
-  it('PR-51-005 · sin fotos, con más de 5 o con un PDF es 400 y no sube nada [CP5.1, S11]', async () => {
+  it('PR-51-005 · sin fotos, con más de 4 (DC-4, antes 5) o con un PDF es 400 y no sube nada [CP5.1, S11]', async () => {
     withState('en_ejecucion', { receptionConfirmedAt: new Date() });
     const photo = await pngImage();
     expect(await codeOf(service().complete(actor, 'r-1', { closingNotes: null, photos: [] }))).toBe('400:invalid_evidence');
-    expect(await codeOf(service().complete(actor, 'r-1', { closingNotes: null, photos: Array.from({ length: 6 }, () => photo) }))).toBe('400:invalid_evidence');
+    expect(await codeOf(service().complete(actor, 'r-1', { closingNotes: null, photos: Array.from({ length: 5 }, () => photo) }))).toBe('400:invalid_evidence');
     expect(await codeOf(service().complete(actor, 'r-1', { closingNotes: null, photos: [photo, minimalPdf()] }))).toBe('400:evidence_not_image');
     expect(evidenceFiles()).toEqual([]);
     expect(booking.state).toBe('en_ejecucion');

@@ -1,21 +1,11 @@
 -- =====================================================================
---  M-004 · Una reseña reportada sigue contando (ORDEN-CC-BACKEND-1, CP4.5)
+--  Una reseña reportada sigue contando
 --
---  Propósito: CP4.5 dice que la empresa puede reportar una reseña (pasa a
---  `reportada`) y que "deja de contar solo si el administrador la oculta".
---  El trigger del Diagrama ER v2.1 (`fn_recalcular_reputacion`) cuenta solo
---  las reseñas `visible`, así que reportar ya la sacaba del promedio: una
---  empresa podría bajar su reseña mala solo con reportarla.
+--  Propósito: la empresa puede reportar una reseña y que "deja de contar solo si el administrador la oculta".
 --
 --  Cambio: el promedio y el total cuentan toda reseña que no esté `oculta`
 --  (`visible` y `reportada`). Solo cambia la condición del filtro; el resto
---  de la función es idéntico. El trigger `trg_resena_reputacion` no cambia.
---  Decisión de Randy (2026-11-23). Actualizar la sección 4.4 del Diagrama ER.
---
---  Cómo aplicarla: pegar en el SQL Editor de Supabase (rol postgres).
---  Es idempotente (`create or replace`) y recalcula la reputación de todas
---  las empresas con reseñas, por si ya había alguna `reportada`.
---  Reversa: db/migrations/reverse/M-004_reported_reviews_still_count.reverse.sql
+--  de la función es idéntico.
 -- =====================================================================
 
 begin;

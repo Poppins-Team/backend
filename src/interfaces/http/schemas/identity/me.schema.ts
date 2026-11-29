@@ -9,9 +9,9 @@ export const ownProfileSchema = z
     apellidos: z.string(),
     correo: z.string(),
     telefono: z.string().nullable(),
-    estadoCuenta: z.enum(['active', 'suspended', 'invited']),
-    empresa: z.object({ idEmpresa: z.uuid(), nombreComercial: z.string(), estado: z.enum(['pending', 'certified', 'suspended']) }).optional(),
-    estadoVerificacion: z.enum(['pending', 'verified', 'rejected']).optional(),
+    estadoCuenta: z.enum(['activa', 'suspendida', 'invitado', 'activo', 'suspendido']).describe('hogar, personal y administrador: activa o suspendida; responsable: invitado, activo o suspendido'),
+    empresa: z.object({ idEmpresa: z.uuid(), nombreComercial: z.string(), estado: z.enum(['pendiente', 'certificada', 'suspendida']) }).optional(),
+    estadoVerificacion: z.enum(['pendiente', 'aprobada', 'rechazada']).optional(),
     nivel: z.enum(['superadmin', 'operaciones', 'soporte', 'finanzas']).optional(),
   })
   .meta({ id: 'PerfilPropio' });

@@ -1,5 +1,5 @@
 ﻿import type { BookingDetail, BookingState, BookingSummary } from '../../domain/bookings/repositories/bookings.js';
-import type { StaffAssignmentDetail, StaffAssignmentSummary } from '../../domain/bookings/repositories/staff-bookings.js';
+import type { StaffAssignmentDetail, StaffAssignmentSummary, StaffBookings } from '../../domain/bookings/repositories/staff-bookings.js';
 import type { ActorContext } from '../../domain/identity/actor.js';
 import type { Incident, IncidentState, IncidentType } from '../support/contract.js';
 export type { BookingDetail, BookingState, BookingSummary, StaffAssignmentSummary };
@@ -70,8 +70,11 @@ export interface FieldOperationsService {
   get(actor: ActorContext, bookingId: string): Promise<StaffAssignmentView>;
   confirmReception(actor: ActorContext, bookingId: string): Promise<StaffAssignmentView>;
   startTrip(actor: ActorContext, bookingId: string, etaMinutes: number): Promise<StaffAssignmentView>;
+  /** DC-5: guarda la hora de llegada; la reserva sigue `en_camino`. */
   registerArrival(actor: ActorContext, bookingId: string): Promise<StaffAssignmentView>;
-  /** 1 a 5 fotos (JPG o PNG, sin EXIF) y notas de cierre opcionales. */
+  /** DC-5: confirma el inicio de la limpieza (exige la llegada) y pasa la reserva a `en_ejecucion`. */
+  startCleaning(actor: ActorContext, bookingId: string): Promise<StaffAssignmentView>;
+  /** 1 a 4 fotos (JPG o PNG, sin EXIF) y notas de cierre opcionales. */
   complete(actor: ActorContext, bookingId: string, input: { closingNotes: string | null; photos: readonly Buffer[] }): Promise<StaffAssignmentView>;
   reportIncident(actor: ActorContext, bookingId: string, input: IncidentInput): Promise<Incident>;
   listIncidents(actor: ActorContext, filter: { state?: IncidentState; page?: number; limit?: number }): Promise<{ items: Incident[]; page: number; limit: number; total: number }>;
@@ -85,9 +88,13 @@ export interface AdminBookingService {
   cancel(actor: ActorContext, bookingId: string, reason: string): Promise<{ bookingId: string; state: BookingState; refundCents: number }>;
 }
 
+/** CO-2: lo que el equipo de la empresa necesita saber del trabajo en curso del personal. */
+export type StaffWorkload = Pick<StaffBookings, 'hasActiveWork'>;
+
 /** Fotos de evidencia por cierre (CP5.1). */
 export const MIN_EVIDENCE_PHOTOS = 1;
-export const MAX_EVIDENCE_PHOTOS = 5;
+/** DC-4 (OC-1): máximo 4, para coincidir con la app (antes 5). */
+export const MAX_EVIDENCE_PHOTOS = 4;
 
 /** Contrato de bookings para la empresa (CP4.4): asignar, reasignar y cancelar por falta de personal (§7.1, D-29). */
 export type { CompanyBookingLock, CompanyBookingTransitions } from '../../domain/bookings/repositories/company-bookings.js';

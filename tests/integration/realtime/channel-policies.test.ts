@@ -127,6 +127,7 @@ describe('políticas del canal de la reserva (M-003) contra Supabase real', () =
     await sender.channel.send({ type: 'broadcast', event: 'posicion', payload: coords });
     expect((await request(app).post(path('registrar-llegada')).set(h).send({ posicion: coords })).status).toBe(400);
     expect((await request(app).post(path('registrar-llegada')).set(h)).status).toBe(200);
+    expect((await request(app).post(path('iniciar-limpieza')).set(h)).status).toBe(200);
     const done = await request(app).post(path('completar')).set(h).attach('fotos', await pngImage(), 'foto.png');
     expect(done.status).toBe(200);
     for (const r of (await run.pool.query<{ archivo_url: string }>('select archivo_url from public.evidencia_reserva where id_reserva = $1', [booking.bookingId])).rows) {

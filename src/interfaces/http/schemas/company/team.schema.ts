@@ -39,6 +39,11 @@ export const staffChangeSchema = z
   .refine((b) => Object.keys(b).length > 0, { message: 'Indique al menos un campo' })
   .meta({ id: 'CambioPersonal' });
 
+/** CO-2: el personal cambia su propia disponibilidad. */
+export const ownAvailabilitySchema = z
+  .strictObject({ estadoDisponibilidad: availability })
+  .meta({ id: 'CambioDisponibilidad' });
+
 export const staffCredentialsSchema = z
   .strictObject({ correo: email.optional(), contrasena: password.optional() })
   .refine((b) => b.correo !== undefined || b.contrasena !== undefined, { message: 'Indique el correo o la contraseña nuevos' })

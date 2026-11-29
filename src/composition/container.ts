@@ -325,6 +325,7 @@ export function createContainer(config: Config): Container {
           accounts: accountService,
           people: new CompanyPeoplePg(pool),
           skills: new StaffSkillsPg(pool),
+          workload: new StaffBookingsPg(pool, cipher),
           openVerification: (staffId, documents, tx) => staffVerifications.open(staffId, documents, tx),
           verificationHistory: (staffId, tx) => staffVerifications.history(staffId, tx),
           storage: adapters.storage,

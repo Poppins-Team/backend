@@ -39,9 +39,9 @@ export class CompanyInsightsPg extends PgRepository implements CompanyInsightsQu
           group by 1 order by 1`, params),
       this.query<{ medidas: number; puntuales: number }>(undefined,
         `select count(*)::int as medidas,
-                count(*) filter (where r.hora_inicio_real <= r.fecha_hora + make_interval(mins => $4))::int as puntuales
+                count(*) filter (where r.hora_llegada_real <= r.fecha_hora + make_interval(mins => $4))::int as puntuales
            from public.reserva r
-          where ${inRange} and r.hora_inicio_real is not null`, [...params, toleranceMinutes]),
+          where ${inRange} and r.hora_llegada_real is not null`, [...params, toleranceMinutes]),
       this.query<{ hogares: number; recompra: number }>(undefined,
         `select count(*)::int as hogares, count(*) filter (where n >= 2)::int as recompra
            from (select r.id_usuario, count(*) as n from public.reserva r

@@ -56,7 +56,7 @@ describe('métricas, pagos, reseñas y tickets de la empresa contra Supabase rea
     await setMoney(l1, 450, 2550);
     await setMoney(confirmed, 75, 425);
     // Una llegada tarde: después de la hora agendada + 15 minutos.
-    await run.pool.query("update public.reserva set hora_inicio_real = fecha_hora + interval '1 hour', hora_fin_real = fecha_hora + interval '3 hours' where id_reserva = $1", [l1.bookingId]);
+    await run.pool.query("update public.reserva set hora_llegada_real = fecha_hora + interval '1 hour', hora_inicio_real = fecha_hora + interval '1 hour', hora_fin_real = fecha_hora + interval '3 hours' where id_reserva = $1", [l1.bookingId]);
 
     const res = await request(app).get(api('/empresa/metricas')).set(await auth(company)).query(RANGE());
     expect(res.status).toBe(200);

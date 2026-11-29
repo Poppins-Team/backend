@@ -10,7 +10,7 @@ const page = {
   limite: z.coerce.number().int().min(1).max(50).optional(),
 };
 
-/** Campo de archivo de las fotos de evidencia del cierre (hasta 5 en el mismo campo). */
+/** Campo de archivo de las fotos de evidencia del cierre (hasta 4 en el mismo campo). */
 export const EVIDENCE_FIELD = 'fotos';
 export const EVIDENCE_MAX = MAX_EVIDENCE_PHOTOS;
 
@@ -18,7 +18,7 @@ export const assignmentsQuerySchema = z
   .strictObject({ estado: states.exclude(['agendada']).optional(), ...page })
   .meta({ id: 'ConsultaAsignaciones' });
 
-/** Confirmar la recepción y registrar la llegada no llevan datos: un cuerpo con campos es 400. */
+/** Confirmar la recepción, registrar la llegada e iniciar la limpieza no llevan datos: un cuerpo con campos es 400. */
 export const fieldActionSchema = z.strictObject({}).meta({ id: 'AccionCampo' });
 
 export const startTripSchema = z
@@ -40,6 +40,8 @@ export const incidentsQuerySchema = z
 
 const summary = {
   idReserva: z.uuid(), codigo: z.string(), estado: states, inicio: iso, fin: iso, categoria: z.string(), empresa: z.string(), sector: z.string(),
+  horaLlegada: iso.nullable().describe('Hora en que el personal registró su llegada (null si aún no llega)'),
+  horaInicio: iso.nullable().describe('Hora en que confirmó el inicio de la limpieza (null si aún no empieza)'),
 };
 
 export const assignmentsPageSchema = z
@@ -57,7 +59,6 @@ export const assignmentSchema = z
     adicionales: z.array(z.string()),
     fechaAsignacion: iso.nullable(),
     fechaConfirmacionRecepcion: iso.nullable(),
-    horaInicioReal: iso.nullable(),
     horaFinReal: iso.nullable(),
     notasCierre: z.string().nullable(),
     evidencias: z.array(z.string()).describe('URL firmadas de 5 minutos'),

@@ -5,7 +5,7 @@ import { uploadedFile } from '../../middlewares/uploads.js';
 import { resourceId } from '../../params.js';
 import { getActor } from '../../request-context.js';
 import {
-  staffChangeSchema, staffCredentialsSchema, inviteManagerSchema, newStaffSchema, STAFF_DOCUMENT_FIELDS,
+  ownAvailabilitySchema, staffChangeSchema, staffCredentialsSchema, inviteManagerSchema, newStaffSchema, STAFF_DOCUMENT_FIELDS,
 } from '../../schemas/company/team.schema.js';
 import { parseBody } from '../../validation.js';
 
@@ -80,6 +80,11 @@ export const updateStaffController: Handler = (svc) => async (req, res) => {
     ...(b.categorias !== undefined ? { categoryIds: b.categorias } : {}),
     ...(b.horarios !== undefined ? { schedule: b.horarios.map((h) => ({ day: h.dia, start: h.horaInicio, end: h.horaFin })) } : {}),
   })));
+};
+
+export const updateOwnAvailabilityController: Handler = (svc) => async (req, res) => {
+  const b = parseBody(ownAvailabilitySchema, req);
+  res.json(toDetail(await svc.updateOwnAvailability(getActor(res), b.estadoDisponibilidad)));
 };
 
 export const staffCredentialsController: Handler = (svc) => async (req, res) => {
