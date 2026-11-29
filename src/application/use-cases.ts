@@ -1,6 +1,6 @@
 import type { AdminBookingQueryService, AdminBookingService, BookingCancellationService, BookingService, FieldOperationsService } from './bookings/contract.js';
 import type { TrackingService } from './tracking/contract.js';
-import type { CertificationService } from './administration/contract.js';
+import type { CertificationService, SettingsService } from './administration/contract.js';
 import type { ReviewModerationService, ReviewService } from './reviews/contract.js';
 import type { CatalogAdminService, CatalogService, CompanyManagementService } from './catalog/contract.js';
 import type { ReportsService } from './reports/contract.js';
@@ -35,7 +35,7 @@ export interface UseCases {
   /** Rol administrador (Nivel 6). */
   admin: {
     certification: CertificationService; accounts: AdminAccountsService; payments: AdminPaymentsService;
-    support: AdminSupportService; moderation: ReviewModerationService; bookings: AdminBookingService; bookingQueries: AdminBookingQueryService;
+    support: AdminSupportService; moderation: ReviewModerationService; bookings: AdminBookingService; bookingQueries: AdminBookingQueryService; settings: SettingsService;
     reports: ReportsService; catalog: CatalogAdminService; auditLog: AuditLogService;
   };
   payments: { methods: PaymentMethodService; checkout: CheckoutService; history: PaymentHistoryService; simulator: GatewaySimulator };

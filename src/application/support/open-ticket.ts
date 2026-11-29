@@ -1,15 +1,16 @@
-import { TICKET_PRIORITY, type TicketPriority, type Tickets } from '../../domain/support/repositories/tickets.js';
+import type { SettingsProvider } from '../administration/contract.js';
+import { TICKET_PRIORITY, type Tickets } from '../../domain/support/repositories/tickets.js';
 import type { Clock } from '../../shared/clock.js';
 import type { OpenTicket } from './contract.js';
 
 /**
- * Abre un ticket (D-38, provisional): prioridad por tipo y `sla_vencimiento` según `SLA_HORAS_*`; si la variable de
- * esa prioridad no está definida, el SLA queda nulo (es TBD en la SRS).
+ * Abre un ticket (D-38, provisional): prioridad por tipo y `sla_vencimiento` según los parámetros generales (`sla_horas_*`);
+ * si el de esa prioridad no está definido, el SLA queda nulo (es TBD en la SRS).
  */
-export function createOpenTicket(deps: { tickets: Tickets; clock: Clock; slaHours: Partial<Record<TicketPriority, number>> }): OpenTicket {
-  return (input, tx) => {
+export function createOpenTicket(deps: { tickets: Tickets; clock: Clock; settings: SettingsProvider }): OpenTicket {
+  return async (input, tx) => {
     const priority = TICKET_PRIORITY[input.type];
-    const hours = deps.slaHours[priority];
+    const hours = (await deps.settings.current()).slaHours[priority];
     const slaDue = hours === undefined ? null : new Date(deps.clock.now().getTime() + hours * 3_600_000);
     return deps.tickets.open({
       ...(input.householdId ? { householdId: input.householdId } : {}),

@@ -6,6 +6,9 @@ export interface AuditLogEntry {
   action: string;
   entity: string;
   entityId?: string | null;
+  /** M-010: valor de configuración antes y después del cambio. Nunca datos personales ni secretos. */
+  previousValue?: string | null;
+  newValue?: string | null;
 }
 
 /** Bitácora (módulo audit), mandato **I**: solo inserción. */

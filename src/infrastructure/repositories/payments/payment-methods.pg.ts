@@ -17,12 +17,13 @@ interface Row {
   metodo_pago_tipo: PaymentMethodType;
   ultimos_digitos: string | null;
   vencimiento: string | null;
+  marca: PaymentMethod['brand'];
   es_predeterminado: boolean;
   fecha_creacion: Date;
 }
 
 /** Nunca se selecciona `token_pasarela`: no sale de la base por ninguna lectura (RS-15). */
-const COLUMNS = 'id_metodo_pago, metodo_pago_tipo, ultimos_digitos, vencimiento, es_predeterminado, fecha_creacion';
+const COLUMNS = 'id_metodo_pago, metodo_pago_tipo, ultimos_digitos, marca, vencimiento, es_predeterminado, fecha_creacion';
 
 export class PaymentMethodsPg extends PgRepository implements PaymentMethods {
   constructor(pool: Pool, private readonly cipher: FieldCipher) {
@@ -33,7 +34,7 @@ export class PaymentMethodsPg extends PgRepository implements PaymentMethods {
     return {
       paymentMethodId: r.id_metodo_pago, type: r.metodo_pago_tipo,
       lastDigits: r.ultimos_digitos === null ? null : this.cipher.decrypt(r.ultimos_digitos, LAST_DIGITS_CONTEXT),
-      expiry: r.vencimiento, isDefault: r.es_predeterminado, createdAt: r.fecha_creacion,
+      brand: r.marca, expiry: r.vencimiento, isDefault: r.es_predeterminado, createdAt: r.fecha_creacion,
     };
   }
 
@@ -51,10 +52,10 @@ export class PaymentMethodsPg extends PgRepository implements PaymentMethods {
 
   async add(userId: string, m: NewPaymentMethod, tx: Transaction): Promise<string> {
     const r = await this.query<{ id: string }>(tx,
-      `insert into public.metodo_pago (id_usuario, metodo_pago_tipo, ultimos_digitos, vencimiento, token_pasarela, es_predeterminado)
-       values ($1, $2::public.metodo_pago_tipo, $3, $4, $5, $6) returning id_metodo_pago as id`,
+      `insert into public.metodo_pago (id_usuario, metodo_pago_tipo, ultimos_digitos, vencimiento, token_pasarela, es_predeterminado, marca)
+       values ($1, $2::public.metodo_pago_tipo, $3, $4, $5, $6, $7) returning id_metodo_pago as id`,
       [userId, m.type, this.cipher.encrypt(m.lastDigits, LAST_DIGITS_CONTEXT), m.expiry ?? null,
-        this.cipher.encrypt(m.gatewayToken, TOKEN_CONTEXT), m.isDefault]);
+        this.cipher.encrypt(m.gatewayToken, TOKEN_CONTEXT), m.isDefault, m.brand ?? null]);
     return r.rows[0]!.id;
   }
 

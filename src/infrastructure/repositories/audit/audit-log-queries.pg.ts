@@ -19,9 +19,9 @@ export class AuditLogQueriesPg extends PgRepository implements AuditLogQueries {
     const params = [filter.from ?? null, filter.to ?? null, filter.adminId ?? null, filter.action ?? null];
     const [rows, count] = await Promise.all([
       this.query<{
-        id_bitacora: string; id_administrador: string; nombre: string; accion: string; entidad_afectada: string; id_entidad_afectada: string | null; fecha_creacion: Date;
+        id_bitacora: string; id_administrador: string; nombre: string; accion: string; entidad_afectada: string; id_entidad_afectada: string | null; valor_anterior: string | null; valor_nuevo: string | null; fecha_creacion: Date;
       }>(undefined,
-        `select b.id_bitacora, b.id_administrador, a.nombres || ' ' || a.apellidos as nombre, b.accion, b.entidad_afectada, b.id_entidad_afectada, b.fecha_creacion
+        `select b.id_bitacora, b.id_administrador, a.nombres || ' ' || a.apellidos as nombre, b.accion, b.entidad_afectada, b.id_entidad_afectada, b.valor_anterior, b.valor_nuevo, b.fecha_creacion
            from public.bitacora_auditoria b join public.administrador a on a.id_administrador = b.id_administrador
           ${where}
           order by b.fecha_creacion desc, b.id_bitacora
@@ -32,7 +32,7 @@ export class AuditLogQueriesPg extends PgRepository implements AuditLogQueries {
       total: count.rows[0]?.n ?? 0,
       items: rows.rows.map((r) => ({
         entryId: r.id_bitacora, adminId: r.id_administrador, adminName: r.nombre, action: r.accion, entity: r.entidad_afectada,
-        entityId: r.id_entidad_afectada, createdAt: r.fecha_creacion,
+        entityId: r.id_entidad_afectada, previousValue: r.valor_anterior, newValue: r.valor_nuevo, createdAt: r.fecha_creacion,
       })),
     };
   }

@@ -42,6 +42,7 @@ export const newPaymentMethodSchema = z
     tipo: paymentType,
     token: z.string().regex(/^[A-Za-z0-9_-]{8,200}$/, 'Token inválido'),
     ultimosDigitos: z.string().regex(/^\d{4}$/, 'Se esperan 4 dígitos'),
+    marca: z.enum(['visa', 'mastercard', 'american_express', 'otra']).optional().describe('Solo para tarjetas'),
     vencimiento: z.string().regex(/^(0[1-9]|1[0-2])\/\d{2}$/, 'Formato MM/AA').optional(),
     predeterminado: z.boolean().optional(),
   })
@@ -51,7 +52,7 @@ export const paymentMethodChangeSchema = z.strictObject({ predeterminado: z.lite
 
 /** Sin el token de la pasarela (RS-15). */
 export const paymentMethodSchema = z
-  .object({ idMetodoPago: z.uuid(), tipo: paymentType, ultimosDigitos: z.string().nullable(), vencimiento: z.string().nullable(), predeterminado: z.boolean(), fechaCreacion: z.string() })
+  .object({ idMetodoPago: z.uuid(), tipo: paymentType, ultimosDigitos: z.string().nullable(), marca: z.enum(['visa', 'mastercard', 'american_express', 'otra']).nullable(), vencimiento: z.string().nullable(), predeterminado: z.boolean(), fechaCreacion: z.string() })
   .meta({ id: 'MetodoPago' });
 
 const notificationEvent = z.enum([

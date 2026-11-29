@@ -15,7 +15,7 @@ import { parseBody, parseQuery } from '../../validation.js';
 const toAddress = (a: Address) => ({ idDireccion: a.addressId, alias: a.alias, calle: a.street, sector: a.sector, ciudad: a.city, principal: a.isPrimary });
 const toPhone = (p: Phone) => ({ idTelefono: p.phoneId, numero: p.number, tipo: p.type, principal: p.isPrimary });
 const toMethod = (m: PaymentMethod) => ({
-  idMetodoPago: m.paymentMethodId, tipo: m.type, ultimosDigitos: m.lastDigits, vencimiento: m.expiry, predeterminado: m.isDefault,
+  idMetodoPago: m.paymentMethodId, tipo: m.type, ultimosDigitos: m.lastDigits, marca: m.brand, vencimiento: m.expiry, predeterminado: m.isDefault,
   fechaCreacion: m.createdAt.toISOString(),
 });
 
@@ -67,7 +67,7 @@ export function paymentMethodsController(methods: PaymentMethodService) {
   const create: RequestHandler = async (req, res) => {
     const b = parseBody(newPaymentMethodSchema, req);
     res.status(201).json(toMethod(await methods.add(getActor(res), {
-      type: b.tipo, gatewayToken: b.token, lastDigits: b.ultimosDigitos,
+      type: b.tipo, gatewayToken: b.token, lastDigits: b.ultimosDigitos, ...(b.marca !== undefined ? { brand: b.marca } : {}),
       ...(b.vencimiento !== undefined ? { expiry: b.vencimiento } : {}), ...(b.predeterminado !== undefined ? { isDefault: b.predeterminado } : {}),
     })));
   };

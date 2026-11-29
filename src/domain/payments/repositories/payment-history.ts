@@ -1,4 +1,4 @@
-import type { PaymentMethodType } from './payment-methods.js';
+import type { CardBrand, PaymentMethodType } from './payment-methods.js';
 
 /** Un pago en el historial del hogar. Nunca lleva el token de la pasarela (RS-15). */
 export interface HouseholdPayment {
@@ -11,6 +11,8 @@ export interface HouseholdPayment {
   methodType: PaymentMethodType;
   /** Últimos 4 dígitos del método guardado (descifrados, solo para el hogar dueño); null si el método ya no existe. */
   lastDigits: string | null;
+  /** Marca de la tarjeta del método guardado; null si es una transferencia, es anterior a M-010 o ya no existe. */
+  brand: CardBrand | null;
   transactionDate: Date | null;
   createdAt: Date;
 }

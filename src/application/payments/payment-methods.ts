@@ -24,11 +24,14 @@ export function createPaymentMethodService(deps: { methods: PaymentMethods; gate
       if (known.lastDigits !== input.lastDigits) {
         throw new ValidationError('Los últimos dígitos no coinciden con el token', undefined, 'token_mismatch');
       }
+      if (input.brand !== undefined && input.type === 'transferencia') {
+        throw new ValidationError('La marca solo aplica a tarjetas', undefined, 'invalid_brand');
+      }
       const id = await deps.unitOfWork.run(async (tx) => {
         const isDefault = (await deps.methods.count(actor.profileId, tx)) === 0 || input.isDefault === true;
         if (isDefault) await deps.methods.clearDefault(actor.profileId, tx);
         return deps.methods.add(actor.profileId, {
-          type: input.type, gatewayToken: input.gatewayToken, lastDigits: input.lastDigits, expiry: input.expiry ?? null, isDefault,
+          type: input.type, gatewayToken: input.gatewayToken, lastDigits: input.lastDigits, brand: input.brand ?? null, expiry: input.expiry ?? null, isDefault,
         }, tx);
       });
       return (await deps.methods.get(actor.profileId, id))!;

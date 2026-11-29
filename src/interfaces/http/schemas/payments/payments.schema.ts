@@ -22,6 +22,7 @@ export const paymentHistoryPageSchema = z.object({
     idPago: z.uuid(), idReserva: z.uuid(), codigoReserva: z.string(), estado: z.enum(['pendiente', 'aprobado', 'rechazado', 'reembolsado']),
     montoCobradoCentavos: z.number().int(), montoReembolsadoCentavos: z.number().int(),
     metodoPago: z.enum(['tarjeta_credito', 'tarjeta_debito', 'transferencia']),
+    marca: z.enum(['visa', 'mastercard', 'american_express', 'otra']).nullable().describe('Marca de la tarjeta; nula en transferencias, en métodos anteriores o si el método ya no existe'),
     ultimosDigitos: z.string().nullable().describe('Últimos 4 dígitos del método guardado; nulo si ya no existe'),
     fechaTransaccion: z.string().nullable(), fechaCreacion: z.string(),
   }).meta({ id: 'PagoDelHistorial' })),

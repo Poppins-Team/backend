@@ -57,4 +57,5 @@ export const TABLE_OWNERS: Readonly<Record<string, TableOwner>> = {
   // auditoria
   'bitacora_auditoria': { module: 'audit', mandate: 'I' },
   'interno.outbox': { module: 'audit', mandate: 'LE' },
+  'interno.parametro': { module: 'administration', mandate: 'LE' },
 };

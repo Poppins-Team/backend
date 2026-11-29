@@ -1,3 +1,4 @@
+import { fixedSettings } from '../../support/settings.js';
 import { describe, expect, it } from 'vitest';
 import { createBookingCancellationService } from '../../../src/application/bookings/cancellation.js';
 import { createCancellationSettlement } from '../../../src/application/payments/cancellation-settlement.js';
@@ -32,7 +33,7 @@ function setup(state: BookingState, options: { owner?: string; charged?: number 
     supply: { releaseSlot: async (slotId) => { calls.released.push(slotId); } },
     enqueue: async (e: OutboxEvent) => { calls.events.push(e.eventType); },
     unitOfWork: { run: (work) => work(TX) },
-    penalties: { confirmedPercent: 15, onTheWayPercent: 30 },
+    settings: fixedSettings(),
   });
   return { service, booking, calls };
 }
@@ -94,7 +95,7 @@ describe('liquidación de la cancelación', () => {
         settleCancellation: async (_id, s) => { settled.push(s); },
       },
       enqueue: async (e) => { events.push(e); },
-      defaultCommission: 15,
+      settings: fixedSettings(),
     });
     return { settlement, settled, events };
   }

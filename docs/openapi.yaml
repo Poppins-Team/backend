@@ -612,6 +612,150 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+  /admin/configuracion:
+    get:
+      summary: "Parámetros generales: comisión por defecto, ITBIS, penalidades, tolerancia de puntualidad y SLA de tickets (todos los niveles; aal2)"
+      tags:
+        - admin
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "200":
+          description: Parámetros
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ParametrosGenerales"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Nivel no permitido o sesión sin aal2
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    patch:
+      summary: "Cambiar parámetros (sesión sensible). Aplica solo a operaciones nuevas: lo ya congelado en reservas y pagos no cambia. Cada cambio queda en la bitácora (superadmin; aal2)"
+      tags:
+        - admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CambioParametros"
+            example:
+              itbis: 16
+              slaHoras:
+                alta: 24
+                baja: null
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "200":
+          description: Parámetros
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ParametrosGenerales"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Nivel no permitido o sesión sin aal2
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /admin/cuentas:
     get:
       summary: Cuentas de los cuatro roles, con filtro por rol, estado y texto (superadmin, operaciones y soporte; aal2)
@@ -12359,6 +12503,59 @@ components:
       required:
         - predeterminado
       additionalProperties: false
+    CambioParametros:
+      type: object
+      properties:
+        comisionPorDefecto:
+          type: number
+          minimum: 0
+          maximum: 100
+          multipleOf: 0.01
+        itbis:
+          type: number
+          minimum: 0
+          maximum: 100
+          multipleOf: 0.01
+        penalidadConfirmada:
+          type: number
+          minimum: 0
+          maximum: 100
+          multipleOf: 0.01
+        penalidadEnCamino:
+          type: number
+          minimum: 0
+          maximum: 100
+          multipleOf: 0.01
+        toleranciaPuntualidadMinutos:
+          type: integer
+          minimum: 0
+          maximum: 1440
+        slaHoras:
+          type: object
+          properties:
+            alta:
+              anyOf:
+                - type: number
+                  exclusiveMinimum: 0
+                  maximum: 8760
+                  multipleOf: 0.01
+                - type: "null"
+            media:
+              anyOf:
+                - type: number
+                  exclusiveMinimum: 0
+                  maximum: 8760
+                  multipleOf: 0.01
+                - type: "null"
+            baja:
+              anyOf:
+                - type: number
+                  exclusiveMinimum: 0
+                  maximum: 8760
+                  multipleOf: 0.01
+                - type: "null"
+          additionalProperties: false
+      additionalProperties: false
     CambioPerfil:
       type: object
       properties:
@@ -13991,6 +14188,15 @@ components:
           type:
             - string
             - "null"
+        marca:
+          anyOf:
+            - type: string
+              enum:
+                - visa
+                - mastercard
+                - american_express
+                - otra
+            - type: "null"
         vencimiento:
           type:
             - string
@@ -14003,6 +14209,7 @@ components:
         - idMetodoPago
         - tipo
         - ultimosDigitos
+        - marca
         - vencimiento
         - predeterminado
         - fechaCreacion
@@ -14420,6 +14627,14 @@ components:
         ultimosDigitos:
           type: string
           pattern: ^\d{4}$
+        marca:
+          description: Solo para tarjetas
+          type: string
+          enum:
+            - visa
+            - mastercard
+            - american_express
+            - otra
         vencimiento:
           type: string
           pattern: ^(0[1-9]|1[0-2])\/\d{2}$
@@ -14658,6 +14873,16 @@ components:
               fecha:
                 type: string
                 description: Fecha ISO 8601
+              valorAnterior:
+                description: Valor de configuración antes del cambio (nulo si la acción no cambia un valor)
+                type:
+                  - string
+                  - "null"
+              valorNuevo:
+                description: Valor de configuración después del cambio
+                type:
+                  - string
+                  - "null"
             required:
               - idBitacora
               - idAdministrador
@@ -14666,6 +14891,8 @@ components:
               - entidad
               - idEntidad
               - fecha
+              - valorAnterior
+              - valorNuevo
             additionalProperties: false
         pagina:
           type: integer
@@ -16078,6 +16305,81 @@ components:
         - estadoReserva
         - fechaLiquidacion
         - intentos
+      additionalProperties: false
+    ParametrosGenerales:
+      type: object
+      properties:
+        comisionPorDefecto:
+          type: number
+          minimum: 0
+          maximum: 100
+          multipleOf: 0.01
+          description: Comisión de Poppins (%) cuando la empresa no tiene una propia
+        itbis:
+          type: number
+          minimum: 0
+          maximum: 100
+          multipleOf: 0.01
+          description: ITBIS (%) que se congela al agendar
+        penalidadConfirmada:
+          type: number
+          minimum: 0
+          maximum: 100
+          multipleOf: 0.01
+          description: Penalidad (%) al cancelar una reserva confirmada
+        penalidadEnCamino:
+          type: number
+          minimum: 0
+          maximum: 100
+          multipleOf: 0.01
+          description: Penalidad (%) al cancelar con el personal en camino
+        toleranciaPuntualidadMinutos:
+          type: integer
+          minimum: 0
+          maximum: 1440
+        slaHoras:
+          type: object
+          properties:
+            alta:
+              anyOf:
+                - type: number
+                  exclusiveMinimum: 0
+                  maximum: 8760
+                  multipleOf: 0.01
+                - type: "null"
+            media:
+              anyOf:
+                - type: number
+                  exclusiveMinimum: 0
+                  maximum: 8760
+                  multipleOf: 0.01
+                - type: "null"
+            baja:
+              anyOf:
+                - type: number
+                  exclusiveMinimum: 0
+                  maximum: 8760
+                  multipleOf: 0.01
+                - type: "null"
+          required:
+            - alta
+            - media
+            - baja
+          additionalProperties: false
+          description: Horas de SLA por prioridad del ticket; null = sin SLA
+        fechaActualizacion:
+          description: Último cambio de cualquier parámetro
+          type:
+            - string
+            - "null"
+      required:
+        - comisionPorDefecto
+        - itbis
+        - penalidadConfirmada
+        - penalidadEnCamino
+        - toleranciaPuntualidadMinutos
+        - slaHoras
+        - fechaActualizacion
       additionalProperties: false
     PerfilCreado:
       type: object

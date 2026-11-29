@@ -4,6 +4,7 @@ import type {
   AdminCompanyDetail, AdminCompanySummary, AdminStaffVerificationDetail, AdminVerificationSummary, CompanyOperationalState, VerificationSubject,
 } from '../../domain/administration/repositories/review-queries.js';
 import type { VerificationState } from '../../domain/administration/repositories/company-verifications.js';
+import type { Settings, SettingsProvider } from '../../domain/administration/repositories/settings.js';
 import type { Transaction } from '../../domain/common/unit-of-work.js';
 import type { ActorContext } from '../../domain/identity/actor.js';
 export type { CompanyOperationalState, VerificationDocument, VerificationRecord };
@@ -11,6 +12,33 @@ export { COMPANY_DOCUMENT_TYPES, type CompanyDocumentType, type VerificationStat
 
 /** Contrato del módulo administration: abre la verificación `pendiente` de una empresa con sus documentos. */
 export type OpenCompanyVerification = (companyId: string, documents: readonly VerificationDocument[], tx: Transaction) => Promise<string>;
+
+export type { Settings, SettingsProvider } from '../../domain/administration/repositories/settings.js';
+
+/** CO-5: lo que el backoffice ve de los parámetros generales. */
+export interface SettingsView extends Omit<Settings, 'slaHours'> {
+  slaHours: { alta: number | null; media: number | null; baja: number | null };
+  /** Último cambio de cualquier parámetro; null si nunca se guardó. */
+  updatedAt: Date | null;
+}
+
+/** CO-5: cambios parciales; un SLA en null quita el SLA de esa prioridad. */
+export interface SettingsChanges {
+  defaultCommission?: number;
+  itbisRate?: number;
+  confirmedCancellationPenalty?: number;
+  enRouteCancellationPenalty?: number;
+  punctualityToleranceMinutes?: number;
+  slaHours?: { alta?: number | null; media?: number | null; baja?: number | null };
+}
+
+/** Parámetros generales (DC-9): los casos de uso leen `current()`; el backoffice ve y edita. */
+export interface SettingsService extends SettingsProvider {
+  /** Cualquier nivel de administrador. */
+  view(actor: ActorContext): Promise<SettingsView>;
+  /** Solo superadmin. Cada cambio queda en la bitácora con el valor anterior y el nuevo. */
+  update(actor: ActorContext, changes: SettingsChanges): Promise<SettingsView>;
+}
 
 export { STAFF_DOCUMENT_TYPES, type StaffDocumentType, type StaffVerificationDocument } from '../../domain/administration/repositories/staff-verifications.js';
 

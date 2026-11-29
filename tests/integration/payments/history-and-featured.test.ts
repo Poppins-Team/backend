@@ -67,8 +67,8 @@ describe('destacadas e historial de pagos del hogar', () => {
     await run.factory.booking('confirmada', { household: other, priceCents: 300_000 });
 
     const methodId = (await run.pool.query<{ id: string }>(
-      `insert into public.metodo_pago (id_usuario, metodo_pago_tipo, ultimos_digitos, vencimiento, token_pasarela, es_predeterminado)
-       values ($1, 'tarjeta_credito', $2, '12/30', $3, true) returning id_metodo_pago as id`,
+      `insert into public.metodo_pago (id_usuario, metodo_pago_tipo, ultimos_digitos, vencimiento, token_pasarela, es_predeterminado, marca)
+       values ($1, 'tarjeta_credito', $2, '12/30', $3, true, 'visa') returning id_metodo_pago as id`,
       [mine.profileId, cipher.encrypt('4242', LAST_DIGITS_CONTEXT), cipher.encrypt('tok_CANARIO-secreto', TOKEN_CONTEXT)])).rows[0]!.id;
     run.registry.addRow('public.metodo_pago', methodId);
     await run.pool.query('update public.pago set id_metodo_pago = $1 where id_pago = $2', [methodId, first.paymentId]);
@@ -80,9 +80,9 @@ describe('destacadas e historial de pagos del hogar', () => {
     const rows: { idPago: string; ultimosDigitos: string | null; montoCobradoCentavos: number; estado: string; codigoReserva: string }[] = res.body.elementos;
     expect(rows.map((r) => r.idPago).sort()).toEqual([first.paymentId, second.paymentId].sort());
     expect(rows.find((r) => r.idPago === first.paymentId)).toMatchObject({
-      ultimosDigitos: '4242', montoCobradoCentavos: 100_000, estado: 'aprobado', codigoReserva: first.code, metodoPago: 'tarjeta_credito',
+      ultimosDigitos: '4242', marca: 'visa', montoCobradoCentavos: 100_000, estado: 'aprobado', codigoReserva: first.code, metodoPago: 'tarjeta_credito',
     });
-    expect(rows.find((r) => r.idPago === second.paymentId)).toMatchObject({ ultimosDigitos: null, montoCobradoCentavos: 200_000 });
+    expect(rows.find((r) => r.idPago === second.paymentId)).toMatchObject({ ultimosDigitos: null, marca: null, montoCobradoCentavos: 200_000 });
     expect(JSON.stringify(res.body)).not.toMatch(/token|CANARIO|pasarela/i);
 
     const page = await request(app).get('/api/v1/hogar/pagos').query({ limite: 1, pagina: 2 }).set(h);

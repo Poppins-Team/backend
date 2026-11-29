@@ -28,6 +28,8 @@ import { createEnqueueEvent } from '../application/audit/enqueue-event.js';
 import { createOpenTicket } from '../application/support/open-ticket.js';
 import { createHouseholdTicketService } from '../application/support/household-tickets.js';
 import { createBookingCancellationService } from '../application/bookings/cancellation.js';
+import { createSettingsService } from '../application/administration/settings.js';
+import { SettingsPg } from '../infrastructure/repositories/administration/settings.pg.js';
 import { createCancellationSettlement } from '../application/payments/cancellation-settlement.js';
 import { createTrackingService } from '../application/tracking/tracking-service.js';
 import { TrackingQueriesPg } from '../infrastructure/repositories/tracking/tracking-queries.pg.js';
@@ -180,11 +182,17 @@ export function createContainer(config: Config): Container {
   const notify = createNotify({
     notifications, recipients: new NotificationRecipientsPg(pool), preferences: notificationPreferences, push: adapters.push, logger,
   });
-  const cancellationSettlement = createCancellationSettlement({ payments: paymentsRepo, enqueue: enqueueEvent, defaultCommission: config.business.defaultCommission });
+  // CO-5 (DC-9): los parámetros generales viven en interno.parametro; el .env es solo la semilla de las claves que falten.
+  const settings = createSettingsService({
+    store: new SettingsPg(pool),
+    defaults: { ...config.business, slaHours: config.slaHours },
+    unitOfWork, audit: recordAudit, clock,
+  });
+  const cancellationSettlement = createCancellationSettlement({ payments: paymentsRepo, enqueue: enqueueEvent, settings });
 
   // Instancia única de TicketsPg para compartir entre openTicket y householdTickets
   const tickets = new TicketsPg(pool);
-  const openTicket = createOpenTicket({ tickets, clock: clock, slaHours: config.slaHours });
+  const openTicket = createOpenTicket({ tickets, clock: clock, settings });
   const idempotency = new IdempotencyStorePg(pool);
   const trackingQueries = new TrackingQueriesPg(pool);
   const checkout = createCheckoutService({
@@ -196,7 +204,7 @@ export function createContainer(config: Config): Container {
     gateway: adapters.gateway,
     unitOfWork,
     clock: clock,
-    defaultCommission: config.business.defaultCommission,
+    settings,
   });
   // Worker (CP7.2): primero lo idempotente (tiempo real, reembolso con referencia por evento) y `notificar` al final,
   // así un fallo del publicador se reintenta sin duplicar notificaciones.
@@ -268,7 +276,7 @@ export function createContainer(config: Config): Container {
         addresses: householdData,
         unitOfWork,
         clock: clock,
-        itbisRate: config.business.itbisRate,
+        settings,
       }),
       payments: {
         methods: createPaymentMethodService({ methods: paymentMethodsRepo, gateway: adapters.gateway, unitOfWork }),
@@ -305,7 +313,7 @@ export function createContainer(config: Config): Container {
           audit: recordAudit,
           unitOfWork,
           clock: clock,
-          toleranceMinutes: config.business.punctualityToleranceMinutes,
+          settings,
         }),
         tickets: createCompanyTicketService({
           tickets,
@@ -371,13 +379,14 @@ export function createContainer(config: Config): Container {
           audit: recordAudit,
           unitOfWork,
           timeZone: BUSINESS_TIME_ZONE,
-          defaultCommission: config.business.defaultCommission,
+          settings,
         }),
         support: createAdminSupportService({ tickets, incidents, enqueue: enqueueEvent, audit: recordAudit, unitOfWork, clock: clock }),
         moderation: createReviewModerationService({ reviews: reviewsRepo, audit: recordAudit, unitOfWork }),
         bookings: createAdminBookingService({
           bookings: bookingsRepo, supply: bookingSupply, settlement: cancellationSettlement, enqueue: enqueueEvent, audit: recordAudit, unitOfWork,
         }),
+        settings,
         bookingQueries: createAdminBookingQueryService({ queries: new AdminBookingQueriesPg(pool), audit: recordAudit }),
         reports: createReportsService({ queries: new ReportQueriesPg(pool), clock: clock, timeZone: BUSINESS_TIME_ZONE }),
         catalog: createCatalogAdminService({ catalog: new CatalogAdminPg(pool), audit: recordAudit, unitOfWork }),
@@ -390,7 +399,7 @@ export function createContainer(config: Config): Container {
         supply: bookingSupply,
         enqueue: enqueueEvent,
         unitOfWork,
-        penalties: { confirmedPercent: config.business.confirmedCancellationPenalty, onTheWayPercent: config.business.enRouteCancellationPenalty },
+        settings,
       }),
       support: {
         householdTickets: createHouseholdTicketService({

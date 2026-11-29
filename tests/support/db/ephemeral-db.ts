@@ -53,6 +53,12 @@ export const SQL_FILES = {
   m004Reverse: 'db/migrations/reverse/M-004_reported_reviews_still_count.reverse.sql',
   m005: 'db/migrations/M-005_realtime_publish_without_event.sql',
   m005Reverse: 'db/migrations/reverse/M-005_realtime_publish_without_event.reverse.sql',
+  m006: 'db/migrations/M-006_general_parameters.sql',
+  m006Reverse: 'db/migrations/reverse/M-006_general_parameters.reverse.sql',
+  m009: 'db/migrations/M-009_arrival_and_start_in_two_steps.sql',
+  m009Reverse: 'db/migrations/reverse/M-009_arrival_and_start_in_two_steps.reverse.sql',
+  m010: 'db/migrations/M-010_audit_log_values.sql',
+  m010Reverse: 'db/migrations/reverse/M-010_audit_log_values.reverse.sql',
   catalogSeed: 'db/seeds/001_catalog.sql',
 } as const;
 

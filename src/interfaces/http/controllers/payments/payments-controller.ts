@@ -63,7 +63,7 @@ export function paymentHistoryController(history: PaymentHistoryService): Reques
       elementos: page.items.map((p) => ({
         idPago: p.paymentId, idReserva: p.bookingId, codigoReserva: p.bookingCode, estado: p.state,
         montoCobradoCentavos: p.chargedCents, montoReembolsadoCentavos: p.refundedCents, metodoPago: p.methodType,
-        ultimosDigitos: p.lastDigits, fechaTransaccion: p.transactionDate?.toISOString() ?? null, fechaCreacion: p.createdAt.toISOString(),
+        ultimosDigitos: p.lastDigits, marca: p.brand, fechaTransaccion: p.transactionDate?.toISOString() ?? null, fechaCreacion: p.createdAt.toISOString(),
       })),
       pagina: page.page, limite: page.limit, total: page.total,
     });

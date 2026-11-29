@@ -1,3 +1,4 @@
+import type { SettingsProvider } from '../administration/contract.js';
 import type { CompanyInsightsQueries, CompanyMetrics } from '../../domain/company_operations/repositories/company-insights.js';
 import type { UnitOfWork } from '../../domain/common/unit-of-work.js';
 import type { ActorContext } from '../../domain/identity/actor.js';
@@ -15,8 +16,8 @@ export interface CompanyInsightsDeps {
   audit: RecordAudit;
   unitOfWork: UnitOfWork;
   clock: Clock;
-  /** Minutos de gracia para contar una llegada como puntual (`PUNCTUALITY_TOLERANCE_MINUTES`). */
-  toleranceMinutes: number;
+  /** Los minutos de gracia para contar una llegada como puntual salen de los parámetros generales. */
+  settings: SettingsProvider;
 }
 
 const DAY_MS = 86_400_000;
@@ -65,7 +66,8 @@ export function createCompanyInsightsService(deps: CompanyInsightsDeps): Company
 
   async function metrics(actor: ActorContext, q: { from?: Date; to?: Date }) {
     const r = range(q);
-    return { ...r, toleranceMinutes: deps.toleranceMinutes, metrics: await deps.queries.metrics(companyOf(actor), r, deps.toleranceMinutes) };
+    const toleranceMinutes = (await deps.settings.current()).punctualityToleranceMinutes;
+    return { ...r, toleranceMinutes, metrics: await deps.queries.metrics(companyOf(actor), r, toleranceMinutes) };
   }
 
   const page = (q: { page?: number; limit?: number }) =>

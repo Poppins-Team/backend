@@ -15,6 +15,9 @@ export interface AuditEvent {
    * para él: solo llega al log estructurado. Nunca datos sensibles.
    */
   detail?: Record<string, string>;
+  /** M-010: el valor antes y después de un cambio de configuración; va a la bitácora. Nunca datos sensibles. */
+  previousValue?: string | null;
+  newValue?: string | null;
 }
 
 /**
