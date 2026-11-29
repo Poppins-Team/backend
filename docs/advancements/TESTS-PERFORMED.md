@@ -1,7 +1,7 @@
 # Pruebas realizadas — Backend Poppins (ORDEN-CC-BACKEND-1)
 
-Resumen: 453 pruebas · 453 pasan · 27 defectos encontrados y corregidos · cobertura 94.18 % líneas
-Última actualización: CP9.1 · sobre d8e43f6 · 2026-11-27
+Resumen: 467 pruebas · 467 pasan · 27 defectos encontrados y corregidos · cobertura — % líneas
+Última actualización: CP10.2 · sobre 1874f6d · 2026-11-29
 
 ## Matriz requisito → pruebas
 
@@ -28,7 +28,7 @@ Resumen: 453 pruebas · 453 pasan · 27 defectos encontrados y corregidos · cob
 | RS-04 | PR-14-014, PR-14-015, PR-14-020, PR-14-021, PR-21-011, PR-21-014, PR-21-021, PR-21-024, PR-23-019, PR-81-004, PR-81-005 | ✅ |
 | RS-05 | PR-22-003, PR-22-013 | ✅ |
 | RS-06 | PR-00-003, PR-00-004, PR-14-012, PR-14-018, PR-21-008, PR-21-016, PR-22-001, PR-22-012, PR-23-004, PR-81-003, PR-81-007 | ✅ |
-| RS-07 | PR-21-009, PR-22-008, PR-22-009, PR-22-010, PR-22-014, PR-23-011, PR-31-004, PR-31-008, PR-32-003, PR-32-004, PR-33-003, PR-33-008, PR-34-006, PR-34-007, PR-34-008, PR-34-009, PR-34-010, PR-34-028, PR-35-002, PR-35-003, PR-35-012, PR-35-014, PR-35-016, PR-35-025, PR-35-035, PR-36-003, PR-36-012, PR-36-014, PR-41-003, PR-41-013, PR-42-005, PR-42-012, PR-44-002, PR-44-010, PR-45-005, PR-45-006, PR-45-007, PR-45-012, PR-51-008, PR-51-009, PR-51-018, PR-61-002, PR-64-002, PR-71-005, PR-71-007 | ✅ |
+| RS-07 | PR-21-009, PR-22-008, PR-22-009, PR-22-010, PR-22-014, PR-23-011, PR-31-004, PR-31-008, PR-32-003, PR-32-004, PR-33-003, PR-33-008, PR-34-006, PR-34-007, PR-34-008, PR-34-009, PR-34-010, PR-34-028, PR-35-002, PR-35-003, PR-35-012, PR-35-014, PR-35-016, PR-35-025, PR-35-035, PR-36-003, PR-36-012, PR-36-014, PR-41-003, PR-41-013, PR-42-005, PR-42-012, PR-44-002, PR-44-010, PR-45-005, PR-45-006, PR-45-007, PR-45-012, PR-51-008, PR-51-009, PR-51-018, PR-61-002, PR-64-002, PR-71-005, PR-71-007, PR-102-002 | ✅ |
 | RS-08 | PR-12-005, PR-13-002, PR-13-015, PR-13-021, PR-23-021, PR-24-008, PR-24-010, PR-81-012 | ✅ |
 | RS-09 | PR-00-001, PR-13-016, PR-31-009, PR-81-001, PR-81-002 | ✅ |
 | RS-10 | PR-35-013, PR-36-013, PR-64-005, PR-64-007 | ✅ |
@@ -43,7 +43,7 @@ Resumen: 453 pruebas · 453 pasan · 27 defectos encontrados y corregidos · cob
 | RS-19 | PR-15-004, PR-15-005, PR-73-001, PR-73-002, PR-73-003, PR-73-004, PR-73-005 | ✅ |
 | RS-20 | PR-14-006, PR-14-007, PR-33-002, PR-33-007, PR-34-012, PR-34-013, PR-34-014, PR-34-015, PR-34-018, PR-34-019, PR-34-020, PR-34-024, PR-34-025, PR-34-026, PR-34-029, PR-82-002 | ✅ |
 | RS-21 | PR-00-004, PR-00-006, PR-15-012, PR-65-007, PR-81-010 | ✅ |
-| RS-22 | PR-12-007, PR-12-008, PR-12-010, PR-12-011, PR-12-017, PR-12-022, PR-13-002, PR-13-004, PR-13-017, PR-13-020, PR-13-022, PR-13-024, PR-14-004, PR-21-002 | ✅ |
+| RS-22 | PR-12-007, PR-12-008, PR-12-010, PR-12-011, PR-12-017, PR-12-022, PR-13-002, PR-13-004, PR-13-017, PR-13-020, PR-13-022, PR-13-024, PR-13-025, PR-14-004, PR-21-002 | ✅ |
 | RS-23 | PR-12-012, PR-12-013, PR-12-021 | ✅ |
 | RS-24 | PR-15-002 | ✅ |
 | RS-25 | — (fuera de esta orden: operación del proyecto (§13): otra orden) | ➖ |
@@ -83,6 +83,7 @@ Resumen: 453 pruebas · 453 pasan · 27 defectos encontrados y corregidos · cob
 | A5 | PR-11-007, PR-11-011, PR-81-002 | ✅ |
 | A6 | PR-11-001, PR-11-002, PR-11-003 | ✅ |
 | Anexo C | PR-15-006, PR-15-007, PR-15-023, PR-45-002 | ✅ |
+| CO-2 | PR-102-003, PR-102-006 | ✅ |
 | CP1.2 | PR-21-022 | ✅ |
 | CP2.1 | PR-21-003, PR-21-004, PR-21-005, PR-21-006, PR-21-010, PR-21-012, PR-21-013, PR-21-015, PR-21-016, PR-21-017, PR-21-019, PR-21-023 | ✅ |
 | CP2.2 | PR-22-004, PR-22-005, PR-22-006, PR-22-007, PR-22-015, PR-22-018 | ✅ |
@@ -133,10 +134,17 @@ Resumen: 453 pruebas · 453 pasan · 27 defectos encontrados y corregidos · cob
 | D-38 | PR-24-009, PR-24-016, PR-35-001, PR-35-010, PR-35-011 | ✅ |
 | D-39 | PR-24-009, PR-24-016 | ✅ |
 | D-40 | PR-00-005 | ✅ |
+| DC-1 | PR-101-001 | ✅ |
+| DC-2 | PR-101-001, PR-101-002, PR-101-003, PR-101-004, PR-101-005, PR-101-006 | ✅ |
+| DC-3 | PR-101-005 | ✅ |
+| DC-4 | PR-102-006 | ✅ |
+| DC-5 | PR-51-003, PR-102-001, PR-102-004, PR-102-005 | ✅ |
+| DC-11 | PR-102-007 | ✅ |
 | DEF-81-01 | PR-81-005 | ✅ |
 | ER v2.1 | PR-00-002 | ✅ |
 | Ley 172-13 | PR-34-029 | ✅ |
 | M-004 | PR-64-005, PR-64-007 | ✅ |
+| OC-1 CO-1 | PR-101-004, PR-101-006 | ✅ |
 | OWASP | PR-65-001 | ✅ |
 | P1 | PR-82-004 | ✅ |
 | P2 | PR-82-005 | ✅ |
@@ -150,13 +158,13 @@ Resumen: 453 pruebas · 453 pasan · 27 defectos encontrados y corregidos · cob
 | Q6 | PR-12-004, PR-12-005, PR-12-006, PR-12-007, PR-12-008, PR-12-009, PR-12-016, PR-12-019 | ✅ |
 | S1 | PR-14-002, PR-21-001, PR-21-017, PR-21-018, PR-21-023, PR-22-011, PR-81-006, PR-81-008 | ✅ |
 | S2 | PR-22-001, PR-22-002, PR-22-012, PR-22-015, PR-22-019, PR-41-010, PR-51-019, PR-61-008, PR-62-001, PR-62-003, PR-62-004, PR-62-005, PR-63-006, PR-64-009, PR-65-006, PR-65-007, PR-81-003, PR-81-004, PR-81-007 | ✅ |
-| S3 | PR-22-009, PR-22-010, PR-22-014, PR-32-001, PR-32-004, PR-32-005, PR-33-008, PR-35-012, PR-35-035, PR-36-012, PR-41-013, PR-42-012, PR-43-011, PR-44-010, PR-45-012, PR-45-013, PR-51-008, PR-51-018, PR-71-005, PR-71-007 | ✅ |
+| S3 | PR-22-009, PR-22-010, PR-22-014, PR-32-001, PR-32-004, PR-32-005, PR-33-008, PR-35-012, PR-35-035, PR-36-012, PR-41-013, PR-42-012, PR-43-011, PR-44-010, PR-45-012, PR-45-013, PR-51-008, PR-51-018, PR-71-005, PR-71-007, PR-102-002 | ✅ |
 | S4 | PR-22-003, PR-22-013, PR-22-019 | ✅ |
 | S5 | PR-24-010, PR-33-008, PR-35-011, PR-36-013, PR-41-011, PR-42-004, PR-42-011, PR-51-013, PR-51-014, PR-51-021, PR-81-012 | ✅ |
 | S6 | PR-31-009, PR-81-001, PR-81-002 | ✅ |
 | S7 | PR-12-001, PR-12-002, PR-12-003, PR-12-004 | ✅ |
 | S8 | PR-24-012, PR-34-027, PR-81-009 | ✅ |
-| S9 | PR-33-003, PR-33-006, PR-35-033, PR-35-034, PR-36-011, PR-43-001, PR-43-002, PR-43-010, PR-43-011, PR-44-012, PR-44-013, PR-51-001, PR-51-002, PR-51-003, PR-51-004, PR-51-015, PR-51-017, PR-51-020, PR-51-021, PR-61-002, PR-61-004, PR-61-010, PR-63-002, PR-63-003, PR-64-002, PR-64-006, PR-64-009, PR-82-001, PR-82-002, PR-82-003 | ✅ |
+| S9 | PR-33-003, PR-33-006, PR-35-033, PR-35-034, PR-36-011, PR-43-001, PR-43-002, PR-43-010, PR-43-011, PR-44-012, PR-44-013, PR-51-001, PR-51-002, PR-51-003, PR-51-004, PR-51-015, PR-51-017, PR-51-020, PR-51-021, PR-61-002, PR-61-004, PR-61-010, PR-63-002, PR-63-003, PR-64-002, PR-64-006, PR-64-009, PR-82-001, PR-82-002, PR-82-003, PR-102-001, PR-102-004 | ✅ |
 | S10 | PR-13-009, PR-13-023, PR-32-002, PR-32-005, PR-51-016, PR-81-011 | ✅ |
 | S11 | PR-14-025, PR-24-001, PR-24-002, PR-24-006, PR-24-011, PR-24-015, PR-42-011, PR-51-005, PR-51-006, PR-51-016, PR-51-017, PR-61-006, PR-61-008 | ✅ |
 | S12 | PR-24-010, PR-24-013 | ✅ |
@@ -1258,3 +1266,34 @@ corrida no lleva la carga (RNF-01 y RD-03 solo los cubren las pruebas de carga);
 (PR-82-004 a 006). PR-13-022 (`statement_timeout` cancela y responde 503) sigue pasando.
 **Defectos:** ninguno nuevo (el aviso estaba anotado en PENDING §2 desde CP1.5).
 **Datos de prueba que quedaron:** ninguno (`clean-tests`: "No hay corridas pendientes de limpiar").
+
+### CP10.1 — OC-1 CO-1: ITBIS 18 % y comisión sobre el subtotal · sobre 1874f6d · 2026-11-29 · corrida —
+
+| ID | Tipo | Qué verifica | Requisitos | Archivo | Resultado | Duración |
+|---|---|---|---|---|---|---|
+| PR-101-001 | unitaria | el ejemplo de la orden: RD$1.800 + RD$300 → ITBIS 378 y total 2.478; con 15 % la comisión es 315 y el neto de la empresa 2.163 | DC-1, DC-2 | tests/unit/shared/commission.test.ts | ✅ pasa | 1 ms |
+| PR-101-002 | unitaria | al retener solo una parte, la base es la parte del subtotal contenida en lo retenido; con todo retenido es el subtotal; sin nada retenido es 0 | DC-2 | tests/unit/shared/commission.test.ts | ✅ pasa | 0 ms |
+| PR-101-003 | unitaria | el redondeo de la comisión es hacia abajo y nunca supera lo retenido | DC-2 | tests/unit/shared/commission.test.ts | ✅ pasa | 0 ms |
+| PR-101-004 | unitaria | con ITBIS el cobro es el total, pero la comisión del 15 % se calcula sobre el subtotal: RD$2.478 → comisión 315 y neto 2.163 | DC-2, OC-1 CO-1 | tests/unit/payments/checkout.test.ts | ✅ pasa | 1 ms |
+| PR-101-005 | unitaria | con ITBIS, la penalidad del 15 % de RD$2.478 retiene 371,70: la comisión se calcula sobre la parte del subtotal que contiene lo retenido (315 → 47,25) y el neto es el resto | DC-2, DC-3 | tests/unit/bookings/cancellation.test.ts | ✅ pasa | 1 ms |
+| PR-101-006 | unitaria | el reembolso parcial de un cobro con ITBIS calcula la comisión sobre el subtotal contenido en lo retenido | DC-2, OC-1 CO-1 | tests/unit/payments/admin-payments.test.ts | ✅ pasa | 0 ms |
+
+**Defectos encontrados y corregidos:** ninguno
+**Métricas del checkpoint:** —
+**Datos de prueba que quedaron:** ninguno
+
+### CP10.2 — OC-1 CO-2: llegada e inicio en dos pasos, estados del ER, disponibilidad y evidencia · sobre 1874f6d · 2026-11-29 · corrida —
+
+| ID | Tipo | Qué verifica | Requisitos | Archivo | Resultado | Duración |
+|---|---|---|---|---|---|---|
+| PR-102-001 | unitaria | iniciar la limpieza exige la llegada (409) y pasa a en_ejecucion con hora de inicio no anterior a la llegada, hito inicio_limpieza y servicio_iniciado; repetirlo es 409 | DC-5, S9 | tests/unit/bookings/field-operations.test.ts | ✅ pasa | 1 ms |
+| PR-102-002 | unitaria | una reserva ajena responde 404 en iniciar-limpieza y registrar-llegada sin cambiar nada | RS-07, S3 | tests/unit/bookings/field-operations.test.ts | ✅ pasa | 0 ms |
+| PR-102-003 | unitaria | el personal cambia su propia disponibilidad (la empresa lo ve); con una reserva en camino o en ejecución no pasa a no_disponible ni a vacaciones (409) pero sí a disponible; otros roles → 404 | CO-2 | tests/unit/company_operations/team.test.ts | ✅ pasa | 0 ms |
+| PR-102-004 | integracion | llegada e inicio en dos pasos: iniciar sin llegada → 409, llegar dos veces → 409, completar sin iniciar → 409; iniciar deja la hora de inicio igual o posterior a la llegada y los hitos llegada e inicio_limpieza en orden | DC-5, S9 | tests/integration/staff/field-operations.test.ts | ✅ pasa | 5452 ms |
+| PR-102-005 | integracion | la base rechaza, aunque se fuerce por SQL, una reserva en_ejecucion sin hora de llegada o con el inicio antes de la llegada (M-009) | DC-5 | tests/integration/staff/field-operations.test.ts | ✅ pasa | 3095 ms |
+| PR-102-006 | integracion | el personal cambia su disponibilidad y la empresa la ve; con una reserva en camino no puede dejar de estar disponible (409); una quinta foto al completar → 400 | CO-2, DC-4 | tests/integration/staff/field-operations.test.ts | ✅ pasa | 5883 ms |
+| PR-102-007 | integracion | GET /yo del personal y del responsable usa los valores del ER: aprobada, certificada, activa (los viejos no aparecen) | DC-11 | tests/integration/staff/field-operations.test.ts | ✅ pasa | 1869 ms |
+
+**Defectos encontrados y corregidos:** ninguno
+**Métricas del checkpoint:** —
+**Datos de prueba que quedaron:** ninguno
