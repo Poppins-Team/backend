@@ -99,7 +99,7 @@ const schema = z
     TRUST_PROXY: z.coerce.number({ error: 'debe ser un número' }).int().min(0).default(0),
 
     DEFAULT_COMMISSION: percentage(15),
-    ITBIS_RATE: percentage(0),
+    ITBIS_RATE: percentage(18),
     CONFIRMED_CANCELLATION_PENALTY: percentage(15),
     EN_ROUTE_CANCELLATION_PENALTY: percentage(30),
     /** CP4.5: minutos de gracia tras la hora agendada para contar una llegada como puntual. */

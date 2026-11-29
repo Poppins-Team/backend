@@ -11,7 +11,7 @@ const TX = { type: 'transaction' as const };
 
 function setup(state: BookingState, options: { owner?: string; charged?: number | null; cancelFromReturnsNull?: boolean } = {}) {
   const booking: PayableBooking = {
-    bookingId: 'r-1', householdId: options.owner ?? 'hogar-1', code: 'PP-AAAAAA', state, totalCents: 100_000, createdAt: new Date(), slotId: 'cupo-1',
+    bookingId: 'r-1', householdId: options.owner ?? 'hogar-1', code: 'PP-AAAAAA', state, subtotalCents: 100_000, totalCents: 100_000, createdAt: new Date(), slotId: 'cupo-1',
   };
   const calls = { cancelFrom: [] as { from: readonly BookingState[]; reason: string }[], released: [] as string[], settled: [] as number[], events: [] as string[] };
   const charged = options.charged === undefined ? 100_000 : options.charged;
@@ -84,12 +84,12 @@ describe('cancelar como hogar', () => {
 });
 
 describe('liquidación de la cancelación', () => {
-  function settlementSetup(rate: number | null, charged: number | null) {
+  function settlementSetup(rate: number | null, charged: number | null, subtotal: number | null = charged) {
     const settled: unknown[] = [];
     const events: OutboxEvent[] = [];
     const settlement = createCancellationSettlement({
       payments: {
-        approvedCharge: async () => (charged === null ? null : { chargedCents: charged }),
+        approvedCharge: async () => (charged === null ? null : { chargedCents: charged, subtotalCents: subtotal ?? charged }),
         commissionRate: async () => rate,
         settleCancellation: async (_id, s) => { settled.push(s); },
       },
@@ -98,6 +98,15 @@ describe('liquidación de la cancelación', () => {
     });
     return { settlement, settled, events };
   }
+
+  it('PR-101-005 · con ITBIS, la penalidad del 15 % de RD$2.478 retiene 371,70: la comisión se calcula sobre la parte del subtotal que contiene lo retenido (315 → 47,25) y el neto es el resto [DC-2, DC-3]', async () => {
+    const s = settlementSetup(null, 247_800, 210_000);
+    expect(await s.settlement.settle('r-1', 37_170, TX)).toEqual({ refundCents: 210_630 });
+    expect(s.settled).toEqual([{ commissionCents: 4_725, netCents: 32_445, refundCents: 210_630, fullRefund: false }]);
+    const full = settlementSetup(null, 247_800, 210_000);
+    await full.settlement.settle('r-1', 247_800, TX);
+    expect(full.settled).toEqual([{ commissionCents: 31_500, netCents: 216_300, refundCents: 0, fullRefund: false }]);
+  });
 
   it('PR-35-027 · comisión y neto sobre lo retenido con la tasa de la empresa (10 %: 1_500 y 13_500), reembolso del resto con reembolso_requerido; sin tasa usa la comisión por defecto; sin pago aprobado no hace nada [§7.4, D-26]', async () => {
     const withRate = settlementSetup(10, 100_000);

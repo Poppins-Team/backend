@@ -35,3 +35,19 @@ export function percentOf(amount: Cents, percentage: number, rounding: 'arriba' 
   }
   return Number(quotient);
 }
+
+/**
+ * DC-2 (OC-CC-BACKEND-1): la comisión de Poppins se calcula sobre el subtotal **sin ITBIS**. Cuando solo se retiene una
+ * parte del cobro (cancelación con penalidad o reembolso parcial), la base es la parte del subtotal contenida en lo
+ * retenido: `retenido × subtotal / cobrado`, redondeada hacia abajo. Con todo retenido, la base es el subtotal.
+ */
+export function commissionOf(retainedCents: Cents, chargedCents: Cents, subtotalCents: Cents, ratePercent: number): Cents {
+  requireCents(retainedCents, 'retenido');
+  requireCents(chargedCents, 'cobrado');
+  requireCents(subtotalCents, 'subtotal');
+  if (retainedCents <= 0 || chargedCents <= 0) return 0;
+  const base = retainedCents >= chargedCents
+    ? subtotalCents
+    : Number((BigInt(retainedCents) * BigInt(subtotalCents)) / BigInt(chargedCents));
+  return percentOf(base, ratePercent, 'abajo');
+}

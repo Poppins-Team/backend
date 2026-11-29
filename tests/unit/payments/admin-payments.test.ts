@@ -10,7 +10,7 @@ const finance: ActorContext = { authId: 'a-1', role: 'administrador', profileId:
 
 interface MemPayment {
   bookingId: string; state: PaymentState; charged: number; refunded: number; reference: string | null; settlement: SettlementState; bookingState: string;
-  rate?: number | null; commission?: number; net?: number;
+  rate?: number | null; subtotal?: number; commission?: number; net?: number;
 }
 
 let payments: Map<string, MemPayment>;
@@ -43,7 +43,7 @@ function service() {
       lockForRefund: async (id) => {
         const p = payments.get(id);
         return p ? {
-          paymentId: id, bookingId: p.bookingId, state: p.state, chargedCents: p.charged, refundedCents: p.refunded, reference: p.reference,
+          paymentId: id, bookingId: p.bookingId, state: p.state, chargedCents: p.charged, subtotalCents: p.subtotal ?? p.charged, refundedCents: p.refunded, reference: p.reference,
           settlementState: p.settlement, commissionRate: p.rate ?? null,
         } : null;
       },
@@ -141,6 +141,13 @@ describe('pagos para la administración', () => {
     expect(payments.get('p-1')).toMatchObject({ refunded: 10_000, commission: 13_500, net: 76_500 });
     expect(await codeOf(service().refund(finance, 'p-5', { amountCents: 1_000, reason: 'Ya liquidado' }))).toBe('409:payment_settled');
     expect(gatewayRefunds.map((g) => g.referencia)).not.toContain('REF-5');
+  });
+
+  it('PR-101-006 · el reembolso parcial de un cobro con ITBIS calcula la comisión sobre el subtotal contenido en lo retenido [DC-2, OC-1 CO-1]', async () => {
+    // Cobro de 247.800 con subtotal 210.000: se reembolsan 100.000 y quedan 147.800 retenidos, que contienen 125.254 de subtotal.
+    payments.set('p-6', { bookingId: 'r-6', state: 'aprobado', charged: 247_800, subtotal: 210_000, refunded: 0, reference: 'REF-6', settlement: 'por_liquidar', bookingState: 'completada' });
+    await service().refund(finance, 'p-6', { amountCents: 100_000, reason: 'Parcial con ITBIS' });
+    expect(payments.get('p-6')).toMatchObject({ refunded: 100_000, commission: 18_788, net: 129_012 });
   });
 
   it('PR-63-003 · liquidar: solo aprobados de reservas completadas y por liquidar; si uno no lo es, 409 con su id y no se liquida ninguno [CP6.3, S9, S15]', async () => {

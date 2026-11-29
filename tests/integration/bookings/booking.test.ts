@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../../../src/app.js';
 import { createContainer, type Container } from '../../../src/composition/container.js';
 import { nullLogger } from '../../../src/shared/log.js';
+import { percentOf } from '../../../src/shared/money.js';
 import type { TestCompany, TestHousehold, TestSlot } from '../../support/factories.js';
 import { startTestRun, type TestRunContext } from '../../support/test-run-context.js';
 
@@ -50,13 +51,15 @@ describe('agendar contra Supabase real', () => {
   it('PR-33-005 · agendar deja la reserva agendada con el precio calculado en el servidor, la dirección congelada, la fecha del cupo y 25 minutos para pagar; un cambio de tarifa posterior no la altera [RF-04, RN-07, D-35]', async () => {
     const o = await offer();
     const household = await run.factory.household();
+    // OC-1 DC-1: el ITBIS (18 % por defecto) sale de la configuración y se redondea a favor del negocio.
+    const itbis = percentOf(200_000, run.config.business.itbisRate, 'arriba');
     const res = await book(household, o, { cantidadHabitaciones: 3, notas: 'Tocar el timbre' });
     expect(res.status).toBe(201);
     expect(res.body).toMatchObject({
       estado: 'agendada', codigo: expect.stringMatching(/^PP-[0-9A-Z]{6}$/), fechaHora: o.slot.startsAt.toISOString(),
       direccion: { calle: household.address.street, sector: household.address.sector, ciudad: household.address.city },
       cantidadHabitaciones: 3, notas: 'Tocar el timbre',
-      desglose: { precioCategoriaCentavos: 150_000, subtotalAdicionalesCentavos: 50_000, subtotalCentavos: 200_000, itbisCentavos: 0, totalCentavos: 200_000 },
+      desglose: { precioCategoriaCentavos: 150_000, subtotalAdicionalesCentavos: 50_000, subtotalCentavos: 200_000, itbisCentavos: itbis, totalCentavos: 200_000 + itbis },
     });
     const created = new Date(res.body.fechaCreacion).getTime();
     expect(new Date(res.body.venceEn).getTime() - created).toBe(25 * 60_000);
@@ -66,7 +69,7 @@ describe('agendar contra Supabase real', () => {
     await run.pool.query("update public.direccion set calle = 'Otra calle' where id_direccion = $1", [household.addressId]);
     const token = (await run.factory.session(household)).accessToken;
     const detail = await request(app).get(`/api/v1/hogar/reservas/${res.body.idReserva}`).set('Authorization', `Bearer ${token}`);
-    expect(detail.body.desglose.totalCentavos).toBe(200_000);
+    expect(detail.body.desglose.totalCentavos).toBe(200_000 + itbis);
     expect(detail.body.direccion.calle).toBe(household.address.street);
   }, 120_000);
 

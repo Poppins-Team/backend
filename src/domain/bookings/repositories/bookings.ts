@@ -65,6 +65,8 @@ export interface PayableBooking {
   householdId: string;
   code: string;
   state: BookingState;
+  /** Subtotal sin ITBIS: la base de la comisión (DC-2). */
+  subtotalCents: number;
   totalCents: number;
   createdAt: Date;
   slotId: string;

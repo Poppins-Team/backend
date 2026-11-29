@@ -5,7 +5,7 @@ import type { PaymentMethods } from '../../domain/payments/repositories/payment-
 import type { Payments } from '../../domain/payments/repositories/payments.js';
 import type { Clock } from '../../shared/clock.js';
 import { Conflict, isAppError, RateLimitExceeded, NotFound } from '../../shared/errors.js';
-import { percentOf } from '../../shared/money.js';
+import { commissionOf } from '../../shared/money.js';
 import type { EnqueueEvent } from '../audit/contract.js';
 import { HOLD_MINUTES, type BookingPaymentTransitions } from '../bookings/contract.js';
 import type { CatalogBookingSupply } from '../catalog/contract.js';
@@ -53,7 +53,7 @@ export function createCheckoutService(deps: CheckoutDeps): CheckoutService {
       if (result === 'aprobado') {
         await deps.payments.setAttemptResult(reference, 'aprobado', null, tx);
         const rate = (await deps.payments.commissionRate(booking.bookingId, tx)) ?? deps.defaultCommission;
-        const commissionCents = percentOf(booking.totalCents, rate, 'abajo');
+        const commissionCents = commissionOf(booking.totalCents, booking.totalCents, booking.subtotalCents, rate);
         await deps.payments.approvePayment(booking.bookingId, {
           reference, transactionDate: date ?? deps.clock.now(), commissionCents, netCents: booking.totalCents - commissionCents,
         }, tx);

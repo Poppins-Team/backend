@@ -10,6 +10,8 @@ export interface RefundablePayment {
   bookingId: string;
   state: PaymentState;
   chargedCents: number;
+  /** Subtotal sin ITBIS de la reserva: la base de la comisión (DC-2). */
+  subtotalCents: number;
   refundedCents: number;
   /** `referencia_transaccion` del cobro aprobado; null si nunca llegó a la pasarela. */
   reference: string | null;

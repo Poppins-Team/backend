@@ -9,7 +9,7 @@ import type { NewReview, ReviewView } from '../../../src/domain/reviews/reposito
 const actor: ActorContext = { authId: 'auth-1', role: 'hogar', profileId: 'hogar-1', aal: 'aal1', accountStatus: 'active' };
 
 function setup(state: BookingState, owner = 'hogar-1') {
-  const booking: PayableBooking = { bookingId: 'r-1', householdId: owner, code: 'PP-AAAAAA', state, totalCents: 100_000, createdAt: new Date(), slotId: 'c-1' };
+  const booking: PayableBooking = { bookingId: 'r-1', householdId: owner, code: 'PP-AAAAAA', state, subtotalCents: 100_000, totalCents: 100_000, createdAt: new Date(), slotId: 'c-1' };
   const stored = new Map<string, NewReview & { reviewId: string }>();
   const events: OutboxEvent[] = [];
   const pages: { limit: number; offset: number }[] = [];
