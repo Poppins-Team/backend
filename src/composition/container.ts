@@ -59,6 +59,8 @@ import { AdminPaymentQueriesPg } from '../infrastructure/repositories/payments/a
 import { AdminPaymentsPg } from '../infrastructure/repositories/payments/admin-payments.pg.js';
 import { createAdminSupportService } from '../application/support/admin-support.js';
 import { createReviewModerationService } from '../application/reviews/moderation.js';
+import { createAdminBookingQueryService } from '../application/bookings/admin-booking-queries.js';
+import { AdminBookingQueriesPg } from '../infrastructure/repositories/bookings/admin-booking-queries.pg.js';
 import { createAdminBookingService } from '../application/bookings/admin-cancellation.js';
 import { createReportsService } from '../application/reports/admin-reports.js';
 import { ReportQueriesPg } from '../infrastructure/repositories/reports/report-queries.pg.js';
@@ -376,6 +378,7 @@ export function createContainer(config: Config): Container {
         bookings: createAdminBookingService({
           bookings: bookingsRepo, supply: bookingSupply, settlement: cancellationSettlement, enqueue: enqueueEvent, audit: recordAudit, unitOfWork,
         }),
+        bookingQueries: createAdminBookingQueryService({ queries: new AdminBookingQueriesPg(pool), audit: recordAudit }),
         reports: createReportsService({ queries: new ReportQueriesPg(pool), clock: clock, timeZone: BUSINESS_TIME_ZONE }),
         catalog: createCatalogAdminService({ catalog: new CatalogAdminPg(pool), audit: recordAudit, unitOfWork }),
         auditLog: createAuditLogService({ queries: new AuditLogQueriesPg(pool) }),

@@ -4,6 +4,7 @@ import {
   categoriesSchema, comparisonQuerySchema, slotsQuerySchema, profileQuerySchema, slotsSchema, companyDetailSchema,
   companiesPageSchema, addonServicesSchema, featuredCompaniesSchema,
 } from '../schemas/catalog/catalog.schema.js';
+import { adminBookingSchema, adminBookingsPageSchema, adminBookingsQuerySchema } from '../schemas/admin/bookings.schema.js';
 import { bookingsQuerySchema, newBookingSchema, bookingsPageSchema, bookingSchema } from '../schemas/bookings/bookings.schema.js';
 import { cancelSchema, trackingSchema, cancellationViewSchema } from '../schemas/bookings/follow-up.schema.js';
 import { reviewsQuerySchema, newReviewSchema, reviewsPageSchema, reviewSchema } from '../schemas/reviews/reviews.schema.js';
@@ -571,6 +572,16 @@ const ADMIN_PAYMENT_ROUTES: readonly DocumentedRoute[] = [
   }),
 ];
 
+const bookingAdminNotFound = { 404: { description: 'Reserva no encontrada', schema: errorSchema } };
+
+/** Administración: consulta de reservas (CO-4, 1.4.5.4). */
+const ADMIN_BOOKING_ROUTES: readonly DocumentedRoute[] = [
+  adminRoute('get', '/admin/reservas', 'Reservas por estado, empresa, fechas o código, paginadas', ALL, [200, 'Página de reservas', adminBookingsPageSchema], { query: adminBookingsQuerySchema }),
+  adminRoute('get', '/admin/reservas/{id}', 'Detalle: precios, pago e intentos (sin tokens), personal, hitos, incidencias y tickets. La calle y la ciudad solo para superadmin, operaciones y soporte; cada consulta queda en la bitácora', ALL, [200, 'Reserva', adminBookingSchema], {
+    responses: bookingAdminNotFound,
+  }),
+];
+
 const SUPPORT = 'superadmin, operaciones y soporte';
 const ticketNotFound = { 404: { description: 'Ticket no encontrado', schema: errorSchema } };
 
@@ -688,6 +699,7 @@ export const DOCUMENTED_ROUTES: readonly DocumentedRoute[] = [
   ...ADMIN_ACCOUNT_ROUTES,
   ...ADMIN_PAYMENT_ROUTES,
   ...ADMIN_SUPPORT_ROUTES,
+  ...ADMIN_BOOKING_ROUTES,
   ...ADMIN_REPORT_ROUTES,
   ...NOTIFICATION_ROUTES,
   {

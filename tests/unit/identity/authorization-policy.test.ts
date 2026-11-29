@@ -51,6 +51,7 @@ describe('política de acceso', () => {
       manage_catalog: ['superadmin', 'operaciones'],
       view_reports: ['superadmin', 'operaciones', 'soporte', 'finanzas'],
       view_audit_log: ['superadmin'],
+      view_bookings: ['superadmin', 'operaciones', 'soporte', 'finanzas'],
     };
     expect(ADMIN_CAPABILITIES).toEqual(expected);
     for (const capability of Object.keys(expected) as AdminCapability[]) {

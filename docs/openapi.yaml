@@ -2541,6 +2541,189 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+  /admin/reservas:
+    get:
+      summary: Reservas por estado, empresa, fechas o código, paginadas (todos los niveles; aal2)
+      tags:
+        - admin
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+        - name: estado
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - agendada
+              - confirmada
+              - en_camino
+              - en_ejecucion
+              - completada
+              - cancelada
+        - name: idEmpresa
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        - name: desde
+          in: query
+          required: false
+          schema: {}
+        - name: hasta
+          in: query
+          required: false
+          schema: {}
+        - name: codigo
+          in: query
+          required: false
+          schema:
+            description: Código de la reserva (exacto, sin importar mayúsculas)
+            type: string
+            minLength: 3
+            maxLength: 50
+        - name: pagina
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 10000
+        - name: limite
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+      responses:
+        "200":
+          description: Página de reservas
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaginaReservasAdmin"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Nivel no permitido o sesión sin aal2
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /admin/reservas/{id}:
+    get:
+      summary: "Detalle: precios, pago e intentos (sin tokens), personal, hitos, incidencias y tickets. La calle y la ciudad solo para superadmin, operaciones y soporte; cada consulta queda en la bitácora (todos los niveles; aal2)"
+      tags:
+        - admin
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "200":
+          description: Reserva
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReservaAdmin"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Nivel no permitido o sesión sin aal2
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Reserva no encontrada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /admin/reservas/{id}/cancelar:
     post:
       summary: "Cancelar por intervención desde confirmada o en camino: libera el cupo y reembolsa el 100 % (§7.4) (superadmin, operaciones y soporte; aal2)"
@@ -15440,6 +15623,79 @@ components:
         - limite
         - total
       additionalProperties: false
+    PaginaReservasAdmin:
+      type: object
+      properties:
+        elementos:
+          type: array
+          items:
+            type: object
+            properties:
+              idReserva:
+                type: string
+                format: uuid
+                pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+              codigo:
+                type: string
+              estado:
+                type: string
+                enum:
+                  - agendada
+                  - confirmada
+                  - en_camino
+                  - en_ejecucion
+                  - completada
+                  - cancelada
+              fechaHora:
+                type: string
+                description: Fecha ISO 8601
+              fechaCreacion:
+                type: string
+                description: Fecha ISO 8601
+              idEmpresa:
+                type: string
+                format: uuid
+                pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+              empresa:
+                type: string
+              categoria:
+                type: string
+              sector:
+                type: string
+              totalCentavos:
+                type: integer
+                minimum: -9007199254740991
+                maximum: 9007199254740991
+            required:
+              - idReserva
+              - codigo
+              - estado
+              - fechaHora
+              - fechaCreacion
+              - idEmpresa
+              - empresa
+              - categoria
+              - sector
+              - totalCentavos
+            additionalProperties: false
+        pagina:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        limite:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        total:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+      required:
+        - elementos
+        - pagina
+        - limite
+        - total
+      additionalProperties: false
     PaginaReservasEmpresa:
       type: object
       properties:
@@ -16636,6 +16892,351 @@ components:
         - desglose
         - venceEn
         - motivoCancelacion
+      additionalProperties: false
+    ReservaAdmin:
+      type: object
+      properties:
+        idReserva:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        codigo:
+          type: string
+        estado:
+          type: string
+          enum:
+            - agendada
+            - confirmada
+            - en_camino
+            - en_ejecucion
+            - completada
+            - cancelada
+        fechaHora:
+          type: string
+          description: Fecha ISO 8601
+        fechaCreacion:
+          type: string
+          description: Fecha ISO 8601
+        idEmpresa:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        empresa:
+          type: string
+        categoria:
+          type: string
+        sector:
+          type: string
+        totalCentavos:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        idHogar:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        direccion:
+          type: object
+          properties:
+            alias:
+              type:
+                - string
+                - "null"
+            calle:
+              type:
+                - string
+                - "null"
+            sector:
+              type: string
+            ciudad:
+              type:
+                - string
+                - "null"
+          required:
+            - alias
+            - calle
+            - sector
+            - ciudad
+          additionalProperties: false
+          description: La calle y la ciudad solo para superadmin, operaciones y soporte (RS-18); finanzas ve el sector
+        cantidadHabitaciones:
+          anyOf:
+            - type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+            - type: "null"
+        notas:
+          type:
+            - string
+            - "null"
+        motivoCancelacion:
+          type:
+            - string
+            - "null"
+        desglose:
+          type: object
+          properties:
+            precioCategoriaCentavos:
+              type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+            adicionales:
+              type: array
+              items:
+                type: object
+                properties:
+                  nombre:
+                    type: string
+                  precioCentavos:
+                    type: integer
+                    minimum: -9007199254740991
+                    maximum: 9007199254740991
+                required:
+                  - nombre
+                  - precioCentavos
+                additionalProperties: false
+            subtotalCentavos:
+              type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+            itbisCentavos:
+              type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+            totalCentavos:
+              type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+          required:
+            - precioCategoriaCentavos
+            - adicionales
+            - subtotalCentavos
+            - itbisCentavos
+            - totalCentavos
+          additionalProperties: false
+        pago:
+          anyOf:
+            - type: object
+              properties:
+                estado:
+                  type: string
+                  enum:
+                    - pendiente
+                    - aprobado
+                    - rechazado
+                    - reembolsado
+                metodoPago:
+                  type: string
+                  enum:
+                    - tarjeta_credito
+                    - tarjeta_debito
+                    - transferencia
+                montoCobradoCentavos:
+                  type: integer
+                  minimum: -9007199254740991
+                  maximum: 9007199254740991
+                comisionCentavos:
+                  type: integer
+                  minimum: -9007199254740991
+                  maximum: 9007199254740991
+                netoCentavos:
+                  type: integer
+                  minimum: -9007199254740991
+                  maximum: 9007199254740991
+                montoReembolsadoCentavos:
+                  type: integer
+                  minimum: -9007199254740991
+                  maximum: 9007199254740991
+                estadoLiquidacion:
+                  type: string
+                  enum:
+                    - por_liquidar
+                    - liquidada
+                referencia:
+                  type:
+                    - string
+                    - "null"
+                fechaTransaccion:
+                  anyOf:
+                    - type: string
+                      description: Fecha ISO 8601
+                    - type: "null"
+                intentos:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      referencia:
+                        type: string
+                      resultado:
+                        type: string
+                      motivo:
+                        type:
+                          - string
+                          - "null"
+                      fecha:
+                        type: string
+                        description: Fecha ISO 8601
+                    required:
+                      - referencia
+                      - resultado
+                      - motivo
+                      - fecha
+                    additionalProperties: false
+              required:
+                - estado
+                - metodoPago
+                - montoCobradoCentavos
+                - comisionCentavos
+                - netoCentavos
+                - montoReembolsadoCentavos
+                - estadoLiquidacion
+                - referencia
+                - fechaTransaccion
+                - intentos
+              additionalProperties: false
+            - type: "null"
+        personal:
+          anyOf:
+            - type: object
+              properties:
+                idPersonal:
+                  type: string
+                  format: uuid
+                  pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                nombres:
+                  type: string
+                apellidos:
+                  type: string
+                fechaAsignacion:
+                  anyOf:
+                    - type: string
+                      description: Fecha ISO 8601
+                    - type: "null"
+                fechaConfirmacionRecepcion:
+                  anyOf:
+                    - type: string
+                      description: Fecha ISO 8601
+                    - type: "null"
+              required:
+                - idPersonal
+                - nombres
+                - apellidos
+                - fechaAsignacion
+                - fechaConfirmacionRecepcion
+              additionalProperties: false
+            - type: "null"
+        horaLlegada:
+          anyOf:
+            - type: string
+              description: Fecha ISO 8601
+            - type: "null"
+        horaInicio:
+          anyOf:
+            - type: string
+              description: Fecha ISO 8601
+            - type: "null"
+        horaFin:
+          anyOf:
+            - type: string
+              description: Fecha ISO 8601
+            - type: "null"
+        hitos:
+          type: array
+          items:
+            type: object
+            properties:
+              evento:
+                type: string
+              etaMinutos:
+                anyOf:
+                  - type: integer
+                    minimum: -9007199254740991
+                    maximum: 9007199254740991
+                  - type: "null"
+              fecha:
+                type: string
+                description: Fecha ISO 8601
+            required:
+              - evento
+              - etaMinutos
+              - fecha
+            additionalProperties: false
+        incidencias:
+          type: array
+          items:
+            type: object
+            properties:
+              idIncidencia:
+                type: string
+                format: uuid
+                pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+              tipo:
+                type: string
+              estado:
+                type: string
+              fechaCreacion:
+                type: string
+                description: Fecha ISO 8601
+            required:
+              - idIncidencia
+              - tipo
+              - estado
+              - fechaCreacion
+            additionalProperties: false
+        tickets:
+          type: array
+          items:
+            type: object
+            properties:
+              idTicket:
+                type: string
+                format: uuid
+                pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+              codigo:
+                type: string
+              tipo:
+                type: string
+              prioridad:
+                type: string
+              estado:
+                type: string
+              fechaCreacion:
+                type: string
+                description: Fecha ISO 8601
+            required:
+              - idTicket
+              - codigo
+              - tipo
+              - prioridad
+              - estado
+              - fechaCreacion
+            additionalProperties: false
+      required:
+        - idReserva
+        - codigo
+        - estado
+        - fechaHora
+        - fechaCreacion
+        - idEmpresa
+        - empresa
+        - categoria
+        - sector
+        - totalCentavos
+        - idHogar
+        - direccion
+        - cantidadHabitaciones
+        - notas
+        - motivoCancelacion
+        - desglose
+        - pago
+        - personal
+        - horaLlegada
+        - horaInicio
+        - horaFin
+        - hitos
+        - incidencias
+        - tickets
       additionalProperties: false
     ReservaCanceladaAdmin:
       type: object

@@ -31,7 +31,7 @@ export function fakeCases(mode: 'unused' | 'notFound' = 'unused'): UseCases {
     },
     staff: { assignments: service('FieldOperationsService') },
     admin: { certification: service('CertificationService'), accounts: service('AdminAccountsService'), payments: service('AdminPaymentsService'),
-      support: service('AdminSupportService'), moderation: service('ReviewModerationService'), bookings: service('AdminBookingService'),
+      support: service('AdminSupportService'), moderation: service('ReviewModerationService'), bookings: service('AdminBookingService'), bookingQueries: service('AdminBookingQueryService'),
       reports: service('ReportsService'), catalog: service('CatalogAdminService'), auditLog: service('AuditLogService'),
     },
     payments: {

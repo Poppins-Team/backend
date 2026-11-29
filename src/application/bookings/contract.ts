@@ -1,4 +1,5 @@
 ﻿import type { BookingDetail, BookingState, BookingSummary } from '../../domain/bookings/repositories/bookings.js';
+import type { AdminBookingDetail, AdminBookingSummary } from '../../domain/bookings/repositories/admin-booking-queries.js';
 import type { StaffAssignmentDetail, StaffAssignmentSummary, StaffBookings } from '../../domain/bookings/repositories/staff-bookings.js';
 import type { ActorContext } from '../../domain/identity/actor.js';
 import type { Incident, IncidentState, IncidentType } from '../support/contract.js';
@@ -86,6 +87,18 @@ export interface FieldOperationsService {
  */
 export interface AdminBookingService {
   cancel(actor: ActorContext, bookingId: string, reason: string): Promise<{ bookingId: string; state: BookingState; refundCents: number }>;
+}
+
+/** CO-4: detalle para el administrador; la calle y la ciudad solo para superadmin, operaciones y soporte (RS-18). */
+export interface AdminBookingView extends Omit<AdminBookingDetail, 'address'> {
+  address: { alias: string | null; street: string | null; sector: string; city: string | null };
+}
+
+/** CO-4: consulta de reservas del administrador (todos los niveles); el detalle queda en la bitácora. */
+export interface AdminBookingQueryService {
+  list(actor: ActorContext, q: { state?: BookingState; companyId?: string; from?: Date; to?: Date; code?: string; page?: number; limit?: number }):
+    Promise<{ items: AdminBookingSummary[]; page: number; limit: number; total: number }>;
+  get(actor: ActorContext, bookingId: string): Promise<AdminBookingView>;
 }
 
 /** CO-2: lo que el equipo de la empresa necesita saber del trabajo en curso del personal. */
