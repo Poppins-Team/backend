@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { errorSchema } from '../schemas/common/error.schema.js';
 import {
   categoriesSchema, comparisonQuerySchema, slotsQuerySchema, profileQuerySchema, slotsSchema, companyDetailSchema,
-  companiesPageSchema, addonServicesSchema,
+  companiesPageSchema, addonServicesSchema, featuredCompaniesSchema,
 } from '../schemas/catalog/catalog.schema.js';
 import { bookingsQuerySchema, newBookingSchema, bookingsPageSchema, bookingSchema } from '../schemas/bookings/bookings.schema.js';
 import { cancelSchema, trackingSchema, cancellationViewSchema } from '../schemas/bookings/follow-up.schema.js';
@@ -65,7 +65,7 @@ import {
   DOCUMENT_FIELDS, completeHouseholdSchema, registeredCompanySchema, createdProfileSchema, companyRegistrationSchema, householdRegistrationSchema,
 } from '../schemas/identity/registration.schema.js';
 import {
-  paymentPageQuerySchema, paymentStatusSchema, startPaymentSchema, receivedNotificationSchema, paymentSessionSchema,
+  paymentHistoryPageSchema, paymentHistoryQuerySchema, paymentPageQuerySchema, paymentStatusSchema, startPaymentSchema, receivedNotificationSchema, paymentSessionSchema,
 } from '../schemas/payments/payments.schema.js';
 import {
   newTicketSchema, newMessageSchema, ticketsQuerySchema, ticketMessageSchema,
@@ -196,6 +196,9 @@ const PAYMENT_ROUTES: readonly DocumentedRoute[] = [
     },
   },
   householdRoute('get', '/hogar/reservas/{id}/pago', 'Estado del pago de una reserva', [200, 'Estado del pago', paymentStatusSchema]),
+  householdRoute('get', '/hogar/pagos', 'Historial de pagos del hogar, paginado: código de reserva, fecha, estado, montos y método (sin token de la pasarela)', [200, 'Página de pagos', paymentHistoryPageSchema], {
+    query: paymentHistoryQuerySchema,
+  }),
   {
     method: 'post',
     path: '/pagos/notificacion',
@@ -712,6 +715,18 @@ export const DOCUMENTED_ROUTES: readonly DocumentedRoute[] = [
     query: comparisonQuerySchema,
     responses: {
       200: { description: 'Página de empresas', schema: companiesPageSchema },
+      401: { description: 'Sin sesión válida', schema: errorSchema },
+      403: { description: 'Solo hogares', schema: errorSchema },
+    },
+  },
+  {
+    method: 'get',
+    path: '/hogar/empresas/destacadas',
+    summary: 'Hasta 6 empresas certificadas por calificación y total de reseñas, con su precio desde (DC-15)',
+    tag: 'hogar',
+    public: false,
+    responses: {
+      200: { description: 'Empresas destacadas', schema: featuredCompaniesSchema },
       401: { description: 'Sin sesión válida', schema: errorSchema },
       403: { description: 'Solo hogares', schema: errorSchema },
     },

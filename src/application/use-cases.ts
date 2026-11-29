@@ -12,7 +12,7 @@ import type {
 } from './identity/contract.js';
 import type { AdminSupportService, CompanyTicketService, HouseholdTicketService } from './support/contract.js';
 import type { NotificationService, PreferencesService } from './notifications/contract.js';
-import type { AdminPaymentsService, CheckoutService, GatewaySimulator, PaymentMethodService } from './payments/contract.js';
+import type { AdminPaymentsService, CheckoutService, GatewaySimulator, PaymentHistoryService, PaymentMethodService } from './payments/contract.js';
 
 /** Agregado de contratos que recibe la capa de interfaces (lo arma `composition/container.ts`). */
 export interface UseCases {
@@ -38,7 +38,7 @@ export interface UseCases {
     support: AdminSupportService; moderation: ReviewModerationService; bookings: AdminBookingService;
     reports: ReportsService; catalog: CatalogAdminService; auditLog: AuditLogService;
   };
-  payments: { methods: PaymentMethodService; checkout: CheckoutService; simulator: GatewaySimulator };
+  payments: { methods: PaymentMethodService; checkout: CheckoutService; history: PaymentHistoryService; simulator: GatewaySimulator };
   notifications: { preferences: PreferencesService; inbox: NotificationService };
   support: { householdTickets: HouseholdTicketService };
 }

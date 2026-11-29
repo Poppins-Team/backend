@@ -1,6 +1,6 @@
 import type { Pool } from 'pg';
 import type {
-  AddonView, CategoryView, CompanyCard, CompanyProfile, CompanySort, CompareCompaniesQuery, ComparisonQueries, ReviewView, SlotView,
+  AddonView, CategoryView, CompanyCard, FeaturedCompany, CompanyProfile, CompanySort, CompareCompaniesQuery, ComparisonQueries, ReviewView, SlotView,
 } from '../../../domain/catalog/repositories/comparison-queries.js';
 import type { Mandate } from '../../../shared/mandate.js';
 import { centsToNumeric, numericToCents } from '../../db/money-pg.js';
@@ -76,6 +76,24 @@ export class ComparisonQueriesPg extends PgRepository implements ComparisonQueri
     const r = await this.query<{ id_servicio_adicional: string; nombre: string }>(undefined,
       'select id_servicio_adicional, nombre from public.servicio_adicional order by nombre, id_servicio_adicional');
     return r.rows.map((a) => ({ addonId: a.id_servicio_adicional, name: a.nombre }));
+  }
+
+  async featuredCompanies(limit: number): Promise<FeaturedCompany[]> {
+    const r = await this.query<{
+      id_empresa: string; nombre_comercial: string; descripcion: string | null; logo_url: string | null;
+      calificacion_promedio: string; total_resenas: number; precio_desde: string;
+    }>(undefined,
+      `select e.id_empresa, e.nombre_comercial, e.descripcion, e.logo_url, e.calificacion_promedio, e.total_resenas,
+              (select min(se.precio) from public.servicio_empresa se where se.id_empresa = e.id_empresa) as precio_desde
+         from public.empresa e
+        where e.estado_operativo = 'certificada'
+          and exists (select 1 from public.servicio_empresa se where se.id_empresa = e.id_empresa)
+        order by e.calificacion_promedio desc, e.total_resenas desc, e.nombre_comercial asc, e.id_empresa asc
+        limit $1`, [limit]);
+    return r.rows.map((c) => ({
+      companyId: c.id_empresa, tradeName: c.nombre_comercial, description: c.descripcion, logoUrl: c.logo_url,
+      rating: Number(c.calificacion_promedio), reviewCount: c.total_resenas, fromPriceCents: numericToCents(c.precio_desde),
+    }));
   }
 
   async compareCompanies(q: CompareCompaniesQuery): Promise<{ items: CompanyCard[]; total: number } | null> {

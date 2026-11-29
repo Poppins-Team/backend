@@ -1,6 +1,6 @@
 import type { NewCompany } from '../../domain/catalog/repositories/companies.js';
 import type {
-  AddonView, CategoryView, CompanyCard, CompanyProfile, CompanySort, ReviewView, SlotView,
+  AddonView, CategoryView, CompanyCard, CompanyProfile, CompanySort, FeaturedCompany, ReviewView, SlotView,
 } from '../../domain/catalog/repositories/comparison-queries.js';
 import type {
   CompanyOperationalStatus, CompanyProfileAdmin, CompanyProfileChanges, CompanyZone, OfferedAddon, OfferedService,
@@ -14,7 +14,7 @@ export type { NewCompany };
 /** Contrato del módulo catalog: alta de una empresa `pendiente` con sus zonas (D-30), dentro de la transacción dada. */
 export type RegisterPendingCompany = (company: NewCompany, tx: Transaction) => Promise<void>;
 
-export type { AddonView, CategoryView, CompanyCard, CompanyProfile, CompanySort, ReviewView, SlotView } from '../../domain/catalog/repositories/comparison-queries.js';
+export type { AddonView, CategoryView, CompanyCard, CompanyProfile, CompanySort, FeaturedCompany, ReviewView, SlotView } from '../../domain/catalog/repositories/comparison-queries.js';
 export { COMPANY_SORTS } from '../../domain/catalog/repositories/comparison-queries.js';
 
 export interface CompareInput {
@@ -43,6 +43,8 @@ export interface CatalogService {
   addons(): Promise<AddonView[]>;
   /** RF-02. `householdId` es el perfil del hogar que compara. 404 si la dirección no es suya. */
   compare(householdId: string, input: CompareInput): Promise<Page<CompanyCard>>;
+  /** DC-15: hasta 6 empresas certificadas, por calificación y total de reseñas, con el precio desde. */
+  featured(): Promise<FeaturedCompany[]>;
   /** RF-03. 404 si no existe o no está certificada. Incluye una página de reseñas visibles. */
   companyProfile(companyId: string, reviews: { page?: number; limit?: number }): Promise<{ profile: CompanyProfile; reviews: Page<ReviewView> }>;
   /** 404 si la empresa no está certificada o no ofrece la categoría. */

@@ -18,6 +18,8 @@ import { createCheckoutService } from '../application/payments/checkout.js';
 import { PaymentsPg } from '../infrastructure/repositories/payments/payments.pg.js';
 import { createPreferencesService } from '../application/notifications/preferences.js';
 import { HouseholdDataPg } from '../infrastructure/repositories/identity/household-data.pg.js';
+import { createPaymentHistoryService } from '../application/payments/payment-history.js';
+import { PaymentHistoryPg } from '../infrastructure/repositories/payments/payment-history.pg.js';
 import { PaymentMethodsPg } from '../infrastructure/repositories/payments/payment-methods.pg.js';
 import { NotificationPreferencesPg } from '../infrastructure/repositories/notifications/preferences.pg.js';
 import { ComparisonQueriesPg } from '../infrastructure/repositories/catalog/comparison-queries.pg.js';
@@ -269,6 +271,7 @@ export function createContainer(config: Config): Container {
       payments: {
         methods: createPaymentMethodService({ methods: paymentMethodsRepo, gateway: adapters.gateway, unitOfWork }),
         checkout,
+        history: createPaymentHistoryService({ queries: new PaymentHistoryPg(pool, cipher) }),
         // Las páginas del simulador existen solo con el simulador activo y fuera de producción (D-13).
         simulator: {
           enabled: config.payments.provider === 'simulator' && config.environment !== 'production',

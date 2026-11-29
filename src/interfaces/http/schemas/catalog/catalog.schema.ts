@@ -53,6 +53,15 @@ export const companiesPageSchema = z
   .object({ elementos: z.array(companyCard), pagina: z.number().int(), limite: z.number().int(), total: z.number().int() })
   .meta({ id: 'PaginaEmpresas' });
 
+export const featuredCompaniesSchema = z
+  .object({
+    elementos: z.array(z.object({
+      idEmpresa: z.uuid(), nombreComercial: z.string(), descripcion: z.string().nullable(), logoUrl: z.string().nullable(),
+      calificacion: z.number(), totalResenas: z.number().int(), precioDesdeCentavos: z.number().int().describe('El precio más bajo entre sus servicios'),
+    }).meta({ id: 'EmpresaDestacada' })).describe('Hasta 6, por calificación y total de reseñas'),
+  })
+  .meta({ id: 'EmpresasDestacadas' });
+
 export const companyDetailSchema = z
   .object({
     idEmpresa: z.uuid(), nombreComercial: z.string(), descripcion: z.string().nullable(), logoUrl: z.string().nullable(),

@@ -1,6 +1,6 @@
 ﻿import type { UseCases } from '../../../../application/use-cases.js';
 import {
-  addonsController, categoriesController, companyProfileController, compareController, freeSlotsController,
+  addonsController, categoriesController, companyProfileController, compareController, featuredController, freeSlotsController,
 } from '../../controllers/catalog/catalog-controller.js';
 import { route, type RouteDefinition } from '../route.js';
 
@@ -11,6 +11,8 @@ export function catalogRoutes(cases: UseCases): RouteDefinition[] {
     route({ method: 'get', path: '/catalogo/categorias', roles: ['anonymous'], handler: categoriesController(catalog) }),
     route({ method: 'get', path: '/catalogo/servicios-adicionales', roles: ['anonymous'], handler: addonsController(catalog) }),
     route({ method: 'get', path: '/hogar/empresas', roles: ['hogar'], handler: compareController(catalog) }),
+    // Antes de /:id para que 'destacadas' no se tome como un id.
+    route({ method: 'get', path: '/hogar/empresas/destacadas', roles: ['hogar'], handler: featuredController(catalog) }),
     route({ method: 'get', path: '/hogar/empresas/:id', roles: ['hogar'], handler: companyProfileController(catalog) }),
     route({ method: 'get', path: '/hogar/empresas/:id/cupos', roles: ['hogar'], handler: freeSlotsController(catalog) }),
   ];
