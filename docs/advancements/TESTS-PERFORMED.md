@@ -1,7 +1,7 @@
 # Pruebas realizadas — Backend Poppins (ORDEN-CC-BACKEND-1)
 
-Resumen: 530 pruebas · 530 pasan · 27 defectos encontrados y corregidos · cobertura 94.44 % líneas
-Última actualización: CP11.0 · sobre d6ed28f · 2026-11-30
+Resumen: 530 pruebas · 530 pasan · 30 defectos encontrados y corregidos · cobertura 94.44 % líneas
+Última actualización: CP11.0 · sobre cbffe9a · 2026-11-30
 
 ## Matriz requisito → pruebas
 
@@ -284,6 +284,64 @@ Al cierre (2026-11-27, consulta directa), todas las tablas de negocio están en 
 | Consentimientos de prueba sin marca | 176 | `version_politica` = `1.0` e `id_auth` nulo. Los dejaron, hasta CP9.1, tres pruebas que creaban cuentas por HTTP con la versión `1.0`; desde CP9.1 envían `prueba-<corrida>`. Hoy no hay usuarios reales, así que son todos de prueba |
 
 Para borrarlos antes del piloto: Randy, con el rol `postgres` (`docs/supabase-setup.md` §3).
+## Cierre de la OC-1 (CP11.0)
+
+**Resultado final** (`npm run verify -- --full --load`, 2026-11-30, con la máquina en reposo): todos los criterios en
+verde. 527 pruebas, todas pasan (Q1) · cobertura de líneas 94,4 % (dominio 97,9 %, aplicación 96,8 %, autenticación y
+autorización 100 %) · tsc y ESLint sin errores · 0 secretos (S17) · 0 vulnerabilidades críticas o altas (S20) · capas A1–A6
+sin violaciones · rutas = OpenAPI (Q4, 6/6) · S1–S21 en verde · arranque dentro de 5 s (P3) · carga con 40 usuarios (P1) ·
+batería de 14,6 min más 2,6 min de carga (P7) · Q5 40/40 requisitos con prueba. RNF-01 y RD-03 se miden con la carga.
+
+**Las 20 tareas del Project Plan (1.4.3 y 1.4.5).** Cada una tiene al menos una prueba, y PR-110-003 comprueba que esas
+pruebas existen en la batería. Los nombres de las tareas que la orden no cita se asignaron por el módulo que la orden les
+da; **Randy debe confirmar esa asignación**.
+
+| Tarea | Pruebas que la cubren |
+|---|---|
+| 1.4.3.1 API REST, errores, eventos y contrato | PR-32-001, PR-91-005, PR-103-001, PR-106-014, PR-108-004, PR-110-001, PR-110-002 |
+| 1.4.3.2 | PR-21-001, PR-22-001 |
+| 1.4.3.3 | PR-102-001, PR-24-001 |
+| 1.4.3.4 | PR-102-004, PR-41-001 |
+| 1.4.3.5 | PR-31-001, PR-103-001 |
+| 1.4.3.6 | PR-33-001, PR-82-001 |
+| 1.4.3.7 Pagos, confirmaciones, rechazos y reembolsos | PR-34-001, PR-101-001, PR-63-001 |
+| 1.4.3.8 Asignación, geocodificación, Google Maps y ETA | PR-44-001, PR-108-002, PR-108-008 |
+| 1.4.3.9 Seguimiento en tiempo real | PR-73-001, PR-72-001 |
+| 1.4.3.10 Notificaciones push y correo | PR-71-001, PR-106-017, PR-107-006, PR-107-007 |
+| 1.4.3.11 | PR-81-001, PR-22-001 |
+| 1.4.3.12 Soporte, incidencias y operación en campo | PR-102-001, PR-51-001, PR-64-001 |
+| 1.4.3.13 | PR-82-004, PR-82-005 |
+| 1.4.3.14 Regresión, OpenAPI y guía de clientes | PR-91-005, PR-110-001, PR-110-002 |
+| 1.4.5.1 | PR-61-001 |
+| 1.4.5.2 | PR-62-001 |
+| 1.4.5.3 Catálogo, parámetros y configuración | PR-105-001, PR-105-005 |
+| 1.4.5.4 Reservas, cancelaciones y asignaciones | PR-104-001, PR-104-003 |
+| 1.4.5.5 | PR-63-001 |
+| 1.4.5.6 | PR-65-001 |
+
+**Checkpoints de la OC-1.** CO-1 a CO-8 y CO-10 hechos. **CO-9 (pasarela real) omitido** por decisión de Randy (PC-6): el
+piloto sigue con la pasarela simulada. CO-8 se probó con el adaptador falso de geocodificación (PC-5 omitido).
+
+**Pruebas manual-asistidas que siguen pendientes** (necesitan un servicio real; están en `docs/supabase-setup.md` §6):
+push con un teléfono Android real (falta el `google-services.json` de José); correo real a Gmail y a Outlook; escáner de
+enlaces de INTEC con la página de Alan; geocodificación con la llave de Google.
+
+**Defectos de esta orden** (encontrados por las pruebas y corregidos en el mismo bloque):
+
+| Defecto | Dónde | Qué pasó | Re-prueba |
+|---|---|---|---|
+| DEF-110-01 | CO-8 | El CHECK de M-008 dejaba pasar una sola coordenada (NULL no falla un CHECK) | ✅ PR-108-001 pasa |
+| DEF-110-02 | CO-7 | La prueba de certificación no registraba los eventos nuevos de la outbox y dejaba 3 filas por corrida en el proyecto real | ✅ la prueba corre y `interno.outbox` queda en 0 |
+| DEF-110-03 | CO-8 | PR-73-006 contaba como ubicación del personal las columnas `direccion.latitud/longitud` | ✅ PR-73-006 pasa |
+
+### Datos de prueba en el proyecto real (2026-11-30)
+
+Consulta de solo lectura al cierre: `interno.outbox`, `seguimiento`, `empresa`, `usuario` y las demás tablas de negocio
+están en 0, y `interno.dispositivo` en 0. Quedan, por diseño (§8.1), las filas de solo inserción: bitácora (2116),
+administradores de prueba anonimizados y consentimientos de prueba. Quedan además 3 cuentas de `auth.users` de las
+pruebas manuales de correo de Randy (Gmail, INTEC y Outlook, 2026-11-29) y la cuenta del administrador. Se borró por id una
+corrida cortada del 29-nov (`prueba-20261130-EZ5XXB`) y 9 eventos de certificación huérfanos.
+
 ## Registro por checkpoint
 
 ### CP0 — Diagnóstico, entorno y archivos de control · 2026-11-20 · sin corrida (diagnóstico, sin escribir datos)
