@@ -26,7 +26,7 @@ function detail(): CompanyBookingDetail {
     bookingId: booking.bookingId, code: 'PP-AAAAAA', state: booking.state as CompanyBookingDetail['state'], startsAt: new Date(), categoryName: 'General',
     sector: 'Naco', totalCents: 100_000, staff: booking.staffId ? { staffId: booking.staffId, firstNames: 'A', lastNames: 'B' } : null,
     categoryId: 'cat-1', slot: { slotId: 'c-1', startsAt: new Date(), endsAt: new Date() },
-    address: { alias: 'Casa', street: 'Calle 1', sector: 'Naco', city: 'Santo Domingo' }, rooms: null, notes: null,
+    address: { alias: 'Casa', street: 'Calle 1', sector: 'Naco', city: 'Santo Domingo', latitude: 18.4861, longitude: -69.9312 }, rooms: null, notes: null,
     breakdown: { categoryPriceCents: 100_000, addons: [], subtotalCents: 100_000, itbisCents: 0, totalCents: 100_000 },
     payment: null, assignedAt: null, receptionConfirmedAt: booking.receptionConfirmedAt, arrivedAt: null, startedAt: null, cancellationReason: booking.reason ?? null,
   };
@@ -142,7 +142,7 @@ describe('reservas de la empresa', () => {
     expect(settled).toEqual([0]);
     expect(events).toEqual([{ eventType: 'reserva_cancelada', aggregate: 'reserva', aggregateId: 'r-1', payload: { porEmpresa: true } }]);
     // RS-18: una cancelada ya no muestra la dirección completa; tampoco hay personal sugerido.
-    expect(view.address).toEqual({ alias: null, street: null, sector: 'Naco', city: null });
+    expect(view.address).toEqual({ alias: null, street: null, sector: 'Naco', city: null, latitude: null, longitude: null });
     expect(view.suggestedStaff).toEqual([]);
   });
 

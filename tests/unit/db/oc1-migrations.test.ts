@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { applyFile, createReferenceDb } from '../../support/db/ephemeral-db.js';
 
 /**
- * Migraciones de la OC-1 (M-006 y M-009) sobre una base efímera (PGlite). Nada de esto toca Supabase: Randy las aplica
+ * Migraciones de la OC-1 (M-006 a M-010) sobre una base efímera (PGlite). Nada de esto toca Supabase: Randy las aplica
  * en el SQL Editor.
  */
 async function scalar<T>(db: PGlite, sql: string, params: unknown[] = []): Promise<T> {
@@ -83,6 +83,58 @@ describe('migraciones de la OC-1 sobre una base efímera', () => {
     expect(await functionText()).not.toContain('hora_llegada_real');
     await applyFile(db, 'm009');
     expect(await hasColumn()).toBe(true);
+  });
+
+  it('PR-106-013 · M-007: crea interno.dispositivo con RLS, poppins_api con SELECT, INSERT, UPDATE y DELETE, anon y authenticated sin nada; el token es único, la plataforma solo android o ios y se borra con la cuenta; es idempotente y su reversa la borra [DC-8]', async () => {
+    await applyFile(db, 'm007');
+    await applyFile(db, 'm007');
+    expect(await scalar<boolean>(db, "select relrowsecurity from pg_class where oid = 'interno.dispositivo'::regclass")).toBe(true);
+    const privilege = (role: string, priv: string) => scalar<boolean>(db, 'select has_table_privilege($1, $2, $3)', [role, 'interno.dispositivo', priv]);
+    for (const p of ['SELECT', 'INSERT', 'UPDATE', 'DELETE']) expect(await privilege('poppins_api', p)).toBe(true);
+    for (const role of ['anon', 'authenticated']) {
+      for (const p of ['SELECT', 'INSERT', 'UPDATE', 'DELETE']) expect(await privilege(role, p)).toBe(false);
+    }
+
+    const authId = randomUUID();
+    await db.query('insert into auth.users (id) values ($1)', [authId]);
+    const insert = (token: string, platform = 'android') => db.query('insert into interno.dispositivo (id_auth, token, plataforma) values ($1, $2, $3)', [authId, token, platform]);
+    await insert('token-1');
+    await expect(insert('token-1')).rejects.toThrow(/uq_dispositivo_token/);
+    await expect(insert('token-2', 'windows')).rejects.toThrow(/ck_dispositivo_plataforma/);
+    await expect(insert('')).rejects.toThrow(/ck_dispositivo_token/);
+    await db.query('delete from auth.users where id = $1', [authId]);
+    expect(await scalar<number>(db, 'select count(*)::int from interno.dispositivo')).toBe(0);
+
+    await applyFile(db, 'm007Reverse');
+    await applyFile(db, 'm007Reverse');
+    expect(await scalar<boolean>(db, "select to_regclass('interno.dispositivo') is null")).toBe(true);
+  });
+
+  it('PR-108-001 · M-008: agrega las coordenadas a la dirección y a la reserva con el rango de República Dominicana y ambas o ninguna; es idempotente y su reversa las quita [DC-7]', async () => {
+    const columns = () => scalar<number>(db,
+      "select count(*)::int from information_schema.columns where table_schema = 'public' and ((table_name = 'direccion' and column_name in ('latitud', 'longitud')) or (table_name = 'reserva' and column_name in ('direccion_latitud', 'direccion_longitud')))");
+    expect(await columns()).toBe(0);
+    await applyFile(db, 'm008');
+    await applyFile(db, 'm008');
+    expect(await columns()).toBe(4);
+
+    const authId = randomUUID();
+    await db.query('insert into auth.users (id) values ($1)', [authId]);
+    const userId = await scalar<string>(db,
+      "insert into public.usuario (id_auth, nombres, apellidos, correo) values ($1, 'G', 'H', 'g@x.invalid') returning id_usuario", [authId]);
+    const insert = (lat: number | null, lng: number | null) => db.query(
+      "insert into public.direccion (id_usuario, calle, sector, ciudad, latitud, longitud) values ($1, 'Calle 1', 'Sector', 'Santo Domingo', $2, $3)", [userId, lat, lng]);
+    await insert(null, null);
+    await insert(18.4861, -69.9312);
+    for (const [lat, lng] of [[18.4861, null], [null, -69.9312], [40.7, -69.9], [18.4, -80], [20.1, -69.9], [17.2, -69.9]] as const) {
+      await expect(insert(lat, lng)).rejects.toThrow(/ck_direccion_coordenadas/);
+    }
+    const reservaCheck = await scalar<string>(db, "select pg_get_constraintdef(oid) from pg_constraint where conname = 'ck_reserva_coordenadas'");
+    expect(reservaCheck).toContain('direccion_latitud');
+
+    await applyFile(db, 'm008Reverse');
+    await applyFile(db, 'm008Reverse');
+    expect(await columns()).toBe(0);
   });
 
   it('PR-105-009 · M-010: agrega valor_anterior y valor_nuevo a la bitácora y la marca al método de pago (nulos; la marca solo admite visa, mastercard, american_express u otra); es idempotente y la reversa lo quita [CO-3, CO-5, RS-21]', async () => {

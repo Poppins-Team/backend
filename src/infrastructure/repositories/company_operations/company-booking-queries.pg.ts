@@ -5,6 +5,7 @@ import type {
 } from '../../../domain/company_operations/repositories/company-booking-queries.js';
 import type { Mandate } from '../../../shared/mandate.js';
 import { numericToCents } from '../../db/money-pg.js';
+import { toCoordinate } from '../../db/coordinates-pg.js';
 import { PgRepository } from '../pg-repository.js';
 
 /** Reservas de la empresa (módulo company_operations, §5.3): vista cruzada de solo lectura. */
@@ -50,13 +51,13 @@ export class CompanyBookingQueriesPg extends PgRepository implements CompanyBook
   async detail(companyId: string, bookingId: string, tx?: Transaction): Promise<CompanyBookingDetail | null> {
     const row = (await this.query<SummaryRow & {
       id_categoria: string; id_cupo: string; cupo_inicio: Date; cupo_fin: Date; direccion_alias: string | null; direccion_calle: string;
-      direccion_ciudad: string; cantidad_habitaciones: number | null; notas: string | null; precio_categoria: string; subtotal: string; itbis: string;
+      direccion_ciudad: string; direccion_latitud: string | null; direccion_longitud: string | null; cantidad_habitaciones: number | null; notas: string | null; precio_categoria: string; subtotal: string; itbis: string;
       fecha_asignacion: Date | null; fecha_confirmacion_recepcion: Date | null; hora_llegada_real: Date | null; hora_inicio_real: Date | null; motivo_cancelacion: string | null;
       pago_estado: string | null; monto_cobrado: string | null; comision_poppins: string | null; monto_neto: string | null; monto_reembolsado: string | null;
     }>(tx,
       `select r.id_reserva, r.codigo_reserva, r.estado_reserva, r.fecha_hora, c.nombre as categoria, r.direccion_sector, r.precio_total,
               r.id_personal, p.nombres, p.apellidos, r.id_categoria, r.id_cupo, cu.fecha_hora_inicio as cupo_inicio, cu.fecha_hora_fin as cupo_fin,
-              r.direccion_alias, r.direccion_calle, r.direccion_ciudad, r.cantidad_habitaciones, r.notas, r.precio_categoria, r.subtotal, r.itbis,
+              r.direccion_alias, r.direccion_calle, r.direccion_ciudad, r.direccion_latitud, r.direccion_longitud, r.cantidad_habitaciones, r.notas, r.precio_categoria, r.subtotal, r.itbis,
               r.fecha_asignacion, r.fecha_confirmacion_recepcion, r.hora_llegada_real, r.hora_inicio_real, r.motivo_cancelacion,
               pg.estado as pago_estado, pg.monto_cobrado, pg.comision_poppins, pg.monto_neto, pg.monto_reembolsado
          from public.reserva r
@@ -74,7 +75,7 @@ export class CompanyBookingQueriesPg extends PgRepository implements CompanyBook
       ...toSummary(row),
       categoryId: row.id_categoria,
       slot: { slotId: row.id_cupo, startsAt: row.cupo_inicio, endsAt: row.cupo_fin },
-      address: { alias: row.direccion_alias, street: row.direccion_calle, sector: row.direccion_sector, city: row.direccion_ciudad },
+      address: { alias: row.direccion_alias, street: row.direccion_calle, sector: row.direccion_sector, city: row.direccion_ciudad, latitude: toCoordinate(row.direccion_latitud), longitude: toCoordinate(row.direccion_longitud) },
       rooms: row.cantidad_habitaciones, notes: row.notas,
       breakdown: {
         categoryPriceCents: numericToCents(row.precio_categoria),

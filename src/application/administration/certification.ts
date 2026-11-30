@@ -5,7 +5,7 @@ import type { FileStorage } from '../../domain/common/file-storage.js';
 import type { Transaction, UnitOfWork } from '../../domain/common/unit-of-work.js';
 import { Conflict, NotFound } from '../../shared/errors.js';
 import { normalizePagination } from '../../shared/pagination.js';
-import type { RecordAudit } from '../audit/contract.js';
+import type { EnqueueEvent, RecordAudit } from '../audit/contract.js';
 import type { CatalogCompanyStatus, CompanyOperationalState } from '../catalog/contract.js';
 import type { AdminIdentityChanges } from '../identity/contract.js';
 import { DOCUMENT_URL_SECONDS, type AdminCompanyDetail, type AdminStaffVerificationDetail, type CertificationService } from './contract.js';
@@ -18,6 +18,8 @@ export interface CertificationDeps {
   identity: AdminIdentityChanges;
   storage: Pick<FileStorage, 'signedUrl'>;
   audit: RecordAudit;
+  /** CO-7: la decisión deja un evento en la outbox para el correo al interesado (sin payload). */
+  enqueue: EnqueueEvent;
   unitOfWork: UnitOfWork;
 }
 
@@ -73,6 +75,7 @@ export function createCertificationService(deps: CertificationDeps): Certificati
       // Desde la migración de Randy del 2026-11-27, el personal usa el mismo enum que su envío (`estado_verificacion`).
       await deps.identity.setStaffVerification(v.staffId, decision, tx);
       await audit(tx);
+      await deps.enqueue({ eventType: decision === 'aprobada' ? 'personal_aprobado' : 'personal_rechazado', aggregate: 'personal', aggregateId: v.staffId }, tx);
     });
   }
 
@@ -93,6 +96,7 @@ export function createCertificationService(deps: CertificationDeps): Certificati
         // D-30: los responsables invitados quedan activos con la certificación.
         await deps.identity.activateInvitedManagers(companyId, tx);
         await deps.audit({ actor, action: 'certificar_empresa', entity: 'empresa', entityId: companyId }, tx);
+        await deps.enqueue({ eventType: 'empresa_certificada', aggregate: 'empresa', aggregateId: companyId }, tx);
       });
       return company(companyId);
     },
@@ -103,6 +107,7 @@ export function createCertificationService(deps: CertificationDeps): Certificati
           throw new Conflict('La empresa no tiene un envío de documentos pendiente', 'no_pending_verification');
         }
         await deps.audit({ actor, action: 'rechazar_empresa', entity: 'empresa', entityId: companyId }, tx);
+        await deps.enqueue({ eventType: 'empresa_rechazada', aggregate: 'empresa', aggregateId: companyId }, tx);
       });
       return company(companyId);
     },

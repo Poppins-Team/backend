@@ -4106,6 +4106,141 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+  /dispositivos:
+    post:
+      summary: Registrar o refrescar el dispositivo para avisos push (idempotente; un token de otra cuenta pasa a esta)
+      tags:
+        - cuenta
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegistrarDispositivo"
+            example:
+              token: token-de-fcm-del-dispositivo
+              plataforma: android
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "204":
+          description: Dispositivo registrado
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Sin acceso con esta cuenta
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /dispositivos/{token}:
+    delete:
+      summary: Borrar un dispositivo propio (idempotente)
+      tags:
+        - cuenta
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "204":
+          description: Dispositivo borrado
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Sin acceso con esta cuenta
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /empresa/agenda:
     get:
       summary: "Agenda: cupos con capacidad, ocupación, reservas en curso, personal asignado y las que faltan por asignar"
@@ -8024,6 +8159,87 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/EmpresasDestacadas"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Solo hogares
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /hogar/geocodificacion/inversa:
+    get:
+      summary: Calle, sector y ciudad sugeridos para el pin que marca el hogar (20 consultas por hora por cuenta)
+      tags:
+        - hogar
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+        - name: latitud
+          in: query
+          required: true
+          schema:
+            type: number
+            minimum: 17.3
+            maximum: 20
+        - name: longitud
+          in: query
+          required: true
+          schema:
+            type: number
+            minimum: -72.1
+            maximum: -68.2
+      responses:
+        "200":
+          description: Dirección sugerida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DireccionSugerida"
         "400":
           description: Petición inválida
           content:
@@ -12337,13 +12553,23 @@ components:
               type:
                 - string
                 - "null"
+            latitud:
+              type:
+                - number
+                - "null"
+            longitud:
+              type:
+                - number
+                - "null"
           required:
             - alias
             - calle
             - sector
             - ciudad
+            - latitud
+            - longitud
           additionalProperties: false
-          description: "RS-18: la calle y la ciudad mientras la reserva siga viva (no en una cancelada)"
+          description: "RS-18: la calle, la ciudad y las coordenadas mientras la reserva siga viva (no en una cancelada)"
         cantidadHabitaciones:
           anyOf:
             - type: integer
@@ -12481,6 +12707,21 @@ components:
         principal:
           type: boolean
           const: true
+        latitud:
+          description: "null borra las coordenadas (va junto con longitud: null)"
+          anyOf:
+            - type: number
+              minimum: 17.3
+              maximum: 20
+              description: Latitud del pin, entre 17.3 y 20.0
+            - type: "null"
+        longitud:
+          anyOf:
+            - type: number
+              minimum: -72.1
+              maximum: -68.2
+              description: Longitud del pin, entre -72.1 y -68.2
+            - type: "null"
       additionalProperties: false
     CambioDisponibilidad:
       type: object
@@ -13379,6 +13620,15 @@ components:
           type: string
         principal:
           type: boolean
+        latitud:
+          description: Pin del hogar o geocodificación del servidor; nulo si no hay
+          type:
+            - number
+            - "null"
+        longitud:
+          type:
+            - number
+            - "null"
       required:
         - idDireccion
         - alias
@@ -13386,7 +13636,30 @@ components:
         - sector
         - ciudad
         - principal
+        - latitud
+        - longitud
       additionalProperties: false
+    DireccionSugerida:
+      type: object
+      properties:
+        calle:
+          type:
+            - string
+            - "null"
+        sector:
+          type:
+            - string
+            - "null"
+        ciudad:
+          type:
+            - string
+            - "null"
+      required:
+        - calle
+        - sector
+        - ciudad
+      additionalProperties: false
+      description: "Todo nulo si el servicio de mapas no está configurado o no encontró nada: el hogar escribe la dirección"
     EmpresaAdmin:
       type: object
       properties:
@@ -14028,8 +14301,8 @@ components:
       properties:
         etaMinutos:
           type: integer
-          minimum: 0
-          maximum: 600
+          minimum: 1
+          maximum: 240
           description: Minutos estimados de llegada
       required:
         - etaMinutos
@@ -14443,6 +14716,16 @@ components:
           maxLength: 100
         principal:
           type: boolean
+        latitud:
+          type: number
+          minimum: 17.3
+          maximum: 20
+          description: Latitud del pin, entre 17.3 y 20.0
+        longitud:
+          type: number
+          minimum: -72.1
+          maximum: -68.2
+          description: Longitud del pin, entre -72.1 y -68.2
       required:
         - calle
         - sector
@@ -16629,6 +16912,23 @@ components:
         - montoCentavos
         - motivo
       additionalProperties: false
+    RegistrarDispositivo:
+      type: object
+      properties:
+        token:
+          type: string
+          minLength: 1
+          maxLength: 4096
+          description: Token nativo de FCM del dispositivo
+        plataforma:
+          type: string
+          enum:
+            - android
+            - ios
+      required:
+        - token
+        - plataforma
+      additionalProperties: false
     RegistroEmpresa:
       type: object
       properties:
@@ -17101,11 +17401,21 @@ components:
               type: string
             ciudad:
               type: string
+            latitud:
+              type:
+                - number
+                - "null"
+            longitud:
+              type:
+                - number
+                - "null"
           required:
             - alias
             - calle
             - sector
             - ciudad
+            - latitud
+            - longitud
           additionalProperties: false
         cantidadHabitaciones:
           anyOf:
@@ -17254,11 +17564,21 @@ components:
               type:
                 - string
                 - "null"
+            latitud:
+              type:
+                - number
+                - "null"
+            longitud:
+              type:
+                - number
+                - "null"
           required:
             - alias
             - calle
             - sector
             - ciudad
+            - latitud
+            - longitud
           additionalProperties: false
           description: La calle y la ciudad solo para superadmin, operaciones y soporte (RS-18); finanzas ve el sector
         cantidadHabitaciones:
@@ -17644,13 +17964,23 @@ components:
               type:
                 - string
                 - "null"
+            latitud:
+              type:
+                - number
+                - "null"
+            longitud:
+              type:
+                - number
+                - "null"
           required:
             - alias
             - calle
             - sector
             - ciudad
+            - latitud
+            - longitud
           additionalProperties: false
-          description: "RS-18: la calle y la ciudad solo desde confirmada"
+          description: "RS-18: la calle, la ciudad y las coordenadas solo desde confirmada"
         cantidadHabitaciones:
           anyOf:
             - type: integer

@@ -6,6 +6,7 @@ import type {
 import type { Transaction } from '../../../domain/common/unit-of-work.js';
 import type { Mandate } from '../../../shared/mandate.js';
 import type { FieldCipher } from '../../db/field-cipher.js';
+import { toCoordinate } from '../../db/coordinates-pg.js';
 import { PgRepository } from '../pg-repository.js';
 
 /** Asignaciones y acciones en campo del personal (módulo bookings, §5.3). Todo lleva `id_personal` (RS-07). */
@@ -52,12 +53,12 @@ export class StaffBookingsPg extends PgRepository implements StaffBookings {
 
   async getForStaff(staffId: string, bookingId: string, tx?: Transaction): Promise<StaffAssignmentDetail | null> {
     const row = (await this.query<SummaryRow & {
-      direccion_alias: string | null; direccion_calle: string; direccion_ciudad: string; cantidad_habitaciones: number | null; notas: string | null;
+      direccion_alias: string | null; direccion_calle: string; direccion_ciudad: string; direccion_latitud: string | null; direccion_longitud: string | null; cantidad_habitaciones: number | null; notas: string | null;
       fecha_asignacion: Date | null; fecha_confirmacion_recepcion: Date | null; hora_fin_real: Date | null;
       notas_cierre: string | null;
     }>(tx,
       `select r.id_reserva, r.codigo_reserva, r.estado_reserva, cu.fecha_hora_inicio, cu.fecha_hora_fin, c.nombre as categoria,
-              e.nombre_comercial, r.direccion_sector, r.direccion_alias, r.direccion_calle, r.direccion_ciudad, r.cantidad_habitaciones,
+              e.nombre_comercial, r.direccion_sector, r.direccion_alias, r.direccion_calle, r.direccion_ciudad, r.direccion_latitud, r.direccion_longitud, r.cantidad_habitaciones,
               r.notas, r.fecha_asignacion, r.fecha_confirmacion_recepcion, r.hora_llegada_real, r.hora_inicio_real, r.hora_fin_real, r.notas_cierre
          from public.reserva r
          join public.cupo cu on cu.id_cupo = r.id_cupo
@@ -74,7 +75,7 @@ export class StaffBookingsPg extends PgRepository implements StaffBookings {
     ]);
     return {
       ...toSummary(row),
-      address: { alias: row.direccion_alias, street: row.direccion_calle, sector: row.direccion_sector, city: row.direccion_ciudad },
+      address: { alias: row.direccion_alias, street: row.direccion_calle, sector: row.direccion_sector, city: row.direccion_ciudad, latitude: toCoordinate(row.direccion_latitud), longitude: toCoordinate(row.direccion_longitud) },
       rooms: row.cantidad_habitaciones, notes: row.notas, addons: addons.rows.map((a) => a.nombre),
       assignedAt: row.fecha_asignacion, receptionConfirmedAt: row.fecha_confirmacion_recepcion,
       currentEnd: row.hora_fin_real, closingNotes: row.notas_cierre,

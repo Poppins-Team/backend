@@ -27,7 +27,7 @@ export interface AdminBookingFilter {
 export interface AdminBookingDetail extends AdminBookingSummary {
   householdId: string;
   /** La calle y la ciudad solo las entrega el caso de uso a superadmin, operaciones y soporte (RS-18). */
-  address: { alias: string | null; street: string; sector: string; city: string };
+  address: { alias: string | null; street: string; sector: string; city: string; latitude: number | null; longitude: number | null };
   rooms: number | null;
   notes: string | null;
   cancellationReason: string | null;

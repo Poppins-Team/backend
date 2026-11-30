@@ -1,22 +1,52 @@
 import { z } from 'zod';
+import { DR_BOUNDS } from '../../../../application/identity/contract.js';
 
 /** Datos del hogar (CP3.2). Cuerpos estrictos: un campo no previsto → 400 (RS-08). */
 const text = (max: number) => z.string().trim().min(1, 'Obligatorio').max(max);
 const atLeastOne = (b: Record<string, unknown>) => Object.keys(b).length > 0;
 
+/** Pin del hogar (DC-7): rango de República Dominicana. La ubicación del personal nunca entra por aquí (RN-13). */
+const latitude = z.number().min(DR_BOUNDS.latMin).max(DR_BOUNDS.latMax).describe('Latitud del pin, entre 17.3 y 20.0');
+const longitude = z.number().min(DR_BOUNDS.lngMin).max(DR_BOUNDS.lngMax).describe('Longitud del pin, entre -72.1 y -68.2');
+const bothOrNone = (b: { latitud?: unknown; longitud?: unknown }) => (b.latitud === undefined) === (b.longitud === undefined);
+const bothOrNoneMessage = { message: 'latitud y longitud van juntas' };
+
 export const newAddressSchema = z
-  .strictObject({ alias: z.string().trim().max(60).nullable().optional(), calle: text(200), sector: text(100), ciudad: text(100), principal: z.boolean().optional() })
+  .strictObject({
+    alias: z.string().trim().max(60).nullable().optional(), calle: text(200), sector: text(100), ciudad: text(100), principal: z.boolean().optional(),
+    latitud: latitude.optional(), longitud: longitude.optional(),
+  })
+  .refine(bothOrNone, bothOrNoneMessage)
   .meta({ id: 'NuevaDireccion' });
 
 /** Para dejar de ser principal se marca otra: `principal` solo admite `true`. */
 export const addressChangeSchema = z
-  .strictObject({ alias: z.string().trim().max(60).nullable().optional(), calle: text(200).optional(), sector: text(100).optional(), ciudad: text(100).optional(), principal: z.literal(true).optional() })
+  .strictObject({
+    alias: z.string().trim().max(60).nullable().optional(), calle: text(200).optional(), sector: text(100).optional(), ciudad: text(100).optional(), principal: z.literal(true).optional(),
+    latitud: latitude.nullable().optional().describe('null borra las coordenadas (va junto con longitud: null)'), longitud: longitude.nullable().optional(),
+  })
   .refine(atLeastOne, { message: 'No hay cambios' })
+  .refine((b) => (b.latitud === undefined) === (b.longitud === undefined) && (b.latitud === null) === (b.longitud === null), bothOrNoneMessage)
   .meta({ id: 'CambioDireccion' });
 
 export const addressSchema = z
-  .object({ idDireccion: z.uuid(), alias: z.string().nullable(), calle: z.string(), sector: z.string(), ciudad: z.string(), principal: z.boolean() })
+  .object({
+    idDireccion: z.uuid(), alias: z.string().nullable(), calle: z.string(), sector: z.string(), ciudad: z.string(), principal: z.boolean(),
+    latitud: z.number().nullable().describe('Pin del hogar o geocodificación del servidor; nulo si no hay'), longitud: z.number().nullable(),
+  })
   .meta({ id: 'Direccion' });
+
+/** `GET /hogar/geocodificacion/inversa` (CO-8). */
+export const reverseGeocodingQuerySchema = z
+  .strictObject({ latitud: z.coerce.number().min(DR_BOUNDS.latMin).max(DR_BOUNDS.latMax), longitud: z.coerce.number().min(DR_BOUNDS.lngMin).max(DR_BOUNDS.lngMax) })
+  .meta({ id: 'ConsultaGeocodificacionInversa' });
+
+export const suggestedAddressSchema = z
+  .object({
+    calle: z.string().nullable(), sector: z.string().nullable(), ciudad: z.string().nullable(),
+  })
+  .describe('Todo nulo si el servicio de mapas no está configurado o no encontró nada: el hogar escribe la dirección')
+  .meta({ id: 'DireccionSugerida' });
 
 const phoneNumber = z.string().trim().regex(/^\+?[0-9 ()-]{7,20}$/, 'Teléfono inválido');
 const phoneType = z.enum(['movil', 'casa', 'trabajo']);

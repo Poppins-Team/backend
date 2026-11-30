@@ -8,10 +8,10 @@ import type { AuditLogService } from './audit/contract.js';
 import type { CompanyBookingService, CompanyInsightsService, ScheduleService, TeamService } from './company_operations/contract.js';
 import type { ReadinessQuery, HealthQuery } from './health/contract.js';
 import type {
-  AccountService, AdminAccountsService, Authenticate, Authorize, CheckActiveSession, HouseholdDataService, ProfileService, RegistrationService,
+  AccountService, AdminAccountsService, Authenticate, Authorize, CheckActiveSession, HouseholdDataService, ReverseGeocodingService, ProfileService, RegistrationService,
 } from './identity/contract.js';
 import type { AdminSupportService, CompanyTicketService, HouseholdTicketService } from './support/contract.js';
-import type { NotificationService, PreferencesService } from './notifications/contract.js';
+import type { DeviceService, NotificationService, PreferencesService } from './notifications/contract.js';
 import type { AdminPaymentsService, CheckoutService, GatewaySimulator, PaymentHistoryService, PaymentMethodService } from './payments/contract.js';
 
 /** Agregado de contratos que recibe la capa de interfaces (lo arma `composition/container.ts`). */
@@ -20,6 +20,7 @@ export interface UseCases {
   identity: {
     authenticate: Authenticate; authorize: Authorize; checkActiveSession: CheckActiveSession;
     accounts: AccountService; registration: RegistrationService; profile: ProfileService; householdData: HouseholdDataService;
+    reverseGeocoding: ReverseGeocodingService;
   };
   catalog: CatalogService;
   bookings: BookingService;
@@ -39,6 +40,6 @@ export interface UseCases {
     reports: ReportsService; catalog: CatalogAdminService; auditLog: AuditLogService;
   };
   payments: { methods: PaymentMethodService; checkout: CheckoutService; history: PaymentHistoryService; simulator: GatewaySimulator };
-  notifications: { preferences: PreferencesService; inbox: NotificationService };
+  notifications: { preferences: PreferencesService; inbox: NotificationService; devices: DeviceService };
   support: { householdTickets: HouseholdTicketService };
 }

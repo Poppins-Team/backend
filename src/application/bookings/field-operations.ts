@@ -43,7 +43,7 @@ export function createFieldOperationsService(deps: FieldOperationsDeps): FieldOp
     const full = FULL_ADDRESS.has(d.state);
     return {
       ...rest,
-      address: full ? address : { alias: null, street: null, sector: address.sector, city: null },
+      address: full ? address : { alias: null, street: null, sector: address.sector, city: null, latitude: null, longitude: null },
       evidenceUrls: await Promise.all(evidencePaths.map((p) => deps.storage.signedUrl(EVIDENCE_BUCKET, p))),
     };
   }

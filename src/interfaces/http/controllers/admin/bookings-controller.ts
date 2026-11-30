@@ -30,7 +30,7 @@ export const getBookingAdminController = (svc: AdminBookingQueryService): Reques
   res.json({
     ...toSummary(b),
     idHogar: b.householdId,
-    direccion: { alias: b.address.alias, calle: b.address.street, sector: b.address.sector, ciudad: b.address.city },
+    direccion: { alias: b.address.alias, calle: b.address.street, sector: b.address.sector, ciudad: b.address.city, latitud: b.address.latitude, longitud: b.address.longitude },
     cantidadHabitaciones: b.rooms, notas: b.notes, motivoCancelacion: b.cancellationReason,
     desglose: {
       precioCategoriaCentavos: b.breakdown.categoryPriceCents,

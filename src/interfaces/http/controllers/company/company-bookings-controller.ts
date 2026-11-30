@@ -19,7 +19,7 @@ const toView = (b: CompanyBookingView) => ({
   ...toSummary(b),
   idCategoria: b.categoryId,
   cupo: { idCupo: b.slot.slotId, inicio: b.slot.startsAt.toISOString(), fin: b.slot.endsAt.toISOString() },
-  direccion: { alias: b.address.alias, calle: b.address.street, sector: b.address.sector, ciudad: b.address.city },
+  direccion: { alias: b.address.alias, calle: b.address.street, sector: b.address.sector, ciudad: b.address.city, latitud: b.address.latitude, longitud: b.address.longitude },
   cantidadHabitaciones: b.rooms, notas: b.notes,
   desglose: {
     precioCategoriaCentavos: b.breakdown.categoryPriceCents,

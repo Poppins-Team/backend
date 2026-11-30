@@ -42,7 +42,7 @@ export const bookingSchema = z
   .object({
     ...summary,
     idCupo: z.uuid(),
-    direccion: z.object({ alias: z.string().nullable(), calle: z.string(), sector: z.string(), ciudad: z.string() }),
+    direccion: z.object({ alias: z.string().nullable(), calle: z.string(), sector: z.string(), ciudad: z.string(), latitud: z.number().nullable(), longitud: z.number().nullable() }),
     cantidadHabitaciones: z.number().int().nullable(),
     notas: z.string().nullable(),
     desglose: z.object({

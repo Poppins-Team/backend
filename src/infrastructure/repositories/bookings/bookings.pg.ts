@@ -7,6 +7,7 @@ import type { Transaction } from '../../../domain/common/unit-of-work.js';
 import { Conflict } from '../../../shared/errors.js';
 import type { Mandate } from '../../../shared/mandate.js';
 import { centsToNumeric, numericToCents } from '../../db/money-pg.js';
+import { toCoordinate } from '../../db/coordinates-pg.js';
 import { PgRepository } from '../pg-repository.js';
 
 /** Reservas y sus adicionales (módulo bookings, §5.3). Las lecturas del hogar llevan `id_usuario` (RS-07). */
@@ -31,6 +32,8 @@ interface DetailRow extends Row {
   direccion_calle: string;
   direccion_sector: string;
   direccion_ciudad: string;
+  direccion_latitud: string | null;
+  direccion_longitud: string | null;
   cantidad_habitaciones: number | null;
   notas: string | null;
   precio_categoria: string;
@@ -130,11 +133,11 @@ export class BookingsPg extends PgRepository implements Bookings, BookingTransit
   async insert(b: NewBooking, tx: Transaction): Promise<void> {
     await this.query(tx,
       `insert into public.reserva (id_reserva, codigo_reserva, id_usuario, id_empresa, id_categoria, id_cupo,
-         direccion_alias, direccion_calle, direccion_sector, direccion_ciudad, cantidad_habitaciones, notas, fecha_hora,
+         direccion_alias, direccion_calle, direccion_sector, direccion_ciudad, direccion_latitud, direccion_longitud, cantidad_habitaciones, notas, fecha_hora,
          precio_categoria, subtotal_adicionales, subtotal, itbis, precio_total, estado_reserva)
-       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, 'agendada')`,
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, 'agendada')`,
       [b.bookingId, b.code, b.householdId, b.companyId, b.categoryId, b.slotId,
-        b.address.alias, b.address.street, b.address.sector, b.address.city, b.rooms, b.notes, b.startsAt,
+        b.address.alias, b.address.street, b.address.sector, b.address.city, b.address.latitude, b.address.longitude, b.rooms, b.notes, b.startsAt,
         centsToNumeric(b.categoryPriceCents), centsToNumeric(b.addonsSubtotalCents), centsToNumeric(b.subtotalCents),
         centsToNumeric(b.itbisCents), centsToNumeric(b.totalCents)],
       { perConstraint: { reserva_codigo_reserva_key: () => new Conflict('Código de reserva repetido', 'duplicate_code') } });
@@ -164,7 +167,7 @@ export class BookingsPg extends PgRepository implements Bookings, BookingTransit
   /** Detalle con sus adicionales en UNA consulta (CP8.2: una ida y vuelta menos hasta la base). */
   async getForHousehold(householdId: string, bookingId: string, tx?: Transaction): Promise<BookingDetail | null> {
     const row = (await this.query<DetailRow & { adicionales: { id_servicio_adicional: string; nombre: string; precio_congelado: string }[] }>(tx,
-      `select ${SUMMARY}, r.id_cupo, r.direccion_alias, r.direccion_calle, r.direccion_sector, r.direccion_ciudad,
+      `select ${SUMMARY}, r.id_cupo, r.direccion_alias, r.direccion_calle, r.direccion_sector, r.direccion_ciudad, r.direccion_latitud, r.direccion_longitud,
               r.cantidad_habitaciones, r.notas, r.precio_categoria, r.subtotal_adicionales, r.subtotal, r.itbis, r.motivo_cancelacion,
               coalesce((select json_agg(json_build_object('id_servicio_adicional', rsa.id_servicio_adicional, 'nombre', a.nombre,
                                                           'precio_congelado', rsa.precio_congelado::text) order by a.nombre, rsa.id_servicio_adicional)
@@ -177,7 +180,7 @@ export class BookingsPg extends PgRepository implements Bookings, BookingTransit
     return {
       ...toSummary(row),
       slotId: row.id_cupo,
-      address: { alias: row.direccion_alias, street: row.direccion_calle, sector: row.direccion_sector, city: row.direccion_ciudad },
+      address: { alias: row.direccion_alias, street: row.direccion_calle, sector: row.direccion_sector, city: row.direccion_ciudad, latitude: toCoordinate(row.direccion_latitud), longitude: toCoordinate(row.direccion_longitud) },
       rooms: row.cantidad_habitaciones, notes: row.notas,
       categoryPriceCents: numericToCents(row.precio_categoria),
       addons: addons.rows.map((a) => ({ addonId: a.id_servicio_adicional, name: a.nombre, priceCents: numericToCents(a.precio_congelado) })),

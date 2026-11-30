@@ -1,13 +1,13 @@
 # Pruebas realizadas — Backend Poppins (ORDEN-CC-BACKEND-1)
 
-Resumen: 484 pruebas · 484 pasan · 27 defectos encontrados y corregidos · cobertura 94.31 % líneas
-Última actualización: CP10.5 · sobre 355e6a3 · 2026-11-29
+Resumen: 527 pruebas · 527 pasan · 27 defectos encontrados y corregidos · cobertura — % líneas
+Última actualización: CP10.8 · sobre 5c4f1d5 · 2026-11-30
 
 ## Matriz requisito → pruebas
 
 | Requisito | Pruebas | Estado |
 |---|---|---|
-| RF-01 | PR-24-013, PR-24-014 | ✅ |
+| RF-01 | — | ❌ sin prueba |
 | RF-02 | PR-31-001, PR-31-003, PR-31-007, PR-31-010, PR-31-011 | ✅ |
 | RF-03 | PR-31-005, PR-31-008 | ✅ |
 | RF-04 | PR-31-006, PR-33-005, PR-43-001, PR-43-002, PR-43-010 | ✅ |
@@ -16,15 +16,15 @@ Resumen: 484 pruebas · 484 pasan · 27 defectos encontrados y corregidos · cob
 | RF-07 | PR-36-001, PR-36-004, PR-36-010, PR-36-014 | ✅ |
 | RF-08 | PR-41-011, PR-41-014, PR-42-010, PR-43-004, PR-43-012, PR-44-001 | ✅ |
 | RF-09 | PR-32-006, PR-71-001, PR-71-002, PR-71-006 | ✅ |
-| RF-10 | PR-73-002, PR-73-003 | ✅ |
-| RF-11 | PR-51-015, PR-51-018, PR-51-020 | ✅ |
+| RF-10 | — | ❌ sin prueba |
+| RF-11 | — | ❌ sin prueba |
 | RF-12 | PR-42-006, PR-42-015, PR-61-001, PR-61-003, PR-61-007, PR-61-009 | ✅ |
 | RF-13 | PR-35-001, PR-35-004, PR-35-005, PR-35-010, PR-35-014, PR-35-016, PR-35-017, PR-35-022, PR-35-025, PR-35-034, PR-45-007, PR-45-013, PR-64-001, PR-64-008, PR-64-010 | ✅ |
 | RNF-01 | PR-82-005 | ✅ |
 | RD-03 | PR-82-004, PR-82-006 | ✅ |
 | RS-01 | PR-12-015, PR-14-001, PR-14-002, PR-14-003, PR-14-004, PR-14-005, PR-14-013, PR-14-019, PR-14-023, PR-15-021, PR-21-001, PR-21-012, PR-21-018, PR-21-019, PR-21-023, PR-22-011, PR-23-007, PR-23-017, PR-81-006, PR-81-008 | ✅ |
-| RS-02 | PR-15-018, PR-23-005, PR-23-008 | ✅ |
-| RS-03 | PR-14-015, PR-14-021, PR-23-010, PR-23-015, PR-23-021 | ✅ |
+| RS-02 | PR-15-018, PR-23-005, PR-23-008, PR-107-009, PR-107-010, PR-107-011, PR-107-012, PR-107-013 | ✅ |
+| RS-03 | PR-14-015, PR-14-021, PR-23-010, PR-23-015, PR-23-021, PR-106-016, PR-107-009, PR-107-010, PR-107-011, PR-107-012 | ✅ |
 | RS-04 | PR-14-014, PR-14-015, PR-14-020, PR-14-021, PR-21-011, PR-21-014, PR-21-021, PR-21-024, PR-23-019, PR-81-004, PR-81-005 | ✅ |
 | RS-05 | PR-22-003, PR-22-013 | ✅ |
 | RS-06 | PR-00-003, PR-00-004, PR-14-012, PR-14-018, PR-21-008, PR-21-016, PR-22-001, PR-22-012, PR-23-004, PR-81-003, PR-81-007 | ✅ |
@@ -33,13 +33,13 @@ Resumen: 484 pruebas · 484 pasan · 27 defectos encontrados y corregidos · cob
 | RS-09 | PR-00-001, PR-13-016, PR-31-009, PR-81-001, PR-81-002 | ✅ |
 | RS-10 | PR-35-013, PR-36-013, PR-64-005, PR-64-007 | ✅ |
 | RS-11 | PR-12-001, PR-12-002, PR-12-003, PR-12-004, PR-12-015, PR-45-004 | ✅ |
-| RS-12 | PR-12-009, PR-24-012, PR-34-027, PR-81-009 | ✅ |
+| RS-12 | PR-12-009, PR-24-012, PR-81-009 | ✅ |
 | RS-13 | PR-13-001, PR-13-005, PR-13-006, PR-13-007, PR-13-018, PR-13-019, PR-13-020, PR-33-006, PR-82-001, PR-82-003 | ✅ |
 | RS-14 | PR-00-001, PR-00-007, PR-13-004, PR-13-016, PR-13-017, PR-13-024 | ✅ |
 | RS-15 | PR-12-014, PR-13-009, PR-13-010, PR-13-011, PR-13-023, PR-24-014, PR-32-005, PR-35-036, PR-51-016, PR-61-006, PR-61-008, PR-81-011, PR-103-003, PR-104-004 | ✅ |
 | RS-16 | PR-14-017, PR-14-024, PR-14-025, PR-24-001, PR-24-002, PR-24-004, PR-24-014, PR-41-001, PR-41-012, PR-51-016, PR-61-006, PR-61-008 | ✅ |
-| RS-17 | PR-14-009, PR-23-014, PR-23-020, PR-71-003, PR-71-007, PR-72-004 | ✅ |
-| RS-18 | PR-15-005, PR-44-006, PR-44-010, PR-51-010, PR-73-006, PR-104-001, PR-104-004 | ✅ |
+| RS-17 | PR-14-009, PR-23-014, PR-23-020, PR-71-003, PR-71-007, PR-72-004, PR-106-003, PR-107-001 | ✅ |
+| RS-18 | PR-15-005, PR-44-006, PR-44-010, PR-51-010, PR-73-006, PR-104-001, PR-104-004, PR-108-011 | ✅ |
 | RS-19 | PR-15-004, PR-15-005, PR-73-001, PR-73-002, PR-73-003, PR-73-004, PR-73-005 | ✅ |
 | RS-20 | PR-14-006, PR-14-007, PR-33-002, PR-33-007, PR-34-012, PR-34-013, PR-34-014, PR-34-015, PR-34-018, PR-34-019, PR-34-020, PR-34-024, PR-34-025, PR-34-026, PR-34-029, PR-82-002 | ✅ |
 | RS-21 | PR-00-004, PR-00-006, PR-15-012, PR-65-007, PR-81-010, PR-105-009 | ✅ |
@@ -57,7 +57,7 @@ Resumen: 484 pruebas · 484 pasan · 27 defectos encontrados y corregidos · cob
 | RN-08 | PR-32-002, PR-32-005 | ✅ |
 | RN-09 | PR-14-007, PR-33-002, PR-33-007, PR-34-001, PR-34-002, PR-34-003, PR-34-022, PR-34-028 | ✅ |
 | RN-10 | PR-13-003, PR-15-020, PR-33-003, PR-33-006, PR-43-011, PR-82-001 | ✅ |
-| RN-13 | PR-51-013, PR-51-014, PR-51-021, PR-73-003, PR-73-006 | ✅ |
+| RN-13 | PR-51-013, PR-51-014, PR-51-021, PR-73-003, PR-73-006, PR-108-008 | ✅ |
 | RN-14 | PR-15-002, PR-15-015, PR-23-006, PR-23-017, PR-24-003, PR-24-009, PR-24-010, PR-24-013 | ✅ |
 | RN-17 | PR-14-008, PR-63-001, PR-63-002, PR-63-006 | ✅ |
 | ?7.2 | PR-35-006 | ✅ |
@@ -71,7 +71,7 @@ Resumen: 484 pruebas · 484 pasan · 27 defectos encontrados y corregidos · cob
 | §7.1 | PR-35-022, PR-35-025, PR-35-026, PR-35-032, PR-35-034, PR-44-001, PR-51-001, PR-51-002, PR-51-003, PR-51-006, PR-51-015, PR-64-006, PR-64-009 | ✅ |
 | §7.2 | PR-31-001, PR-33-004, PR-103-002 | ✅ |
 | §7.3 | PR-32-006, PR-63-001, PR-64-001, PR-64-008, PR-71-001 | ✅ |
-| §7.4 | PR-35-023, PR-35-027, PR-35-030, PR-44-005, PR-44-014, PR-63-009, PR-64-006, PR-64-009 | ✅ |
+| §7.4 | PR-35-023, PR-35-027, PR-35-030, PR-44-005, PR-44-014, PR-64-006, PR-64-009 | ✅ |
 | §8 | PR-15-021 | ✅ |
 | §8.1 | PR-15-008, PR-15-009, PR-15-010, PR-15-011, PR-15-012, PR-15-013, PR-15-014, PR-15-019, PR-15-022 | ✅ |
 | §8.3 | PR-11-018, PR-11-019, PR-11-020, PR-91-003 | ✅ |
@@ -83,10 +83,14 @@ Resumen: 484 pruebas · 484 pasan · 27 defectos encontrados y corregidos · cob
 | A4 | PR-11-006, PR-11-009, PR-11-010, PR-11-012, PR-21-015, PR-45-010, PR-65-005, PR-105-007 | ✅ |
 | A5 | PR-11-007, PR-11-011, PR-81-002 | ✅ |
 | A6 | PR-11-001, PR-11-002, PR-11-003 | ✅ |
-| Anexo C | PR-15-006, PR-15-007, PR-15-023, PR-45-002 | ✅ |
+| Anexo C | PR-15-006, PR-15-007, PR-45-002, PR-106-010 | ✅ |
 | CO-2 | PR-102-003, PR-102-006 | ✅ |
 | CO-3 | PR-103-003, PR-103-004, PR-105-009 | ✅ |
 | CO-5 | PR-105-009 | ✅ |
+| CO-6 | PR-106-001, PR-106-002, PR-106-003, PR-106-004, PR-106-005, PR-106-006, PR-106-007, PR-106-008, PR-106-009, PR-106-011, PR-106-014, PR-106-015, PR-106-016, PR-106-017 | ✅ |
+| CO-7 | PR-106-012, PR-107-001, PR-107-002, PR-107-003, PR-107-004, PR-107-005, PR-107-006, PR-107-007, PR-107-008 | ✅ |
+| CO-7.1 | PR-107-009, PR-107-010, PR-107-011, PR-107-012, PR-107-013 | ✅ |
+| CO-8 | PR-108-002, PR-108-003, PR-108-004, PR-108-005, PR-108-006, PR-108-007, PR-108-008, PR-108-009, PR-108-010, PR-108-011, PR-108-012, PR-108-013 | ✅ |
 | CP1.2 | PR-21-022 | ✅ |
 | CP2.1 | PR-21-003, PR-21-004, PR-21-005, PR-21-006, PR-21-010, PR-21-012, PR-21-013, PR-21-015, PR-21-016, PR-21-017, PR-21-019, PR-21-023 | ✅ |
 | CP2.2 | PR-22-004, PR-22-005, PR-22-006, PR-22-007, PR-22-015, PR-22-018 | ✅ |
@@ -100,7 +104,7 @@ Resumen: 484 pruebas · 484 pasan · 27 defectos encontrados y corregidos · cob
 | CP4.5 | PR-45-001, PR-45-003, PR-45-004, PR-45-005, PR-45-006, PR-45-010, PR-45-011, PR-45-012, PR-45-014 | ✅ |
 | CP5.1 | PR-51-004, PR-51-005, PR-51-009, PR-51-011, PR-51-012, PR-51-013, PR-51-014, PR-51-015, PR-51-017, PR-51-019, PR-51-020 | ✅ |
 | CP6.2 | PR-62-002 | ✅ |
-| CP6.3 | PR-34-021, PR-63-003, PR-63-004, PR-63-007, PR-63-008, PR-63-009 | ✅ |
+| CP6.3 | PR-34-021, PR-63-003, PR-63-004, PR-63-007, PR-63-008 | ✅ |
 | CP6.4 | PR-64-003, PR-64-004 | ✅ |
 | CP6.5 | PR-65-001, PR-65-002, PR-65-003, PR-65-004, PR-65-005, PR-65-006 | ✅ |
 | CP7.1 | PR-71-002, PR-71-003, PR-71-004, PR-71-006 | ✅ |
@@ -141,9 +145,14 @@ Resumen: 484 pruebas · 484 pasan · 27 defectos encontrados y corregidos · cob
 | DC-2 | PR-101-001, PR-101-002, PR-101-003, PR-101-004, PR-101-005, PR-101-006 | ✅ |
 | DC-3 | PR-101-005 | ✅ |
 | DC-4 | PR-102-006 | ✅ |
-| DC-5 | PR-51-003, PR-102-001, PR-102-004, PR-102-005, PR-102-008 | ✅ |
+| DC-5 | PR-102-001, PR-102-004, PR-102-005, PR-102-008 | ✅ |
+| DC-6 | PR-108-013 | ✅ |
+| DC-7 | PR-108-001, PR-108-002, PR-108-003, PR-108-006, PR-108-008, PR-108-009, PR-108-010, PR-108-011 | ✅ |
+| DC-8 | PR-106-001, PR-106-004, PR-106-013, PR-106-014, PR-106-015, PR-106-017 | ✅ |
 | DC-9 | PR-105-001, PR-105-002, PR-105-003, PR-105-004, PR-105-005, PR-105-006, PR-105-007, PR-105-008 | ✅ |
 | DC-11 | PR-102-007 | ✅ |
+| DC-12 | PR-107-001, PR-107-002, PR-107-006 | ✅ |
+| DC-13 | PR-106-003, PR-106-005 | ✅ |
 | DC-15 | PR-103-001, PR-103-002 | ✅ |
 | DEF-81-01 | PR-81-005 | ✅ |
 | ER v2.1 | PR-00-002 | ✅ |
@@ -159,25 +168,26 @@ Resumen: 484 pruebas · 484 pasan · 27 defectos encontrados y corregidos · cob
 | P5 | PR-72-010 | ✅ |
 | P6 | PR-13-014, PR-31-003, PR-31-007, PR-31-010, PR-43-003, PR-45-011, PR-65-002, PR-65-005, PR-103-003, PR-104-002, PR-104-003 | ✅ |
 | Q1 | PR-11-021 | ✅ |
+| Q2 | PR-107-005 | ✅ |
 | Q4 | PR-12-018, PR-12-019, PR-23-001, PR-32-001, PR-91-005 | ✅ |
 | Q5 | PR-91-001, PR-91-002, PR-91-003, PR-91-004 | ✅ |
 | Q6 | PR-12-004, PR-12-005, PR-12-006, PR-12-007, PR-12-008, PR-12-009, PR-12-016, PR-12-019 | ✅ |
-| S1 | PR-14-002, PR-21-001, PR-21-017, PR-21-018, PR-21-023, PR-22-011, PR-81-006, PR-81-008 | ✅ |
-| S2 | PR-22-001, PR-22-002, PR-22-012, PR-22-015, PR-22-019, PR-41-010, PR-51-019, PR-61-008, PR-62-001, PR-62-003, PR-62-004, PR-62-005, PR-63-006, PR-64-009, PR-65-006, PR-65-007, PR-81-003, PR-81-004, PR-81-007, PR-104-003, PR-105-007 | ✅ |
-| S3 | PR-22-009, PR-22-010, PR-22-014, PR-32-001, PR-32-004, PR-32-005, PR-33-008, PR-35-012, PR-35-035, PR-36-012, PR-41-013, PR-42-012, PR-43-011, PR-44-010, PR-45-012, PR-45-013, PR-51-008, PR-51-018, PR-71-005, PR-71-007, PR-102-002, PR-103-003, PR-104-002 | ✅ |
+| S1 | PR-14-002, PR-21-001, PR-21-017, PR-21-018, PR-21-023, PR-22-011, PR-81-006, PR-81-008, PR-106-014 | ✅ |
+| S2 | PR-22-001, PR-22-002, PR-22-012, PR-22-015, PR-22-019, PR-41-010, PR-51-019, PR-61-008, PR-62-001, PR-62-003, PR-62-004, PR-62-005, PR-63-006, PR-64-009, PR-65-006, PR-65-007, PR-81-003, PR-81-004, PR-81-007, PR-104-003, PR-105-007, PR-106-014 | ✅ |
+| S3 | PR-22-009, PR-22-010, PR-22-014, PR-32-001, PR-32-004, PR-32-005, PR-33-008, PR-35-012, PR-35-035, PR-36-012, PR-41-013, PR-42-012, PR-43-011, PR-44-010, PR-45-012, PR-45-013, PR-51-008, PR-51-018, PR-71-005, PR-71-007, PR-102-002, PR-103-003, PR-104-002, PR-106-015 | ✅ |
 | S4 | PR-22-003, PR-22-013, PR-22-019 | ✅ |
 | S5 | PR-24-010, PR-33-008, PR-35-011, PR-36-013, PR-41-011, PR-42-004, PR-42-011, PR-51-013, PR-51-014, PR-51-021, PR-81-012, PR-105-004 | ✅ |
 | S6 | PR-31-009, PR-81-001, PR-81-002 | ✅ |
 | S7 | PR-12-001, PR-12-002, PR-12-003, PR-12-004 | ✅ |
-| S8 | PR-24-012, PR-34-027, PR-81-009 | ✅ |
+| S8 | PR-24-012, PR-81-009 | ✅ |
 | S9 | PR-33-003, PR-33-006, PR-35-033, PR-35-034, PR-36-011, PR-43-001, PR-43-002, PR-43-010, PR-43-011, PR-44-012, PR-44-013, PR-51-001, PR-51-002, PR-51-003, PR-51-004, PR-51-015, PR-51-017, PR-51-020, PR-51-021, PR-61-002, PR-61-004, PR-61-010, PR-63-002, PR-63-003, PR-64-002, PR-64-006, PR-64-009, PR-82-001, PR-82-002, PR-82-003, PR-102-001, PR-102-004 | ✅ |
 | S10 | PR-13-009, PR-13-023, PR-32-002, PR-32-005, PR-51-016, PR-81-011 | ✅ |
 | S11 | PR-14-025, PR-24-001, PR-24-002, PR-24-006, PR-24-011, PR-24-015, PR-42-011, PR-51-005, PR-51-006, PR-51-016, PR-51-017, PR-61-006, PR-61-008 | ✅ |
-| S12 | PR-24-010, PR-24-013 | ✅ |
+| S12 | PR-24-013 | ✅ |
 | S13 | PR-44-010, PR-51-010, PR-73-002, PR-73-006, PR-104-001, PR-104-004 | ✅ |
-| S14 | PR-14-006, PR-14-007, PR-14-008, PR-34-026, PR-34-029, PR-35-030, PR-44-014, PR-63-001, PR-63-002, PR-63-004, PR-63-006, PR-63-007, PR-63-009, PR-82-002 | ✅ |
+| S14 | PR-14-006, PR-14-007, PR-14-008, PR-35-030, PR-44-014, PR-63-001, PR-63-002, PR-63-004, PR-63-006, PR-63-007, PR-82-002 | ✅ |
 | S15 | PR-23-018, PR-61-001, PR-61-003, PR-61-005, PR-61-006, PR-61-007, PR-61-008, PR-61-009, PR-61-010, PR-62-001, PR-62-003, PR-62-004, PR-62-005, PR-63-001, PR-63-003, PR-63-004, PR-63-005, PR-63-006, PR-63-007, PR-63-008, PR-64-001, PR-64-004, PR-64-005, PR-64-006, PR-64-007, PR-64-008, PR-64-009, PR-64-010, PR-65-004, PR-65-006, PR-65-007, PR-81-010, PR-104-001, PR-104-004, PR-105-003, PR-105-007 | ✅ |
-| S16 | PR-12-008, PR-12-010, PR-12-013, PR-12-021 | ✅ |
+| S16 | PR-12-008, PR-12-010, PR-12-013, PR-12-021, PR-106-009, PR-106-011, PR-107-008, PR-108-007 | ✅ |
 | S18 | PR-14-015, PR-14-021, PR-21-011, PR-21-014, PR-21-021, PR-21-024, PR-22-006, PR-23-012, PR-23-019, PR-62-003, PR-81-004, PR-81-005 | ✅ |
 | S19 | PR-73-001, PR-73-002, PR-73-003, PR-73-004 | ✅ |
 | S21 | PR-15-008, PR-15-009, PR-15-010, PR-15-013, PR-15-022 | ✅ |
@@ -1343,6 +1353,76 @@ corrida no lleva la carga (RNF-01 y RD-03 solo los cubren las pruebas de carga);
 | PR-105-007 | integracion | cualquier nivel lee los parámetros; solo el superadmin los edita (sesión sensible); valores inválidos → 400; el cambio queda en la bitácora | DC-9, S2, S15, A3, A4 | tests/integration/admin/settings.test.ts | ✅ pasa | 8976 ms |
 | PR-105-008 | integracion | cambiar el ITBIS afecta solo a las reservas nuevas: la anterior conserva su ITBIS congelado | DC-9, DC-1 | tests/integration/admin/settings.test.ts | ✅ pasa | 5578 ms |
 | PR-105-009 | unitaria | M-010: agrega valor_anterior y valor_nuevo a la bitácora y la marca al método de pago (nulos; la marca solo admite visa, mastercard, american_express u otra); es idempotente y la reversa lo quita | CO-3, CO-5, RS-21 | tests/unit/db/oc1-migrations.test.ts | ✅ pasa | 20 ms |
+
+**Defectos encontrados y corregidos:** ninguno
+**Métricas del checkpoint:** —
+**Datos de prueba que quedaron:** ninguno
+
+### CP10.6 — Avisos push con Firebase Cloud Messaging · sobre 5c4f1d5 · 2026-11-30 · corrida —
+
+| ID | Tipo | Qué verifica | Requisitos | Archivo | Resultado | Duración |
+|---|---|---|---|---|---|---|
+| PR-106-001 | unitaria | un evento con dos dispositivos produce dos envíos y el estado es enviado; sin dispositivos queda sin_canal | CO-6, DC-8 | tests/unit/notifications/push-devices.test.ts | ✅ pasa | 5 ms |
+| PR-106-002 | unitaria | un token que FCM declara inválido se borra; si había otro válido el estado es enviado; si todos fallan por otra causa es error; si todos eran inválidos es sin_canal | CO-6 | tests/unit/notifications/push-devices.test.ts | ✅ pasa | 1 ms |
+| PR-106-003 | unitaria | el aviso de un evento de reserva lleva tipo e idReserva, nunca montos ni la dirección; un aviso silenciado no se envía y queda silenciado | CO-6, DC-13, RS-17 | tests/unit/notifications/push-devices.test.ts | ✅ pasa | 4 ms |
+| PR-106-004 | unitaria | registrar es idempotente, un token de otra cuenta pasa a la actual y borrar solo borra los propios | CO-6, DC-8 | tests/unit/notifications/push-devices.test.ts | ✅ pasa | 2 ms |
+| PR-106-005 | unitaria | firma el JWT de la cuenta de servicio, lo cambia por un token de acceso, lo guarda en memoria y manda el aviso con título, texto y datos | CO-6, DC-13 | tests/unit/notifications/push-devices.test.ts | ✅ pasa | 57 ms |
+| PR-106-006 | unitaria | el token de acceso se renueva al vencer; un envío concurrente no pide dos tokens | CO-6 | tests/unit/notifications/push-devices.test.ts | ✅ pasa | 11 ms |
+| PR-106-007 | unitaria | UNREGISTERED y un token mal formado son invalid_token; un 404 sin ese código, un 500 o una red caída son failed y no borran nada | CO-6 | tests/unit/notifications/push-devices.test.ts | ✅ pasa | 10 ms |
+| PR-106-008 | unitaria | si el servicio no responde en el tiempo máximo el envío devuelve failed sin lanzar | CO-6 | tests/unit/notifications/push-devices.test.ts | ✅ pasa | 60 ms |
+| PR-106-009 | unitaria | el log no contiene la llave privada, el token de acceso ni el token completo del dispositivo | CO-6, S16 | tests/unit/notifications/push-devices.test.ts | ✅ pasa | 11 ms |
+| PR-106-010 | unitaria | sin variables de FCM, Brevo ni Google la API arranca sin esas integraciones; el tope de correos es 250 por defecto | Anexo C | tests/unit/config/integrations-config.test.ts | ✅ pasa | 14 ms |
+| PR-106-011 | unitaria | FCM_PRIVATE_KEY en una línea con \n se convierte en una llave con saltos reales; si falta una de las tres variables o la llave no es PEM el arranque falla sin mostrar valores | CO-6, S16 | tests/unit/config/integrations-config.test.ts | ✅ pasa | 8 ms |
+| PR-106-012 | unitaria | Brevo: las tres variables van juntas, el remitente debe ser un correo y el tope diario es configurable | CO-7 | tests/unit/config/integrations-config.test.ts | ✅ pasa | 5 ms |
+| PR-106-013 | unitaria | M-007: crea interno.dispositivo con RLS, poppins_api con SELECT, INSERT, UPDATE y DELETE, anon y authenticated sin nada; el token es único, la plataforma solo android o ios y se borra con la cuenta; es idempotente y su reversa la borra | DC-8 | tests/unit/db/oc1-migrations.test.ts | ✅ pasa | 59 ms |
+| PR-106-014 | integracion | cualquier rol registra su dispositivo; repetir el token solo actualiza su último uso; un token de otra cuenta pasa a la actual; sin sesión es 401; el cuerpo es estricto | CO-6, DC-8, S1, S2 | tests/integration/notifications/devices.test.ts | ✅ pasa | 4994 ms |
+| PR-106-015 | integracion | borrar solo borra los tokens propios (es idempotente y lo ajeno no se toca); una cuenta guarda como máximo 10 dispositivos | CO-6, DC-8, S3 | tests/integration/notifications/devices.test.ts | ✅ pasa | 4673 ms |
+| PR-106-016 | integracion | cerrar sesiones borra los dispositivos de la cuenta y no los de otras | CO-6, RS-03 | tests/integration/notifications/devices.test.ts | ✅ pasa | 2154 ms |
+| PR-106-017 | integracion | el envío usa los dispositivos reales de cada tipo de destinatario (hogar, responsable, personal y administrador); un token inválido se borra y un destinatario sin dispositivos queda sin_canal | CO-6, DC-8 | tests/integration/notifications/devices.test.ts | ✅ pasa | 3155 ms |
+
+**Defectos encontrados y corregidos:** ninguno
+**Métricas del checkpoint:** —
+**Datos de prueba que quedaron:** ninguno
+
+### CP10.7 — Correo con Brevo y restablecimiento de contraseña · sobre 5c4f1d5 · 2026-11-30 · corrida —
+
+| ID | Tipo | Qué verifica | Requisitos | Archivo | Resultado | Duración |
+|---|---|---|---|---|---|---|
+| PR-107-001 | unitaria | cada evento de DC-12 genera un correo al destinatario correcto, con el código y sin dirección ni datos de tarjeta | CO-7, DC-12, RS-17 | tests/unit/notifications/email.test.ts | ✅ pasa | 9 ms |
+| PR-107-002 | unitaria | los demás eventos no mandan correo; el hogar que silenció el tipo tampoco lo recibe; una cuenta sin correo válido se omite | CO-7, DC-12 | tests/unit/notifications/email.test.ts | ✅ pasa | 2 ms |
+| PR-107-003 | unitaria | un correo que falla o lanza no interrumpe el evento ni los demás destinatarios | CO-7 | tests/unit/notifications/email.test.ts | ✅ pasa | 4 ms |
+| PR-107-004 | unitaria | la cancelación sin reembolso lo dice; los montos y el HTML se escapan; el texto no lleva marcas HTML | CO-7 | tests/unit/notifications/email.test.ts | ✅ pasa | 1 ms |
+| PR-107-005 | unitaria | al llegar al tope el envío devuelve sin_canal, deja una alerta una sola vez y no llama al proveedor; al día siguiente vuelve a enviar | CO-7, Q2 | tests/unit/notifications/email.test.ts | ✅ pasa | 5 ms |
+| PR-107-006 | unitaria | manda por la API transaccional con la llave en el encabezado, el remitente configurado y el destinatario | CO-7, DC-12 | tests/unit/notifications/email.test.ts | ✅ pasa | 36 ms |
+| PR-107-007 | unitaria | un 5xx, un 429 o una red caída se reintentan una vez; un 4xx no se reintenta; si sigue fallando devuelve error sin lanzar | CO-7 | tests/unit/notifications/email.test.ts | ✅ pasa | 23 ms |
+| PR-107-008 | unitaria | el tiempo máximo corta una llamada colgada; el log no contiene la llave ni el correo completo, solo el dominio | CO-7, S16 | tests/unit/notifications/email.test.ts | ✅ pasa | 80 ms |
+| PR-107-009 | integracion | hogar: el enlace de recuperación da una sesión con su rol, la contraseña nueva funciona, las sesiones anteriores se cierran y el enlace no se reutiliza | CO-7.1, RS-02, RS-03 | tests/integration/identity/password-recovery.test.ts | ✅ pasa | 2241 ms |
+| PR-107-010 | integracion | responsable: el enlace de recuperación da una sesión con su rol, la contraseña nueva funciona, las sesiones anteriores se cierran y el enlace no se reutiliza | CO-7.1, RS-02, RS-03 | tests/integration/identity/password-recovery.test.ts | ✅ pasa | 1511 ms |
+| PR-107-011 | integracion | personal: el enlace de recuperación da una sesión con su rol, la contraseña nueva funciona, las sesiones anteriores se cierran y el enlace no se reutiliza | CO-7.1, RS-02, RS-03 | tests/integration/identity/password-recovery.test.ts | ✅ pasa | 1684 ms |
+| PR-107-012 | integracion | administrador: el enlace de recuperación da una sesión con su rol, la contraseña nueva funciona, las sesiones anteriores se cierran y el enlace no se reutiliza | CO-7.1, RS-02, RS-03 | tests/integration/identity/password-recovery.test.ts | ✅ pasa | 1279 ms |
+| PR-107-013 | integracion | la política de contraseñas de Supabase rechaza una sin números y una de menos de 8 caracteres con weak_password | CO-7.1, RS-02 | tests/integration/identity/password-recovery.test.ts | ✅ pasa | 981 ms |
+
+**Defectos encontrados y corregidos:** ninguno
+**Métricas del checkpoint:** —
+**Datos de prueba que quedaron:** ninguno
+
+### CP10.8 — Coordenadas de la dirección y geocodificación · sobre 5c4f1d5 · 2026-11-30 · corrida —
+
+| ID | Tipo | Qué verifica | Requisitos | Archivo | Resultado | Duración |
+|---|---|---|---|---|---|---|
+| PR-108-001 | unitaria | M-008: agrega las coordenadas a la dirección y a la reserva con el rango de República Dominicana y ambas o ninguna; es idempotente y su reversa las quita | DC-7 | tests/unit/db/oc1-migrations.test.ts | ✅ pasa | 69 ms |
+| PR-108-002 | unitaria | una dirección sin pin sale geocodificada con calle, sector y ciudad; con pin del hogar no se llama al servicio; si falla o lanza se guarda sin coordenadas | CO-8, DC-7 | tests/unit/identity/geocoding.test.ts | ✅ pasa | 8 ms |
+| PR-108-003 | unitaria | al cambiar la calle, el sector o la ciudad sin pin nuevo se geocodifica de nuevo (o se borran las coordenadas); un pin nuevo, null y un cambio de alias se respetan | CO-8, DC-7 | tests/unit/identity/geocoding.test.ts | ✅ pasa | 3 ms |
+| PR-108-004 | unitaria | devuelve la dirección sugerida; sin servicio o sin resultado responde todo nulo; un punto fuera de República Dominicana es 400 | CO-8 | tests/unit/identity/geocoding.test.ts | ✅ pasa | 2 ms |
+| PR-108-005 | unitaria | el límite es de 20 consultas por hora por cuenta: la 21 es 429, otra cuenta no se afecta y la ventana se libera con el tiempo | CO-8 | tests/unit/identity/geocoding.test.ts | ✅ pasa | 3 ms |
+| PR-108-006 | unitaria | geocodifica con el país restringido a RD y en español; descarta un resultado fuera del país; interpreta calle, sector y ciudad del punto | CO-8, DC-7 | tests/unit/identity/geocoding.test.ts | ✅ pasa | 39 ms |
+| PR-108-007 | unitaria | sin resultados, con una llave denegada, una cuota agotada, un error HTTP o un tiempo agotado devuelve null sin lanzar y el log no contiene la llave | CO-8, S16 | tests/unit/identity/geocoding.test.ts | ✅ pasa | 50 ms |
+| PR-108-008 | integracion | POST y PATCH /hogar/direcciones aceptan latitud y longitud juntas dentro de República Dominicana; solas, fuera del rango o como lat/lng dan 400; null las borra | CO-8, DC-7, RN-13 | tests/integration/household/coordinates.test.ts | ✅ pasa | 5901 ms |
+| PR-108-009 | integracion | con el repositorio real y un doble de Google una dirección sin pin se guarda geocodificada; si el servicio falla se guarda sin coordenadas; al cambiar la calle se geocodifica de nuevo | CO-8, DC-7 | tests/integration/household/coordinates.test.ts | ✅ pasa | 2083 ms |
+| PR-108-010 | integracion | al agendar las coordenadas se congelan en la reserva y el hogar las ve en su detalle; cambiar el pin de la dirección después no la altera | CO-8, DC-7 | tests/integration/household/coordinates.test.ts | ✅ pasa | 2957 ms |
+| PR-108-011 | integracion | la empresa y el personal reciben las coordenadas solo con la dirección completa (desde confirmada; una cancelada las oculta); la base rechaza una sola coordenada o un punto fuera de RD | CO-8, DC-7, RS-18 | tests/integration/household/coordinates.test.ts | ✅ pasa | 4226 ms |
+| PR-108-012 | integracion | la geocodificación inversa exige un hogar con sesión, valida el rango, devuelve la dirección sugerida (o todo nulo sin llave de Google) y a la consulta 21 en una hora responde 429 | CO-8 | tests/integration/household/coordinates.test.ts | ✅ pasa | 4606 ms |
+| PR-108-013 | integracion | iniciar-trayecto valida etaMinutos entre 1 y 240; sin él o con un decimal es 400 | CO-8, DC-6 | tests/integration/household/coordinates.test.ts | ✅ pasa | 3428 ms |
 
 **Defectos encontrados y corregidos:** ninguno
 **Métricas del checkpoint:** —

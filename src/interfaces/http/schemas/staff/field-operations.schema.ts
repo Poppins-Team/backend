@@ -22,7 +22,7 @@ export const assignmentsQuerySchema = z
 export const fieldActionSchema = z.strictObject({}).meta({ id: 'AccionCampo' });
 
 export const startTripSchema = z
-  .strictObject({ etaMinutos: z.number().int().min(0).max(600).describe('Minutos estimados de llegada') })
+  .strictObject({ etaMinutos: z.number().int().min(1).max(240).describe('Minutos estimados de llegada') })
   .meta({ id: 'IniciarTrayecto' });
 
 /** Campos de texto del multipart de cierre (las fotos van en `fotos`). */
@@ -53,7 +53,8 @@ export const assignmentSchema = z
     ...summary,
     direccion: z.object({
       alias: z.string().nullable(), calle: z.string().nullable(), sector: z.string(), ciudad: z.string().nullable(),
-    }).describe('RS-18: la calle y la ciudad mientras la reserva siga viva (no en una cancelada)'),
+      latitud: z.number().nullable(), longitud: z.number().nullable(),
+    }).describe('RS-18: la calle, la ciudad y las coordenadas mientras la reserva siga viva (no en una cancelada)'),
     cantidadHabitaciones: z.number().int().nullable(),
     indicaciones: z.string().nullable().describe('Notas que dejó el hogar al agendar'),
     adicionales: z.array(z.string()),

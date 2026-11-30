@@ -32,7 +32,7 @@ function detail(): StaffAssignmentDetail {
   return {
     bookingId: booking.bookingId, code: 'PP-AAAAAA', state: booking.state, startsAt: new Date('2030-01-01T14:00:00Z'), endsAt: new Date('2030-01-01T16:00:00Z'),
     categoryName: 'General', companyName: 'Limpia', sector: 'Naco', arrivedAt: booking.arrivedAt, startedAt: booking.actualStart,
-    address: { alias: 'Casa', street: 'Calle 1', sector: 'Naco', city: 'Santo Domingo' }, rooms: 3, notes: 'Tocar el timbre dos veces', addons: ['Nevera'],
+    address: { alias: 'Casa', street: 'Calle 1', sector: 'Naco', city: 'Santo Domingo', latitude: 18.4861, longitude: -69.9312 }, rooms: 3, notes: 'Tocar el timbre dos veces', addons: ['Nevera'],
     assignedAt: new Date(), receptionConfirmedAt: booking.receptionConfirmedAt, currentEnd: booking.actualEnd,
     closingNotes: booking.closingNotes, evidencePaths: [...booking.evidencePaths],
   };
@@ -233,9 +233,9 @@ describe('operación en campo del personal', () => {
 
   it('PR-51-010 · el detalle trae la dirección completa y las indicaciones; en una cancelada solo el sector [RS-18, S13]', async () => {
     const live = await service().get(actor, 'r-1');
-    expect(live.address).toEqual({ alias: 'Casa', street: 'Calle 1', sector: 'Naco', city: 'Santo Domingo' });
+    expect(live.address).toEqual({ alias: 'Casa', street: 'Calle 1', sector: 'Naco', city: 'Santo Domingo', latitude: 18.4861, longitude: -69.9312 });
     expect(live.notes).toBe('Tocar el timbre dos veces');
     withState('cancelada');
-    expect((await service().get(actor, 'r-1')).address).toEqual({ alias: null, street: null, sector: 'Naco', city: null });
+    expect((await service().get(actor, 'r-1')).address).toEqual({ alias: null, street: null, sector: 'Naco', city: null, latitude: null, longitude: null });
   });
 });

@@ -40,5 +40,5 @@ export function createAdminBookingQueryService(deps: AdminBookingQueryDeps): Adm
 
 function withAddressFor(detail: AdminBookingDetail, full: boolean): AdminBookingView {
   const { address, ...rest } = detail;
-  return { ...rest, address: full ? address : { alias: null, street: null, sector: address.sector, city: null } };
+  return { ...rest, address: full ? address : { alias: null, street: null, sector: address.sector, city: null, latitude: null, longitude: null } };
 }

@@ -67,3 +67,33 @@ export interface VerifiedToken {
 export interface TokenVerifier {
   verify(token: string): Promise<VerifiedToken>;
 }
+
+/** Rectángulo de República Dominicana: las coordenadas fuera de él se rechazan (DC-7, M-008). */
+export const DR_BOUNDS = { latMin: 17.3, latMax: 20.0, lngMin: -72.1, lngMax: -68.2 } as const;
+
+export function isInDominicanRepublic(point: { latitude: number; longitude: number }): boolean {
+  return point.latitude >= DR_BOUNDS.latMin && point.latitude <= DR_BOUNDS.latMax
+    && point.longitude >= DR_BOUNDS.lngMin && point.longitude <= DR_BOUNDS.lngMax;
+}
+
+export interface GeoPoint {
+  latitude: number;
+  longitude: number;
+}
+
+/** Calle, sector y ciudad sugeridos para un punto; cada parte es nula si el servicio no la encontró. */
+export interface SuggestedAddress {
+  street: string | null;
+  sector: string | null;
+  city: string | null;
+}
+
+/**
+ * Puerto `GeocodingService` (§5.4, CO-8): convierte una dirección en coordenadas y un punto en una dirección sugerida.
+ * Nunca lanza: devuelve `null` si no hay credenciales, el servicio falla, tarda más de 5 s o no encuentra nada
+ * (la dirección se guarda entonces sin coordenadas).
+ */
+export interface GeocodingService {
+  geocode(address: { street: string; sector: string; city: string }): Promise<GeoPoint | null>;
+  reverse(point: GeoPoint): Promise<SuggestedAddress | null>;
+}

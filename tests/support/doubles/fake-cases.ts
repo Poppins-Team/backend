@@ -17,6 +17,7 @@ export function fakeCases(mode: 'unused' | 'notFound' = 'unused'): UseCases {
       authorize: async (actor) => actor,
       checkActiveSession: async () => undefined,
       accounts: service('AccountService'),
+      reverseGeocoding: service('ReverseGeocodingService'),
       registration: service('RegistrationService'),
       profile: service('ProfileService'),
       householdData: service('HouseholdDataService'),
@@ -40,7 +41,7 @@ export function fakeCases(mode: 'unused' | 'notFound' = 'unused'): UseCases {
       history: service('PaymentHistoryService'),
       simulator: { enabled: false, tokenize: () => { throw new Error('simulador apagado'); }, pay: () => { throw new Error('simulador apagado'); } },
     },
-    notifications: { preferences: service('PreferencesService'), inbox: service('NotificationService') },
+    notifications: { preferences: service('PreferencesService'), inbox: service('NotificationService'), devices: service('DeviceService') },
     support: {
       householdTickets: {
         open: mode === 'notFound'

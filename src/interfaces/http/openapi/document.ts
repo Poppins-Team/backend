@@ -50,6 +50,7 @@ import {
   adminAddonsListSchema, adminCategoriesListSchema, newCategorySchema, auditLogPageSchema, reportSchema,
 } from '../schemas/admin/reports.schema.js';
 import { notificationsQuerySchema, readAllSchema, notificationsPageSchema } from '../schemas/notifications/notifications.schema.js';
+import { registerDeviceSchema } from '../schemas/notifications/devices.schema.js';
 import {
   EVIDENCE_FIELD, EVIDENCE_MAX, assignmentSchema, completeSchema, assignmentsQuerySchema, incidentsQuerySchema, incidentSchema,
   startTripSchema, newIncidentSchema, assignmentsPageSchema, incidentsPageSchema,
@@ -57,7 +58,7 @@ import {
 import {
   addressChangeSchema, paymentMethodChangeSchema, preferencesChangeSchema, phoneChangeSchema, tokenizeQuerySchema,
   addressSchema, paymentMethodSchema, newAddressSchema, newPaymentMethodSchema, newPhoneSchema, preferencesSchema,
-  phoneSchema, simulatedTokenSchema, listOf,
+  phoneSchema, simulatedTokenSchema, listOf, reverseGeocodingQuerySchema, suggestedAddressSchema,
 } from '../schemas/household/household.schema.js';
 import { closeSessionsSchema, ownCredentialsSchema } from '../schemas/identity/own-account.schema.js';
 import {
@@ -151,6 +152,10 @@ const HOUSEHOLD_DATA_ROUTES: readonly DocumentedRoute[] = [
   householdRoute('get', '/hogar/direcciones/{id}', 'Una dirección propia', [200, 'Dirección', addressSchema]),
   householdRoute('patch', '/hogar/direcciones/{id}', 'Cambiar una dirección o marcarla principal', [200, 'Dirección', addressSchema], { body: addressChangeSchema, example: { alias: 'Casa' } }),
   householdRoute('delete', '/hogar/direcciones/{id}', 'Borrar una dirección (si era la principal, pasa a serlo la más antigua)', [204, 'Borrada']),
+  householdRoute('get', '/hogar/geocodificacion/inversa', 'Calle, sector y ciudad sugeridos para el pin que marca el hogar (20 consultas por hora por cuenta)', [200, 'Dirección sugerida', suggestedAddressSchema], {
+    query: reverseGeocodingQuerySchema,
+    responses: { 400: { description: 'Punto fuera de República Dominicana o consulta inválida', schema: errorSchema }, 429: { description: 'Más de 20 consultas en una hora', schema: errorSchema } },
+  }),
   householdRoute('get', '/hogar/telefonos', 'Teléfonos del hogar', [200, 'Teléfonos', phonesList]),
   householdRoute('post', '/hogar/telefonos', 'Agregar un teléfono (el primero es el principal)', [201, 'Teléfono creado', phoneSchema], { body: newPhoneSchema, example: { numero: '809-555-0101', tipo: 'movil' } }),
   householdRoute('get', '/hogar/telefonos/{id}', 'Un teléfono propio', [200, 'Teléfono', phoneSchema]),
@@ -689,6 +694,11 @@ const NOTIFICATION_ROUTES: readonly DocumentedRoute[] = [
     responses: { 404: { description: 'Notificación no encontrada o ajena', schema: errorSchema } },
   }),
   accountRoute('post', '/notificaciones/leer-todas', 'Marcar todas las notificaciones propias como leídas', [200, 'Cantidad marcada', readAllSchema]),
+  accountRoute('post', '/dispositivos', 'Registrar o refrescar el dispositivo para avisos push (idempotente; un token de otra cuenta pasa a esta)', [204, 'Dispositivo registrado'], {
+    body: registerDeviceSchema,
+    example: { token: 'token-de-fcm-del-dispositivo', plataforma: 'android' },
+  }),
+  accountRoute('delete', '/dispositivos/{token}', 'Borrar un dispositivo propio (idempotente)', [204, 'Dispositivo borrado']),
 ];
 
 export const DOCUMENTED_ROUTES: readonly DocumentedRoute[] = [

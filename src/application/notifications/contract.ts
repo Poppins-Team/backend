@@ -1,6 +1,7 @@
 import type { ActorContext } from '../../domain/identity/actor.js';
 import type { NotificationRecord } from '../../domain/notifications/repositories/notifications.js';
 import type { NotificationEvent } from '../../domain/notifications/repositories/preferences.js';
+import type { DevicePlatform } from '../../domain/notifications/repositories/devices.js';
 export type { NotificationEvent };
 export { NOTIFICATION_EVENTS } from '../../domain/notifications/repositories/preferences.js';
 
@@ -37,4 +38,17 @@ export interface NotificationService {
   list(actor: ActorContext, q: { page?: number; limit?: number }): Promise<{ items: NotificationRecord[]; unread: number; page: number; limit: number; total: number }>;
   markRead(actor: ActorContext, notificationId: string): Promise<void>;
   markAllRead(actor: ActorContext): Promise<{ updated: number }>;
+}
+
+export type { DevicePlatform } from '../../domain/notifications/repositories/devices.js';
+export { DEVICE_PLATFORMS } from '../../domain/notifications/repositories/devices.js';
+
+/** Dispositivos para push (CO-6): `POST /dispositivos` y `DELETE /dispositivos/{token}`. */
+export interface DeviceService {
+  /** Idempotente: repetir el token solo actualiza su último uso. */
+  register(actor: ActorContext, input: { token: string; platform: DevicePlatform }): Promise<void>;
+  /** Idempotente: si el token no es de esta cuenta o no existe, no hace nada. */
+  remove(actor: ActorContext, token: string): Promise<void>;
+  /** Borra todos los de la cuenta (cerrar sesiones). */
+  removeAllOf(authId: string): Promise<void>;
 }
