@@ -280,3 +280,36 @@ ruta (cuerpo, respuestas y errores) está en `docs/openapi.yaml`.
 | GeocodificacionRepository | `GET /hogar/geocodificacion/inversa` |
 
 Los repositorios de la empresa y de administración usan las rutas `/empresa/...` y `/admin/...`; están todas en el OpenAPI.
+
+## Cuentas de demostración
+
+Cuando Randy carga los datos de demostración en el entorno de desarrollo, hay un conjunto grande de datos de prueba: **160 cuentas**
+de los 4 roles y 246 reservas en todas las etapas. La lista de credenciales (correo, rol y contraseña de cada una) te la da
+Randy por un canal seguro: no está en el repositorio. Los correos son `nombre.apellido<número>@demo.poppins.invalid`
+(administradores, sin número). No existen: a esas cuentas no les llega ningún correo.
+
+| Rol | Cuántas | Cuentas útiles para probar |
+|---|---|---|
+| Hogar | 80 | `nathalie.nunez1@…` (con historial), `manuel.guzman20@…` (cuenta **suspendida**), `wilkin.garcia59@…` (Santo Domingo Este), `jose.almonte69@…` (Santiago). Cada hogar tiene una o dos direcciones; la mitad tiene tarjeta guardada |
+| Responsable de empresa | 20 | `francisco.montero101@…` (Brillo Total, certificada), `yaritza.valdez106@…` (de una certificada, **invitado**), `carolina.cruz113@…` (Pulcra, en Santiago), `daniela.brito117@…` (empresa **suspendida**), `isabel.paulino118@…` (empresa **pendiente**), `maria.rodriguez120@…` (verificación **rechazada**) |
+| Personal | 54 | `ruben.nunez201@…` (servicio **en camino** ahora), `starling.disla207@…` (servicio **en ejecución** ahora), `milagros.peralta205@…` (de **vacaciones**), `hector.mena211@…` (**no disponible**), `rafaela.santana206@…` (verificación **pendiente**), `rosa.pena212@…` (verificación **rechazada**), `wendy.luna216@…` (cuenta **suspendida**), `jose.rosario249@…` (empresa suspendida), `karina.pena252@…` (empresa pendiente) |
+| Administrador | 6 | `ricardo.pena@…` y `yaritza.mejia@…` (operaciones), `carlos.feliz@…` y `lissette.guzman@…` (soporte), `franklin.medina@…` y `daniela.nunez@…` (finanzas) |
+
+No hay superadmin de demostración: las rutas que exigen superadmin (por ejemplo `PATCH /admin/configuracion`) se prueban con la cuenta real
+de Randy. Los administradores no traen el segundo factor: cada uno registra su TOTP al iniciar sesión y eleva la sesión (aal2) para las
+rutas `/admin`.
+
+**Qué hay en las reservas** (de las últimas 10 semanas y de las próximas 2):
+
+| Etapa | Qué verás |
+|---|---|
+| Completadas | Con pago aprobado (algunas ya liquidadas), los 7 hitos de seguimiento, la hora de llegada, de inicio y de fin, y reseña en la mayoría (con alguna reportada u oculta) |
+| En camino y en ejecución | 10 de cada una, con el personal asignado y la recepción confirmada; las de ejecución con llegada e inicio registrados |
+| Agendadas | 6 pendientes de pago, creadas hace unos minutos y con el pago pendiente. Se retienen 25 minutos: si el worker está corriendo, las vencidas se cancelan, como en el sistema real |
+| Confirmadas sin asignar | Pedidas y pagadas pero sin personal: para que la empresa asigne (hay una para mañana) |
+| Confirmadas asignadas | Con personal y, algunas, con la recepción confirmada |
+| Canceladas | Por el hogar (reembolso total o con penalización del 15 %), por la empresa y con el pago rechazado |
+
+Empresas: hay 8 certificadas con servicios, precios y cupos distintos (de 75 días atrás a 14 adelante) y cobertura en el
+Distrito Nacional, Santo Domingo Este y Santiago. Los métodos de pago traen marca y vencimiento, pero no los últimos dígitos (los
+cifra la API): para ver una tarjeta completa, agrégala por la API (el pago usa la pasarela simulada).
