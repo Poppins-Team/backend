@@ -21,7 +21,7 @@ describe('configuración', () => {
     expect(c.http.corsOrigins).toEqual(['https://app.poppins.test']);
     expect(c.http.globalRateLimitPerMinute).toBe(300);
     expect(c.business).toEqual({
-      defaultCommission: 15, itbisRate: 0, confirmedCancellationPenalty: 15, enRouteCancellationPenalty: 30, punctualityToleranceMinutes: 15,
+      defaultCommission: 15, itbisRate: 18, confirmedCancellationPenalty: 15, enRouteCancellationPenalty: 30, punctualityToleranceMinutes: 15,
     });
     expect(c.slaHours).toEqual({});
     expect(c.auth.confirmEmailOnCreate).toBe(false);

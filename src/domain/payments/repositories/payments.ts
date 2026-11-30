@@ -47,8 +47,8 @@ export interface Payments {
   getPayment(bookingId: string): Promise<PaymentView | null>;
   /** `empresa.tasa_comision` de la empresa de la reserva (null si no tiene una propia, D-26). */
   commissionRate(bookingId: string, tx?: Transaction): Promise<number | null>;
-  /** Cobro aprobado de la reserva (null si no hay pago aprobado). */
-  approvedCharge(bookingId: string, tx?: Transaction): Promise<{ chargedCents: number } | null>;
+  /** Cobro aprobado de la reserva y su subtotal sin ITBIS, base de la comisión (null si no hay pago aprobado). */
+  approvedCharge(bookingId: string, tx?: Transaction): Promise<{ chargedCents: number; subtotalCents: number } | null>;
   /** §7.4: deja el pago con la comisión y el neto recalculados y `monto_reembolsado`; `reembolsado` si devuelve el 100 %. */
   settleCancellation(bookingId: string, s: { commissionCents: number; netCents: number; refundCents: number; fullRefund: boolean }, tx: Transaction): Promise<void>;
 }

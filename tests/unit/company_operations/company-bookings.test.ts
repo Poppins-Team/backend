@@ -28,7 +28,7 @@ function detail(): CompanyBookingDetail {
     categoryId: 'cat-1', slot: { slotId: 'c-1', startsAt: new Date(), endsAt: new Date() },
     address: { alias: 'Casa', street: 'Calle 1', sector: 'Naco', city: 'Santo Domingo' }, rooms: null, notes: null,
     breakdown: { categoryPriceCents: 100_000, addons: [], subtotalCents: 100_000, itbisCents: 0, totalCents: 100_000 },
-    payment: null, assignedAt: null, receptionConfirmedAt: booking.receptionConfirmedAt, cancellationReason: booking.reason ?? null,
+    payment: null, assignedAt: null, receptionConfirmedAt: booking.receptionConfirmedAt, arrivedAt: null, startedAt: null, cancellationReason: booking.reason ?? null,
   };
 }
 

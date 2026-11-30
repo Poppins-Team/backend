@@ -17,17 +17,17 @@ export class AdminPaymentsPg extends PgRepository implements AdminPaymentChanges
 
   async lockForRefund(paymentId: string, tx: Transaction): Promise<RefundablePayment | null> {
     const r = (await this.query<{
-      id_reserva: string; estado: PaymentState; monto_cobrado: string; monto_reembolsado: string; referencia_transaccion: string | null;
+      id_reserva: string; estado: PaymentState; monto_cobrado: string; subtotal: string; monto_reembolsado: string; referencia_transaccion: string | null;
       estado_liquidacion: SettlementState; tasa_comision: string | null;
     }>(tx,
-      `select p.id_reserva, p.estado, p.monto_cobrado, p.monto_reembolsado, p.referencia_transaccion, p.estado_liquidacion, e.tasa_comision
+      `select p.id_reserva, p.estado, p.monto_cobrado, r.subtotal, p.monto_reembolsado, p.referencia_transaccion, p.estado_liquidacion, e.tasa_comision
          from public.pago p
          join public.reserva r on r.id_reserva = p.id_reserva
          join public.empresa e on e.id_empresa = r.id_empresa
         where p.id_pago = $1
         for update of p`, [paymentId])).rows[0];
     return r ? {
-      paymentId, bookingId: r.id_reserva, state: r.estado, chargedCents: numericToCents(r.monto_cobrado),
+      paymentId, bookingId: r.id_reserva, state: r.estado, chargedCents: numericToCents(r.monto_cobrado), subtotalCents: numericToCents(r.subtotal),
       refundedCents: numericToCents(r.monto_reembolsado), reference: r.referencia_transaccion, settlementState: r.estado_liquidacion,
       commissionRate: r.tasa_comision === null ? null : Number(r.tasa_comision),
     } : null;

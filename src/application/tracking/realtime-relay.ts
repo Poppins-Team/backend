@@ -4,7 +4,7 @@ import type { EventHandler } from '../audit/contract.js';
 
 /** Eventos de la outbox que cambian lo que ve el canal de la reserva (D-16). */
 const RELAYED = new Set([
-  'reserva_confirmada', 'personal_asignado', 'recepcion_confirmada', 'personal_en_camino', 'servicio_iniciado', 'servicio_completado',
+  'reserva_confirmada', 'personal_asignado', 'recepcion_confirmada', 'personal_en_camino', 'personal_llego', 'servicio_iniciado', 'servicio_completado',
   'reserva_cancelada',
 ]);
 const CLOSED = new Set(['completada', 'cancelada']);

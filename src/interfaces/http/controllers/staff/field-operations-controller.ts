@@ -14,7 +14,7 @@ const iso = (d: Date | null) => d?.toISOString() ?? null;
 
 const toSummary = (a: StaffAssignmentSummary) => ({
   idReserva: a.bookingId, codigo: a.code, estado: a.state, inicio: a.startsAt.toISOString(), fin: a.endsAt.toISOString(),
-  categoria: a.categoryName, empresa: a.companyName, sector: a.sector,
+  categoria: a.categoryName, empresa: a.companyName, sector: a.sector, horaLlegada: iso(a.arrivedAt), horaInicio: iso(a.startedAt),
 });
 
 const toView = (a: StaffAssignmentView) => ({
@@ -22,7 +22,7 @@ const toView = (a: StaffAssignmentView) => ({
   direccion: { alias: a.address.alias, calle: a.address.street, sector: a.address.sector, ciudad: a.address.city },
   cantidadHabitaciones: a.rooms, indicaciones: a.notes, adicionales: a.addons,
   fechaAsignacion: iso(a.assignedAt), fechaConfirmacionRecepcion: iso(a.receptionConfirmedAt),
-  horaInicioReal: iso(a.currentStart), horaFinReal: iso(a.currentEnd), notasCierre: a.closingNotes, evidencias: a.evidenceUrls,
+  horaFinReal: iso(a.currentEnd), notasCierre: a.closingNotes, evidencias: a.evidenceUrls,
 });
 
 const toIncident = (i: Incident) => ({
@@ -62,6 +62,12 @@ export const registerArrivalController: Handler = (svc) => async (req, res) => {
   const id = resourceId(req);
   parseBody(fieldActionSchema, req);
   res.json(toView(await svc.registerArrival(getActor(res), id)));
+};
+
+export const startCleaningController: Handler = (svc) => async (req, res) => {
+  const id = resourceId(req);
+  parseBody(fieldActionSchema, req);
+  res.json(toView(await svc.startCleaning(getActor(res), id)));
 };
 
 /** Multipart: hasta 5 fotos en `fotos` y el texto `notasCierre`. La cantidad la valida el caso de uso (tras la propiedad). */

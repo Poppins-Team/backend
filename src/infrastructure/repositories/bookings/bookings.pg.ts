@@ -88,12 +88,12 @@ export class BookingsPg extends PgRepository implements Bookings, BookingTransit
   }
 
   async payable(bookingId: string, tx?: Transaction): Promise<PayableBooking | null> {
-    const row = (await this.query<{ id_usuario: string; codigo_reserva: string; estado_reserva: BookingState; precio_total: string; fecha_creacion: Date; id_cupo: string }>(tx,
+    const row = (await this.query<{ id_usuario: string; codigo_reserva: string; estado_reserva: BookingState; precio_total: string; subtotal: string; fecha_creacion: Date; id_cupo: string }>(tx,
       // Dentro de una transacción bloquea la fila: dos pagos o notificaciones de la misma reserva van de a uno.
-      `select id_usuario, codigo_reserva, estado_reserva, precio_total, fecha_creacion, id_cupo from public.reserva where id_reserva = $1${tx ? ' for update' : ''}`, [bookingId])).rows[0];
+      `select id_usuario, codigo_reserva, estado_reserva, precio_total, subtotal, fecha_creacion, id_cupo from public.reserva where id_reserva = $1${tx ? ' for update' : ''}`, [bookingId])).rows[0];
     return row ? {
       bookingId, householdId: row.id_usuario, code: row.codigo_reserva, state: row.estado_reserva,
-      totalCents: numericToCents(row.precio_total), createdAt: row.fecha_creacion, slotId: row.id_cupo,
+      subtotalCents: numericToCents(row.subtotal), totalCents: numericToCents(row.precio_total), createdAt: row.fecha_creacion, slotId: row.id_cupo,
     } : null;
   }
 

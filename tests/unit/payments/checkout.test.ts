@@ -16,7 +16,7 @@ interface MockState {
   paymentsByBooking: Map<string, PaymentView>;
   commissionedByBooking: Map<string, number>;
   netByBooking: Map<string, number>;
-  bookings: Map<string, { bookingId: string; householdId: string; code: string; state: string; totalCents: number; createdAt: Date; slotId: string }>;
+  bookings: Map<string, { bookingId: string; householdId: string; code: string; state: string; subtotalCents: number; totalCents: number; createdAt: Date; slotId: string }>;
   releasedSlots: string[];
   enqueuedEvents: { eventType: string; aggregate: string; aggregateId: string }[];
 }
@@ -31,7 +31,7 @@ function createFreshMocks(): MockState {
   const paymentsByBooking = new Map<string, PaymentView>();
   const commissionedByBooking = new Map<string, number>();
   const netByBooking = new Map<string, number>();
-  const bookings = new Map<string, { bookingId: string; householdId: string; code: string; state: string; totalCents: number; createdAt: Date; slotId: string }>();
+  const bookings = new Map<string, { bookingId: string; householdId: string; code: string; state: string; subtotalCents: number; totalCents: number; createdAt: Date; slotId: string }>();
   const releasedSlots: string[] = [];
   const enqueuedEvents: { eventType: string; aggregate: string; aggregateId: string }[] = [];
 
@@ -253,12 +253,13 @@ function setMockNow(date: Date) {
 }
 
 // Helper para crear una reserva agendada
-function createBooking(id: string, householdId: string, totalCents: number, slotId: string) {
+function createBooking(id: string, householdId: string, totalCents: number, slotId: string, subtotalCents: number = totalCents) {
   mockState.bookings.set(id, {
     bookingId: id,
     householdId,
     code: `PP-${id.slice(0, 6).toUpperCase()}`,
     state: 'agendada',
+    subtotalCents,
     totalCents,
     createdAt: new Date(mockState.now),
     slotId,
@@ -487,6 +488,16 @@ describe('validaciones', () => {
 });
 
 describe('aprobado', () => {
+  it('PR-101-004 · con ITBIS el cobro es el total, pero la comisión del 15 % se calcula sobre el subtotal: RD$2.478 → comisión 315 y neto 2.163 [DC-2, OC-1 CO-1]', async () => {
+    createBooking('r-1', 'hogar-1', 247_800, 'cupo-1', 210_000);
+    const session = await checkoutService.start(
+      { authId: 'auth-1', role: 'hogar', profileId: 'hogar-1', aal: 'aal1', accountStatus: 'active' }, 'r-1', { paymentMethodId: 'm-1' }, 'key-oc1-001');
+    const { cuerpo: body, firma: signature } = gateway.resolve(session.reference, 'aprobado');
+    await checkoutService.handleNotification(body, signature);
+    expect(mockState.commissionedByBooking.get('r-1')).toBe(31_500);
+    expect(mockState.netByBooking.get('r-1')).toBe(216_300);
+  });
+
   it('PR-34-011 · la notificacion firmada + consulta confirman la reserva, el pago queda aprobado con comision 15% (30_000), neto 170_000; se encolan reserva_confirmada y pago_procesado [RF-05, D-26]', async () => {
     createBooking('r-1', 'hogar-1', 200_000, 'cupo-1');
 

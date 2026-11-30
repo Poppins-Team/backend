@@ -200,7 +200,7 @@ export class TestDataFactory {
       await this.ctx.db.query(
         `update public.reserva
             set estado_reserva = $2::public.estado_reserva,
-                fecha_confirmacion_recepcion = $3, hora_inicio_real = $4, hora_fin_real = $5
+                fecha_confirmacion_recepcion = $3, hora_llegada_real = $4, hora_inicio_real = $4, hora_fin_real = $5
           where id_reserva = $1`,
         [bookingId, state,
           STAFF_STATES.includes(state) ? new Date(now) : null,

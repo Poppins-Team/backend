@@ -51,13 +51,13 @@ export class CompanyBookingQueriesPg extends PgRepository implements CompanyBook
     const row = (await this.query<SummaryRow & {
       id_categoria: string; id_cupo: string; cupo_inicio: Date; cupo_fin: Date; direccion_alias: string | null; direccion_calle: string;
       direccion_ciudad: string; cantidad_habitaciones: number | null; notas: string | null; precio_categoria: string; subtotal: string; itbis: string;
-      fecha_asignacion: Date | null; fecha_confirmacion_recepcion: Date | null; motivo_cancelacion: string | null;
+      fecha_asignacion: Date | null; fecha_confirmacion_recepcion: Date | null; hora_llegada_real: Date | null; hora_inicio_real: Date | null; motivo_cancelacion: string | null;
       pago_estado: string | null; monto_cobrado: string | null; comision_poppins: string | null; monto_neto: string | null; monto_reembolsado: string | null;
     }>(tx,
       `select r.id_reserva, r.codigo_reserva, r.estado_reserva, r.fecha_hora, c.nombre as categoria, r.direccion_sector, r.precio_total,
               r.id_personal, p.nombres, p.apellidos, r.id_categoria, r.id_cupo, cu.fecha_hora_inicio as cupo_inicio, cu.fecha_hora_fin as cupo_fin,
               r.direccion_alias, r.direccion_calle, r.direccion_ciudad, r.cantidad_habitaciones, r.notas, r.precio_categoria, r.subtotal, r.itbis,
-              r.fecha_asignacion, r.fecha_confirmacion_recepcion, r.motivo_cancelacion,
+              r.fecha_asignacion, r.fecha_confirmacion_recepcion, r.hora_llegada_real, r.hora_inicio_real, r.motivo_cancelacion,
               pg.estado as pago_estado, pg.monto_cobrado, pg.comision_poppins, pg.monto_neto, pg.monto_reembolsado
          from public.reserva r
          join public.categoria_servicio c on c.id_categoria = r.id_categoria
@@ -85,7 +85,8 @@ export class CompanyBookingQueriesPg extends PgRepository implements CompanyBook
         state: row.pago_estado, chargedCents: numericToCents(row.monto_cobrado!), commissionCents: numericToCents(row.comision_poppins!),
         netCents: numericToCents(row.monto_neto!), refundedCents: numericToCents(row.monto_reembolsado!),
       },
-      assignedAt: row.fecha_asignacion, receptionConfirmedAt: row.fecha_confirmacion_recepcion, cancellationReason: row.motivo_cancelacion,
+      assignedAt: row.fecha_asignacion, receptionConfirmedAt: row.fecha_confirmacion_recepcion,
+      arrivedAt: row.hora_llegada_real, startedAt: row.hora_inicio_real, cancellationReason: row.motivo_cancelacion,
     };
   }
 

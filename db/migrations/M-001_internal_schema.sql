@@ -1,23 +1,19 @@
 -- =====================================================================
---  M-001 · Esquema `interno` (ORDEN-CC-BACKEND-1, Anexo C; decisión D-23)
+--  Reglas de negocio  1
 --
 --  Propósito: tablas técnicas que no forman parte del modelo de negocio
 --  (las 34 tablas del Diagrama ER v2.1 no se tocan):
---    · outbox          eventos que el worker publica después del commit (D-16, CP7.2)
---    · consentimiento  aceptación de la política de privacidad (RN-14, RS-17)
---    · intento_pago    cada intento contra la pasarela, para límites y conciliación (D-25, RS-20)
---    · idempotencia    respuestas guardadas por clave de idempotencia (RS-20)
+--    · outbox          eventos que el worker publica
+--    · consentimiento  aceptación de la política de privacidad
+--    · intento_pago    cada intento contra la pasarela, para límites y conciliación
+--    · idempotencia    respuestas guardadas por clave de idempotencia
 --
---  Seguridad (RS-24):
+--  Seguridad:
 --    · RLS activado en las 4 tablas.
 --    · anon y authenticated: sin privilegios ni políticas.
 --    · poppins_api: SELECT, INSERT, UPDATE y DELETE; en consentimiento solo
 --      SELECT e INSERT (la aceptación no se edita ni se borra).
 --    · El esquema no se agrega a "Exposed schemas" de la Data API.
---
---  Cómo aplicarla: pegar completa en el SQL Editor de Supabase (rol postgres).
---  Es idempotente: se puede ejecutar más de una vez sin error ni cambios.
---  Reversa: db/migrations/reverse/M-001_internal_schema.reverse.sql
 -- =====================================================================
 
 begin;
@@ -89,8 +85,7 @@ create index if not exists ix_intento_pago_reserva       on interno.intento_pago
 create index if not exists ix_intento_pago_usuario_fecha on interno.intento_pago (id_usuario, fecha_creacion);
 
 -- ---------------------------------------------------------------------
--- idempotencia: si se borra la credencial, sus respuestas guardadas se van
--- con ella (son un caché técnico, no un registro de negocio).
+-- idempotencia
 -- ---------------------------------------------------------------------
 create table if not exists interno.idempotencia (
   clave           text not null,
@@ -109,7 +104,7 @@ create index if not exists ix_idempotencia_auth   on interno.idempotencia (id_au
 create index if not exists ix_idempotencia_expira on interno.idempotencia (expira);
 
 -- ---------------------------------------------------------------------
--- Privilegios y RLS (RS-24)
+-- Privilegios y RLS
 -- ---------------------------------------------------------------------
 revoke all on all tables in schema interno from public, anon, authenticated;
 alter default privileges in schema interno revoke all on tables    from public, anon, authenticated;
@@ -126,7 +121,6 @@ grant select, insert, update, delete on interno.intento_pago to poppins_api;
 grant select, insert, update, delete on interno.idempotencia to poppins_api;
 grant select, insert                 on interno.consentimiento to poppins_api;
 
--- create policy no admite "if not exists": se borra y se crea para que la migración sea idempotente.
 drop policy if exists api_acceso_outbox on interno.outbox;
 create policy api_acceso_outbox on interno.outbox
   as permissive for all to poppins_api using (true) with check (true);

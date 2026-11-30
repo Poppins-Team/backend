@@ -129,10 +129,11 @@ export class PaymentsPg extends PgRepository implements Payments, RefundTargets 
     return row?.tasa_comision === null || row?.tasa_comision === undefined ? null : Number(row.tasa_comision);
   }
 
-  async approvedCharge(bookingId: string, tx?: Transaction): Promise<{ chargedCents: number } | null> {
-    const row = (await this.query<{ monto_cobrado: string }>(tx,
-      "select monto_cobrado from public.pago where id_reserva = $1 and estado = 'aprobado'", [bookingId])).rows[0];
-    return row ? { chargedCents: numericToCents(row.monto_cobrado) } : null;
+  async approvedCharge(bookingId: string, tx?: Transaction): Promise<{ chargedCents: number; subtotalCents: number } | null> {
+    const row = (await this.query<{ monto_cobrado: string; subtotal: string }>(tx,
+      `select p.monto_cobrado, r.subtotal from public.pago p join public.reserva r on r.id_reserva = p.id_reserva
+        where p.id_reserva = $1 and p.estado = 'aprobado'`, [bookingId])).rows[0];
+    return row ? { chargedCents: numericToCents(row.monto_cobrado), subtotalCents: numericToCents(row.subtotal) } : null;
   }
 
   async settleCancellation(bookingId: string, s: { commissionCents: number; netCents: number; refundCents: number; fullRefund: boolean }, tx: Transaction): Promise<void> {

@@ -1,5 +1,5 @@
 -- =====================================================================
---  M-003 · Políticas de Realtime (ORDEN-CC-BACKEND-1, Anexo C; RS-18, RS-19)
+--  Políticas de Realtime
 --
 --  Propósito: los canales privados `reserva:<id_reserva>` de Supabase
 --  Realtime (broadcast) solo los usan las partes de la reserva:
@@ -10,18 +10,6 @@
 --      en en_camino o en_ejecucion. La posición viaja del cliente a los
 --      suscriptores y nunca pasa por la API ni se guarda (RS-18).
 --  Nada más queda permitido: sin otra política, RLS niega el resto.
---
---  Decisión provisional de CC: además de lo que pide el Anexo C, las cuentas
---  suspendidas (hogar o personal) no reciben ni publican. Se revierte
---  quitando las condiciones `estado_cuenta` de la función.
---
---  Requisitos: M-001 aplicada (esquema `interno`).
---  Además, en el panel: Realtime > Settings > activar "solo canales privados"
---  (desactivar el acceso público). Sin eso, un canal público no pasa por RLS.
---
---  Cómo aplicarla: pegar completa en el SQL Editor de Supabase (rol postgres).
---  Es idempotente.
---  Reversa: db/migrations/reverse/M-003_realtime_policies.reverse.sql
 -- =====================================================================
 
 begin;

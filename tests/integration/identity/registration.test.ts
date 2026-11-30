@@ -107,7 +107,7 @@ describe('registro de punta a punta contra Supabase real', () => {
     const me = await request(app).get('/api/v1/yo').set('Authorization', `Bearer ${accessToken}`);
     expect(me.status).toBe(200);
     expect(me.body).toEqual({
-      rol: 'hogar', idPerfil: res.body.idPerfil, nombres: 'Ana', apellidos: 'Registro', correo: address, telefono: '809-555-1234', estadoCuenta: 'active',
+      rol: 'hogar', idPerfil: res.body.idPerfil, nombres: 'Ana', apellidos: 'Registro', correo: address, telefono: '809-555-1234', estadoCuenta: 'activa',
     });
     const patched = await request(app).patch('/api/v1/yo').set('Authorization', `Bearer ${accessToken}`).send({ apellidos: 'Cambiado', telefono: null });
     expect(patched.status).toBe(200);
@@ -141,7 +141,7 @@ describe('registro de punta a punta contra Supabase real', () => {
     const { accessToken } = await signIn(sessionConfig(), managerEmail, PASSWORD);
     const me = await request(app).get('/api/v1/yo').set('Authorization', `Bearer ${accessToken}`);
     expect(me.status).toBe(200);
-    expect(me.body).toMatchObject({ rol: 'responsable', estadoCuenta: 'invited', empresa: { idEmpresa: companyId, estado: 'pending' } });
+    expect(me.body).toMatchObject({ rol: 'responsable', estadoCuenta: 'invitado', empresa: { idEmpresa: companyId, estado: 'pendiente' } });
   }, 120_000);
 
   it('PR-24-015 · un RNC repetido da 409 y no deja credencial huérfana; un ejecutable renombrado da 400 sin crear nada [CP2.4, S11]', async () => {

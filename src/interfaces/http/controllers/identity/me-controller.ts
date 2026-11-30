@@ -7,13 +7,20 @@ import {
 import { parseBody } from '../../validation.js';
 import { requestMeta } from './registration-controller.js';
 
+/** DC-11: `GET /yo` muestra los valores del ER (el dominio los usa en inglés; se traducen solo aquí). */
+const COMPANY_STATE = { pending: 'pendiente', certified: 'certificada', suspended: 'suspendida' } as const;
+/** El estado de la cuenta usa el valor del ER de cada tabla: `activa` o `suspendida`; el responsable, `invitado`, `activo` o `suspendido`. */
+const ACCOUNT_STATE = { active: 'activa', suspended: 'suspendida', invited: 'invitado' } as const;
+const MANAGER_STATE = { active: 'activo', suspended: 'suspendido', invited: 'invitado' } as const;
+const VERIFICATION_STATE = { pending: 'pendiente', verified: 'aprobada', rejected: 'rechazada' } as const;
+
 /** Respuesta de `GET /yo` y `PATCH /yo`. */
 export function toMeResponse(v: OwnProfileView) {
   return {
     rol: v.role, idPerfil: v.profileId, nombres: v.firstNames, apellidos: v.lastNames, correo: v.email, telefono: v.phone,
-    estadoCuenta: v.accountStatus,
-    ...(v.company ? { empresa: { idEmpresa: v.company.companyId, nombreComercial: v.company.tradeName, estado: v.company.status } } : {}),
-    ...(v.verificationStatus ? { estadoVerificacion: v.verificationStatus } : {}),
+    estadoCuenta: (v.role === 'responsable' ? MANAGER_STATE : ACCOUNT_STATE)[v.accountStatus],
+    ...(v.company ? { empresa: { idEmpresa: v.company.companyId, nombreComercial: v.company.tradeName, estado: COMPANY_STATE[v.company.status] } } : {}),
+    ...(v.verificationStatus ? { estadoVerificacion: VERIFICATION_STATE[v.verificationStatus] } : {}),
     ...(v.level ? { nivel: v.level } : {}),
   };
 }

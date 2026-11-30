@@ -8,14 +8,16 @@ import {
   STAFF_DOCUMENT_TYPES, type OpenStaffVerification, type StaffDocumentType, type StaffVerificationDocument, type StaffVerificationHistory,
 } from '../administration/contract.js';
 import type { EnqueueEvent } from '../audit/contract.js';
+import type { StaffWorkload } from '../bookings/contract.js';
 import { scheduleProblem, type CatalogStaffSkills, type WeeklySlot } from '../catalog/contract.js';
-import type { AccountService, CompanyPeople, StaffMember } from '../identity/contract.js';
+import type { AccountService, CompanyPeople, StaffAvailability, StaffMember } from '../identity/contract.js';
 import type { StaffDetail, StaffDocumentUpload, StaffView, TeamService } from './contract.js';
 
 export interface TeamDeps {
   accounts: AccountService;
   people: CompanyPeople;
   skills: CatalogStaffSkills;
+  workload: StaffWorkload;
   openVerification: OpenStaffVerification;
   verificationHistory: StaffVerificationHistory;
   storage: Pick<FileStorage, 'upload' | 'delete' | 'signedUrl'>;
@@ -161,6 +163,20 @@ export function createTeamService(deps: TeamDeps): TeamService {
         if (changes.schedule) await deps.skills.setSchedule(staffId, changes.schedule, tx);
       });
       return detail(companyId, staffId);
+    },
+
+    async updateOwnAvailability(actor, availability: StaffAvailability) {
+      if (actor.role !== 'personal') throw new NotFound('Recurso no encontrado');
+      const companyId = companyOf(actor);
+      await deps.unitOfWork.run(async (tx) => {
+        // CO-2: con una reserva en camino o en ejecución no se pasa a no disponible ni a vacaciones.
+        if (availability !== 'disponible' && (await deps.workload.hasActiveWork(actor.profileId, tx))) {
+          throw new Conflict('No puede dejar de estar disponible con una reserva en camino o en ejecución', 'staff_on_duty');
+        }
+        const result = await deps.people.updateStaff(companyId, actor.profileId, { availability }, tx);
+        if (result !== 'ok') throw staffNotFound();
+      });
+      return detail(companyId, actor.profileId);
     },
 
     async editStaffCredentials(actor, staffId, changes) {

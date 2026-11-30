@@ -12,7 +12,7 @@ export interface CompanyMetrics {
   averageTicketCents: number;
   /** Promedio semanal de las reseñas no ocultas (semana ISO, lunes). */
   ratingTrend: { weekStart: string; average: number; reviews: number }[];
-  /** Llegadas registradas: puntual si `hora_inicio_real <= fecha_hora + tolerancia`. */
+  /** Llegadas registradas: puntual si `hora_llegada_real <= fecha_hora + tolerancia` (DC-5). */
   punctuality: { measured: number; onTime: number; rate: number | null };
   /** Hogares con 2 o más reservas completadas en el rango. */
   repurchase: { households: number; repeatHouseholds: number; rate: number | null };

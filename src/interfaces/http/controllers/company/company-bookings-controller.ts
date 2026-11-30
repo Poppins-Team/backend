@@ -32,6 +32,8 @@ const toView = (b: CompanyBookingView) => ({
   } : null,
   fechaAsignacion: b.assignedAt?.toISOString() ?? null,
   fechaConfirmacionRecepcion: b.receptionConfirmedAt?.toISOString() ?? null,
+  horaLlegada: b.arrivedAt?.toISOString() ?? null,
+  horaInicio: b.startedAt?.toISOString() ?? null,
   motivoCancelacion: b.cancellationReason,
   personalSugerido: b.suggestedStaff.map((s) => toStaff(s)),
 });

@@ -12,7 +12,7 @@ import {
   servicePriceSchema, companyServiceSchema, companyVerificationSchema, zoneSchema, LOGO_FIELD,
 } from '../schemas/company/company.schema.js';
 import {
-  staffChangeSchema, staffCredentialsSchema, staffDetailSchema, inviteManagerSchema, newStaffSchema,
+  ownAvailabilitySchema, staffChangeSchema, staffCredentialsSchema, staffDetailSchema, inviteManagerSchema, newStaffSchema,
   staffSchema, managerSchema, deletionResultSchema, STAFF_DOCUMENT_FIELDS,
 } from '../schemas/company/team.schema.js';
 import {
@@ -422,10 +422,13 @@ const STAFF_ROUTES: readonly DocumentedRoute[] = [
     body: startTripSchema, example: { etaMinutos: 20 },
     responses: { ...assignmentNotFound, ...conflict('Sin la recepción confirmada o fuera de confirmada') },
   }),
-  staffRoute('post', '/personal/asignaciones/{id}/registrar-llegada', 'Registrar la llegada: pasa a en_ejecucion (hitos llegada e inicio_limpieza)', [200, 'En ejecución', assignmentSchema], {
-    responses: { ...assignmentNotFound, ...conflict('El trayecto no está iniciado') },
+  staffRoute('post', '/personal/asignaciones/{id}/registrar-llegada', 'Registrar la llegada: guarda horaLlegada y deja el hito llegada; la reserva sigue en_camino (DC-5)', [200, 'Llegada registrada', assignmentSchema], {
+    responses: { ...assignmentNotFound, ...conflict('El trayecto no está iniciado o la llegada ya estaba registrada') },
   }),
-  staffRoute('post', '/personal/asignaciones/{id}/completar', 'Completar con 1 a 5 fotos de evidencia (JPG o PNG, sin EXIF) y notas de cierre', [200, 'Completada', assignmentSchema], {
+  staffRoute('post', '/personal/asignaciones/{id}/iniciar-limpieza', 'Confirmar el inicio de la limpieza: guarda horaInicio, deja el hito inicio_limpieza y pasa a en_ejecucion (exige la llegada registrada, DC-5)', [200, 'En ejecución', assignmentSchema], {
+    responses: { ...assignmentNotFound, ...conflict('El trayecto no está iniciado o la llegada no se ha registrado') },
+  }),
+  staffRoute('post', '/personal/asignaciones/{id}/completar', 'Completar con 1 a 4 fotos de evidencia (JPG o PNG, sin EXIF) y notas de cierre', [200, 'Completada', assignmentSchema], {
     multiFiles: { [EVIDENCE_FIELD]: { min: 1, max: EVIDENCE_MAX } }, texts: completeSchema,
     responses: { ...assignmentNotFound, ...conflict('El servicio no está en ejecución') },
   }),
@@ -435,6 +438,9 @@ const STAFF_ROUTES: readonly DocumentedRoute[] = [
   }),
   staffRoute('get', '/personal/incidencias', 'Incidencias reportadas por el personal', [200, 'Página de incidencias', incidentsPageSchema], {
     query: incidentsQuerySchema,
+  }),
+  staffRoute('patch', '/personal/disponibilidad', 'Cambiar la propia disponibilidad (disponible, no_disponible o vacaciones); con una reserva en camino o en ejecución no se puede dejar de estar disponible', [200, 'Personal', staffDetailSchema], {
+    body: ownAvailabilitySchema, example: { estadoDisponibilidad: 'no_disponible' }, responses: conflict('Tiene una reserva en camino o en ejecución'),
   }),
   staffRoute('post', '/personal/documentos', 'Reemplazar la cédula y los antecedentes mientras no esté verificado (D-31; también sin verificar)', [201, 'Envío registrado', staffDetailSchema], {
     files: STAFF_DOCUMENT_FIELDS, responses: conflict('El personal ya está verificado'),

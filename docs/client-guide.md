@@ -120,7 +120,9 @@ Reglas:
 
 - **Verificación del personal** (desde 2026-11-27, migración de Randy): `GET /empresa/personal` y
   `GET /empresa/personal/{id}` devuelven `estadoVerificacion` = `pendiente`, `aprobada` o `rechazada` (antes
-  `verificado` y `rechazado`). `GET /yo` del personal sigue con `pending`, `verified` o `rejected`.
+  `verificado` y `rechazado`). `GET /yo` del personal usa los mismos valores desde la OC-1 (antes `pending`, `verified`
+  o `rejected`), y `empresa.estado` es `pendiente`, `certificada` o `suspendida` (antes `pending`, `certified` o
+  `suspended`).
 - El resto de los valores de cada respuesta está en `docs/openapi.yaml`.
 
 ## Tiempo real
@@ -206,3 +208,19 @@ La fuente de verdad es PostgreSQL, no el canal. Al reconectar (o al abrir la pan
    `GET /api/v1/empresa/reservas/{id}` y el personal en `GET /api/v1/personal/asignaciones/{id}`.
 2. Si la reserva sigue `confirmada`, `en_camino` o `en_ejecucion`, vuelve a suscribirte al canal.
 3. Las posiciones que se enviaron mientras estabas desconectado no se recuperan (no se guardan): espera la siguiente.
+
+## Cambios de la OC-1
+
+Cambios de la orden de cambio OC-CC-BACKEND-1 que afectan a las apps. Cada uno dice cómo era y cómo es ahora.
+
+| Cambio | Antes | Ahora |
+|---|---|---|
+| ITBIS (CO-1) | 0 % | 18 % del subtotal (servicio más adicionales), redondeado hacia arriba. `desglose.itbisCentavos` y `totalCentavos` ya lo traen; las reservas creadas antes conservan su ITBIS |
+| Comisión de Poppins (CO-1) | Sobre el total cobrado | Sobre el subtotal sin ITBIS. Neto de la empresa = total cobrado − comisión. Ejemplo: servicio 1.800 + adicionales 300 → ITBIS 378, total 2.478, comisión 15 % = 315, neto 2.163 |
+| Llegada e inicio (CO-2) | `POST /personal/asignaciones/{id}/registrar-llegada` pasaba la reserva a `en_ejecucion` | `registrar-llegada` solo guarda `horaLlegada` y la reserva **sigue `en_camino`** (una segunda llamada es 409 `arrival_already_registered`). La ruta nueva `POST /personal/asignaciones/{id}/iniciar-limpieza` guarda `horaInicio` y pasa a `en_ejecucion` (409 `arrival_not_registered` sin llegada). Completar exige `en_ejecucion` |
+| Campos de la asignación (CO-2) | `horaInicioReal` | `horaLlegada` y `horaInicio` (nulos hasta que ocurren), en el listado y en el detalle de `/personal/asignaciones`. La empresa los ve en `GET /empresa/reservas/{id}` |
+| Qué botón mostrar (CO-2) | — | Reserva `en_camino` sin `horaLlegada`: "Llegué al domicilio". Con `horaLlegada` y sin `horaInicio`: "Iniciar la limpieza" |
+| Canal en tiempo real (CO-2) | — | Al registrar la llegada llega un evento `estado` con el hito `llegada` mientras la reserva sigue `en_camino` |
+| `GET /yo` (CO-2) | `estadoVerificacion`: `pending`, `verified`, `rejected`; `empresa.estado`: `pending`, `certified`, `suspended`; `estadoCuenta`: `active`, `suspended`, `invited` | `estadoVerificacion`: `pendiente`, `aprobada`, `rechazada`; `empresa.estado`: `pendiente`, `certificada`, `suspendida`; `estadoCuenta`: `activa` o `suspendida` (el responsable: `invitado`, `activo` o `suspendido`), igual que el resto de las respuestas |
+| Disponibilidad del personal (CO-2) | Solo la empresa la cambiaba | `PATCH /personal/disponibilidad {estadoDisponibilidad}` (`disponible`, `no_disponible`, `vacaciones`). Con una reserva `en_camino` o `en_ejecucion` no se puede pasar a `no_disponible` ni a `vacaciones` (409 `staff_on_duty`) |
+| Fotos de evidencia al completar (CO-2) | 1 a 5 | 1 a 4 (una quinta foto es 400) |

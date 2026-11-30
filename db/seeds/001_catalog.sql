@@ -1,14 +1,7 @@
 -- =====================================================================
---  Semilla 001 · Catálogo de categorías (ORDEN-CC-BACKEND-1, CP1.5)
---
---  Mercado solo residencial (§3.6): Limpieza Profunda, Limpieza Express y
---  Limpieza por Mudanza. Sin precio ni duración referencial: la
---  documentación no los da y cada empresa fija los suyos en servicio_empresa.
---  Las descripciones son provisionales (CC): Randy puede cambiarlas aquí o
---  después desde el panel de administración (CP6.5).
---
---  Cómo aplicarla: pegar en el SQL Editor de Supabase. Es idempotente: si una
---  categoría ya existe (mismo nombre), no la toca.
+--  Catálogo de categorías
+--  Mercado solo residencial: Limpieza Profunda, Limpieza Express y
+--  Limpieza por Mudanza. Sin precio ni duración referencial.
 -- =====================================================================
 
 begin;

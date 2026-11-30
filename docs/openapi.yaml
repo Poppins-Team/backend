@@ -10132,7 +10132,7 @@ paths:
                 $ref: "#/components/schemas/Error"
   /personal/asignaciones/{id}/completar:
     post:
-      summary: Completar con 1 a 5 fotos de evidencia (JPG o PNG, sin EXIF) y notas de cierre
+      summary: Completar con 1 a 4 fotos de evidencia (JPG o PNG, sin EXIF) y notas de cierre
       tags:
         - personal
       requestBody:
@@ -10147,7 +10147,7 @@ paths:
                 fotos:
                   type: array
                   minItems: 1
-                  maxItems: 5
+                  maxItems: 4
                   items:
                     type: string
                     format: binary
@@ -10360,6 +10360,73 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+  /personal/asignaciones/{id}/iniciar-limpieza:
+    post:
+      summary: "Confirmar el inicio de la limpieza: guarda horaInicio, deja el hito inicio_limpieza y pasa a en_ejecucion (exige la llegada registrada, DC-5)"
+      tags:
+        - personal
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "200":
+          description: En ejecución
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Asignacion"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Solo personal verificado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Asignación no encontrada o de otro personal
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: El trayecto no está iniciado o la llegada no se ha registrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /personal/asignaciones/{id}/iniciar-trayecto:
     post:
       summary: "Iniciar el trayecto con la ETA: pasa a en_camino (exige la recepción confirmada)"
@@ -10437,7 +10504,7 @@ paths:
                 $ref: "#/components/schemas/Error"
   /personal/asignaciones/{id}/registrar-llegada:
     post:
-      summary: "Registrar la llegada: pasa a en_ejecucion (hitos llegada e inicio_limpieza)"
+      summary: "Registrar la llegada: guarda horaLlegada y deja el hito llegada; la reserva sigue en_camino (DC-5)"
       tags:
         - personal
       parameters:
@@ -10449,7 +10516,7 @@ paths:
             pattern: ^[A-Za-z0-9._-]{8,64}$
       responses:
         "200":
-          description: En ejecución
+          description: Llegada registrada
           content:
             application/json:
               schema:
@@ -10479,7 +10546,82 @@ paths:
               schema:
                 $ref: "#/components/schemas/Error"
         "409":
-          description: El trayecto no está iniciado
+          description: El trayecto no está iniciado o la llegada ya estaba registrada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /personal/disponibilidad:
+    patch:
+      summary: Cambiar la propia disponibilidad (disponible, no_disponible o vacaciones); con una reserva en camino o en ejecución no se puede dejar de estar disponible
+      tags:
+        - personal
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CambioDisponibilidad"
+            example:
+              estadoDisponibilidad: no_disponible
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "200":
+          description: Personal
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DetallePersonal"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Solo personal verificado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Tiene una reserva en camino o en ejecución
           content:
             application/json:
               schema:
@@ -11691,6 +11833,18 @@ components:
           type: string
         sector:
           type: string
+        horaLlegada:
+          anyOf:
+            - type: string
+              description: Fecha ISO 8601
+            - type: "null"
+          description: Hora en que el personal registró su llegada (null si aún no llega)
+        horaInicio:
+          anyOf:
+            - type: string
+              description: Fecha ISO 8601
+            - type: "null"
+          description: Hora en que confirmó el inicio de la limpieza (null si aún no empieza)
         direccion:
           type: object
           properties:
@@ -11740,11 +11894,6 @@ components:
             - type: string
               description: Fecha ISO 8601
             - type: "null"
-        horaInicioReal:
-          anyOf:
-            - type: string
-              description: Fecha ISO 8601
-            - type: "null"
         horaFinReal:
           anyOf:
             - type: string
@@ -11768,13 +11917,14 @@ components:
         - categoria
         - empresa
         - sector
+        - horaLlegada
+        - horaInicio
         - direccion
         - cantidadHabitaciones
         - indicaciones
         - adicionales
         - fechaAsignacion
         - fechaConfirmacionRecepcion
-        - horaInicioReal
         - horaFinReal
         - notasCierre
         - evidencias
@@ -11856,6 +12006,18 @@ components:
         principal:
           type: boolean
           const: true
+      additionalProperties: false
+    CambioDisponibilidad:
+      type: object
+      properties:
+        estadoDisponibilidad:
+          type: string
+          enum:
+            - disponible
+            - no_disponible
+            - vacaciones
+      required:
+        - estadoDisponibilidad
       additionalProperties: false
     CambioMetodoPago:
       type: object
@@ -14081,6 +14243,18 @@ components:
                 type: string
               sector:
                 type: string
+              horaLlegada:
+                anyOf:
+                  - type: string
+                    description: Fecha ISO 8601
+                  - type: "null"
+                description: Hora en que el personal registró su llegada (null si aún no llega)
+              horaInicio:
+                anyOf:
+                  - type: string
+                    description: Fecha ISO 8601
+                  - type: "null"
+                description: Hora en que confirmó el inicio de la limpieza (null si aún no empieza)
             required:
               - idReserva
               - codigo
@@ -14090,6 +14264,8 @@ components:
               - categoria
               - empresa
               - sector
+              - horaLlegada
+              - horaInicio
             additionalProperties: false
         pagina:
           type: integer
@@ -15575,9 +15751,12 @@ components:
         estadoCuenta:
           type: string
           enum:
-            - active
-            - suspended
-            - invited
+            - activa
+            - suspendida
+            - invitado
+            - activo
+            - suspendido
+          description: "hogar, personal y administrador: activa o suspendida; responsable: invitado, activo o suspendido"
         empresa:
           type: object
           properties:
@@ -15590,9 +15769,9 @@ components:
             estado:
               type: string
               enum:
-                - pending
-                - certified
-                - suspended
+                - pendiente
+                - certificada
+                - suspendida
           required:
             - idEmpresa
             - nombreComercial
@@ -15601,9 +15780,9 @@ components:
         estadoVerificacion:
           type: string
           enum:
-            - pending
-            - verified
-            - rejected
+            - pendiente
+            - aprobada
+            - rechazada
         nivel:
           type: string
           enum:
@@ -16476,6 +16655,18 @@ components:
             - type: string
               description: Fecha ISO 8601
             - type: "null"
+        horaLlegada:
+          anyOf:
+            - type: string
+              description: Fecha ISO 8601
+            - type: "null"
+          description: Hora en que el personal registró su llegada
+        horaInicio:
+          anyOf:
+            - type: string
+              description: Fecha ISO 8601
+            - type: "null"
+          description: Hora en que el personal confirmó el inicio de la limpieza
         motivoCancelacion:
           type:
             - string
@@ -16517,6 +16708,8 @@ components:
         - pago
         - fechaAsignacion
         - fechaConfirmacionRecepcion
+        - horaLlegada
+        - horaInicio
         - motivoCancelacion
         - personalSugerido
       additionalProperties: false

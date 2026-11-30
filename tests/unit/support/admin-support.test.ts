@@ -130,7 +130,7 @@ describe('soporte para la administración', () => {
   it('PR-64-006 · cancelar por intervención: desde en_camino libera el cupo, reembolsa el 100 % (nada retenido) y deja la bitácora con el motivo; en ejecución → 409 [§7.1, §7.4, S9, S15]', async () => {
     const svc = createAdminBookingService({
       bookings: {
-        payable: async (id) => (id === 'r-1' ? { bookingId: 'r-1', householdId: 'h-1', code: 'PP-X', state: booking.state, totalCents: 100_000, createdAt: new Date(), slotId: 'c-1' } : null),
+        payable: async (id) => (id === 'r-1' ? { bookingId: 'r-1', householdId: 'h-1', code: 'PP-X', state: booking.state, subtotalCents: 100_000, totalCents: 100_000, createdAt: new Date(), slotId: 'c-1' } : null),
         cancelFrom: async (_id, from) => {
           if (!(from as readonly string[]).includes(booking.state)) return null;
           booking.state = 'cancelada';

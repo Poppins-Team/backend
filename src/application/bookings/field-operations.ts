@@ -62,7 +62,7 @@ export function createFieldOperationsService(deps: FieldOperationsDeps): FieldOp
   }
 
   function requireCompleteable(state: string): void {
-    if (state !== 'en_ejecucion') throw notAllowed('Solo se completa un servicio en ejecución (registre antes la llegada)');
+    if (state !== 'en_ejecucion') throw notAllowed('Solo se completa un servicio en ejecución (inicie antes la limpieza)');
   }
 
   return {
@@ -105,9 +105,22 @@ export function createFieldOperationsService(deps: FieldOperationsDeps): FieldOp
       await deps.unitOfWork.run(async (tx) => {
         const b = await locked(staffId, bookingId, tx);
         if (b.state !== 'en_camino') throw notAllowed('Solo se registra la llegada con el trayecto iniciado');
+        if (b.arrivedAt) throw notAllowed('La llegada ya estaba registrada', 'arrival_already_registered');
         if (!(await deps.bookings.registerArrival(bookingId, staffId, tx))) throw notAllowed('La reserva cambió; intente de nuevo');
-        // §7.1: la llegada abre la limpieza; dos hitos en orden.
+        // DC-5: la llegada deja su hito y avisa al canal (el hogar ve que llegó); la reserva sigue en_camino.
         await deps.tracking.record({ bookingId, staffId, type: 'llegada' }, tx);
+        await deps.enqueue({ eventType: 'personal_llego', aggregate: 'reserva', aggregateId: bookingId }, tx);
+      });
+      return reload(staffId, bookingId);
+    },
+
+    async startCleaning(actor, bookingId) {
+      const staffId = actor.profileId;
+      await deps.unitOfWork.run(async (tx) => {
+        const b = await locked(staffId, bookingId, tx);
+        if (b.state !== 'en_camino') throw notAllowed('Solo se inicia la limpieza con el trayecto iniciado');
+        if (!b.arrivedAt) throw notAllowed('Registre primero la llegada', 'arrival_not_registered');
+        if (!(await deps.bookings.startCleaning(bookingId, staffId, tx))) throw notAllowed('La reserva cambió; intente de nuevo');
         await deps.tracking.record({ bookingId, staffId, type: 'inicio_limpieza' }, tx);
         await deps.enqueue({ eventType: 'servicio_iniciado', aggregate: 'reserva', aggregateId: bookingId }, tx);
       });

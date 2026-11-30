@@ -3,7 +3,7 @@ import type { UnitOfWork } from '../../domain/common/unit-of-work.js';
 import type { PaymentGateway } from '../../domain/payments/payment-gateway.js';
 import type { AdminPaymentChanges, AdminPaymentDetail, AdminPaymentQueries } from '../../domain/payments/repositories/admin-payments.js';
 import { Conflict, isAppError, NotFound } from '../../shared/errors.js';
-import { percentOf } from '../../shared/money.js';
+import { commissionOf } from '../../shared/money.js';
 import { normalizePagination } from '../../shared/pagination.js';
 import type { EnqueueEvent, RecordAudit } from '../audit/contract.js';
 import type { CatalogCompanyStatus } from '../catalog/contract.js';
@@ -71,9 +71,9 @@ export function createAdminPaymentsService(deps: AdminPaymentsDeps): AdminPaymen
         }
         const result = await deps.gateway.refund({ reference: p.reference, refundReference: `REM-${newId()}`, amount: input.amountCents });
         if (result.result !== 'aprobado') throw new Conflict('La pasarela rechazó el reembolso', 'refund_rejected');
-        // Reparto proporcional (misma regla que §7.4): comisión y neto sobre lo que queda retenido.
+        // Reparto proporcional (misma regla que §7.4): comisión (sobre la parte del subtotal sin ITBIS, DC-2) y neto sobre lo que queda retenido.
         const retainedCents = available - input.amountCents;
-        const commissionCents = percentOf(retainedCents, p.commissionRate ?? deps.defaultCommission, 'abajo');
+        const commissionCents = commissionOf(retainedCents, p.chargedCents, p.subtotalCents, p.commissionRate ?? deps.defaultCommission);
         await deps.changes.recordRefund(paymentId, {
           amountCents: input.amountCents, full: retainedCents === 0, commissionCents, netCents: retainedCents - commissionCents,
         }, tx);
