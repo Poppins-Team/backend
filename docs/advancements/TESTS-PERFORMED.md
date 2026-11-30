@@ -1,7 +1,7 @@
 # Pruebas realizadas — Backend Poppins (ORDEN-CC-BACKEND-1)
 
-Resumen: 527 pruebas · 527 pasan · 27 defectos encontrados y corregidos · cobertura — % líneas
-Última actualización: CP10.8 · sobre 5c4f1d5 · 2026-11-30
+Resumen: 530 pruebas · 530 pasan · 30 defectos encontrados y corregidos · cobertura 94.44 % líneas
+Última actualización: CP11.0 · sobre cbffe9a · 2026-11-30
 
 ## Matriz requisito → pruebas
 
@@ -76,7 +76,26 @@ Resumen: 527 pruebas · 527 pasan · 27 defectos encontrados y corregidos · cob
 | §8.1 | PR-15-008, PR-15-009, PR-15-010, PR-15-011, PR-15-012, PR-15-013, PR-15-014, PR-15-019, PR-15-022 | ✅ |
 | §8.3 | PR-11-018, PR-11-019, PR-11-020, PR-91-003 | ✅ |
 | §11 CP1.5 | PR-15-001 | ✅ |
-| 1.4.5.4 | PR-104-003 | ✅ |
+| 1.4.3.1 | PR-110-001, PR-110-002, PR-110-003 | ✅ |
+| 1.4.3.2 | PR-110-003 | ✅ |
+| 1.4.3.3 | PR-110-003 | ✅ |
+| 1.4.3.4 | PR-110-003 | ✅ |
+| 1.4.3.5 | PR-110-003 | ✅ |
+| 1.4.3.6 | PR-110-003 | ✅ |
+| 1.4.3.7 | PR-110-003 | ✅ |
+| 1.4.3.8 | PR-110-003 | ✅ |
+| 1.4.3.9 | PR-110-003 | ✅ |
+| 1.4.3.10 | PR-110-003 | ✅ |
+| 1.4.3.11 | PR-110-003 | ✅ |
+| 1.4.3.12 | PR-110-003 | ✅ |
+| 1.4.3.13 | PR-110-003 | ✅ |
+| 1.4.3.14 | PR-110-001, PR-110-002, PR-110-003 | ✅ |
+| 1.4.5.1 | PR-110-003 | ✅ |
+| 1.4.5.2 | PR-110-003 | ✅ |
+| 1.4.5.3 | PR-110-003 | ✅ |
+| 1.4.5.4 | PR-104-003, PR-110-003 | ✅ |
+| 1.4.5.5 | PR-110-003 | ✅ |
+| 1.4.5.6 | PR-110-003 | ✅ |
 | A1 | PR-11-001, PR-11-002, PR-11-003, PR-11-013, PR-11-014, PR-11-015, PR-11-016, PR-11-017, PR-13-008 | ✅ |
 | A2 | PR-11-001, PR-11-002, PR-11-003 | ✅ |
 | A3 | PR-11-004, PR-11-005, PR-11-008, PR-11-009, PR-105-007 | ✅ |
@@ -91,6 +110,7 @@ Resumen: 527 pruebas · 527 pasan · 27 defectos encontrados y corregidos · cob
 | CO-7 | PR-106-012, PR-107-001, PR-107-002, PR-107-003, PR-107-004, PR-107-005, PR-107-006, PR-107-007, PR-107-008 | ✅ |
 | CO-7.1 | PR-107-009, PR-107-010, PR-107-011, PR-107-012, PR-107-013 | ✅ |
 | CO-8 | PR-108-002, PR-108-003, PR-108-004, PR-108-005, PR-108-006, PR-108-007, PR-108-008, PR-108-009, PR-108-010, PR-108-011, PR-108-012, PR-108-013 | ✅ |
+| CO-10 | PR-110-001, PR-110-002, PR-110-003 | ✅ |
 | CP1.2 | PR-21-022 | ✅ |
 | CP2.1 | PR-21-003, PR-21-004, PR-21-005, PR-21-006, PR-21-010, PR-21-012, PR-21-013, PR-21-015, PR-21-016, PR-21-017, PR-21-019, PR-21-023 | ✅ |
 | CP2.2 | PR-22-004, PR-22-005, PR-22-006, PR-22-007, PR-22-015, PR-22-018 | ✅ |
@@ -145,7 +165,7 @@ Resumen: 527 pruebas · 527 pasan · 27 defectos encontrados y corregidos · cob
 | DC-2 | PR-101-001, PR-101-002, PR-101-003, PR-101-004, PR-101-005, PR-101-006 | ✅ |
 | DC-3 | PR-101-005 | ✅ |
 | DC-4 | PR-102-006 | ✅ |
-| DC-5 | PR-102-001, PR-102-004, PR-102-005, PR-102-008 | ✅ |
+| DC-5 | PR-102-001, PR-102-004, PR-102-005 | ✅ |
 | DC-6 | PR-108-013 | ✅ |
 | DC-7 | PR-108-001, PR-108-002, PR-108-003, PR-108-006, PR-108-008, PR-108-009, PR-108-010, PR-108-011 | ✅ |
 | DC-8 | PR-106-001, PR-106-004, PR-106-013, PR-106-014, PR-106-015, PR-106-017 | ✅ |
@@ -169,7 +189,7 @@ Resumen: 527 pruebas · 527 pasan · 27 defectos encontrados y corregidos · cob
 | P6 | PR-13-014, PR-31-003, PR-31-007, PR-31-010, PR-43-003, PR-45-011, PR-65-002, PR-65-005, PR-103-003, PR-104-002, PR-104-003 | ✅ |
 | Q1 | PR-11-021 | ✅ |
 | Q2 | PR-107-005 | ✅ |
-| Q4 | PR-12-018, PR-12-019, PR-23-001, PR-32-001, PR-91-005 | ✅ |
+| Q4 | PR-12-018, PR-12-019, PR-23-001, PR-32-001, PR-91-005, PR-110-002 | ✅ |
 | Q5 | PR-91-001, PR-91-002, PR-91-003, PR-91-004 | ✅ |
 | Q6 | PR-12-004, PR-12-005, PR-12-006, PR-12-007, PR-12-008, PR-12-009, PR-12-016, PR-12-019 | ✅ |
 | S1 | PR-14-002, PR-21-001, PR-21-017, PR-21-018, PR-21-023, PR-22-011, PR-81-006, PR-81-008, PR-106-014 | ✅ |
@@ -264,6 +284,64 @@ Al cierre (2026-11-27, consulta directa), todas las tablas de negocio están en 
 | Consentimientos de prueba sin marca | 176 | `version_politica` = `1.0` e `id_auth` nulo. Los dejaron, hasta CP9.1, tres pruebas que creaban cuentas por HTTP con la versión `1.0`; desde CP9.1 envían `prueba-<corrida>`. Hoy no hay usuarios reales, así que son todos de prueba |
 
 Para borrarlos antes del piloto: Randy, con el rol `postgres` (`docs/supabase-setup.md` §3).
+## Cierre de la OC-1 (CP11.0)
+
+**Resultado final** (`npm run verify -- --full --load`, 2026-11-30, con la máquina en reposo): todos los criterios en
+verde. 527 pruebas, todas pasan (Q1) · cobertura de líneas 94,4 % (dominio 97,9 %, aplicación 96,8 %, autenticación y
+autorización 100 %) · tsc y ESLint sin errores · 0 secretos (S17) · 0 vulnerabilidades críticas o altas (S20) · capas A1–A6
+sin violaciones · rutas = OpenAPI (Q4, 6/6) · S1–S21 en verde · arranque dentro de 5 s (P3) · carga con 40 usuarios (P1) ·
+batería de 14,6 min más 2,6 min de carga (P7) · Q5 40/40 requisitos con prueba. RNF-01 y RD-03 se miden con la carga.
+
+**Las 20 tareas del Project Plan (1.4.3 y 1.4.5).** Cada una tiene al menos una prueba, y PR-110-003 comprueba que esas
+pruebas existen en la batería. Los nombres de las tareas que la orden no cita se asignaron por el módulo que la orden les
+da; **Randy debe confirmar esa asignación**.
+
+| Tarea | Pruebas que la cubren |
+|---|---|
+| 1.4.3.1 API REST, errores, eventos y contrato | PR-32-001, PR-91-005, PR-103-001, PR-106-014, PR-108-004, PR-110-001, PR-110-002 |
+| 1.4.3.2 | PR-21-001, PR-22-001 |
+| 1.4.3.3 | PR-102-001, PR-24-001 |
+| 1.4.3.4 | PR-102-004, PR-41-001 |
+| 1.4.3.5 | PR-31-001, PR-103-001 |
+| 1.4.3.6 | PR-33-001, PR-82-001 |
+| 1.4.3.7 Pagos, confirmaciones, rechazos y reembolsos | PR-34-001, PR-101-001, PR-63-001 |
+| 1.4.3.8 Asignación, geocodificación, Google Maps y ETA | PR-44-001, PR-108-002, PR-108-008 |
+| 1.4.3.9 Seguimiento en tiempo real | PR-73-001, PR-72-001 |
+| 1.4.3.10 Notificaciones push y correo | PR-71-001, PR-106-017, PR-107-006, PR-107-007 |
+| 1.4.3.11 | PR-81-001, PR-22-001 |
+| 1.4.3.12 Soporte, incidencias y operación en campo | PR-102-001, PR-51-001, PR-64-001 |
+| 1.4.3.13 | PR-82-004, PR-82-005 |
+| 1.4.3.14 Regresión, OpenAPI y guía de clientes | PR-91-005, PR-110-001, PR-110-002 |
+| 1.4.5.1 | PR-61-001 |
+| 1.4.5.2 | PR-62-001 |
+| 1.4.5.3 Catálogo, parámetros y configuración | PR-105-001, PR-105-005 |
+| 1.4.5.4 Reservas, cancelaciones y asignaciones | PR-104-001, PR-104-003 |
+| 1.4.5.5 | PR-63-001 |
+| 1.4.5.6 | PR-65-001 |
+
+**Checkpoints de la OC-1.** CO-1 a CO-8 y CO-10 hechos. **CO-9 (pasarela real) omitido** por decisión de Randy (PC-6): el
+piloto sigue con la pasarela simulada. CO-8 se probó con el adaptador falso de geocodificación (PC-5 omitido).
+
+**Pruebas manual-asistidas que siguen pendientes** (necesitan un servicio real; están en `docs/supabase-setup.md` §6):
+push con un teléfono Android real (falta el `google-services.json` de José); correo real a Gmail y a Outlook; escáner de
+enlaces de INTEC con la página de Alan; geocodificación con la llave de Google.
+
+**Defectos de esta orden** (encontrados por las pruebas y corregidos en el mismo bloque):
+
+| Defecto | Dónde | Qué pasó | Re-prueba |
+|---|---|---|---|
+| DEF-110-01 | CO-8 | El CHECK de M-008 dejaba pasar una sola coordenada (NULL no falla un CHECK) | ✅ PR-108-001 pasa |
+| DEF-110-02 | CO-7 | La prueba de certificación no registraba los eventos nuevos de la outbox y dejaba 3 filas por corrida en el proyecto real | ✅ la prueba corre y `interno.outbox` queda en 0 |
+| DEF-110-03 | CO-8 | PR-73-006 contaba como ubicación del personal las columnas `direccion.latitud/longitud` | ✅ PR-73-006 pasa |
+
+### Datos de prueba en el proyecto real (2026-11-30)
+
+Consulta de solo lectura al cierre: `interno.outbox`, `seguimiento`, `empresa`, `usuario` y las demás tablas de negocio
+están en 0, y `interno.dispositivo` en 0. Quedan, por diseño (§8.1), las filas de solo inserción: bitácora (2116),
+administradores de prueba anonimizados y consentimientos de prueba. Quedan además 3 cuentas de `auth.users` de las
+pruebas manuales de correo de Randy (Gmail, INTEC y Outlook, 2026-11-29) y la cuenta del administrador. Se borró por id una
+corrida cortada del 29-nov (`prueba-20261130-EZ5XXB`) y 9 eventos de certificación huérfanos.
+
 ## Registro por checkpoint
 
 ### CP0 — Diagnóstico, entorno y archivos de control · 2026-11-20 · sin corrida (diagnóstico, sin escribir datos)
@@ -1423,6 +1501,18 @@ corrida no lleva la carga (RNF-01 y RD-03 solo los cubren las pruebas de carga);
 | PR-108-011 | integracion | la empresa y el personal reciben las coordenadas solo con la dirección completa (desde confirmada; una cancelada las oculta); la base rechaza una sola coordenada o un punto fuera de RD | CO-8, DC-7, RS-18 | tests/integration/household/coordinates.test.ts | ✅ pasa | 4226 ms |
 | PR-108-012 | integracion | la geocodificación inversa exige un hogar con sesión, valida el rango, devuelve la dirección sugerida (o todo nulo sin llave de Google) y a la consulta 21 en una hora responde 429 | CO-8 | tests/integration/household/coordinates.test.ts | ✅ pasa | 4606 ms |
 | PR-108-013 | integracion | iniciar-trayecto valida etaMinutos entre 1 y 240; sin él o con un decimal es 400 | CO-8, DC-6 | tests/integration/household/coordinates.test.ts | ✅ pasa | 3428 ms |
+
+**Defectos encontrados y corregidos:** ninguno
+**Métricas del checkpoint:** —
+**Datos de prueba que quedaron:** ninguno
+
+### CP11.0 — OC-1 CO-10: cierre, contrato y trazabilidad con el Project Plan · sobre d6ed28f · 2026-11-30 · corrida —
+
+| ID | Tipo | Qué verifica | Requisitos | Archivo | Resultado | Duración |
+|---|---|---|---|---|---|---|
+| PR-110-001 | unitaria | el Anexo D de la guía de clientes nombra los 17 repositorios de la app y cada ruta que cita existe en el router con ese método | CO-10, 1.4.3.1, 1.4.3.14 | tests/unit/scripts/oc1-closing.test.ts | ✅ pasa | 3 ms |
+| PR-110-002 | unitaria | las rutas nuevas o modificadas del Anexo A de la orden existen en el router, en el OpenAPI y en la guía de clientes | CO-10, Q4, 1.4.3.1, 1.4.3.14 | tests/unit/scripts/oc1-closing.test.ts | ✅ pasa | 2 ms |
+| PR-110-003 | unitaria | cada una de las 20 tareas de 1.4.3 y 1.4.5 del Project Plan tiene al menos una prueba que existe en la batería | CO-10, 1.4.3.1, 1.4.3.2, 1.4.3.3, 1.4.3.4, 1.4.3.5, 1.4.3.6, 1.4.3.7, 1.4.3.8, 1.4.3.9, 1.4.3.10, 1.4.3.11, 1.4.3.12, 1.4.3.13, 1.4.3.14, 1.4.5.1, 1.4.5.2, 1.4.5.3, 1.4.5.4, 1.4.5.5, 1.4.5.6 | tests/unit/scripts/oc1-closing.test.ts | ✅ pasa | 56 ms |
 
 **Defectos encontrados y corregidos:** ninguno
 **Métricas del checkpoint:** —
