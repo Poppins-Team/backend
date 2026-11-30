@@ -18,7 +18,7 @@ export interface CompanyBookingSummary {
 export interface CompanyBookingDetail extends CompanyBookingSummary {
   categoryId: string;
   slot: { slotId: string; startsAt: Date; endsAt: Date };
-  address: { alias: string | null; street: string; sector: string; city: string };
+  address: { alias: string | null; street: string; sector: string; city: string; latitude: number | null; longitude: number | null };
   rooms: number | null;
   notes: string | null;
   breakdown: { categoryPriceCents: number; addons: { name: string; priceCents: number }[]; subtotalCents: number; itbisCents: number; totalCents: number };

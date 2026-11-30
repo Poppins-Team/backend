@@ -26,7 +26,7 @@ export const adminBookingSchema = z
   .object({
     ...summary,
     idHogar: z.uuid(),
-    direccion: z.object({ alias: z.string().nullable(), calle: z.string().nullable(), sector: z.string(), ciudad: z.string().nullable() })
+    direccion: z.object({ alias: z.string().nullable(), calle: z.string().nullable(), sector: z.string(), ciudad: z.string().nullable(), latitud: z.number().nullable(), longitud: z.number().nullable() })
       .describe('La calle y la ciudad solo para superadmin, operaciones y soporte (RS-18); finanzas ve el sector'),
     cantidadHabitaciones: z.number().int().nullable(), notas: z.string().nullable(), motivoCancelacion: z.string().nullable(),
     desglose: z.object({

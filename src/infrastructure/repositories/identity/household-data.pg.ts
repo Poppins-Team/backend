@@ -2,18 +2,19 @@ import type { Pool } from 'pg';
 import type { Transaction } from '../../../domain/common/unit-of-work.js';
 import type { Address, AddressInput, HouseholdData, Phone, PhoneInput, PhoneType } from '../../../domain/identity/repositories/household-data.js';
 import type { Mandate } from '../../../shared/mandate.js';
+import { toCoordinate } from '../../db/coordinates-pg.js';
 import { PgRepository } from '../pg-repository.js';
 
 /** Direcciones y teléfonos del hogar (módulo identity, §5.3). Toda consulta lleva `id_usuario` (RS-07). */
 export const MANDATE: Mandate = 'LE';
 
-interface AddressRow { id_direccion: string; alias: string | null; calle: string; sector: string; ciudad: string; es_principal: boolean }
+interface AddressRow { id_direccion: string; alias: string | null; calle: string; sector: string; ciudad: string; es_principal: boolean; latitud: string | null; longitud: string | null }
 interface PhoneRow { id_telefono_usuario: string; numero: string; tipo_telefono: PhoneType; es_principal: boolean }
 
-const toAddress = (r: AddressRow): Address => ({ addressId: r.id_direccion, alias: r.alias, street: r.calle, sector: r.sector, city: r.ciudad, isPrimary: r.es_principal });
+const toAddress = (r: AddressRow): Address => ({ addressId: r.id_direccion, alias: r.alias, street: r.calle, sector: r.sector, city: r.ciudad, isPrimary: r.es_principal, latitude: toCoordinate(r.latitud), longitude: toCoordinate(r.longitud) });
 const toPhone = (r: PhoneRow): Phone => ({ phoneId: r.id_telefono_usuario, number: r.numero, type: r.tipo_telefono, isPrimary: r.es_principal });
 
-const ADDRESS_COLUMNS = 'id_direccion, alias, calle, sector, ciudad, es_principal';
+const ADDRESS_COLUMNS = 'id_direccion, alias, calle, sector, ciudad, es_principal, latitud, longitud';
 const PHONE_COLUMNS = 'id_telefono_usuario, numero, tipo_telefono, es_principal';
 
 export class HouseholdDataPg extends PgRepository implements HouseholdData {
@@ -35,9 +36,9 @@ export class HouseholdDataPg extends PgRepository implements HouseholdData {
 
   async addAddress(userId: string, a: AddressInput, tx: Transaction): Promise<string> {
     const r = await this.query<{ id: string }>(tx,
-      `insert into public.direccion (id_usuario, alias, calle, sector, ciudad, es_principal)
-       values ($1, $2, $3, $4, $5, $6) returning id_direccion as id`,
-      [userId, a.alias ?? null, a.street, a.sector, a.city, a.isPrimary ?? false]);
+      `insert into public.direccion (id_usuario, alias, calle, sector, ciudad, es_principal, latitud, longitud)
+       values ($1, $2, $3, $4, $5, $6, $7, $8) returning id_direccion as id`,
+      [userId, a.alias ?? null, a.street, a.sector, a.city, a.isPrimary ?? false, a.latitude ?? null, a.longitude ?? null]);
     return r.rows[0]!.id;
   }
 
@@ -46,9 +47,12 @@ export class HouseholdDataPg extends PgRepository implements HouseholdData {
       `update public.direccion
           set alias = case when $3 then $4 else alias end,
               calle = coalesce($5, calle), sector = coalesce($6, sector), ciudad = coalesce($7, ciudad),
-              es_principal = coalesce($8, es_principal)
+              es_principal = coalesce($8, es_principal),
+              latitud = case when $9 then $10::numeric else latitud end,
+              longitud = case when $9 then $11::numeric else longitud end
         where id_usuario = $1 and id_direccion = $2`,
-      [userId, addressId, c.alias !== undefined, c.alias ?? null, c.street ?? null, c.sector ?? null, c.city ?? null, c.isPrimary ?? null]);
+      [userId, addressId, c.alias !== undefined, c.alias ?? null, c.street ?? null, c.sector ?? null, c.city ?? null, c.isPrimary ?? null,
+        c.latitude !== undefined, c.latitude ?? null, c.longitude ?? null]);
     return (r.rowCount ?? 0) > 0;
   }
 

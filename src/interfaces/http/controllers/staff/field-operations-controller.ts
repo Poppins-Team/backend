@@ -19,7 +19,7 @@ const toSummary = (a: StaffAssignmentSummary) => ({
 
 const toView = (a: StaffAssignmentView) => ({
   ...toSummary(a),
-  direccion: { alias: a.address.alias, calle: a.address.street, sector: a.address.sector, ciudad: a.address.city },
+  direccion: { alias: a.address.alias, calle: a.address.street, sector: a.address.sector, ciudad: a.address.city, latitud: a.address.latitude, longitud: a.address.longitude },
   cantidadHabitaciones: a.rooms, indicaciones: a.notes, adicionales: a.addons,
   fechaAsignacion: iso(a.assignedAt), fechaConfirmacionRecepcion: iso(a.receptionConfirmedAt),
   horaFinReal: iso(a.currentEnd), notasCierre: a.closingNotes, evidencias: a.evidenceUrls,

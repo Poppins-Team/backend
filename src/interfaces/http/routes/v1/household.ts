@@ -1,6 +1,6 @@
 import type { UseCases } from '../../../../application/use-cases.js';
 import {
-  addressesController, paymentMethodsController, phonesController, preferencesController, tokenizeController,
+  addressesController, paymentMethodsController, phonesController, preferencesController, reverseGeocodingController, tokenizeController,
 } from '../../controllers/household/household-controller.js';
 import { route, type RouteDefinition } from '../route.js';
 
@@ -17,6 +17,7 @@ export function householdDataRoutes(cases: UseCases): RouteDefinition[] {
     route({ method: 'get', path: '/hogar/direcciones/:id', roles: household, handler: addresses.get }),
     route({ method: 'patch', path: '/hogar/direcciones/:id', roles: household, handler: addresses.update }),
     route({ method: 'delete', path: '/hogar/direcciones/:id', roles: household, handler: addresses.remove }),
+    route({ method: 'get', path: '/hogar/geocodificacion/inversa', roles: household, handler: reverseGeocodingController(cases.identity.reverseGeocoding) }),
     route({ method: 'get', path: '/hogar/telefonos', roles: household, handler: phones.list }),
     route({ method: 'post', path: '/hogar/telefonos', roles: household, handler: phones.create }),
     route({ method: 'get', path: '/hogar/telefonos/:id', roles: household, handler: phones.get }),

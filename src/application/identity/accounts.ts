@@ -26,6 +26,8 @@ export interface AccountServiceDeps {
   audit: RecordAudit;
   /** D-32: mientras no haya correo transaccional, las cuentas nacen con el correo confirmado. */
   confirmEmailOnCreate: boolean;
+  /** CO-6: se llama con la cuenta tras cerrar sesiones (borra sus dispositivos push). */
+  onSessionsClosed?: (authId: string) => Promise<void>;
   newId?: () => string;
 }
 
@@ -238,6 +240,8 @@ export function createAccountService(deps: AccountServiceDeps): AccountService {
 
     async closeSessions(actor: ActorContext, accessToken: string, scope: 'global' | 'otras') {
       await deps.auth.closeSessions(accessToken, scope);
+      // CO-6: los dispositivos push de la cuenta se borran; la app vuelve a registrar el suyo (POST /dispositivos).
+      await deps.onSessionsClosed?.(actor.authId);
       await deps.audit({ actor, action: scope === 'global' ? 'cerrar_todas_las_sesiones' : 'cerrar_otras_sesiones', entity: entityOf(actor.role), entityId: actor.profileId });
     },
   };

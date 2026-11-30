@@ -134,10 +134,12 @@ describe('políticas del canal de la reserva (M-003) contra Supabase real', () =
       run.registry.addFile('evidencias', cipher().decrypt(r.archivo_url, EVIDENCE_PATH_CONTEXT));
     }
 
-    // PostgreSQL: ninguna columna de ubicación existe y la reserva, sus hitos y sus evidencias no guardan coordenadas.
+    // PostgreSQL: ninguna columna de ubicación del personal existe (las coordenadas de la dirección del hogar, M-008/DC-7, son otra
+    // cosa: no están ligadas al personal) y la reserva, sus hitos y sus evidencias no guardan coordenadas.
     const columns = (await run.pool.query<{ n: number }>(
       `select count(*)::int as n from information_schema.columns
-        where table_schema in ('public', 'interno') and column_name ~* '^(lat|lng|latitud|longitud|ubicacion|posicion)$'`)).rows[0]!.n;
+        where table_schema in ('public', 'interno') and column_name ~* '^(lat|lng|latitud|longitud|ubicacion|posicion)$'
+          and not (table_name = 'direccion' and column_name in ('latitud', 'longitud'))`)).rows[0]!.n;
     expect(columns).toBe(0);
     const stored = (await run.pool.query<{ t: string }>(
       `select coalesce((select row_to_json(r)::text from public.reserva r where r.id_reserva = $1), '')

@@ -19,6 +19,12 @@ interface Message {
   body: string;
 }
 
+/** Eventos cuyo agregado es una reserva: su aviso lleva `idReserva` para que la app abra la pantalla correcta (DC-13). */
+const BOOKING_EVENTS: ReadonlySet<string> = new Set([
+  'reserva_confirmada', 'pago_procesado', 'personal_asignado', 'personal_en_camino', 'servicio_iniciado',
+  'servicio_completado', 'reserva_cancelada', 'reembolso_procesado',
+]);
+
 const household = (id: string): Recipient => ({ type: 'usuario', id });
 const managers = (ids: readonly string[]): Recipient[] => ids.map((id) => ({ type: 'responsable', id }));
 const admins = (ids: readonly string[]): Recipient[] => ids.map((id) => ({ type: 'administrador', id }));
@@ -131,7 +137,7 @@ export function createNotify(deps: NotifyDeps): Notify {
       if (m.to.type === 'usuario' && muted.has(m.to.id)) state = 'silenciado';
       else {
         try {
-          state = await deps.push.send({ recipient: { type: PUSH_TYPE[m.to.type], id: m.to.id }, title: m.title, body: m.body, data: { tipo: plan.event, idNotificacion: id } });
+          state = await deps.push.send({ recipient: { type: PUSH_TYPE[m.to.type], id: m.to.id }, title: m.title, body: m.body, data: { tipo: plan.event, idNotificacion: id, ...(BOOKING_EVENTS.has(e.eventType) ? { idReserva: e.aggregateId } : {}) } });
         } catch (err) {
           // El puerto no debería lanzar; si lo hace, la notificación queda guardada con el error (nunca bloquea).
           deps.logger.warn({ err, eventType: plan.event }, 'push failed');

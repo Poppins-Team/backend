@@ -16,7 +16,7 @@ const toSummary = (b: BookingSummary) => ({
 export const toBookingResponse = (b: BookingDetail, expiresAt: Date | null) => ({
   ...toSummary(b),
   idCupo: b.slotId,
-  direccion: { alias: b.address.alias, calle: b.address.street, sector: b.address.sector, ciudad: b.address.city },
+  direccion: { alias: b.address.alias, calle: b.address.street, sector: b.address.sector, ciudad: b.address.city, latitud: b.address.latitude, longitud: b.address.longitude },
   cantidadHabitaciones: b.rooms, notas: b.notes,
   desglose: {
     precioCategoriaCentavos: b.categoryPriceCents,

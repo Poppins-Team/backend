@@ -42,7 +42,7 @@ export function createCompanyBookingService(deps: CompanyBookingDeps): CompanyBo
     const candidates = d.state === 'confirmada' ? await deps.queries.candidates(companyId, d.bookingId, deps.timeZone, undefined, tx) : [];
     return {
       ...d,
-      address: full ? d.address : { alias: null, street: null, sector: d.address.sector, city: null },
+      address: full ? d.address : { alias: null, street: null, sector: d.address.sector, city: null, latitude: null, longitude: null },
       suggestedStaff: candidates.filter(suggested).map(({ staffId, firstNames, lastNames }) => ({ staffId, firstNames, lastNames })),
     };
   }

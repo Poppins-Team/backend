@@ -111,7 +111,7 @@ export function createBookingService(deps: BookingServiceDeps): BookingService {
           await deps.unitOfWork.run(async (tx) => {
             await deps.bookings.insert({
               bookingId, code: newCode(), householdId: actor.profileId, companyId: input.companyId, categoryId: input.categoryId,
-              slotId: input.slotId, address: { alias: address.alias, street: address.street, sector: address.sector, city: address.city },
+              slotId: input.slotId, address: { alias: address.alias, street: address.street, sector: address.sector, city: address.city, latitude: address.latitude, longitude: address.longitude },
               rooms: input.rooms ?? null, notes: input.notes ?? null, startsAt,
               categoryPriceCents: quote.categoryPriceCents, addons: quote.addons.map((a) => ({ addonId: a.addonId, priceCents: a.priceCents })),
               addonsSubtotalCents, subtotalCents, itbisCents, totalCents: subtotalCents + itbisCents,

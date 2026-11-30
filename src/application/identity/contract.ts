@@ -1,7 +1,7 @@
 import type { Transaction } from '../../domain/common/unit-of-work.js';
 import type { ActorContext } from '../../domain/identity/actor.js';
 import type { AccessRequirement } from '../../domain/identity/authorization.js';
-import type { AuthLevel } from '../../domain/identity/ports.js';
+import type { AuthLevel, GeoPoint, SuggestedAddress } from '../../domain/identity/ports.js';
 import type { AdminLevel, Role } from '../../domain/identity/roles.js';
 import type { OwnProfileChanges, OwnProfileView } from '../../domain/identity/repositories/own-profiles.js';
 import type { Address, AddressInput, Phone, PhoneInput } from '../../domain/identity/repositories/household-data.js';
@@ -164,6 +164,14 @@ export type { AdminIdentityChanges } from '../../domain/identity/repositories/ad
 /** Contrato de identity para el equipo de la empresa (CP4.2): leer y editar su personal y sus responsables. */
 export type { CompanyPeople, Manager, StaffAvailability, StaffChanges, StaffMember } from '../../domain/identity/repositories/company-people.js';
 export { STAFF_AVAILABILITY } from '../../domain/identity/repositories/company-people.js';
+
+export type { GeoPoint, SuggestedAddress } from '../../domain/identity/ports.js';
+export { DR_BOUNDS } from '../../domain/identity/ports.js';
+
+/** `GET /hogar/geocodificacion/inversa` (CO-8): la dirección sugerida para un punto, con límite de 20 por hora por cuenta (429). */
+export interface ReverseGeocodingService {
+  reverse(actor: ActorContext, point: GeoPoint): Promise<SuggestedAddress>;
+}
 
 /** Direcciones y teléfonos del hogar (CP3.2). Lo ajeno o inexistente es 404 (RS-07). */
 export interface HouseholdDataService {

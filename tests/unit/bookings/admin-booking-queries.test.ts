@@ -10,7 +10,7 @@ const admin = (level: NonNullable<ActorContext['level']>): ActorContext => ({ au
 const detail: AdminBookingDetail = {
   bookingId: 'r-1', code: 'PP-AAAAAA', state: 'confirmada', startsAt: new Date('2026-12-01T14:00:00Z'), createdAt: new Date('2026-11-28T10:00:00Z'),
   companyId: 'e-1', companyName: 'Limpia', categoryName: 'General', sector: 'Naco', totalCents: 247_800, householdId: 'h-1',
-  address: { alias: 'Casa', street: 'Calle 1 #5', sector: 'Naco', city: 'Santo Domingo' }, rooms: 3, notes: null, cancellationReason: null,
+  address: { alias: 'Casa', street: 'Calle 1 #5', sector: 'Naco', city: 'Santo Domingo', latitude: 18.4861, longitude: -69.9312 }, rooms: 3, notes: null, cancellationReason: null,
   breakdown: { categoryPriceCents: 180_000, addons: [{ name: 'Nevera', priceCents: 30_000 }], subtotalCents: 210_000, itbisCents: 37_800, totalCents: 247_800 },
   payment: null, staff: null, arrivedAt: null, startedAt: null, endedAt: null, milestones: [], incidents: [], tickets: [],
 };
@@ -32,10 +32,10 @@ describe('consulta de reservas del administrador', () => {
   it('PR-104-001 · superadmin, operaciones y soporte ven la calle y la ciudad; finanzas solo el sector; cada detalle queda en la bitácora [RS-18, S13, S15]', async () => {
     const { service, audits } = setup();
     for (const level of ['superadmin', 'operaciones', 'soporte'] as const) {
-      expect((await service.get(admin(level), 'r-1')).address).toEqual({ alias: 'Casa', street: 'Calle 1 #5', sector: 'Naco', city: 'Santo Domingo' });
+      expect((await service.get(admin(level), 'r-1')).address).toEqual({ alias: 'Casa', street: 'Calle 1 #5', sector: 'Naco', city: 'Santo Domingo', latitude: 18.4861, longitude: -69.9312 });
     }
     const finance = await service.get(admin('finanzas'), 'r-1');
-    expect(finance.address).toEqual({ alias: null, street: null, sector: 'Naco', city: null });
+    expect(finance.address).toEqual({ alias: null, street: null, sector: 'Naco', city: null, latitude: null, longitude: null });
     expect(JSON.stringify(finance)).not.toContain('Calle 1');
     expect(audits).toHaveLength(4);
     expect(audits[3]).toMatchObject({ action: 'ver_reserva', entity: 'reserva', entityId: 'r-1' });

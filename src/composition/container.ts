@@ -75,6 +75,12 @@ import { createNotificationService } from '../application/notifications/notifica
 import type { Notify } from '../application/notifications/contract.js';
 import { NotificationsPg } from '../infrastructure/repositories/notifications/notifications.pg.js';
 import { NotificationRecipientsPg } from '../infrastructure/repositories/notifications/recipients.pg.js';
+import { EmailContactsPg } from '../infrastructure/repositories/notifications/email-contacts.pg.js';
+import { createEmailNotifier } from '../application/notifications/email-notifier.js';
+import { DevicesPg } from '../infrastructure/repositories/notifications/devices.pg.js';
+import { createDevicePush } from '../application/notifications/device-push.js';
+import { createReverseGeocodingService } from '../application/identity/reverse-geocoding.js';
+import { createDeviceService } from '../application/notifications/devices.js';
 import { createOutboxProcessor } from '../application/audit/outbox-processor.js';
 import { createRealtimeRelay } from '../application/tracking/realtime-relay.js';
 import { createRefundProcessor } from '../application/payments/refund-processor.js';
@@ -151,7 +157,7 @@ export function createContainer(config: Config): Container {
   const recordAudit = createRecordAudit({ auditLog: new AuditLogPg(pool), logger });
   const accounts = new AccountsPg(pool);
   const cipher = new FieldCipher(config.encryptionKey);
-  const householdData = createHouseholdDataService({ data: new HouseholdDataPg(pool), unitOfWork });
+  const householdData = createHouseholdDataService({ data: new HouseholdDataPg(pool), unitOfWork, geocoding: adapters.geocoding });
   const bookingsRepo = new BookingsPg(pool);
   const bookingSupply = new BookingSupplyPg(pool);
   const paymentMethodsRepo = new PaymentMethodsPg(pool, cipher);
@@ -162,6 +168,11 @@ export function createContainer(config: Config): Container {
   const companyVerifications = new CompanyVerificationsPg(pool, cipher);
   const openCompanyVerification = createOpenCompanyVerification({ verifications: companyVerifications });
 
+  // CO-6 (DC-8): dispositivos push. Con FCM configurado los avisos salen por Firebase; sin él, quedan `sin_canal`.
+  const devices = new DevicesPg(pool);
+  const deviceService = createDeviceService({ devices });
+  const push = adapters.pushTransport ? createDevicePush({ devices, transport: adapters.pushTransport, logger }) : adapters.push;
+
   const accountService = createAccountService({
     auth: adapters.authAdmin,
     accounts,
@@ -169,6 +180,7 @@ export function createContainer(config: Config): Container {
     unitOfWork,
     audit: recordAudit,
     confirmEmailOnCreate: config.auth.confirmEmailOnCreate,
+    onSessionsClosed: (authId) => deviceService.removeAllOf(authId),
   });
   const staffVerifications = new StaffVerificationsPg(pool, cipher);
   const reviewsRepo = new ReviewsPg(pool);
@@ -180,7 +192,12 @@ export function createContainer(config: Config): Container {
   const notificationPreferences = new NotificationPreferencesPg(pool);
   // `notificar` (CP7.1): lo usa el worker con cada evento de la outbox (CP7.2); no es una ruta HTTP.
   const notify = createNotify({
-    notifications, recipients: new NotificationRecipientsPg(pool), preferences: notificationPreferences, push: adapters.push, logger,
+    notifications, recipients: new NotificationRecipientsPg(pool), preferences: notificationPreferences, push, logger,
+  });
+  // CO-7 (DC-12): correos del backend por la API de Brevo; sin ella, quedan registrados en el log (`sin_canal`).
+  const emailNotifier = createEmailNotifier({
+    email: adapters.email, contacts: new EmailContactsPg(pool), recipients: new NotificationRecipientsPg(pool),
+    preferences: notificationPreferences, logger,
   });
   // CO-5 (DC-9): los parámetros generales viven en interno.parametro; el .env es solo la semilla de las claves que falten.
   const settings = createSettingsService({
@@ -214,6 +231,8 @@ export function createContainer(config: Config): Container {
       createRealtimeRelay({ snapshots: trackingQueries, publisher: adapters.publisher }),
       createRefundProcessor({ payments: paymentsRepo, gateway: adapters.gateway }),
       async (e) => { await notify(e); },
+      // El correo va al final y nunca lanza: un fallo de Brevo no repite el evento (duplicaría las notificaciones).
+      emailNotifier,
     ],
     clock: clock,
     logger,
@@ -267,6 +286,7 @@ export function createContainer(config: Config): Container {
           audit: recordAudit,
         }),
         householdData,
+        reverseGeocoding: createReverseGeocodingService({ geocoding: adapters.geocoding, clock }),
       },
       catalog: createCatalogService({ queries: new ComparisonQueriesPg(pool), clock: clock }),
       bookings: createBookingService({
@@ -295,6 +315,7 @@ export function createContainer(config: Config): Container {
       notifications: {
         preferences: createPreferencesService({ preferences: notificationPreferences, unitOfWork }),
         inbox: createNotificationService({ notifications }),
+        devices: deviceService,
       },
       tracking: createTrackingService({ queries: trackingQueries }),
       company: {
@@ -367,6 +388,7 @@ export function createContainer(config: Config): Container {
           identity: new AdminIdentityPg(pool),
           storage: adapters.storage,
           audit: recordAudit,
+          enqueue: enqueueEvent,
           unitOfWork,
         }),
         accounts: createAdminAccountsService({ queries: new AdminAccountQueriesPg(pool), accounts: accountService }),

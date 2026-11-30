@@ -19,7 +19,7 @@ export interface StaffAssignmentSummary {
 
 /** Detalle de la asignación: dirección completa e indicaciones de la reserva (RS-18). */
 export interface StaffAssignmentDetail extends StaffAssignmentSummary {
-  address: { alias: string | null; street: string; sector: string; city: string };
+  address: { alias: string | null; street: string; sector: string; city: string; latitude: number | null; longitude: number | null };
   rooms: number | null;
   /** Indicaciones que dejó el hogar al agendar. */
   notes: string | null;

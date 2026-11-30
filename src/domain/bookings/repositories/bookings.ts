@@ -12,7 +12,7 @@ export interface NewBooking {
   categoryId: string;
   slotId: string;
   /** Dirección congelada (ER §2.2). */
-  address: { alias: string | null; street: string; sector: string; city: string };
+  address: { alias: string | null; street: string; sector: string; city: string; latitude: number | null; longitude: number | null };
   rooms: number | null;
   notes: string | null;
   startsAt: Date;
@@ -40,7 +40,7 @@ export interface BookingSummary {
 
 export interface BookingDetail extends BookingSummary {
   slotId: string;
-  address: { alias: string | null; street: string; sector: string; city: string };
+  address: { alias: string | null; street: string; sector: string; city: string; latitude: number | null; longitude: number | null };
   rooms: number | null;
   notes: string | null;
   categoryPriceCents: number;

@@ -36,6 +36,19 @@ const res = await fetch(`${API}/api/v1/yo`, { headers: { Authorization: `Bearer 
   `session_revoked`.
 - **Empresa pendiente o suspendida (D-30):** su responsable solo lee su perfil y su verificación (pendiente) o solo
   lee (suspendida); lo demás responde 403 con el motivo.
+- **Restablecer la contraseña (CO-7.1):** va directo a Supabase Auth, sin pasar por la API. El correo (asunto "Restablece tu
+  contraseña de Poppins") lleva a la página web del portal `<Site URL>/cuenta/restablecer?token_hash=…&type=recovery`, que
+  sirve para todos los roles y se abre en el navegador (nunca en la app). Contrato de la página:
+  1. Al abrirla **no** gasta el enlace: solo el botón "Continuar" llama a `supabase.auth.verifyOtp({ token_hash, type: 'recovery' })`
+     (los escáneres de enlaces abren la página y no deben invalidarlo). Si falla, muestra "enlace vencido o usado" y deja pedir otro
+     con `resetPasswordForEmail` (mensaje neutro: no revela si la cuenta existe).
+  2. El rol sale de `session.user.app_metadata.rol` (`hogar`, `responsable`, `personal` o `administrador`); solo el backend lo escribe.
+  3. Guarda con `supabase.auth.updateUser({ password })`. Política: al menos 8 caracteres con letras y números (RS-02).
+  4. Después llama a `supabase.auth.signOut({ scope: 'global' })` (RS-03): todas las sesiones anteriores dejan de servir y la
+     persona entra de nuevo con la contraseña nueva. Pantalla final: hogar y personal, "Abrir la app Poppins"; responsable,
+     "Ir al portal" (`/empresa/login`); administrador, `/admin/login`.
+  5. Errores de Supabase Auth que la página debe traducir: `weak_password`, `same_password`, `otp_expired` y
+     `over_email_send_rate_limit`.
 
 ## Cabeceras
 
@@ -230,3 +243,11 @@ Cambios de la orden de cambio OC-CC-BACKEND-1 que afectan a las apps. Cada uno d
 | Reservas en el backoffice (CO-4) | El administrador solo podía cancelar | `GET /admin/reservas?estado&idEmpresa&desde&hasta&codigo&pagina&limite` (todos los niveles) y `GET /admin/reservas/{id}` con precios, pago e intentos (sin tokens), personal, hitos, incidencias y tickets. La calle y la ciudad solo para superadmin, operaciones y soporte; cada detalle consultado queda en la bitácora |
 | Parámetros generales (CO-5) | Solo se cambiaban en el `.env` | `GET /admin/configuracion` (todos los niveles) y `PATCH /admin/configuracion` (solo superadmin, sesión sensible): `comisionPorDefecto`, `itbis`, `penalidadConfirmada`, `penalidadEnCamino` (0 a 100), `toleranciaPuntualidadMinutos` (0 a 1440) y `slaHoras` (`alta`, `media`, `baja`; `null` quita el SLA). Un cambio aplica solo a operaciones nuevas: lo ya congelado en reservas y pagos no cambia. Cada cambio queda en la bitácora |
 | Bitácora (CO-5) | `GET /admin/bitacora` sin valores | Cada elemento trae `valorAnterior` y `valorNuevo` (nulos si la acción no cambia un valor) |
+| Dispositivos para push (CO-6) | — | `POST /dispositivos {token, plataforma}` (`android` o `ios`; el piloto es solo Android) con el token **nativo de FCM** (`getDevicePushTokenAsync`), cualquier rol con sesión: 204, idempotente; un token que estaba en otra cuenta pasa a la actual; máximo 10 por cuenta (se conservan los más recientes). `DELETE /dispositivos/{token}` (codificado en la URL): 204, borra solo uno propio. La app lo llama al iniciar sesión y cuando FCM le cambia el token, y borra el token al cerrar sesión |
+| Cerrar sesiones (CO-6) | `POST /yo/cerrar-sesiones` solo cerraba sesiones | También borra **todos** los dispositivos push de la cuenta, con `alcance` `global` u `otras`: la app vuelve a llamar `POST /dispositivos` con su token después |
+| Contenido del aviso push (CO-6) | — | Título y texto cortos con el código de la reserva o del ticket, más `data`: `tipo`, `idNotificacion` e `idReserva` (solo en eventos de una reserva). Nunca montos ni dirección. El hogar que silenció un tipo no recibe su aviso. `estadoEnvio` en `GET /notificaciones`: `enviado`, `silenciado`, `sin_canal` (sin dispositivos o sin FCM) o `error` |
+| Correos (CO-7) | Solo los de Supabase Auth | El backend manda por Brevo: reserva confirmada, reserva cancelada (con el reembolso), ticket respondido, empresa certificada o rechazada y verificación del personal aprobada o rechazada. Texto en español, solo con el código, sin dirección ni datos de tarjeta. El hogar que silenció un tipo de aviso tampoco recibe su correo |
+| Coordenadas de la dirección (CO-8) | `direccion` sin coordenadas | `POST /hogar/direcciones` y `PATCH /hogar/direcciones/{id}` aceptan `latitud` (17.3 a 20.0) y `longitud` (-72.1 a -68.2), siempre juntas; `null` en ambas las borra. Sin pin, el servidor geocodifica con Google (**hoy no hay llave: queda sin coordenadas**); al cambiar calle, sector o ciudad sin pin nuevo se geocodifica de nuevo o se borran. Las respuestas traen `latitud` y `longitud` (nulas si no hay). `lat`, `lng`, `ubicacion` y `posicion` siguen dando 400 |
+| Geocodificación inversa (CO-8) | — | `GET /hogar/geocodificacion/inversa?latitud&longitud` devuelve `{calle, sector, ciudad}` sugeridos para el pin (**hoy todo `null`: sin llave de Google, el hogar escribe la dirección**). 400 fuera de República Dominicana; 429 `geocoding_rate_limit` a la consulta 21 en una hora por cuenta |
+| Coordenadas en la reserva (CO-8) | — | Se congelan al agendar. `direccion.latitud` y `longitud` salen en el detalle de la reserva del hogar, en `GET /empresa/reservas/{id}` y `GET /personal/asignaciones/{id}` solo con la dirección completa (desde `confirmada`; una cancelada las oculta) y en `GET /admin/reservas/{id}` solo para los niveles que ven la calle |
+| ETA (CO-8) | `etaMinutos` de 0 a 600 | `iniciar-trayecto` exige `etaMinutos` entero de 1 a 240; lo calcula la app del personal |

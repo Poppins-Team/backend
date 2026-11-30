@@ -13,6 +13,7 @@ let companies: Map<string, { state: CompanyOperationalState; verifications: { st
 let staffVerifications: Map<string, { staffId: string; state: 'pendiente' | 'aprobada' | 'rechazada'; latest: boolean }>;
 let staffStatus: Map<string, string>;
 let audits: AuditEvent[];
+let events: { eventType: string; aggregate: string; aggregateId: string }[];
 let storage: InMemoryStorage;
 
 const detail = (id: string): AdminCompanyDetail => {
@@ -78,6 +79,7 @@ function service() {
     },
     storage,
     audit: async (e) => { audits.push(e); },
+    enqueue: async (e) => { events.push({ eventType: e.eventType, aggregate: e.aggregate, aggregateId: e.aggregateId }); },
     unitOfWork: { run: (work) => work({ type: 'transaction' } as never) },
   });
 }
@@ -96,6 +98,7 @@ beforeEach(async () => {
   ]);
   staffStatus = new Map();
   audits = [];
+  events = [];
   storage = new InMemoryStorage();
   await storage.upload('documentos-verificacion', 'empresas/e-1/rnc.pdf', Buffer.from('pdf'), 'application/pdf');
   await storage.upload('documentos-verificacion', 'empresas/e-1/personal/cedula.png', Buffer.from('png'), 'image/png');
@@ -108,6 +111,7 @@ describe('certificación y verificación', () => {
     expect(companies.get('e-pend')!.verifications[0]).toMatchObject({ state: 'aprobada', adminId: 'adm-1' });
     expect(companies.get('e-pend')!.invited).toBe(0);
     expect(audits).toEqual([expect.objectContaining({ action: 'certificar_empresa', entity: 'empresa', entityId: 'e-pend' })]);
+    expect(events).toEqual([{ eventType: 'empresa_certificada', aggregate: 'empresa', aggregateId: 'e-pend' }]); // CO-7: el correo a los responsables
   });
 
   it('PR-61-002 · certificar sin envío pendiente o una empresa no pendiente es 409 y no cambia nada; inexistente es 404 [S9, RS-07]', async () => {
@@ -115,6 +119,7 @@ describe('certificación y verificación', () => {
     expect(await codeOf(service().certify(admin, 'e-cert'))).toBe('409:company_not_pending');
     expect(await codeOf(service().certify(admin, 'e-x'))).toBe('404:company_not_found');
     expect(audits).toEqual([]);
+    expect(events).toEqual([]);
   });
 
   it('PR-61-003 · rechazar guarda las observaciones y la empresa sigue pendiente; suspender y reactivar solo desde su estado de origen, con bitácora y el motivo en el detalle [RF-12, D-30, S15]', async () => {
@@ -127,6 +132,7 @@ describe('certificación y verificación', () => {
     expect((await service().reactivate(admin, 'e-cert')).state).toBe('certificada');
     expect(await codeOf(service().reactivate(admin, 'e-cert'))).toBe('409:company_not_suspended');
     expect(audits.map((a) => a.action)).toEqual(['rechazar_empresa', 'suspender_empresa', 'reactivar_empresa']);
+    expect(events).toEqual([{ eventType: 'empresa_rechazada', aggregate: 'empresa', aggregateId: 'e-pend' }]);
     expect(audits[1]!.detail).toEqual({ motivo: 'Quejas' });
   });
 
@@ -138,6 +144,7 @@ describe('certificación y verificación', () => {
     expect(await codeOf(service().rejectStaff(admin, 'v-nueva', 'tarde'))).toBe('409:verification_decided');
     expect(await codeOf(service().approveStaff(admin, 'v-x'))).toBe('404:verification_not_found');
     expect(audits).toEqual([expect.objectContaining({ action: 'aprobar_personal', entity: 'verificacion_personal', entityId: 'v-nueva' })]);
+    expect(events).toEqual([{ eventType: 'personal_aprobado', aggregate: 'personal', aggregateId: 's-1' }]);
   });
 
   it('PR-61-005 · rechazar al personal lo deja rechazado (puede reenviar) y deja bitácora [D-31, S15]', async () => {
@@ -145,6 +152,7 @@ describe('certificación y verificación', () => {
     expect((await service().rejectStaff(admin, 'v-otra', 'Cédula ilegible')).state).toBe('rechazada');
     expect(staffStatus.get('s-2')).toBe('rechazada');
     expect(audits.map((a) => a.action)).toEqual(['rechazar_personal']);
+    expect(events).toEqual([{ eventType: 'personal_rechazado', aggregate: 'personal', aggregateId: 's-2' }]);
   });
 
   it('PR-61-006 · la URL de un documento vence a los 5 minutos y cada lectura deja una fila en la bitácora; un documento o tipo inexistente es 404 sin bitácora [RS-15, RS-16, S11, S15]', async () => {

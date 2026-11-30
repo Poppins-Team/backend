@@ -52,7 +52,7 @@ export interface BookingCancellationService {
 
 /** Asignación del personal con las URL firmadas de sus evidencias; la calle solo mientras la reserva siga viva (RS-18). */
 export interface StaffAssignmentView extends Omit<StaffAssignmentDetail, 'evidencePaths' | 'address'> {
-  address: { alias: string | null; street: string | null; sector: string; city: string | null };
+  address: { alias: string | null; street: string | null; sector: string; city: string | null; latitude: number | null; longitude: number | null };
   evidenceUrls: string[];
 }
 
@@ -91,7 +91,7 @@ export interface AdminBookingService {
 
 /** CO-4: detalle para el administrador; la calle y la ciudad solo para superadmin, operaciones y soporte (RS-18). */
 export interface AdminBookingView extends Omit<AdminBookingDetail, 'address'> {
-  address: { alias: string | null; street: string | null; sector: string; city: string | null };
+  address: { alias: string | null; street: string | null; sector: string; city: string | null; latitude: number | null; longitude: number | null };
 }
 
 /** CO-4: consulta de reservas del administrador (todos los niveles); el detalle queda en la bitácora. */

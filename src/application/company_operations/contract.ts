@@ -78,7 +78,7 @@ export { COMPANY_VISIBLE_STATES } from '../../domain/company_operations/reposito
 
 /** Detalle para la empresa: la dirección completa solo desde `confirmada` (RS-18) y el personal sugerido. */
 export interface CompanyBookingView extends Omit<CompanyBookingDetail, 'address'> {
-  address: { alias: string | null; street: string | null; sector: string; city: string | null };
+  address: { alias: string | null; street: string | null; sector: string; city: string | null; latitude: number | null; longitude: number | null };
   /** Verificado, activo, disponible, con la categoría, horario compatible y sin otra reserva que se solape. */
   suggestedStaff: { staffId: string; firstNames: string; lastNames: string }[];
 }

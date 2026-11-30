@@ -29,6 +29,12 @@ export interface Config {
   slaHours: { alta?: number; media?: number; baja?: number };
   auth: { confirmEmailOnCreate: boolean };
   payments: { provider: 'simulator'; signatureSecret: string };
+  /** Integraciones opcionales (OC-1, Anexo C): sin sus variables, la API usa el adaptador de registro o el falso. */
+  fcm?: { projectId: string; clientEmail: string; privateKey: string };
+  email?: { apiKey: string; senderEmail: string; senderName: string; dailyCap: number };
+  /** Tope diario de correos del backend, aunque Brevo no esté configurado (lo usa el adaptador y la documentación). */
+  emailDailyCap: number;
+  maps?: { serverKey: string };
 }
 
 export interface ProblemVariable {
@@ -111,6 +117,17 @@ const schema = z
 
     AUTH_CONFIRM_EMAIL_ON_CREATE: boolean(false),
 
+    FCM_PROJECT_ID: z.string().min(1).optional(),
+    FCM_CLIENT_EMAIL: z.string().min(1).optional(),
+    FCM_PRIVATE_KEY: z.string().min(1).optional(),
+
+    BREVO_API_KEY: z.string().min(1).optional(),
+    BREVO_SENDER_EMAIL: z.string().optional(),
+    BREVO_SENDER_NAME: z.string().min(1).optional(),
+    EMAIL_DAILY_CAP: positiveInteger(250),
+
+    GOOGLE_MAPS_SERVER_KEY: z.string().min(1).optional(),
+
     PAYMENTS_PROVIDER: z.enum(['simulator'], { error: 'solo se admite "simulator" en esta versión' }).default('simulator'),
     GATEWAY_SIGNATURE_SECRET: z.string({ error: 'falta' }).min(32, { error: 'demasiado corto (mínimo 32 caracteres)' }),
   })
@@ -118,10 +135,30 @@ const schema = z
     if (!v.JWT_JWKS_URL && !v.JWT_SECRET) {
       ctx.addIssue({ code: 'custom', path: ['JWT_JWKS_URL'], message: 'falta: se necesita JWT_JWKS_URL o JWT_SECRET' });
     }
+    // Las integraciones son todo o nada: una variable suelta es un error de configuración (sin mostrar valores).
+    const group = (names: readonly (keyof typeof v)[]) => {
+      const missing = names.filter((n) => v[n] === undefined);
+      if (missing.length > 0 && missing.length < names.length) {
+        for (const n of missing) ctx.addIssue({ code: 'custom', path: [n], message: 'falta: las variables de esta integración van juntas' });
+      }
+    };
+    group(['FCM_PROJECT_ID', 'FCM_CLIENT_EMAIL', 'FCM_PRIVATE_KEY']);
+    group(['BREVO_API_KEY', 'BREVO_SENDER_EMAIL', 'BREVO_SENDER_NAME']);
+    if (v.FCM_PRIVATE_KEY !== undefined && !/-----BEGIN PRIVATE KEY-----[\s\S]+-----END PRIVATE KEY-----/.test(unescapePem(v.FCM_PRIVATE_KEY))) {
+      ctx.addIssue({ code: 'custom', path: ['FCM_PRIVATE_KEY'], message: 'no parece una llave privada PEM (los saltos de línea van como \\n)' });
+    }
+    if (v.BREVO_SENDER_EMAIL !== undefined && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.BREVO_SENDER_EMAIL)) {
+      ctx.addIssue({ code: 'custom', path: ['BREVO_SENDER_EMAIL'], message: 'debe ser un correo' });
+    }
     if (v.NODE_ENV === 'production' && v.CORS_ORIGINS.length === 0) {
       ctx.addIssue({ code: 'custom', path: ['CORS_ORIGINS'], message: 'en producción debe tener al menos un origen' });
     }
   });
+
+/** `FCM_PRIVATE_KEY` va en una línea con los saltos escritos como \n (dos caracteres). */
+export function unescapePem(key: string): string {
+  return key.replace(/\\n/g, '\n');
+}
 
 /** Variables vacías (`VAR=`) cuentan como no definidas. */
 function nonEmpty(env: Record<string, string | undefined>): Record<string, string | undefined> {
@@ -174,5 +211,13 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     },
     auth: { confirmEmailOnCreate: v.AUTH_CONFIRM_EMAIL_ON_CREATE },
     payments: { provider: v.PAYMENTS_PROVIDER, signatureSecret: v.GATEWAY_SIGNATURE_SECRET },
+    ...(v.FCM_PROJECT_ID && v.FCM_CLIENT_EMAIL && v.FCM_PRIVATE_KEY
+      ? { fcm: { projectId: v.FCM_PROJECT_ID, clientEmail: v.FCM_CLIENT_EMAIL, privateKey: unescapePem(v.FCM_PRIVATE_KEY) } }
+      : {}),
+    ...(v.BREVO_API_KEY && v.BREVO_SENDER_EMAIL && v.BREVO_SENDER_NAME
+      ? { email: { apiKey: v.BREVO_API_KEY, senderEmail: v.BREVO_SENDER_EMAIL, senderName: v.BREVO_SENDER_NAME, dailyCap: v.EMAIL_DAILY_CAP } }
+      : {}),
+    emailDailyCap: v.EMAIL_DAILY_CAP,
+    ...(v.GOOGLE_MAPS_SERVER_KEY ? { maps: { serverKey: v.GOOGLE_MAPS_SERVER_KEY } } : {}),
   };
 }

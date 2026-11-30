@@ -34,7 +34,8 @@ export const companyBookingSchema = z
     cupo: z.object({ idCupo: z.uuid(), inicio: iso, fin: iso }),
     direccion: z.object({
       alias: z.string().nullable(), calle: z.string().nullable(), sector: z.string(), ciudad: z.string().nullable(),
-    }).describe('RS-18: la calle y la ciudad solo desde confirmada'),
+      latitud: z.number().nullable(), longitud: z.number().nullable(),
+    }).describe('RS-18: la calle, la ciudad y las coordenadas solo desde confirmada'),
     cantidadHabitaciones: z.number().int().nullable(),
     notas: z.string().nullable(),
     desglose: z.object({

@@ -5,6 +5,7 @@ import type {
 import type { BookingState } from '../../../domain/bookings/repositories/bookings.js';
 import type { Mandate } from '../../../shared/mandate.js';
 import { numericToCents } from '../../db/money-pg.js';
+import { toCoordinate } from '../../db/coordinates-pg.js';
 import { PgRepository } from '../pg-repository.js';
 
 /** Consulta de reservas para el administrador (módulo bookings, §5.3): solo lectura. */
@@ -48,13 +49,13 @@ export class AdminBookingQueriesPg extends PgRepository implements AdminBookingQ
 
   async get(bookingId: string): Promise<AdminBookingDetail | null> {
     const row = (await this.query<SummaryRow & {
-      id_usuario: string; direccion_alias: string | null; direccion_calle: string; direccion_ciudad: string; cantidad_habitaciones: number | null;
+      id_usuario: string; direccion_alias: string | null; direccion_calle: string; direccion_ciudad: string; direccion_latitud: string | null; direccion_longitud: string | null; cantidad_habitaciones: number | null;
       notas: string | null; motivo_cancelacion: string | null; precio_categoria: string; subtotal: string; itbis: string;
       id_personal: string | null; nombres: string | null; apellidos: string | null; fecha_asignacion: Date | null; fecha_confirmacion_recepcion: Date | null;
       hora_llegada_real: Date | null; hora_inicio_real: Date | null; hora_fin_real: Date | null;
     }>(undefined,
       `select r.id_reserva, r.codigo_reserva, r.estado_reserva, r.fecha_hora, r.fecha_creacion, e.id_empresa, e.nombre_comercial,
-              c.nombre as categoria, r.direccion_sector, r.precio_total, r.id_usuario, r.direccion_alias, r.direccion_calle, r.direccion_ciudad,
+              c.nombre as categoria, r.direccion_sector, r.precio_total, r.id_usuario, r.direccion_alias, r.direccion_calle, r.direccion_ciudad, r.direccion_latitud, r.direccion_longitud,
               r.cantidad_habitaciones, r.notas, r.motivo_cancelacion, r.precio_categoria, r.subtotal, r.itbis,
               r.id_personal, p.nombres, p.apellidos, r.fecha_asignacion, r.fecha_confirmacion_recepcion,
               r.hora_llegada_real, r.hora_inicio_real, r.hora_fin_real
@@ -89,7 +90,7 @@ export class AdminBookingQueriesPg extends PgRepository implements AdminBookingQ
     return {
       ...toSummary(row),
       householdId: row.id_usuario,
-      address: { alias: row.direccion_alias, street: row.direccion_calle, sector: row.direccion_sector, city: row.direccion_ciudad },
+      address: { alias: row.direccion_alias, street: row.direccion_calle, sector: row.direccion_sector, city: row.direccion_ciudad, latitude: toCoordinate(row.direccion_latitud), longitude: toCoordinate(row.direccion_longitud) },
       rooms: row.cantidad_habitaciones, notes: row.notas, cancellationReason: row.motivo_cancelacion,
       breakdown: {
         categoryPriceCents: numericToCents(row.precio_categoria),

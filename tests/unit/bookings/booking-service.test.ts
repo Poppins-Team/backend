@@ -56,7 +56,7 @@ function setup(options: { codes?: string[]; occupy?: boolean; slotFree?: boolean
   let n = 0;
   const service = createBookingService({
     bookings, idempotency, supply,
-    addresses: { getAddress: async (_a, id) => { if (id !== 'dir') throw new NotFound('Dirección no encontrada', 'not_found'); return { addressId: 'dir', alias: 'Casa', street: 'Calle 1', sector: 'Piantini', city: 'SD', isPrimary: true }; } },
+    addresses: { getAddress: async (_a, id) => { if (id !== 'dir') throw new NotFound('Dirección no encontrada', 'not_found'); return { addressId: 'dir', alias: 'Casa', street: 'Calle 1', sector: 'Piantini', city: 'SD', isPrimary: true, latitude: 18.4861, longitude: -69.9312 }; } },
     // Como la base: si la unidad de trabajo lanza, se deshace lo que escribió.
     unitOfWork: {
       run: async (work) => {
@@ -85,7 +85,7 @@ describe('agendar', () => {
     expect(replayed).toBe(false);
     expect(inserted[0]).toMatchObject({
       categoryPriceCents: 150_000, addonsSubtotalCents: 55_050, subtotalCents: 205_050, itbisCents: 36_909, totalCents: 241_959,
-      address: { alias: 'Casa', street: 'Calle 1', sector: 'Piantini', city: 'SD' }, startsAt: new Date('2026-12-05T13:00:00Z'), householdId: 'hogar-1',
+      address: { alias: 'Casa', street: 'Calle 1', sector: 'Piantini', city: 'SD', latitude: 18.4861, longitude: -69.9312 }, startsAt: new Date('2026-12-05T13:00:00Z'), householdId: 'hogar-1',
     });
     expect(booking.totalCents).toBe(241_959);
     expect(expiresAt).toEqual(new Date(NOW.getTime() + 25 * 60_000));
