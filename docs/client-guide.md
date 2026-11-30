@@ -5,7 +5,8 @@ está en `docs/openapi.yaml`. Esta guía explica lo que el OpenAPI no cuenta.
 
 Índice: [autenticación](#autenticación) · [cabeceras](#cabeceras) · [errores](#formato-de-errores) ·
 [paginación](#paginación) · [pago](#flujo-de-pago-con-la-pasarela-simulada) · [tiempo real](#tiempo-real) ·
-[valores que cambiaron](#valores-de-estado-que-ve-el-cliente).
+[valores que cambiaron](#valores-de-estado-que-ve-el-cliente) · [cambios de la OC-1](#cambios-de-la-oc-1) ·
+[anexo D: repositorio de la app → ruta](#anexo-d-repositorios-de-la-app-y-su-ruta-en-la-api).
 
 Todas las rutas van bajo `/api/v1` y responden JSON (salvo los reportes CSV de administración).
 
@@ -251,3 +252,31 @@ Cambios de la orden de cambio OC-CC-BACKEND-1 que afectan a las apps. Cada uno d
 | Geocodificación inversa (CO-8) | — | `GET /hogar/geocodificacion/inversa?latitud&longitud` devuelve `{calle, sector, ciudad}` sugeridos para el pin (**hoy todo `null`: sin llave de Google, el hogar escribe la dirección**). 400 fuera de República Dominicana; 429 `geocoding_rate_limit` a la consulta 21 en una hora por cuenta |
 | Coordenadas en la reserva (CO-8) | — | Se congelan al agendar. `direccion.latitud` y `longitud` salen en el detalle de la reserva del hogar, en `GET /empresa/reservas/{id}` y `GET /personal/asignaciones/{id}` solo con la dirección completa (desde `confirmada`; una cancelada las oculta) y en `GET /admin/reservas/{id}` solo para los niveles que ven la calle |
 | ETA (CO-8) | `etaMinutos` de 0 a 600 | `iniciar-trayecto` exige `etaMinutos` entero de 1 a 240; lo calcula la app del personal |
+| Correo de respuesta (CO-7) | — | Los correos del backend llevan la dirección de soporte como `replyTo`: si el usuario responde, le llega a soporte. Las apps no hacen nada |
+
+## Anexo D: repositorios de la app y su ruta en la API
+
+Cada repositorio de la app de hogar y de personal y la ruta que lo atiende. Todas van bajo `/api/v1`. El detalle de cada
+ruta (cuerpo, respuestas y errores) está en `docs/openapi.yaml`.
+
+| Repositorio de la app | Ruta en la API |
+|---|---|
+| AuthRepository | Supabase Auth (inicio de sesión, recuperación de contraseña, cierre de sesión) y `POST /registro/hogar`, `POST /registro/hogar/completar` |
+| CategoriaRepository | `GET /catalogo/categorias`, `GET /catalogo/servicios-adicionales` |
+| DireccionRepository | `GET` y `POST /hogar/direcciones`; `GET`, `PATCH` y `DELETE /hogar/direcciones/{id}` (la dirección principal se marca con `PATCH`). Con `latitud` y `longitud` opcionales |
+| SolicitudRepository | Sin ruta propia: la solicitud vive en la app y viaja como filtros de `GET /hogar/empresas` y en el cuerpo de `POST /hogar/reservas` |
+| OfertaRepository | `GET /hogar/empresas` |
+| EmpresaRepository | `GET /hogar/empresas/{id}`, `GET /hogar/empresas/destacadas` |
+| DisponibilidadRepository | `GET /hogar/empresas/{id}/cupos` |
+| ReservaRepository | `GET` y `POST /hogar/reservas`, `GET /hogar/reservas/{id}`, `GET /hogar/reservas/{id}/cancelacion`, `POST /hogar/reservas/{id}/cancelar` |
+| PagoRepository | `GET` y `POST /hogar/metodos-pago`, `GET`, `PATCH` y `DELETE /hogar/metodos-pago/{id}`; `POST` y `GET /hogar/reservas/{id}/pago`; `GET /hogar/pagos` |
+| ResenaRepository | `POST /hogar/reservas/{id}/resena`, `GET /hogar/resenas` |
+| SoporteRepository | `GET` y `POST /hogar/tickets`, `GET /hogar/tickets/{id}`, `POST /hogar/tickets/{id}/mensajes` |
+| NotificacionRepository | `GET /notificaciones`, `PATCH /notificaciones/{id}/leida`, `POST /notificaciones/leer-todas`; `GET` y `PUT /hogar/preferencias-notificacion` |
+| CuentaRepository | `GET` y `PATCH /yo`, `PATCH /yo/credenciales`, `POST /yo/consentimiento`, `POST /yo/solicitud-supresion`, `POST /yo/cerrar-sesiones`; teléfonos en `GET` y `POST /hogar/telefonos` y `GET`, `PATCH` y `DELETE /hogar/telefonos/{id}` |
+| DispositivoRepository | `POST /dispositivos`, `DELETE /dispositivos/{token}` |
+| AsignacionRepository | `GET /personal/asignaciones`, `GET /personal/asignaciones/{id}`; acciones en campo `POST /personal/asignaciones/{id}/confirmar-recepcion`, `POST /personal/asignaciones/{id}/iniciar-trayecto`, `POST /personal/asignaciones/{id}/registrar-llegada`, `POST /personal/asignaciones/{id}/iniciar-limpieza` y `POST /personal/asignaciones/{id}/completar`; incidencias con `POST /personal/asignaciones/{id}/incidencias` y `GET /personal/incidencias`; `PATCH /personal/disponibilidad`; `POST /personal/documentos` |
+| UbicacionRepository / SeguimientoRepository | Canal privado `reserva:<id>` de Supabase Realtime (ver [tiempo real](#tiempo-real)) y `GET /hogar/reservas/{id}/seguimiento` |
+| GeocodificacionRepository | `GET /hogar/geocodificacion/inversa` |
+
+Los repositorios de la empresa y de administración usan las rutas `/empresa/...` y `/admin/...`; están todas en el OpenAPI.

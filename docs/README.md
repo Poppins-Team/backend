@@ -1,7 +1,8 @@
 # Backend de Poppins
 
 API REST y worker de Poppins: Node.js 22, Express 5 y TypeScript sobre Supabase (PostgreSQL, Auth, Storage y
-Realtime). Construido con ORDEN-CC-BACKEND-1 hasta las pruebas; no incluye despliegue.
+Realtime). Construido con ORDEN-CC-BACKEND-1 y corregido y completado con la orden de cambio OC-CC-BACKEND-1 (ITBIS
+18 %, llegada e inicio en dos pasos, parámetros editables, push, correo y coordenadas); no incluye despliegue.
 
 | Documento | Para qué |
 |---|---|
@@ -16,7 +17,7 @@ Realtime). Construido con ORDEN-CC-BACKEND-1 hasta las pruebas; no incluye despl
 ## Requisitos
 
 - Node.js 20 o superior (probado con 22) y npm 10 u 11.
-- Acceso al proyecto de Supabase con las migraciones `db/migrations/M-001` a `M-005` y la semilla aplicadas
+- Acceso al proyecto de Supabase con las migraciones `db/migrations/M-001` a `M-010` y la semilla aplicadas
   (`docs/supabase-setup.md`).
 - El certificado raíz de Supabase (Dashboard > Database > SSL Configuration > Download certificate), guardado en
   `certs/prod-ca-2021.crt` (carpeta ignorada por git).
@@ -35,10 +36,15 @@ tiene un valor inválido, y dice cuál sin mostrar su valor.
 | JWT | `JWT_ISSUER`, `JWT_AUDIENCE`, `JWT_JWKS_URL` (o `JWT_SECRET` si el proyecto usa HS256) |
 | Cifrado | `ENCRYPTION_KEY`: 32 bytes en base64 (`node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`) |
 | HTTP | `CORS_ORIGINS`, `GLOBAL_RATE_LIMIT_PER_MINUTE`, `TRUST_PROXY` |
-| Negocio | `DEFAULT_COMMISSION`, `ITBIS_RATE`, `CONFIRMED_CANCELLATION_PENALTY`, `EN_ROUTE_CANCELLATION_PENALTY`, `PUNCTUALITY_TOLERANCE_MINUTES`, `SLA_HOURS_HIGH/MEDIA/BAJA` |
-| Auth y pagos | `AUTH_CONFIRM_EMAIL_ON_CREATE`, `PAYMENTS_PROVIDER` (`simulador`), `GATEWAY_SIGNATURE_SECRET` |
+| Negocio (solo la **semilla** de `interno.parametro`: lo que manda es lo guardado y el superadmin lo cambia con `PATCH /admin/configuracion`) | `DEFAULT_COMMISSION`, `ITBIS_RATE` (18), `CONFIRMED_CANCELLATION_PENALTY`, `EN_ROUTE_CANCELLATION_PENALTY`, `PUNCTUALITY_TOLERANCE_MINUTES`, `SLA_HOURS_HIGH`, `SLA_HOURS_MEDIUM`, `SLA_HOURS_LOW` |
+| Auth y pagos | `AUTH_CONFIRM_EMAIL_ON_CREATE`, `PAYMENTS_PROVIDER` (`simulator`), `GATEWAY_SIGNATURE_SECRET` |
+| Push (FCM), opcional | `FCM_PROJECT_ID`, `FCM_CLIENT_EMAIL`, `FCM_PRIVATE_KEY` (una línea, saltos como `\n`). Van las tres o ninguna; sin ellas los avisos quedan `sin_canal` |
+| Correo (Brevo), opcional | `BREVO_API_KEY`, `BREVO_SENDER_EMAIL`, `BREVO_SENDER_NAME` (van las tres o ninguna), `BREVO_REPLY_TO` (soporte, opcional) y `EMAIL_DAILY_CAP` (250). Sin ellas el correo queda en el log |
+| Mapas (Google), opcional | `GOOGLE_MAPS_SERVER_KEY` (Geocoding API). Sin ella las direcciones quedan sin coordenadas y la geocodificación inversa responde todo nulo |
 
-Cada variable está explicada en `.env.example`.
+Cada variable está explicada en `.env.example`. Las integraciones externas (push, correo y mapas) son opcionales: sin sus
+variables la API arranca igual con adaptadores simulados. La preparación de cada una (Firebase, Brevo, dominio y
+Supabase Auth) está en `docs/supabase-setup.md`.
 
 ## Instalar y correr
 
@@ -54,7 +60,8 @@ npm run start:worker        # worker compilado
 
 - **API:** `GET /api/v1/salud` responde sin dependencias; `GET /api/v1/salud/listo` comprueba la base y Auth.
 - **Worker:** cada segundo publica los eventos de la outbox (tiempo real, reembolsos y notificaciones); cada minuto
-  cancela las reservas cuyo plazo de pago (25 min) venció; cada hora purga la idempotencia vencida. Se puede correr
+  cancela las reservas cuyo plazo de pago (25 min) venció; cada hora purga la idempotencia vencida. También envía el push y el correo de cada aviso (el correo nunca
+  frena al evento: si falla queda `error` o `sin_canal` y no se repite). Se puede correr
   más de uno: nunca toman el mismo evento. **Ojo:** contra la base compartida procesa todos los eventos y reservas
   pendientes, no solo los propios.
 - **Primer superadmin:** `npm run create-superadmin` (`docs/supabase-setup.md`).

@@ -78,7 +78,7 @@ Marcar cada uno al hacerlo. ✅ = comprobado por CC con las pruebas; ☐ = lo co
 
 - ✅ **Contraseñas** (RS-02): Authentication > Sign In / Providers > Email: *Minimum password length* 8 y *Password requirements*
   "Letters and digits". El backend ya lo exige al crear cuentas; esto lo exige también al restablecerla. Lo comprueba
-  PR-107-010 (`weak_password`).
+  PR-107-013 (`weak_password`).
 - ✅ **MFA TOTP** (RS-05): Authentication > Multi-Factor, TOTP habilitado. Las pruebas enrolan TOTP en cada corrida;
   confirmar que no se desactive.
 - ☐ **Límites de Auth** (RS-12): Authentication > Rate Limits. Los límites propios de la API (registro, reservas,
@@ -195,3 +195,37 @@ Para sacarlos antes del piloto, con el rol `postgres` (Randy, fuera de la API):
 select (select count(*) from public.administrador where correo like 'eliminado+%@pruebas.poppins.invalid') as admins_prueba,
        (select count(*) from interno.consentimiento where version_politica like 'prueba-%')        as consentimientos_prueba;
 ```
+
+## 6. Pendientes antes del piloto (PC-8 de la OC-1)
+
+Lo que queda por hacer fuera del código. Ninguno bloquea la entrega de la OC-1.
+
+**En el panel de Supabase y de los servicios (Randy)**
+
+- ☐ **Data API:** desactivarla (sección 2). Comprobar que `interno` no aparece en *Exposed schemas*.
+- ☐ **Límites de Auth:** revisar Authentication > Rate Limits (sección 2).
+- ☐ **Inicio de sesión con Google:** pospuesto. Se activa en Authentication > Providers > Google cuando se retome.
+- ☐ **Brevo, bloqueo por IP:** está desactivado para trabajar en local. Volver a activarlo con la IP del servidor al
+  desplegar (sección 4).
+- ☐ **`AUTH_CONFIRM_EMAIL_ON_CREATE=false`:** cuando existan la plantilla de confirmación y su página (sección 4.3).
+- ☐ **Site URL de Supabase Auth:** hoy `http://localhost:5173`. Cambiarla a la URL del portal cuando se publique.
+- ☐ **Variables en el servidor:** `FCM_*`, `BREVO_*` (incluida `BREVO_REPLY_TO`) y, si se retoma, `GOOGLE_MAPS_SERVER_KEY`.
+- ☐ **Datos de prueba:** quitar los de la sección 5 antes del piloto.
+
+**Pruebas con servicios reales (manual-asistidas)**
+
+- ☐ Push con un teléfono Android real (falta el `google-services.json` de José).
+- ☐ Correo real a Gmail y a Outlook (¿bandeja o spam?) y escáner de enlaces de INTEC con la página de Alan.
+- ☐ Geocodificación con Google (omitida: no hay llave).
+
+**Para las apps (José y Alan)**
+
+- José: volver a registrar el token push después de `POST /yo/cerrar-sesiones`; mandar `marca` al agregar una tarjeta; usar el
+  token nativo de FCM; `android.package` = `com.poppinsteam.poppins`.
+- Alan: la página de recuperación y de confirmación (contrato en `docs/client-guide.md`).
+
+**Omitido**
+
+- **CO-9, pasarela real (PC-6):** el piloto sigue con la pasarela simulada. Se retoma cuando haya credenciales de prueba
+  de Azul o CardNet.
+- **CO-8 con Google (PC-5):** la geocodificación usa el adaptador falso hasta que haya llave.

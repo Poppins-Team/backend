@@ -26,6 +26,13 @@ beforeAll(async () => {
 }, 60_000);
 
 afterAll(async () => {
+  // Certificar o rechazar encola empresa_certificada, personal_aprobado, etc. (CO-7): se registran para que la limpieza los borre.
+  const aggregates = [...run.registry.rows('public.empresa'), ...run.registry.rows('public.personal')];
+  if (aggregates.length > 0) {
+    for (const r of (await run.pool.query<{ id: string }>('select id from interno.outbox where id_agregado = any($1::uuid[])', [aggregates])).rows) {
+      run.registry.addRow('interno.outbox', r.id);
+    }
+  }
   await container?.close();
   await run.finish();
 }, 180_000);
