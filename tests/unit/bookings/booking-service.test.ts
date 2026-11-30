@@ -1,3 +1,4 @@
+import { fixedSettings } from '../../support/settings.js';
 import { describe, expect, it } from 'vitest';
 import { bodyHash, bookingCode, createBookingService } from '../../../src/application/bookings/booking-service.js';
 import type { BookingInput } from '../../../src/application/bookings/contract.js';
@@ -70,7 +71,7 @@ function setup(options: { codes?: string[]; occupy?: boolean; slotFree?: boolean
         }
       },
     },
-    clock: { now: () => NOW }, itbisRate: options.itbis ?? 0,
+    clock: { now: () => NOW }, settings: fixedSettings({ itbisRate: options.itbis ?? 0 }),
     newCode: () => codes.shift() ?? `PP-${String(++n).padStart(6, '0')}`,
     newId: () => `reserva-${++n}`,
   });

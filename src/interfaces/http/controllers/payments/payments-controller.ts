@@ -1,10 +1,10 @@
 import type { RequestHandler } from 'express';
-import type { CheckoutService, GatewaySimulator } from '../../../../application/payments/contract.js';
+import type { CheckoutService, GatewaySimulator, PaymentHistoryService } from '../../../../application/payments/contract.js';
 import { ValidationError, NotFound } from '../../../../shared/errors.js';
 import { resourceId } from '../../params.js';
 import { getActor } from '../../request-context.js';
 import {
-  paymentPageQuerySchema, startPaymentSchema,
+  paymentHistoryQuerySchema, paymentPageQuerySchema, startPaymentSchema,
 } from '../../schemas/payments/payments.schema.js';
 import { parseBody, parseQuery } from '../../validation.js';
 import { IDEMPOTENCY_KEY } from '../../schemas/bookings/bookings.schema.js';
@@ -48,6 +48,24 @@ export function paymentStatusController(checkout: CheckoutService): RequestHandl
         resultado: a.result,
         fecha: a.createdAt.toISOString(),
       })),
+    });
+  };
+}
+
+/** `GET /hogar/pagos`: historial de pagos del hogar (CO-3). Sin token ni datos completos de tarjeta. */
+export function paymentHistoryController(history: PaymentHistoryService): RequestHandler {
+  return async (req, res) => {
+    const q = parseQuery(paymentHistoryQuerySchema, req);
+    const page = await history.list(getActor(res), {
+      ...(q.pagina !== undefined ? { page: q.pagina } : {}), ...(q.limite !== undefined ? { limit: q.limite } : {}),
+    });
+    res.json({
+      elementos: page.items.map((p) => ({
+        idPago: p.paymentId, idReserva: p.bookingId, codigoReserva: p.bookingCode, estado: p.state,
+        montoCobradoCentavos: p.chargedCents, montoReembolsadoCentavos: p.refundedCents, metodoPago: p.methodType,
+        ultimosDigitos: p.lastDigits, marca: p.brand, fechaTransaccion: p.transactionDate?.toISOString() ?? null, fechaCreacion: p.createdAt.toISOString(),
+      })),
+      pagina: page.page, limite: page.limit, total: page.total,
     });
   };
 }

@@ -48,6 +48,18 @@ export function compareController(catalog: CatalogService): RequestHandler {
   };
 }
 
+/** `GET /hogar/empresas/destacadas`: hasta 6 empresas para la pantalla de inicio (DC-15). */
+export function featuredController(catalog: CatalogService): RequestHandler {
+  return async (_req, res) => {
+    res.json({
+      elementos: (await catalog.featured()).map((c) => ({
+        idEmpresa: c.companyId, nombreComercial: c.tradeName, descripcion: c.description, logoUrl: c.logoUrl,
+        calificacion: c.rating, totalResenas: c.reviewCount, precioDesdeCentavos: c.fromPriceCents,
+      })),
+    });
+  };
+}
+
 /** `GET /hogar/empresas/:id`: la ficha (RF-03). */
 export function companyProfileController(catalog: CatalogService): RequestHandler {
   return async (req, res) => {

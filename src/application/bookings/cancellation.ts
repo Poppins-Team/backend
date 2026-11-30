@@ -1,3 +1,4 @@
+import type { SettingsProvider } from '../administration/contract.js';
 import { cancellationPreview, type CancellationPenalties, type CancellationPreview } from '../../domain/bookings/cancellation-policy.js';
 import type { BookingTransitions } from '../../domain/bookings/repositories/bookings.js';
 import type { UnitOfWork } from '../../domain/common/unit-of-work.js';
@@ -13,8 +14,14 @@ export interface BookingCancellationDeps {
   supply: Pick<CatalogBookingSupply, 'releaseSlot'>;
   enqueue: EnqueueEvent;
   unitOfWork: UnitOfWork;
-  penalties: CancellationPenalties;
+  /** DC-3: las penalidades salen de los parámetros generales. */
+  settings: SettingsProvider;
 }
+
+const penaltiesOf = async (settings: SettingsProvider): Promise<CancellationPenalties> => {
+  const s = await settings.current();
+  return { confirmedPercent: s.confirmedCancellationPenalty, onTheWayPercent: s.enRouteCancellationPenalty };
+};
 
 /** Estados desde los que el hogar puede cancelar (§7.1). */
 const CANCELLABLE = ['agendada', 'confirmada', 'en_camino'] as const;
@@ -36,7 +43,7 @@ export function createBookingCancellationService(deps: BookingCancellationDeps):
       const b = await deps.bookings.payable(bookingId);
       if (!b || b.householdId !== actor.profileId) throw notFound();
       const charge = PAID.has(b.state) ? await deps.settlement.approvedCharge(bookingId) : null;
-      return toView(cancellationPreview(b.state, charge?.chargedCents ?? null, deps.penalties));
+      return toView(cancellationPreview(b.state, charge?.chargedCents ?? null, await penaltiesOf(deps.settings)));
     },
 
     async cancel(actor, bookingId, input) {
@@ -44,7 +51,7 @@ export function createBookingCancellationService(deps: BookingCancellationDeps):
         const b = await deps.bookings.payable(bookingId, tx);
         if (!b || b.householdId !== actor.profileId) throw notFound();
         const charge = PAID.has(b.state) ? await deps.settlement.approvedCharge(bookingId, tx) : null;
-        const p = cancellationPreview(b.state, charge?.chargedCents ?? null, deps.penalties);
+        const p = cancellationPreview(b.state, charge?.chargedCents ?? null, await penaltiesOf(deps.settings));
 
         if (!p.allowed) {
           throw p.reason === 'en_ejecucion'

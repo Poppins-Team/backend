@@ -9,9 +9,11 @@ const DAY = 86_400_000;
 function fakeQueries(options: { address?: boolean; company?: boolean } = {}) {
   const compareCalls: CompareCompaniesQuery[] = [];
   const slotCalls: { from: Date; to: Date }[] = [];
+  const featuredLimits: number[] = [];
   const queries: ComparisonQueries = {
     categories: async () => [],
     addons: async () => [],
+    featuredCompanies: async (limit) => { featuredLimits.push(limit); return []; },
     compareCompanies: async (q) => { compareCalls.push(q); return options.address === false ? null : { items: [], total: 7 }; },
     companyProfile: async () => (options.company === false ? null : {
       companyId: 'c', tradeName: 'T', description: null, logoUrl: null, rating: 0, reviewCount: 0, services: [], addons: [], zones: [],
@@ -20,13 +22,19 @@ function fakeQueries(options: { address?: boolean; company?: boolean } = {}) {
     companyReviews: async () => ({ items: [], total: 0 }),
     freeSlots: async (_c, _cat, from, to) => { slotCalls.push({ from, to }); return options.company === false ? null : []; },
   };
-  return { queries, compareCalls, slotCalls };
+  return { queries, compareCalls, slotCalls, featuredLimits };
 }
 
 const service = (q: ComparisonQueries) => createCatalogService({ queries: q, clock: { now: () => NOW } });
 const input = { categoryId: 'cat', addressId: 'dir', onlyAvailable: false, sort: 'recomendado' as const };
 
 describe('servicio del catálogo', () => {
+  it('PR-103-001 · las destacadas piden como máximo 6 empresas al repositorio [DC-15]', async () => {
+    const f = fakeQueries();
+    expect(await service(f.queries).featured()).toEqual([]);
+    expect(f.featuredLimits).toEqual([6]);
+  });
+
   it('PR-31-007 · el servicio arma el rango por defecto (14 días desde ahora), rechaza rangos invertidos o de más de 31 días y pagina con P6 [P6, RF-02]', async () => {
     const f = fakeQueries();
     const s = service(f.queries);

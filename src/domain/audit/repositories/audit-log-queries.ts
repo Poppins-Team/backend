@@ -5,6 +5,9 @@ export interface AuditLogEntry {
   action: string;
   entity: string;
   entityId: string | null;
+  /** M-010: nulos si la acción no cambia un valor. */
+  previousValue: string | null;
+  newValue: string | null;
   createdAt: Date;
 }
 

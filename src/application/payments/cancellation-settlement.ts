@@ -1,3 +1,4 @@
+import type { SettingsProvider } from '../administration/contract.js';
 import type { Payments } from '../../domain/payments/repositories/payments.js';
 import { commissionOf } from '../../shared/money.js';
 import type { EnqueueEvent } from '../audit/contract.js';
@@ -6,8 +7,8 @@ import type { CancellationSettlement } from './contract.js';
 export interface CancellationSettlementDeps {
   payments: Pick<Payments, 'approvedCharge' | 'commissionRate' | 'settleCancellation'>;
   enqueue: EnqueueEvent;
-  /** D-26: comisión por defecto (porcentaje) si la empresa no tiene una propia. */
-  defaultCommission: number;
+  /** D-26: la comisión por defecto (porcentaje) sale de los parámetros generales si la empresa no tiene una propia. */
+  settings: SettingsProvider;
 }
 
 /**
@@ -22,7 +23,7 @@ export function createCancellationSettlement(deps: CancellationSettlementDeps): 
     async settle(bookingId, retainedCents, tx) {
       const charge = await deps.payments.approvedCharge(bookingId, tx);
       if (!charge) return { refundCents: 0 };
-      const rate = (await deps.payments.commissionRate(bookingId, tx)) ?? deps.defaultCommission;
+      const rate = (await deps.payments.commissionRate(bookingId, tx)) ?? (await deps.settings.current()).defaultCommission;
       const commissionCents = commissionOf(retainedCents, charge.chargedCents, charge.subtotalCents, rate);
       const refundCents = charge.chargedCents - retainedCents;
       await deps.payments.settleCancellation(bookingId, {

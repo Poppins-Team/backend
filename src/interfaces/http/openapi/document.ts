@@ -2,8 +2,10 @@ import { z } from 'zod';
 import { errorSchema } from '../schemas/common/error.schema.js';
 import {
   categoriesSchema, comparisonQuerySchema, slotsQuerySchema, profileQuerySchema, slotsSchema, companyDetailSchema,
-  companiesPageSchema, addonServicesSchema,
+  companiesPageSchema, addonServicesSchema, featuredCompaniesSchema,
 } from '../schemas/catalog/catalog.schema.js';
+import { settingsChangeSchema, settingsSchema } from '../schemas/admin/settings.schema.js';
+import { adminBookingSchema, adminBookingsPageSchema, adminBookingsQuerySchema } from '../schemas/admin/bookings.schema.js';
 import { bookingsQuerySchema, newBookingSchema, bookingsPageSchema, bookingSchema } from '../schemas/bookings/bookings.schema.js';
 import { cancelSchema, trackingSchema, cancellationViewSchema } from '../schemas/bookings/follow-up.schema.js';
 import { reviewsQuerySchema, newReviewSchema, reviewsPageSchema, reviewSchema } from '../schemas/reviews/reviews.schema.js';
@@ -65,7 +67,7 @@ import {
   DOCUMENT_FIELDS, completeHouseholdSchema, registeredCompanySchema, createdProfileSchema, companyRegistrationSchema, householdRegistrationSchema,
 } from '../schemas/identity/registration.schema.js';
 import {
-  paymentPageQuerySchema, paymentStatusSchema, startPaymentSchema, receivedNotificationSchema, paymentSessionSchema,
+  paymentHistoryPageSchema, paymentHistoryQuerySchema, paymentPageQuerySchema, paymentStatusSchema, startPaymentSchema, receivedNotificationSchema, paymentSessionSchema,
 } from '../schemas/payments/payments.schema.js';
 import {
   newTicketSchema, newMessageSchema, ticketsQuerySchema, ticketMessageSchema,
@@ -196,6 +198,9 @@ const PAYMENT_ROUTES: readonly DocumentedRoute[] = [
     },
   },
   householdRoute('get', '/hogar/reservas/{id}/pago', 'Estado del pago de una reserva', [200, 'Estado del pago', paymentStatusSchema]),
+  householdRoute('get', '/hogar/pagos', 'Historial de pagos del hogar, paginado: código de reserva, fecha, estado, montos y método (sin token de la pasarela)', [200, 'Página de pagos', paymentHistoryPageSchema], {
+    query: paymentHistoryQuerySchema,
+  }),
   {
     method: 'post',
     path: '/pagos/notificacion',
@@ -568,6 +573,24 @@ const ADMIN_PAYMENT_ROUTES: readonly DocumentedRoute[] = [
   }),
 ];
 
+const bookingAdminNotFound = { 404: { description: 'Reserva no encontrada', schema: errorSchema } };
+
+/** Administración: consulta de reservas (CO-4, 1.4.5.4). */
+const ADMIN_BOOKING_ROUTES: readonly DocumentedRoute[] = [
+  adminRoute('get', '/admin/reservas', 'Reservas por estado, empresa, fechas o código, paginadas', ALL, [200, 'Página de reservas', adminBookingsPageSchema], { query: adminBookingsQuerySchema }),
+  adminRoute('get', '/admin/reservas/{id}', 'Detalle: precios, pago e intentos (sin tokens), personal, hitos, incidencias y tickets. La calle y la ciudad solo para superadmin, operaciones y soporte; cada consulta queda en la bitácora', ALL, [200, 'Reserva', adminBookingSchema], {
+    responses: bookingAdminNotFound,
+  }),
+];
+
+/** Administración: parámetros generales (CO-5, 1.4.5.3). */
+const ADMIN_SETTINGS_ROUTES: readonly DocumentedRoute[] = [
+  adminRoute('get', '/admin/configuracion', 'Parámetros generales: comisión por defecto, ITBIS, penalidades, tolerancia de puntualidad y SLA de tickets', ALL, [200, 'Parámetros', settingsSchema]),
+  adminRoute('patch', '/admin/configuracion', 'Cambiar parámetros (sesión sensible). Aplica solo a operaciones nuevas: lo ya congelado en reservas y pagos no cambia. Cada cambio queda en la bitácora', 'superadmin', [200, 'Parámetros', settingsSchema], {
+    body: settingsChangeSchema, example: { itbis: 16, slaHoras: { alta: 24, baja: null } },
+  }),
+];
+
 const SUPPORT = 'superadmin, operaciones y soporte';
 const ticketNotFound = { 404: { description: 'Ticket no encontrado', schema: errorSchema } };
 
@@ -685,6 +708,8 @@ export const DOCUMENTED_ROUTES: readonly DocumentedRoute[] = [
   ...ADMIN_ACCOUNT_ROUTES,
   ...ADMIN_PAYMENT_ROUTES,
   ...ADMIN_SUPPORT_ROUTES,
+  ...ADMIN_BOOKING_ROUTES,
+  ...ADMIN_SETTINGS_ROUTES,
   ...ADMIN_REPORT_ROUTES,
   ...NOTIFICATION_ROUTES,
   {
@@ -712,6 +737,18 @@ export const DOCUMENTED_ROUTES: readonly DocumentedRoute[] = [
     query: comparisonQuerySchema,
     responses: {
       200: { description: 'Página de empresas', schema: companiesPageSchema },
+      401: { description: 'Sin sesión válida', schema: errorSchema },
+      403: { description: 'Solo hogares', schema: errorSchema },
+    },
+  },
+  {
+    method: 'get',
+    path: '/hogar/empresas/destacadas',
+    summary: 'Hasta 6 empresas certificadas por calificación y total de reseñas, con su precio desde (DC-15)',
+    tag: 'hogar',
+    public: false,
+    responses: {
+      200: { description: 'Empresas destacadas', schema: featuredCompaniesSchema },
       401: { description: 'Sin sesión válida', schema: errorSchema },
       403: { description: 'Solo hogares', schema: errorSchema },
     },

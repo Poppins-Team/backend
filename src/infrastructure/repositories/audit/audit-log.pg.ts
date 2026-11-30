@@ -13,6 +13,14 @@ export class AuditLogPg extends PgRepository implements AuditLog {
   }
 
   async insert(entry: AuditLogEntry, tx?: Transaction): Promise<void> {
+    // Con valores (M-010) se usa la sentencia que los guarda; sin ellos, la de siempre.
+    if (entry.previousValue !== undefined || entry.newValue !== undefined) {
+      await this.query(tx,
+        `insert into public.bitacora_auditoria (id_administrador, accion, entidad_afectada, id_entidad_afectada, valor_anterior, valor_nuevo)
+         values ($1, $2, $3, $4, $5, $6)`,
+        [entry.adminId, entry.action, entry.entity, entry.entityId ?? null, entry.previousValue ?? null, entry.newValue ?? null]);
+      return;
+    }
     await this.query(tx,
       `insert into public.bitacora_auditoria (id_administrador, accion, entidad_afectada, id_entidad_afectada)
        values ($1, $2, $3, $4)`,

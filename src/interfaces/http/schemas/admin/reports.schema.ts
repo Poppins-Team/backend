@@ -67,6 +67,8 @@ export const auditLogPageSchema = z
     elementos: z.array(z.object({
       idBitacora: z.uuid(), idAdministrador: z.uuid(), administrador: z.string(), accion: z.string(), entidad: z.string(),
       idEntidad: z.uuid().nullable(), fecha: iso,
+      valorAnterior: z.string().nullable().describe('Valor de configuración antes del cambio (nulo si la acción no cambia un valor)'),
+      valorNuevo: z.string().nullable().describe('Valor de configuración después del cambio'),
     })),
     pagina: z.number().int(), limite: z.number().int(), total: z.number().int(),
   })

@@ -1,3 +1,4 @@
+import { fixedSettings } from '../../support/settings.js';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { VerificationDocument } from '../../../src/application/administration/contract.js';
 import type { OutboxEvent } from '../../../src/application/audit/contract.js';
@@ -178,7 +179,7 @@ describe('perfil propio', () => {
           getForCompany: async () => null,
           addManagerMessage: async () => ({ messageId: 'm-1', author: 'empresa', content: '', createdAt: new Date() }),
         },
-        clock: { now: () => new Date('2026-11-22T12:00:00Z') }, slaHours: { baja: 72 },
+        clock: { now: () => new Date('2026-11-22T12:00:00Z') }, settings: fixedSettings({ slaHours: { baja: 72 } }),
       }),
     });
     return { svc, updates, tickets, consents: consentAccounts.consents, audit };

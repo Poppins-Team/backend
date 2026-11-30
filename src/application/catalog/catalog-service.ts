@@ -7,6 +7,8 @@ import type { CatalogService } from './contract.js';
 const DAY_MS = 86_400_000;
 const DEFAULT_RANGE_DAYS = 14;
 const MAX_RANGE_DAYS = 31;
+/** DC-15: cuántas empresas muestra la pantalla de inicio. */
+const FEATURED_LIMIT = 6;
 
 /** Catálogo público y comparación de empresas (CP3.1, RF-02, RF-03). */
 export function createCatalogService(deps: { queries: ComparisonQueries; clock: Clock }): CatalogService {
@@ -25,6 +27,8 @@ export function createCatalogService(deps: { queries: ComparisonQueries; clock: 
   return {
     categories: () => deps.queries.categories(),
     addons: () => deps.queries.addons(),
+
+    featured: () => deps.queries.featuredCompanies(FEATURED_LIMIT),
 
     async compare(householdId, input) {
       const { from, to } = range(input.from, input.to);

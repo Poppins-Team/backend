@@ -82,11 +82,25 @@ export interface SlotView {
   freeCapacity: number;
 }
 
+/** Empresa destacada de la pantalla de inicio del hogar (CO-3, DC-15). */
+export interface FeaturedCompany {
+  companyId: string;
+  tradeName: string;
+  description: string | null;
+  logoUrl: string | null;
+  rating: number;
+  reviewCount: number;
+  /** El precio más bajo entre los servicios que ofrece. */
+  fromPriceCents: number;
+}
+
 export interface ComparisonQueries {
   categories(): Promise<CategoryView[]>;
   addons(): Promise<AddonView[]>;
   /** null si la dirección no existe o no es del hogar (RS-07 → 404). */
   compareCompanies(q: CompareCompaniesQuery): Promise<{ items: CompanyCard[]; total: number } | null>;
+  /** DC-15: hasta `limit` empresas certificadas con algún servicio, por calificación y total de reseñas. */
+  featuredCompanies(limit: number): Promise<FeaturedCompany[]>;
   /** null si la empresa no existe o no está certificada. */
   companyProfile(companyId: string): Promise<CompanyProfile | null>;
   /** Reseñas `visible` de la empresa, más recientes primero. */

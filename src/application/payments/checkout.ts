@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import type { SettingsProvider } from '../administration/contract.js';
 import type { UnitOfWork } from '../../domain/common/unit-of-work.js';
 import type { PaymentGateway } from '../../domain/payments/payment-gateway.js';
 import type { PaymentMethods } from '../../domain/payments/repositories/payment-methods.js';
@@ -25,8 +26,8 @@ export interface CheckoutDeps {
   gateway: PaymentGateway;
   unitOfWork: UnitOfWork;
   clock: Clock;
-  /** D-26: comisión por defecto (porcentaje) si la empresa no tiene una propia. */
-  defaultCommission: number;
+  /** D-26: la comisión por defecto (porcentaje) sale de los parámetros generales si la empresa no tiene una propia. */
+  settings: SettingsProvider;
   newReference?: () => string;
 }
 
@@ -52,7 +53,7 @@ export function createCheckoutService(deps: CheckoutDeps): CheckoutService {
 
       if (result === 'aprobado') {
         await deps.payments.setAttemptResult(reference, 'aprobado', null, tx);
-        const rate = (await deps.payments.commissionRate(booking.bookingId, tx)) ?? deps.defaultCommission;
+        const rate = (await deps.payments.commissionRate(booking.bookingId, tx)) ?? (await deps.settings.current()).defaultCommission;
         const commissionCents = commissionOf(booking.totalCents, booking.totalCents, booking.subtotalCents, rate);
         await deps.payments.approvePayment(booking.bookingId, {
           reference, transactionDate: date ?? deps.clock.now(), commissionCents, netCents: booking.totalCents - commissionCents,

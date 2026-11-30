@@ -1,3 +1,4 @@
+import type { SettingsProvider } from '../administration/contract.js';
 import { createHash, randomInt, randomUUID } from 'node:crypto';
 import type { BookingDetail, Bookings, IdempotencyStore } from '../../domain/bookings/repositories/bookings.js';
 import type { UnitOfWork } from '../../domain/common/unit-of-work.js';
@@ -35,8 +36,8 @@ export interface BookingServiceDeps {
   addresses: Pick<HouseholdDataService, 'getAddress'>;
   unitOfWork: UnitOfWork;
   clock: Clock;
-  /** D-27: porcentaje de ITBIS (0 por defecto). */
-  itbisRate: number;
+  /** D-27: el porcentaje de ITBIS sale de los parámetros generales (18 por defecto, DC-1). */
+  settings: SettingsProvider;
   newCode?: () => string;
   newId?: () => string;
 }
@@ -99,7 +100,7 @@ export function createBookingService(deps: BookingServiceDeps): BookingService {
       // RN-07: todo lo calcula el servidor desde las tarifas vigentes; se ignora cualquier monto del cliente.
       const addonsSubtotalCents = quote.addons.reduce((sum, a) => sum + a.priceCents, 0);
       const subtotalCents = quote.categoryPriceCents + addonsSubtotalCents;
-      const itbisCents = percentOf(subtotalCents, deps.itbisRate, 'arriba');
+      const itbisCents = percentOf(subtotalCents, (await deps.settings.current()).itbisRate, 'arriba');
       const bookingId = newId();
 
       for (let attempt = 1; ; attempt++) {

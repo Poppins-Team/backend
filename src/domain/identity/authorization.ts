@@ -97,6 +97,9 @@ export const ADMIN_CAPABILITIES = {
   manage_catalog: ['superadmin', 'operaciones'],
   view_reports: ['superadmin', 'operaciones', 'soporte', 'finanzas'],
   view_audit_log: ['superadmin'],
+  view_bookings: ['superadmin', 'operaciones', 'soporte', 'finanzas'],
+  view_settings: ['superadmin', 'operaciones', 'soporte', 'finanzas'],
+  edit_settings: ['superadmin'],
 } as const satisfies Record<string, readonly AdminLevel[]>;
 
 export type AdminCapability = keyof typeof ADMIN_CAPABILITIES;

@@ -111,8 +111,9 @@ describe('migraciones: lo que Supabase no permite', () => {
     // ("must be owner of table messages", visto al aplicar M-003 el 2026-11-22). PGlite corre como superusuario y
     // no lo detecta, así que se revisa el texto.
     const files = [
-      SQL_FILES.m001, SQL_FILES.m002, SQL_FILES.m003, SQL_FILES.m004, SQL_FILES.m005,
+      SQL_FILES.m001, SQL_FILES.m002, SQL_FILES.m003, SQL_FILES.m004, SQL_FILES.m005, SQL_FILES.m006, SQL_FILES.m009, SQL_FILES.m010,
       SQL_FILES.m001Reverse, SQL_FILES.m002Reverse, SQL_FILES.m003Reverse, SQL_FILES.m004Reverse, SQL_FILES.m005Reverse,
+      SQL_FILES.m006Reverse, SQL_FILES.m009Reverse, SQL_FILES.m010Reverse,
     ];
     for (const file of files) {
       const sql = fs.readFileSync(file, 'utf8').replace(/--.*$/gm, '');

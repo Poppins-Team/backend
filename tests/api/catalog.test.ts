@@ -13,6 +13,7 @@ function app() {
   const catalog: CatalogService = {
     categories: async () => [{ categoryId: CATEGORY, name: 'Limpieza Express', description: null, referencePriceCents: null, referenceDurationMinutes: null }],
     addons: async () => [],
+    featured: async () => [],
     compare: async (householdId, input) => {
       compareCalls.push({ householdId, input });
       return { items: [], page: input.page ?? 1, limit: input.limit ?? 20, total: 0 };

@@ -1,6 +1,6 @@
-import type { AdminBookingService, BookingCancellationService, BookingService, FieldOperationsService } from './bookings/contract.js';
+import type { AdminBookingQueryService, AdminBookingService, BookingCancellationService, BookingService, FieldOperationsService } from './bookings/contract.js';
 import type { TrackingService } from './tracking/contract.js';
-import type { CertificationService } from './administration/contract.js';
+import type { CertificationService, SettingsService } from './administration/contract.js';
 import type { ReviewModerationService, ReviewService } from './reviews/contract.js';
 import type { CatalogAdminService, CatalogService, CompanyManagementService } from './catalog/contract.js';
 import type { ReportsService } from './reports/contract.js';
@@ -12,7 +12,7 @@ import type {
 } from './identity/contract.js';
 import type { AdminSupportService, CompanyTicketService, HouseholdTicketService } from './support/contract.js';
 import type { NotificationService, PreferencesService } from './notifications/contract.js';
-import type { AdminPaymentsService, CheckoutService, GatewaySimulator, PaymentMethodService } from './payments/contract.js';
+import type { AdminPaymentsService, CheckoutService, GatewaySimulator, PaymentHistoryService, PaymentMethodService } from './payments/contract.js';
 
 /** Agregado de contratos que recibe la capa de interfaces (lo arma `composition/container.ts`). */
 export interface UseCases {
@@ -35,10 +35,10 @@ export interface UseCases {
   /** Rol administrador (Nivel 6). */
   admin: {
     certification: CertificationService; accounts: AdminAccountsService; payments: AdminPaymentsService;
-    support: AdminSupportService; moderation: ReviewModerationService; bookings: AdminBookingService;
+    support: AdminSupportService; moderation: ReviewModerationService; bookings: AdminBookingService; bookingQueries: AdminBookingQueryService; settings: SettingsService;
     reports: ReportsService; catalog: CatalogAdminService; auditLog: AuditLogService;
   };
-  payments: { methods: PaymentMethodService; checkout: CheckoutService; simulator: GatewaySimulator };
+  payments: { methods: PaymentMethodService; checkout: CheckoutService; history: PaymentHistoryService; simulator: GatewaySimulator };
   notifications: { preferences: PreferencesService; inbox: NotificationService };
   support: { householdTickets: HouseholdTicketService };
 }

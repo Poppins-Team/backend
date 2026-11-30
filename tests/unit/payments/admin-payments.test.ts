@@ -1,3 +1,4 @@
+import { fixedSettings } from '../../support/settings.js';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { AuditEvent, OutboxEvent } from '../../../src/application/audit/contract.js';
 import { createAdminPaymentsService } from '../../../src/application/payments/admin-payments.js';
@@ -80,7 +81,7 @@ function service() {
     audit: async (e) => { audits.push(e); },
     unitOfWork: { run: (work) => work({ type: 'transaction' } as never) },
     timeZone: 'America/Santo_Domingo',
-    defaultCommission: 15,
+    settings: fixedSettings(),
   });
 }
 

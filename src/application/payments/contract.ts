@@ -1,21 +1,31 @@
 import type { Transaction } from '../../domain/common/unit-of-work.js';
 import type { ActorContext } from '../../domain/identity/actor.js';
-import type { PaymentMethod, PaymentMethodType } from '../../domain/payments/repositories/payment-methods.js';
+import type { HouseholdPayment } from '../../domain/payments/repositories/payment-history.js';
+import type { CardBrand, PaymentMethod, PaymentMethodType } from '../../domain/payments/repositories/payment-methods.js';
 import type { AttemptResult, PaymentView } from '../../domain/payments/repositories/payments.js';
 import type { AdminPaymentDetail, AdminPaymentSummary, PaymentState, PendingRefund } from '../../domain/payments/repositories/admin-payments.js';
 export type { PaymentMethod, PaymentMethodType };
-export { PAYMENT_METHOD_TYPES } from '../../domain/payments/repositories/payment-methods.js';
+export { CARD_BRANDS, PAYMENT_METHOD_TYPES, type CardBrand } from '../../domain/payments/repositories/payment-methods.js';
 
 export interface NewPaymentMethodInput {
   type: PaymentMethodType;
   /** Token que devolvió la página de tokenización de la pasarela. */
   gatewayToken: string;
   lastDigits: string;
+  /** M-010: solo para tarjetas. */
+  brand?: CardBrand;
   expiry?: string;
   isDefault?: boolean;
 }
 
 /** Métodos de pago del hogar (CP3.2). El token nunca sale en ninguna respuesta; `ultimos_digitos` solo lo ve su dueño. */
+export type { HouseholdPayment } from '../../domain/payments/repositories/payment-history.js';
+
+/** CO-3: historial de pagos del hogar. */
+export interface PaymentHistoryService {
+  list(actor: ActorContext, q: { page?: number; limit?: number }): Promise<{ items: HouseholdPayment[]; page: number; limit: number; total: number }>;
+}
+
 export interface PaymentMethodService {
   list(actor: ActorContext): Promise<PaymentMethod[]>;
   get(actor: ActorContext, paymentMethodId: string): Promise<PaymentMethod>;

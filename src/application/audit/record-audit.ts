@@ -8,6 +8,8 @@ export function createRecordAudit(deps: { auditLog: AuditLog; logger: Logger }):
     if (event.actor.role === 'administrador') {
       await deps.auditLog.insert({
         adminId: event.actor.profileId, action: event.action, entity: event.entity, entityId: event.entityId ?? null,
+        ...(event.previousValue !== undefined ? { previousValue: event.previousValue } : {}),
+        ...(event.newValue !== undefined ? { newValue: event.newValue } : {}),
       }, tx);
       // La bitácora no tiene columna para el detalle (por ejemplo, el motivo de una suspensión): va al log (D-24).
       if (event.detail) {

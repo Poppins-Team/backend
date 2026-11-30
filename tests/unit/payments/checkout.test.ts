@@ -1,3 +1,4 @@
+import { fixedSettings } from '../../support/settings.js';
 import { describe, expect, it, beforeEach, vi } from 'vitest';
 import type { Transaction } from '../../../src/domain/common/unit-of-work.js';
 import type { PayableBooking, BookingTransitions } from '../../../src/domain/bookings/repositories/bookings.js';
@@ -85,7 +86,7 @@ beforeEach(() => {
       },
     },
     clock: { now: () => mockState.now },
-    defaultCommission: 15,
+    settings: fixedSettings(),
     newReference: nextReference,
   });
 

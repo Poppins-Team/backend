@@ -14,7 +14,7 @@ function fakes() {
     get: async (userId, id) => rows.find((r) => r.userId === userId && r.paymentMethodId === id) ?? null,
     add: async (userId, m: NewPaymentMethod) => {
       const id = `m-${++n}`;
-      rows.push({ userId, token: m.gatewayToken, paymentMethodId: id, type: m.type, lastDigits: m.lastDigits, expiry: m.expiry ?? null, isDefault: m.isDefault, createdAt: new Date() });
+      rows.push({ userId, token: m.gatewayToken, paymentMethodId: id, type: m.type, brand: m.brand ?? null, lastDigits: m.lastDigits, expiry: m.expiry ?? null, isDefault: m.isDefault, createdAt: new Date() });
       return id;
     },
     count: async (userId) => rows.filter((r) => r.userId === userId).length,
@@ -42,6 +42,15 @@ describe('métodos de pago', () => {
     const created = await service.add(actor, { type: 'tarjeta_credito', gatewayToken: 'tok_a', lastDigits: '4242' });
     expect(created).toMatchObject({ lastDigits: '4242', isDefault: true });
     expect(created).not.toHaveProperty('gatewayToken');
+  });
+
+  it('PR-103-004 · la marca de la tarjeta se guarda y se muestra; sin marca queda nula; en una transferencia la marca es 400 y no se guarda nada [M-010, CO-3]', async () => {
+    const { rows, service } = fakes();
+    expect(await service.add(actor, { type: 'tarjeta_credito', gatewayToken: 'tok_a', lastDigits: '4242', brand: 'visa' })).toMatchObject({ brand: 'visa' });
+    expect(await service.add(actor, { type: 'tarjeta_debito', gatewayToken: 'tok_b', lastDigits: '1111' })).toMatchObject({ brand: null });
+    await expect(service.add(actor, { type: 'transferencia', gatewayToken: 'tok_a', lastDigits: '4242', brand: 'visa' }))
+      .rejects.toMatchObject({ httpStatus: 400, code: 'invalid_brand' });
+    expect(rows).toHaveLength(2);
   });
 
   it('PR-32-003 · un solo predeterminado: el primero lo es, marcar otro desmarca el anterior y borrar el predeterminado promueve otro; lo ajeno es 404 [RS-07]', async () => {

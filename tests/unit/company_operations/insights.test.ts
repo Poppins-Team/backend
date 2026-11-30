@@ -1,3 +1,4 @@
+import { fixedSettings } from '../../support/settings.js';
 import { describe, expect, it } from 'vitest';
 import type { AuditEvent } from '../../../src/application/audit/contract.js';
 import { createCompanyInsightsService } from '../../../src/application/company_operations/insights.js';
@@ -31,7 +32,7 @@ function insights(reportResult: 'reported' | 'not_found' | 'not_visible' = 'repo
     audit: async (e) => { audits.push(e); },
     unitOfWork: { run: (work) => work({ type: 'transaction' } as never) },
     clock: { now: () => NOW },
-    toleranceMinutes: 15,
+    settings: fixedSettings(),
   });
   return { svc, calls, audits };
 }
