@@ -46,6 +46,10 @@ describe('configuración de las integraciones', () => {
     expect(c.email).toEqual({ apiKey: 'xkeysib-secreta', senderEmail: 'no-reply@poppinsrd.com', senderName: 'Poppins', dailyCap: 120 });
     expect(c.emailDailyCap).toBe(120);
 
+    const brevo = { BREVO_API_KEY: 'xkeysib-secreta', BREVO_SENDER_EMAIL: 'no-reply@poppinsrd.com', BREVO_SENDER_NAME: 'Poppins' };
+    expect(loadConfig(fakeEnvironment({ ...brevo, BREVO_REPLY_TO: 'soporte@ejemplo.do' })).email?.replyTo).toBe('soporte@ejemplo.do');
+    expect(errorOf(fakeEnvironment({ ...brevo, BREVO_REPLY_TO: 'no es un correo' })).problems.map((p) => p.variable)).toEqual(['BREVO_REPLY_TO']);
+
     expect(errorOf(fakeEnvironment({ BREVO_API_KEY: 'xkeysib-secreta' })).problems.map((p) => p.variable).sort())
       .toEqual(['BREVO_SENDER_EMAIL', 'BREVO_SENDER_NAME']);
     const bad = errorOf(fakeEnvironment({ BREVO_API_KEY: 'xkeysib-secreta', BREVO_SENDER_EMAIL: 'no es un correo', BREVO_SENDER_NAME: 'Poppins' }));

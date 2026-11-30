@@ -161,6 +161,16 @@ describe('adaptador de Brevo', () => {
         subject: 'Asunto', textContent: 'Texto', htmlContent: '<p>Texto</p>',
       },
     });
+    expect(calls[0]!.body).not.toHaveProperty('replyTo'); // sin dirección de soporte configurada no se manda
+
+    const withReply: Record<string, unknown>[] = [];
+    const capture = (async (_url: string, init: RequestInit) => {
+      withReply.push(JSON.parse(String(init.body)));
+      return new Response('{}', { status: 201 });
+    }) as unknown as typeof fetch;
+    const supportAddress = 'soporte@ejemplo.do';
+    await new BrevoEmailService({ apiKey: 'k', senderEmail: 'no-reply@poppinsrd.com', senderName: 'Poppins', replyTo: supportAddress, logger: nullLogger, fetchImpl: capture, baseUrl: 'https://brevo.test' }).send(message);
+    expect(withReply[0]).toMatchObject({ replyTo: { email: supportAddress } });
   });
 
   it('PR-107-007 · un 5xx, un 429 o una red caída se reintentan una vez; un 4xx no se reintenta; si sigue fallando devuelve error sin lanzar [CO-7]', async () => {

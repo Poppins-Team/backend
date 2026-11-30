@@ -31,7 +31,7 @@ export interface Config {
   payments: { provider: 'simulator'; signatureSecret: string };
   /** Integraciones opcionales (OC-1, Anexo C): sin sus variables, la API usa el adaptador de registro o el falso. */
   fcm?: { projectId: string; clientEmail: string; privateKey: string };
-  email?: { apiKey: string; senderEmail: string; senderName: string; dailyCap: number };
+  email?: { apiKey: string; senderEmail: string; senderName: string; dailyCap: number; replyTo?: string };
   /** Tope diario de correos del backend, aunque Brevo no esté configurado (lo usa el adaptador y la documentación). */
   emailDailyCap: number;
   maps?: { serverKey: string };
@@ -124,6 +124,8 @@ const schema = z
     BREVO_API_KEY: z.string().min(1).optional(),
     BREVO_SENDER_EMAIL: z.string().optional(),
     BREVO_SENDER_NAME: z.string().min(1).optional(),
+    /** Opcional: dirección que recibe las respuestas a los correos (soporte). Sin valor, los correos no llevan `replyTo`. */
+    BREVO_REPLY_TO: z.string().optional(),
     EMAIL_DAILY_CAP: positiveInteger(250),
 
     GOOGLE_MAPS_SERVER_KEY: z.string().min(1).optional(),
@@ -149,6 +151,9 @@ const schema = z
     }
     if (v.BREVO_SENDER_EMAIL !== undefined && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.BREVO_SENDER_EMAIL)) {
       ctx.addIssue({ code: 'custom', path: ['BREVO_SENDER_EMAIL'], message: 'debe ser un correo' });
+    }
+    if (v.BREVO_REPLY_TO !== undefined && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.BREVO_REPLY_TO)) {
+      ctx.addIssue({ code: 'custom', path: ['BREVO_REPLY_TO'], message: 'debe ser un correo' });
     }
     if (v.NODE_ENV === 'production' && v.CORS_ORIGINS.length === 0) {
       ctx.addIssue({ code: 'custom', path: ['CORS_ORIGINS'], message: 'en producción debe tener al menos un origen' });
@@ -215,7 +220,7 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
       ? { fcm: { projectId: v.FCM_PROJECT_ID, clientEmail: v.FCM_CLIENT_EMAIL, privateKey: unescapePem(v.FCM_PRIVATE_KEY) } }
       : {}),
     ...(v.BREVO_API_KEY && v.BREVO_SENDER_EMAIL && v.BREVO_SENDER_NAME
-      ? { email: { apiKey: v.BREVO_API_KEY, senderEmail: v.BREVO_SENDER_EMAIL, senderName: v.BREVO_SENDER_NAME, dailyCap: v.EMAIL_DAILY_CAP } }
+      ? { email: { apiKey: v.BREVO_API_KEY, senderEmail: v.BREVO_SENDER_EMAIL, senderName: v.BREVO_SENDER_NAME, dailyCap: v.EMAIL_DAILY_CAP, ...(v.BREVO_REPLY_TO ? { replyTo: v.BREVO_REPLY_TO } : {}) } }
       : {}),
     emailDailyCap: v.EMAIL_DAILY_CAP,
     ...(v.GOOGLE_MAPS_SERVER_KEY ? { maps: { serverKey: v.GOOGLE_MAPS_SERVER_KEY } } : {}),

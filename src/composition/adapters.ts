@@ -54,7 +54,7 @@ export function createAdapters(config: Config, logger: Logger, clock: Clock): Ad
       : null,
     email: config.email
       ? new CappedEmailService(
-        new BrevoEmailService({ apiKey: config.email.apiKey, senderEmail: config.email.senderEmail, senderName: config.email.senderName, logger }),
+        new BrevoEmailService({ apiKey: config.email.apiKey, senderEmail: config.email.senderEmail, senderName: config.email.senderName, ...(config.email.replyTo ? { replyTo: config.email.replyTo } : {}), logger }),
         config.email.dailyCap, clock, logger)
       : new LoggingEmail(logger),
     maps: new FakeMaps(),

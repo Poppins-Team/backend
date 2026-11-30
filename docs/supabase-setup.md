@@ -109,9 +109,8 @@ sin coordenadas). Las variables de cada grupo van **todas o ninguna**; los valor
 
 | Integración | Variables | Qué pasa sin ellas |
 |---|---|---|
-| Push (Firebase Cloud Messaging, API v1) | `FCM_PROJECT_ID`, `FCM_CLIENT_EMAIL`, `FCM_PRIVATE_KEY` (una línea, con los saltos escritos como `
-`) | Los avisos se guardan con `estado_envio = sin_canal` |
-| Correo del backend (API transaccional de Brevo) | `BREVO_API_KEY`, `BREVO_SENDER_EMAIL`, `BREVO_SENDER_NAME`, `EMAIL_DAILY_CAP` (250) | El correo queda en el log (solo el dominio del destinatario) |
+| Push (Firebase Cloud Messaging, API v1) | `FCM_PROJECT_ID`, `FCM_CLIENT_EMAIL`, `FCM_PRIVATE_KEY` (una línea, con los saltos escritos como `\n`) | Los avisos se guardan con `estado_envio = sin_canal` |
+| Correo del backend (API transaccional de Brevo) | `BREVO_API_KEY`, `BREVO_SENDER_EMAIL`, `BREVO_SENDER_NAME`, `EMAIL_DAILY_CAP` (250); opcional `BREVO_REPLY_TO` (correo de soporte que recibe las respuestas; sin valor, los correos no llevan `replyTo`) | El correo queda en el log (solo el dominio del destinatario) |
 | Mapas (Geocoding API de Google) | `GOOGLE_MAPS_SERVER_KEY` | Las direcciones quedan sin coordenadas y `GET /hogar/geocodificacion/inversa` responde todo nulo. **Omitido por ahora (PC-5)** |
 | Pasarela real | `PAYMENTS_PROVIDER` y credenciales | **Omitida por ahora (PC-6):** el piloto sigue con la pasarela simulada |
 

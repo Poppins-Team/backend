@@ -5,6 +5,8 @@ export interface BrevoOptions {
   apiKey: string;
   senderEmail: string;
   senderName: string;
+  /** Dirección que recibe las respuestas (soporte). Sin valor, el correo no lleva `replyTo`. */
+  replyTo?: string;
   logger: Logger;
   /** Tiempo máximo por llamada (CO-7: 5 s). */
   timeoutMs?: number;
@@ -55,6 +57,7 @@ export class BrevoEmailService implements EmailService {
         signal: AbortSignal.timeout(this.timeoutMs),
         body: JSON.stringify({
           sender: { name: this.options.senderName, email: this.options.senderEmail },
+          ...(this.options.replyTo ? { replyTo: { email: this.options.replyTo } } : {}),
           to: [{ email: message.for, ...(message.forName ? { name: message.forName } : {}) }],
           subject: message.subject,
           textContent: message.text,
