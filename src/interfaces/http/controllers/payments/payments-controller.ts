@@ -93,7 +93,7 @@ export function simulatedPayPageController(simulator: GatewaySimulator, checkout
     if (typeof ref !== 'string' || !/^[A-Za-z0-9_-]{1,100}$/.test(ref)) {
       throw new NotFound('Ruta no encontrada', 'route_not_found');
     }
-    const { body, signature } = simulator.pay(ref, q.resultado);
+    const { body, signature } = await simulator.pay(ref, q.resultado);
     // El mismo camino que la notificación real: firma, consulta S2S y aplicación del resultado.
     const result = await checkout.handleNotification(body, signature);
     res.status(200).json({

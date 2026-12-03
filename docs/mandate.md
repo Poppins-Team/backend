@@ -28,7 +28,7 @@ El mapa completo de dueños de tablas se encuentra definido en code en `src/comp
 - **identidad:** `usuario`, `telefono_usuario`, `direccion`, `responsable_empresa`, `personal`, `telefono_personal`, `administrador`, `interno.consentimiento`
 - **catalogo:** `empresa`, `zona_empresa`, `categoria_servicio`, `servicio_adicional`, `servicio_empresa`, `empresa_servicio_adicional`, `cupo`, `personal_categoria`, `horario_personal`
 - **reservas:** `reserva`, `reserva_servicio_adicional`, `evidencia_reserva`, `interno.idempotencia`
-- **pagos:** `pago`, `metodo_pago`, `interno.intento_pago`
+- **pagos:** `pago`, `metodo_pago`, `interno.intento_pago`, `interno.pasarela_simulada`
 - **seguimiento:** `seguimiento`
 - **resenas:** `resena`, `resena_etiqueta`
 - **soporte:** `incidencia`, `ticket_soporte`, `mensaje_ticket`

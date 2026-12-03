@@ -38,9 +38,9 @@ export interface PaymentMethodService {
 export interface GatewaySimulator {
   enabled: boolean;
   /** Página de tokenización: recibe solo los últimos 4 dígitos, nunca el número completo. */
-  tokenize(lastDigits: string): string;
+  tokenize(lastDigits: string): Promise<string>;
   /** Página de pago: resuelve el intento como lo haría el hogar y devuelve la notificación firmada que la pasarela enviaría. */
-  pay(reference: string, result: 'aprobado' | 'rechazado'): { body: string; signature: string };
+  pay(reference: string, result: 'aprobado' | 'rechazado'): Promise<{ body: string; signature: string }>;
 }
 
 export type { AttemptResult, PaymentView } from '../../domain/payments/repositories/payments.js';

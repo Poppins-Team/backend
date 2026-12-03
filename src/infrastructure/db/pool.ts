@@ -10,7 +10,7 @@ export interface PoolOptions {
   size: number;
   statementTimeoutMs: number;
   logger: Logger;
-  /** Solo para pruebas: CA en texto en lugar de leer `caPath`. */
+  /** CA en texto (`DATABASE_CA`) en lugar de leer `caPath`. */
   ca?: string;
 }
 

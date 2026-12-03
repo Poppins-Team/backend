@@ -19,7 +19,7 @@ beforeEach(() => {
 });
 
 describe('mandato-sql', () => {
-  it('PR-11-004 · el mapa de dueños cubre exactamente las 34 tablas del esquema y las 6 de interno [A3]', () => {
+  it('PR-11-004 · el mapa de dueños cubre exactamente las 34 tablas del esquema y las 7 de interno [A3]', () => {
     expect(sqlSchema, 'no se pudo leer db/reference/poppins_schema.sql').not.toBe('');
 
     const tablesSchema = extractSchemaTables(sqlSchema);
@@ -28,7 +28,7 @@ describe('mandato-sql', () => {
 
     expect(tablesSchema).toHaveLength(34);
     expect(keysWithoutInternal).toEqual([...tablesSchema].sort());
-    expect(keysWithInternal).toEqual(['interno.consentimiento', 'interno.dispositivo', 'interno.idempotencia', 'interno.intento_pago', 'interno.outbox', 'interno.parametro']);
+    expect(keysWithInternal).toEqual(['interno.consentimiento', 'interno.dispositivo', 'interno.idempotencia', 'interno.intento_pago', 'interno.outbox', 'interno.parametro', 'interno.pasarela_simulada'].sort());
 
     const usedModules = new Set(Object.values(TABLE_OWNERS).map(d => d.module));
     for (const m of usedModules) {

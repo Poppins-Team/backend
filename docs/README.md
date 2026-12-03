@@ -2,7 +2,8 @@
 
 API REST y worker de Poppins: Node.js 22, Express 5 y TypeScript sobre Supabase (PostgreSQL, Auth, Storage y
 Realtime). Construido con ORDEN-CC-BACKEND-1 y corregido y completado con la orden de cambio OC-CC-BACKEND-1 (ITBIS
-18 %, llegada e inicio en dos pasos, parámetros editables, push, correo y coordenadas); no incluye despliegue.
+18 %, llegada e inicio en dos pasos, parámetros editables, push, correo y coordenadas). El despliegue (Vercel, proyecto
+académico) está en `docs/vercel-deploy.md`.
 
 | Documento | Para qué |
 |---|---|
@@ -11,13 +12,14 @@ Realtime). Construido con ORDEN-CC-BACKEND-1 y corregido y completado con la ord
 | `docs/openapi.yaml` | El contrato de cada ruta (lo genera `npm run openapi`) |
 | `docs/architecture.md` y `docs/mandate.md` | Capas, módulos y quién escribe cada tabla |
 | `docs/supabase-setup.md` | Lo que Randy deja configurado en Supabase antes del piloto |
+| `docs/vercel-deploy.md` | Cómo montar la API en Vercel y disparar el worker desde Supabase |
 | `docs/security/owasp-checklist.md` | OWASP Top 10 y API Top 10 con su evidencia |
 | `docs/advancements/TESTS-PERFORMED.md` | Historial de pruebas, matriz requisito → pruebas y defectos |
 
 ## Requisitos
 
-- Node.js 20 o superior (probado con 22) y npm 10 u 11.
-- Acceso al proyecto de Supabase con las migraciones `db/migrations/M-001` a `M-010` y la semilla aplicadas
+- Node.js 22 y npm 10 u 11.
+- Acceso al proyecto de Supabase con las migraciones `db/migrations/M-001` a `M-010` (`M-011` solo con `PAYMENTS_SIMULATOR_STORE=database`) y la semilla aplicadas
   (`docs/supabase-setup.md`).
 - El certificado raíz de Supabase (Dashboard > Database > SSL Configuration > Download certificate), guardado en
   `certs/prod-ca-2021.crt` (carpeta ignorada por git).
@@ -32,12 +34,13 @@ tiene un valor inválido, y dice cuál sin mostrar su valor.
 |---|---|
 | Entorno | `NODE_ENV`, `PORT`, `LOG_LEVEL` |
 | Supabase | `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (solo la usa `src/infrastructure/`) |
-| Base de datos | `DATABASE_URL` (rol `poppins_api` por el pooler en modo sesión), `DATABASE_CA_PATH`, `DATABASE_POOL_MAX`, `DATABASE_STATEMENT_TIMEOUT_MS` |
+| Base de datos | `DATABASE_URL` (rol `poppins_api` por el pooler en modo sesión), `DATABASE_CA_PATH` (o `DATABASE_CA`), `DATABASE_POOL_MAX`, `DATABASE_STATEMENT_TIMEOUT_MS` |
 | JWT | `JWT_ISSUER`, `JWT_AUDIENCE`, `JWT_JWKS_URL` (o `JWT_SECRET` si el proyecto usa HS256) |
 | Cifrado | `ENCRYPTION_KEY`: 32 bytes en base64 (`node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`) |
 | HTTP | `CORS_ORIGINS`, `GLOBAL_RATE_LIMIT_PER_MINUTE`, `TRUST_PROXY` |
 | Negocio (solo la **semilla** de `interno.parametro`: lo que manda es lo guardado y el superadmin lo cambia con `PATCH /admin/configuracion`) | `DEFAULT_COMMISSION`, `ITBIS_RATE` (18), `CONFIRMED_CANCELLATION_PENALTY`, `EN_ROUTE_CANCELLATION_PENALTY`, `PUNCTUALITY_TOLERANCE_MINUTES`, `SLA_HOURS_HIGH`, `SLA_HOURS_MEDIUM`, `SLA_HOURS_LOW` |
-| Auth y pagos | `AUTH_CONFIRM_EMAIL_ON_CREATE`, `PAYMENTS_PROVIDER` (`simulator`), `GATEWAY_SIGNATURE_SECRET` |
+| Auth y pagos | `AUTH_CONFIRM_EMAIL_ON_CREATE`, `PAYMENTS_PROVIDER` (`simulator`), `GATEWAY_SIGNATURE_SECRET`, `PAYMENTS_SIMULATOR_STORE` |
+| Despliegue | `PUBLIC_API_URL`, `WORKER_TICK_SECRET` (`docs/vercel-deploy.md`) |
 | Push (FCM), opcional | `FCM_PROJECT_ID`, `FCM_CLIENT_EMAIL`, `FCM_PRIVATE_KEY` (una línea, saltos como `\n`). Van las tres o ninguna; sin ellas los avisos quedan `sin_canal` |
 | Correo (Brevo), opcional | `BREVO_API_KEY`, `BREVO_SENDER_EMAIL`, `BREVO_SENDER_NAME` (van las tres o ninguna), `BREVO_REPLY_TO` (soporte, opcional) y `EMAIL_DAILY_CAP` (250). Sin ellas el correo queda en el log |
 | Mapas (Google), opcional | `GOOGLE_MAPS_SERVER_KEY` (Geocoding API). Sin ella las direcciones quedan sin coordenadas y la geocodificación inversa responde todo nulo |

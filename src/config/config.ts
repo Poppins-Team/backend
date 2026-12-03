@@ -14,7 +14,8 @@ export interface Config {
   /** URL con la que los clientes llegan a la API (para enlaces como la página de la pasarela simulada). */
   publicApiUrl: string;
   supabase: { url: string; anonKey: string; serviceRoleKey: string };
-  db: { url: string; caPath: string; poolSize: number; statementTimeoutMs: number };
+  /** `ca`: certificado en texto (`DATABASE_CA`); si está, manda sobre `caPath`. */
+  db: { url: string; caPath: string; ca?: string; poolSize: number; statementTimeoutMs: number };
   jwt: { issuer: string; audience: string; jwksUrl?: string; secret?: string };
   encryptionKey: Buffer;
   http: { corsOrigins: string[]; globalRateLimitPerMinute: number; trustProxy: number };
@@ -28,7 +29,10 @@ export interface Config {
   /** Llaves = valores del enum prioridad_ticket de la base. */
   slaHours: { alta?: number; media?: number; baja?: number };
   auth: { confirmEmailOnCreate: boolean };
-  payments: { provider: 'simulator'; signatureSecret: string };
+  /** `simulatorStore`: dónde guarda su estado la pasarela simulada; `database` si hay más de un proceso (M-011). */
+  payments: { provider: 'simulator'; signatureSecret: string; simulatorStore: 'memory' | 'database' };
+  /** Con este secreto existe `POST /internal/worker/tick`, para correr el worker sin un proceso aparte. */
+  workerTickSecret?: string;
   /** Integraciones opcionales (OC-1, Anexo C): sin sus variables, la API usa el adaptador de registro o el falso. */
   fcm?: { projectId: string; clientEmail: string; privateKey: string };
   email?: { apiKey: string; senderEmail: string; senderName: string; dailyCap: number; replyTo?: string };
@@ -79,7 +83,9 @@ const schema = z
     SUPABASE_SERVICE_ROLE_KEY: z.string({ error: 'falta' }).min(20, { error: 'demasiado corta' }),
 
     DATABASE_URL: z.string({ error: 'falta' }).refine((v) => /^postgres(ql)?:\/\/\S+$/.test(v), { error: 'debe ser una cadena postgresql://' }),
-    DATABASE_CA_PATH: z.string({ error: 'falta' }).min(1, { error: 'falta' }),
+    /** Uno de los dos: ruta al certificado raíz o su contenido (para plataformas sin archivos propios). */
+    DATABASE_CA_PATH: z.string().min(1).optional(),
+    DATABASE_CA: z.string().min(1).optional(),
     DATABASE_POOL_MAX: positiveInteger(10),
     DATABASE_STATEMENT_TIMEOUT_MS: positiveInteger(10000),
 
@@ -132,10 +138,19 @@ const schema = z
 
     PAYMENTS_PROVIDER: z.enum(['simulator'], { error: 'solo se admite "simulator" en esta versión' }).default('simulator'),
     GATEWAY_SIGNATURE_SECRET: z.string({ error: 'falta' }).min(32, { error: 'demasiado corto (mínimo 32 caracteres)' }),
+    PAYMENTS_SIMULATOR_STORE: z.enum(['memory', 'database'], { error: 'debe ser memory o database' }).default('memory'),
+
+    WORKER_TICK_SECRET: z.string().min(32, { error: 'demasiado corto (mínimo 32 caracteres)' }).optional(),
   })
   .superRefine((v, ctx) => {
     if (!v.JWT_JWKS_URL && !v.JWT_SECRET) {
       ctx.addIssue({ code: 'custom', path: ['JWT_JWKS_URL'], message: 'falta: se necesita JWT_JWKS_URL o JWT_SECRET' });
+    }
+    if (!v.DATABASE_CA_PATH && !v.DATABASE_CA) {
+      ctx.addIssue({ code: 'custom', path: ['DATABASE_CA_PATH'], message: 'falta: se necesita DATABASE_CA_PATH o DATABASE_CA' });
+    }
+    if (v.DATABASE_CA !== undefined && !/-----BEGIN CERTIFICATE-----[\s\S]+-----END CERTIFICATE-----/.test(unescapePem(v.DATABASE_CA))) {
+      ctx.addIssue({ code: 'custom', path: ['DATABASE_CA'], message: 'no parece un certificado PEM' });
     }
     // Las integraciones son todo o nada: una variable suelta es un error de configuración (sin mostrar valores).
     const group = (names: readonly (keyof typeof v)[]) => {
@@ -160,7 +175,7 @@ const schema = z
     }
   });
 
-/** `FCM_PRIVATE_KEY` va en una línea con los saltos escritos como \n (dos caracteres). */
+/** Un PEM (`FCM_PRIVATE_KEY`, `DATABASE_CA`) puede ir en una línea con los saltos escritos como \n (dos caracteres). */
 export function unescapePem(key: string): string {
   return key.replace(/\\n/g, '\n');
 }
@@ -193,7 +208,13 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     logLevel: v.LOG_LEVEL,
     publicApiUrl: (v.PUBLIC_API_URL ?? `http://localhost:${v.PORT}`).replace(/\/+$/, ''),
     supabase: { url: v.SUPABASE_URL.replace(/\/+$/, ''), anonKey: v.SUPABASE_ANON_KEY, serviceRoleKey: v.SUPABASE_SERVICE_ROLE_KEY },
-    db: { url: v.DATABASE_URL, caPath: v.DATABASE_CA_PATH, poolSize: v.DATABASE_POOL_MAX, statementTimeoutMs: v.DATABASE_STATEMENT_TIMEOUT_MS },
+    db: {
+      url: v.DATABASE_URL,
+      caPath: v.DATABASE_CA_PATH ?? '',
+      ...(v.DATABASE_CA ? { ca: unescapePem(v.DATABASE_CA) } : {}),
+      poolSize: v.DATABASE_POOL_MAX,
+      statementTimeoutMs: v.DATABASE_STATEMENT_TIMEOUT_MS,
+    },
     jwt: {
       issuer: v.JWT_ISSUER,
       audience: v.JWT_AUDIENCE,
@@ -215,7 +236,8 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
       ...(v.SLA_HOURS_LOW !== undefined ? { baja: v.SLA_HOURS_LOW } : {}),
     },
     auth: { confirmEmailOnCreate: v.AUTH_CONFIRM_EMAIL_ON_CREATE },
-    payments: { provider: v.PAYMENTS_PROVIDER, signatureSecret: v.GATEWAY_SIGNATURE_SECRET },
+    payments: { provider: v.PAYMENTS_PROVIDER, signatureSecret: v.GATEWAY_SIGNATURE_SECRET, simulatorStore: v.PAYMENTS_SIMULATOR_STORE },
+    ...(v.WORKER_TICK_SECRET ? { workerTickSecret: v.WORKER_TICK_SECRET } : {}),
     ...(v.FCM_PROJECT_ID && v.FCM_CLIENT_EMAIL && v.FCM_PRIVATE_KEY
       ? { fcm: { projectId: v.FCM_PROJECT_ID, clientEmail: v.FCM_CLIENT_EMAIL, privateKey: unescapePem(v.FCM_PRIVATE_KEY) } }
       : {}),

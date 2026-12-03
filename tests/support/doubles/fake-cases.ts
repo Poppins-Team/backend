@@ -39,7 +39,7 @@ export function fakeCases(mode: 'unused' | 'notFound' = 'unused'): UseCases {
       methods: service('PaymentMethodService'),
       checkout: service('CheckoutService'),
       history: service('PaymentHistoryService'),
-      simulator: { enabled: false, tokenize: () => { throw new Error('simulador apagado'); }, pay: () => { throw new Error('simulador apagado'); } },
+      simulator: { enabled: false, tokenize: async () => { throw new Error('simulador apagado'); }, pay: async () => { throw new Error('simulador apagado'); } },
     },
     notifications: { preferences: service('PreferencesService'), inbox: service('NotificationService'), devices: service('DeviceService') },
     support: {

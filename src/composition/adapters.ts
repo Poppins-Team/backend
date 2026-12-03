@@ -1,6 +1,7 @@
 import type { Logger } from '../shared/log.js';
 import type { Clock } from '../shared/clock.js';
 import type { Config } from '../config/config.js';
+import type { SimulatedGatewayState } from '../domain/payments/repositories/simulated-gateway-state.js';
 import type { FileStorage } from '../domain/common/file-storage.js';
 import type { AuthAdmin, GeocodingService, TokenVerifier } from '../domain/identity/ports.js';
 import type { EmailService, PushService, PushTransport } from '../domain/notifications/ports.js';
@@ -36,7 +37,7 @@ export interface Adapters {
   clock: Clock;
 }
 
-export function createAdapters(config: Config, logger: Logger, clock: Clock): Adapters {
+export function createAdapters(config: Config, logger: Logger, clock: Clock, gatewayState?: SimulatedGatewayState): Adapters {
   const supabase = createServiceClient({ url: config.supabase.url, serviceRoleKey: config.supabase.serviceRoleKey });
   const keys = config.jwt.jwksUrl
     ? { jwks: remoteJwks(config.jwt.jwksUrl) }
@@ -46,7 +47,10 @@ export function createAdapters(config: Config, logger: Logger, clock: Clock): Ad
     authAdmin: new SupabaseAuthAdmin(supabase),
     tokenVerifier: new JoseTokenVerifier({ issuer: config.jwt.issuer, audience: config.jwt.audience, keys }),
     storage: new SupabaseFileStorage(supabase),
-    gateway: new SimulatedGateway({ signatureSecret: config.payments.signatureSecret, urlBaseApi: config.publicApiUrl, clock }),
+    gateway: new SimulatedGateway({
+      signatureSecret: config.payments.signatureSecret, urlBaseApi: config.publicApiUrl, clock,
+      ...(gatewayState ? { state: gatewayState } : {}),
+    }),
     publisher: new SupabaseRealtimePublisher(config.supabase.url, config.supabase.serviceRoleKey),
     push: new LoggingPush(logger),
     pushTransport: config.fcm

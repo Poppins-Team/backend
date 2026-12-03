@@ -106,6 +106,8 @@ import type { Logger } from '../shared/log.js';
 import type { Config } from '../config/config.js';
 import { createPinoLogger } from '../infrastructure/adapters/pino-logger.js';
 import { createPool } from '../infrastructure/db/pool.js';
+import { SimulatedGatewayStatePg } from '../infrastructure/repositories/payments/simulated-gateway-state.pg.js';
+import { runWorkerTick } from '../worker-runner.js';
 import { DatabaseProbe } from '../infrastructure/db/database-probe.js';
 import { SystemClock } from '../infrastructure/adapters/system-clock.js';
 import { SupabaseAuthProbe } from '../infrastructure/adapters/supabase-auth-probe.js';
@@ -141,6 +143,7 @@ export function createContainer(config: Config): Container {
   const pool = createPool({
     url: config.db.url,
     caPath: config.db.caPath,
+    ...(config.db.ca ? { ca: config.db.ca } : {}),
     size: config.db.poolSize,
     statementTimeoutMs: config.db.statementTimeoutMs,
     logger,
@@ -151,7 +154,9 @@ export function createContainer(config: Config): Container {
     new SupabaseAuthProbe(config.supabase.url, config.supabase.anonKey),
   ];
 
-  const adapters = createAdapters(config, logger, clock);
+  // Con PAYMENTS_SIMULATOR_STORE=database (M-011) la API, el worker y las demás instancias comparten los cobros.
+  const gatewayState = config.payments.simulatorStore === 'database' ? new SimulatedGatewayStatePg(pool) : undefined;
+  const adapters = createAdapters(config, logger, clock, gatewayState);
   const actorProfiles = new ActorProfilesPg(pool);
   const unitOfWork = new PgUnitOfWork(pool);
   const recordAudit = createRecordAudit({ auditLog: new AuditLogPg(pool), logger });
@@ -238,17 +243,17 @@ export function createContainer(config: Config): Container {
     logger,
   });
 
+  const worker: Container['internal']['worker'] = {
+    processOutbox: (onlyIds) => outboxProcessor.processBatch(onlyIds),
+    expireHolds: (scope) => checkout.expireHolds(scope),
+    purgeIdempotency: () => idempotency.purgeExpired(),
+  };
+  const tickSecret = config.workerTickSecret;
+
   return {
     logger,
     adapters,
-    internal: {
-      notify,
-      worker: {
-        processOutbox: (onlyIds) => outboxProcessor.processBatch(onlyIds),
-        expireHolds: (scope) => checkout.expireHolds(scope),
-        purgeIdempotency: () => idempotency.purgeExpired(),
-      },
-    },
+    internal: { notify, worker },
     close: async () => {
       await pool.end();
     },
@@ -256,6 +261,7 @@ export function createContainer(config: Config): Container {
       originsCors: config.http.corsOrigins,
       globalRateLimitPerMinute: config.http.globalRateLimitPerMinute,
       trustProxy: config.http.trustProxy,
+      ...(tickSecret ? { workerTick: { secret: tickSecret, run: () => runWorkerTick(worker, { logger }) } } : {}),
     },
     cases: {
       health: {
@@ -305,9 +311,9 @@ export function createContainer(config: Config): Container {
         // Las páginas del simulador existen solo con el simulador activo y fuera de producción (D-13).
         simulator: {
           enabled: config.payments.provider === 'simulator' && config.environment !== 'production',
-          tokenize: (lastDigits) => adapters.gateway.tokenize(lastDigits),
-          pay: (reference, result) => {
-            const r = adapters.gateway.resolve(reference, result);
+          tokenize: (lastDigits) => adapters.gateway.issueToken(lastDigits),
+          pay: async (reference, result) => {
+            const r = await adapters.gateway.pay(reference, result);
             return { body: r.cuerpo, signature: r.firma };
           },
         },

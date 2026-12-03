@@ -37,6 +37,7 @@ export const TABLE_OWNERS: Readonly<Record<string, TableOwner>> = {
   'pago': { module: 'payments', mandate: 'LE' },
   'metodo_pago': { module: 'payments', mandate: 'LE' },
   'interno.intento_pago': { module: 'payments', mandate: 'LE' },
+  'interno.pasarela_simulada': { module: 'payments', mandate: 'LE' },
   // seguimiento
   'seguimiento': { module: 'tracking', mandate: 'LE' },
   // resenas
