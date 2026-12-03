@@ -170,3 +170,8 @@ vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
 .vite/
 docs/advancements/Respuesta-Bloque3-Credenciales.md
+
+# Datos de demostración: llevan contraseñas, no se suben al repositorio (solo se aplican en la base de desarrollo)
+db/seeds/002_demo_data.sql
+db/seeds/reverse/002_demo_data.reverse.sql
+tests/unit/db/demo-seed.test.ts
