@@ -63,6 +63,8 @@ export const SQL_FILES = {
   m009Reverse: 'db/migrations/reverse/M-009_arrival_and_start_in_two_steps.reverse.sql',
   m010: 'db/migrations/M-010_audit_log_values.sql',
   m010Reverse: 'db/migrations/reverse/M-010_audit_log_values.reverse.sql',
+  m011: 'db/migrations/M-011_simulated_gateway_state.sql',
+  m011Reverse: 'db/migrations/reverse/M-011_simulated_gateway_state.reverse.sql',
   catalogSeed: 'db/seeds/001_catalog.sql',
 } as const;
 

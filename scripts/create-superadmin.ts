@@ -48,7 +48,7 @@ async function main(): Promise<number> {
   }
 
   const pool = createPool({
-    url: config.db.url, caPath: config.db.caPath, size: 2, statementTimeoutMs: config.db.statementTimeoutMs, logger: nullLogger,
+    url: config.db.url, caPath: config.db.caPath, ...(config.db.ca ? { ca: config.db.ca } : {}), size: 2, statementTimeoutMs: config.db.statementTimeoutMs, logger: nullLogger,
   });
   try {
     const adapters = createAdapters(config, nullLogger, new SystemClock());

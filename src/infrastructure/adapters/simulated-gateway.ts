@@ -2,6 +2,7 @@ import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import type { Cents } from '../../shared/money.js';
 import { Conflict, Unauthenticated, ExternalServiceUnavailable } from '../../shared/errors.js';
 import type { Clock } from '../../shared/clock.js';
+import type { SimulatedGatewayState } from '../../domain/payments/repositories/simulated-gateway-state.js';
 import type {
   RefundData,
   PaymentSessionData,
@@ -17,7 +18,9 @@ import type {
  * - al resolverse un pago, emite una notificación firmada con HMAC-SHA256: cabecera `t=<unix>,v1=<hex>` sobre
  *   `<t>.<cuerpo>`, con tolerancia de 5 minutos contra repeticiones;
  * - responde consultas de servidor a servidor y reembolsos idempotentes.
- * El estado vive en memoria del proceso (una sola instancia en el piloto). Nunca recibe números de tarjeta.
+ * El estado vive en memoria del proceso. Con `state` (M-011) se guarda además fuera, y cada operación lo lee antes de
+ * actuar: así lo comparten la API y el worker, o varias instancias serverless. Nunca recibe números de tarjeta.
+ * Los métodos síncronos (`tokenize`, `resolve`) solo tocan la memoria; `issueToken` y `pay` son los que persisten.
  */
 export const SIGNATURE_HEADER = 'x-pasarela-firma';
 
@@ -39,6 +42,8 @@ export interface SimulatedGatewayOptions {
   clock: Clock;
   toleranceSeconds?: number;
   validityMinutes?: number;
+  /** Estado compartido entre procesos; sin él, todo queda en la memoria de este. */
+  state?: SimulatedGatewayState;
 }
 
 export class SimulatedGateway implements PaymentGateway {
@@ -59,6 +64,7 @@ export class SimulatedGateway implements PaymentGateway {
 
   async createSession(data: PaymentSessionData): Promise<PaymentSession> {
     this.requireResponse();
+    await this.load(data.reference);
     const existing = this.transactions.get(data.reference);
     if (existing && existing.amount !== data.amount) {
       throw new Conflict('La referencia ya existe con otro monto', 'duplicate_reference');
@@ -72,6 +78,7 @@ export class SimulatedGateway implements PaymentGateway {
       refunds: new Map<string, Cents>(),
     };
     this.transactions.set(data.reference, tx);
+    if (!existing) await this.save(data.reference);
     return {
       reference: data.reference,
       pageUrl: `${this.options.urlBaseApi}/api/v1/pasarela-simulada/pagar/${encodeURIComponent(data.reference)}`,
@@ -104,6 +111,7 @@ export class SimulatedGateway implements PaymentGateway {
 
   async query(reference: string): Promise<TransactionStatus> {
     this.requireResponse();
+    await this.load(reference);
     const tx = this.transactions.get(reference);
     if (!tx) throw new Conflict('La pasarela no conoce esa referencia', 'unknown_reference');
     return { reference, result: tx.result, amount: tx.amount, date: tx.date };
@@ -111,6 +119,7 @@ export class SimulatedGateway implements PaymentGateway {
 
   async refund(data: RefundData): Promise<{ result: 'aprobado' | 'rechazado'; refundReference: string }> {
     this.requireResponse();
+    await this.load(data.reference);
     const tx = this.transactions.get(data.reference);
     if (!tx || tx.result !== 'aprobado') return { result: 'rechazado', refundReference: data.refundReference };
     if (tx.refunds.has(data.refundReference)) {
@@ -122,13 +131,14 @@ export class SimulatedGateway implements PaymentGateway {
     }
     tx.refunds.set(data.refundReference, data.amount);
     tx.refunded += data.amount;
+    await this.save(data.reference);
     return { result: 'aprobado', refundReference: data.refundReference };
   }
 
   async queryToken(token: string): Promise<{ lastDigits: string } | null> {
     this.requireResponse();
-    const last = this.tokens.get(token);
-    return last === undefined ? null : { lastDigits: last };
+    const last = this.options.state ? await this.options.state.findToken(token) : this.tokens.get(token);
+    return last === undefined || last === null ? null : { lastDigits: last };
   }
 
   // ---------------------------------------------------------------- control (página simulada y pruebas)
@@ -139,6 +149,21 @@ export class SimulatedGateway implements PaymentGateway {
     const token = `tok_sim_${randomBytes(12).toString('hex')}`;
     this.tokens.set(token, lastDigits);
     return token;
+  }
+
+  /** `tokenize` y lo guarda en el estado compartido. */
+  async issueToken(lastDigits: string): Promise<string> {
+    const token = this.tokenize(lastDigits);
+    await this.options.state?.saveToken(token, lastDigits);
+    return token;
+  }
+
+  /** `resolve` sobre el estado compartido: lee el cobro, lo resuelve y lo guarda. */
+  async pay(reference: string, result: 'aprobado' | 'rechazado'): Promise<{ cuerpo: string; firma: string }> {
+    await this.load(reference);
+    const notification = this.resolve(reference, result);
+    await this.save(reference);
+    return notification;
   }
 
   /**
@@ -168,6 +193,37 @@ export class SimulatedGateway implements PaymentGateway {
   }
 
   // ---------------------------------------------------------------- interno
+
+  /** Con estado compartido, lo guardado manda sobre la copia en memoria. */
+  private async load(reference: string): Promise<void> {
+    if (!this.options.state) return;
+    const stored = await this.options.state.findTransaction(reference);
+    if (!stored) {
+      this.transactions.delete(reference);
+      return;
+    }
+    this.transactions.set(reference, {
+      amount: stored.amount,
+      result: stored.result,
+      date: stored.date === null ? null : new Date(stored.date),
+      expiresAt: new Date(stored.expiresAt),
+      refunded: stored.refunded,
+      refunds: new Map(Object.entries(stored.refunds)),
+    });
+  }
+
+  private async save(reference: string): Promise<void> {
+    const tx = this.transactions.get(reference);
+    if (!this.options.state || !tx) return;
+    await this.options.state.saveTransaction(reference, {
+      amount: tx.amount,
+      result: tx.result,
+      date: tx.date?.toISOString() ?? null,
+      expiresAt: tx.expiresAt.toISOString(),
+      refunded: tx.refunded,
+      refunds: Object.fromEntries(tx.refunds),
+    });
+  }
 
   private signWith(t: number, body: string): string {
     return createHmac('sha256', this.options.signatureSecret).update(`${t}.${body}`, 'utf8').digest('hex');

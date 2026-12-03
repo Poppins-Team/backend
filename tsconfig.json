@@ -17,5 +17,5 @@
     "types": ["node"],
     "noEmit": true
   },
-  "include": ["src", "scripts", "tests", "vitest.config.ts"]
+  "include": ["server.ts", "src", "scripts", "tests", "vitest.config.ts"]
 }

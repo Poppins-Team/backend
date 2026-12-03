@@ -17,6 +17,33 @@ export interface WorkerOptions {
   purgeEveryMs?: number;
 }
 
+export interface WorkerTickResult {
+  ok: boolean;
+  /** Resultado de cada tarea; `null` si falló (el detalle va al log). */
+  tasks: { outbox: unknown; holds: unknown; idempotency: unknown };
+}
+
+/**
+ * Una sola vuelta de las tres tareas, para donde no puede haber un proceso siempre encendido (Vercel): la dispara
+ * `POST /internal/worker/tick`. El fallo de una tarea no impide las demás.
+ */
+export async function runWorkerTick(tasks: WorkerTasks, options: Pick<WorkerOptions, 'logger'>): Promise<WorkerTickResult> {
+  let ok = true;
+  const attempt = async (name: string, task: () => Promise<unknown>): Promise<unknown> => {
+    try {
+      return await task();
+    } catch (err) {
+      ok = false;
+      options.logger.error({ task: name, err }, 'worker tick failed');
+      return null;
+    }
+  };
+  const outbox = await attempt('outbox', () => tasks.processOutbox());
+  const holds = await attempt('retenciones', () => tasks.expireHolds());
+  const idempotency = await attempt('idempotencia', () => tasks.purgeIdempotency());
+  return { ok, tasks: { outbox, holds, idempotency } };
+}
+
 export interface RunningWorker {
   /** Apagado ordenado: no arranca más vueltas y espera a que terminen las que están en curso. */
   stop(): Promise<void>;

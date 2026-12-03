@@ -97,7 +97,7 @@ export function tokenizeController(simulator: GatewaySimulator): RequestHandler 
   return async (req, res) => {
     if (!simulator.enabled) throw new NotFound('Ruta no encontrada', 'route_not_found');
     const q = parseQuery(tokenizeQuerySchema, req);
-    res.json({ token: simulator.tokenize(q.ultimos), ultimosDigitos: q.ultimos });
+    res.json({ token: await simulator.tokenize(q.ultimos), ultimosDigitos: q.ultimos });
   };
 }
 

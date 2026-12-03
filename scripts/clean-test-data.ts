@@ -33,7 +33,7 @@ async function main(): Promise<number> {
   if (fs.existsSync('.env')) process.loadEnvFile('.env');
   const config = loadConfig({ ...process.env, NODE_ENV: process.env.NODE_ENV ?? 'development' });
   const pool = createPool({
-    url: config.db.url, caPath: config.db.caPath, size: 2, statementTimeoutMs: config.db.statementTimeoutMs, logger: nullLogger,
+    url: config.db.url, caPath: config.db.caPath, ...(config.db.ca ? { ca: config.db.ca } : {}), size: 2, statementTimeoutMs: config.db.statementTimeoutMs, logger: nullLogger,
   });
   const adapters = createAdapters(config, nullLogger, new SystemClock());
   try {

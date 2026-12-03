@@ -19,6 +19,7 @@ se corre dos veces, no pasa nada.
 | 4 | `db/migrations/M-004_reported_reviews_still_count.sql` | Una reseña `reportada` sigue contando en la reputación; solo deja de contar si un administrador la oculta (CP4.5) | ✅ aplicada |
 | 5 | `db/migrations/M-005_realtime_publish_without_event.sql` | La política de publicar en el canal ya no exige `event = 'posicion'`: Realtime decide la escritura una vez por canal, sin el nombre del evento (CP7.3) | ✅ aplicada |
 | 6 | `db/migrations/M-006_general_parameters.sql` | Tabla técnica `interno.parametro` con los 8 parámetros de negocio que edita el superadmin (OC-1, CO-5) | ✅ aplicada |
+| 11 | `db/migrations/M-011_simulated_gateway_state.sql` | Tabla técnica `interno.pasarela_simulada`: el estado de la pasarela simulada compartido entre procesos (Vercel, `docs/vercel-deploy.md`) | ⬜ pendiente |
 | 7 | `db/migrations/M-007_push_devices.sql` | Tabla técnica `interno.dispositivo`: un token de FCM por dispositivo y cuenta, para los avisos push (OC-1, CO-6) | ✅ aplicada |
 | 8 | `db/migrations/M-008_address_coordinates.sql` | `latitud` y `longitud` en `direccion` y su copia congelada en `reserva` (OC-1, CO-8) | ✅ aplicada |
 | 9 | `db/migrations/M-009_arrival_and_start_in_two_steps.sql` | `reserva.hora_llegada_real` y la validación de `en_ejecucion` (OC-1, CO-2) | ✅ aplicada |
