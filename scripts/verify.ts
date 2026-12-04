@@ -233,7 +233,7 @@ function verifyS17(): TableRow {
 function verifyS20(): TableRow {
   const meta = METRIC_TEXT['S20'] ?? '';
   const npmCliPath = path.join(path.dirname(process.execPath), 'node_modules', 'npm', 'bin', 'npm-cli.js');
-  let output = '';
+  let output: string;
   try {
     output = execFileSync(process.execPath, [npmCliPath, 'audit', '--json'], {
       encoding: 'utf8',
