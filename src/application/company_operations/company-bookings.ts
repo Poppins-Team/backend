@@ -1,0 +1,133 @@
+import type { CompanyBookingDetail, CompanyBookingQueries, StaffCandidate } from '../../domain/company_operations/repositories/company-booking-queries.js';
+import type { Transaction, UnitOfWork } from '../../domain/common/unit-of-work.js';
+import type { ActorContext } from '../../domain/identity/actor.js';
+import { Conflict, NotFound } from '../../shared/errors.js';
+import { normalizePagination } from '../../shared/pagination.js';
+import type { EnqueueEvent, RecordAudit } from '../audit/contract.js';
+import type { CompanyBookingTransitions } from '../bookings/contract.js';
+import type { CatalogBookingSupply } from '../catalog/contract.js';
+import type { CancellationSettlement } from '../payments/contract.js';
+import type { RecordTrackingEvents } from '../tracking/contract.js';
+import type { CompanyBookingService, CompanyBookingView } from './contract.js';
+
+export interface CompanyBookingDeps {
+  queries: CompanyBookingQueries;
+  transitions: CompanyBookingTransitions;
+  tracking: RecordTrackingEvents;
+  supply: Pick<CatalogBookingSupply, 'releaseSlot'>;
+  settlement: CancellationSettlement;
+  enqueue: EnqueueEvent;
+  audit: RecordAudit;
+  unitOfWork: UnitOfWork;
+  /** Zona de los horarios semanales del personal. */
+  timeZone: string;
+}
+
+/** Estados en los que la empresa ve la dirección completa (RS-18). */
+const FULL_ADDRESS = new Set(['confirmada', 'en_camino', 'en_ejecucion', 'completada']);
+
+const suggested = (c: StaffCandidate) => c.verified && c.active && c.available && c.hasCategory && c.scheduleFits && !c.busy;
+
+/** Reservas de la empresa (CP4.4). Todas las escrituras van con la reserva bloqueada y el personal serializado. */
+export function createCompanyBookingService(deps: CompanyBookingDeps): CompanyBookingService {
+  const notFound = () => new NotFound('Reserva no encontrada', 'booking_not_found');
+
+  function ids(actor: ActorContext): { companyId: string; managerId: string } {
+    if (!actor.companyId) throw new NotFound('Recurso no encontrado');
+    return { companyId: actor.companyId, managerId: actor.profileId };
+  }
+
+  async function view(companyId: string, d: CompanyBookingDetail, tx?: Transaction): Promise<CompanyBookingView> {
+    const full = FULL_ADDRESS.has(d.state);
+    const candidates = d.state === 'confirmada' ? await deps.queries.candidates(companyId, d.bookingId, deps.timeZone, undefined, tx) : [];
+    return {
+      ...d,
+      address: full ? d.address : { alias: null, street: null, sector: d.address.sector, city: null, latitude: null, longitude: null },
+      suggestedStaff: candidates.filter(suggested).map(({ staffId, firstNames, lastNames }) => ({ staffId, firstNames, lastNames })),
+    };
+  }
+
+  async function reload(companyId: string, bookingId: string): Promise<CompanyBookingView> {
+    const d = await deps.queries.detail(companyId, bookingId);
+    if (!d) throw notFound();
+    return view(companyId, d);
+  }
+
+  /** RN-04 y disponibilidad del personal elegido, con el personal ya serializado (409 con un motivo claro). */
+  async function ensureAssignable(companyId: string, bookingId: string, staffId: string, tx: Transaction): Promise<void> {
+    await deps.queries.lockStaff(staffId, tx);
+    const [c] = await deps.queries.candidates(companyId, bookingId, deps.timeZone, staffId, tx);
+    if (!c) throw new Conflict('El personal no pertenece a su empresa', 'staff_of_other_company');
+    if (!c.verified) throw new Conflict('El personal todavía no está verificado (RN-04)', 'staff_not_verified');
+    if (!c.active) throw new Conflict('El personal está suspendido', 'staff_inactive');
+    if (!c.available) throw new Conflict('El personal no está disponible', 'staff_unavailable');
+    if (c.busy) throw new Conflict('El personal ya tiene otra reserva en ese horario', 'staff_busy');
+  }
+
+  /** Reserva visible y bloqueada; `agendada` (sin pago) no existe para la empresa. */
+  async function locked(companyId: string, bookingId: string, tx: Transaction) {
+    const b = await deps.transitions.lockForCompany(companyId, bookingId, tx);
+    if (!b || b.state === 'agendada') throw notFound();
+    return b;
+  }
+
+  return {
+    async list(actor, q) {
+      const page = normalizePagination({ ...(q.page !== undefined ? { page: q.page } : {}), ...(q.limit !== undefined ? { limit: q.limit } : {}) });
+      const result = await deps.queries.list(ids(actor).companyId, q.state ? { state: q.state } : {}, { limit: page.limit, offset: page.offset });
+      return { ...result, page: page.page, limit: page.limit };
+    },
+
+    get: (actor, bookingId) => reload(ids(actor).companyId, bookingId),
+
+    async assign(actor, bookingId, staffId) {
+      const { companyId, managerId } = ids(actor);
+      await deps.unitOfWork.run(async (tx) => {
+        const b = await locked(companyId, bookingId, tx);
+        if (b.state !== 'confirmada') throw new Conflict('Solo se asigna personal a una reserva confirmada', 'booking_not_assignable');
+        if (b.staffId) throw new Conflict('La reserva ya tiene personal: use reasignar', 'booking_already_assigned');
+        await ensureAssignable(companyId, bookingId, staffId, tx);
+        if (!(await deps.transitions.assignStaff(bookingId, staffId, managerId, tx))) throw new Conflict('La reserva cambió; intente de nuevo', 'booking_not_assignable');
+        await deps.tracking.record({ bookingId, staffId, type: 'asignado' }, tx);
+        await deps.enqueue({ eventType: 'personal_asignado', aggregate: 'reserva', aggregateId: bookingId, payload: { idPersonal: staffId } }, tx);
+      });
+      return reload(companyId, bookingId);
+    },
+
+    async reassign(actor, bookingId, staffId, reason) {
+      const { companyId, managerId } = ids(actor);
+      await deps.unitOfWork.run(async (tx) => {
+        const b = await locked(companyId, bookingId, tx);
+        // D-29: solo tras la confirmación de recepción y mientras siga confirmada (antes de en_camino).
+        if (b.state !== 'confirmada' || !b.receptionConfirmedAt) {
+          throw new Conflict('Solo se reasigna cuando el personal ya confirmó la recepción y la reserva sigue confirmada', 'reassignment_not_allowed');
+        }
+        if (b.staffId === staffId) throw new Conflict('Ese personal ya está asignado', 'same_staff');
+        await ensureAssignable(companyId, bookingId, staffId, tx);
+        if (!(await deps.transitions.reassignStaff(bookingId, staffId, managerId, tx))) throw new Conflict('La reserva cambió; intente de nuevo', 'reassignment_not_allowed');
+        await deps.tracking.record({ bookingId, staffId, type: 'asignado' }, tx);
+        await deps.enqueue({ eventType: 'personal_asignado', aggregate: 'reserva', aggregateId: bookingId, payload: { idPersonal: staffId, reasignacion: true } }, tx);
+        // El ER no tiene campo para el motivo: va al log de auditoría (D-24).
+        await deps.audit({ actor, action: 'reasignar_personal', entity: 'reserva', entityId: bookingId, detail: { motivo: reason, idPersonalNuevo: staffId } }, tx);
+      });
+      return reload(companyId, bookingId);
+    },
+
+    async cancel(actor, bookingId, reason) {
+      const { companyId, managerId } = ids(actor);
+      await deps.unitOfWork.run(async (tx) => {
+        const b = await locked(companyId, bookingId, tx);
+        if (b.state !== 'confirmada') {
+          throw new Conflict('La empresa solo cancela una reserva confirmada (antes de que el personal salga)', 'cancellation_not_allowed');
+        }
+        const done = await deps.transitions.cancelByCompany(bookingId, managerId, reason, tx);
+        if (!done) throw new Conflict('La reserva cambió; intente de nuevo', 'cancellation_not_allowed');
+        await deps.supply.releaseSlot(done.slotId, tx);
+        // §7.4: cancelación por falta de personal → nada retenido, reembolso del 100 %.
+        await deps.settlement.settle(bookingId, 0, tx);
+        await deps.enqueue({ eventType: 'reserva_cancelada', aggregate: 'reserva', aggregateId: bookingId, payload: { porEmpresa: true } }, tx);
+      });
+      return reload(companyId, bookingId);
+    },
+  };
+}

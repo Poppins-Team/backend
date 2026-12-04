@@ -1,0 +1,56 @@
+import { z } from 'zod';
+
+/** Métricas, pagos y reseñas de la empresa (CP4.5). */
+const iso = z.string().describe('Fecha ISO 8601');
+const dateTime = z.iso.datetime({ offset: true, error: 'Fecha ISO 8601 con zona horaria' }).transform((s) => new Date(s));
+const page = {
+  pagina: z.coerce.number().int().min(1).max(10_000).optional(),
+  limite: z.coerce.number().int().min(1).max(50).optional(),
+};
+
+export const metricsQuerySchema = z
+  .strictObject({
+    desde: dateTime.optional(), hasta: dateTime.optional(),
+    formato: z.enum(['json', 'csv']).optional().describe('csv descarga las mismas métricas como archivo'),
+  })
+  .meta({ id: 'ConsultaMetricas' });
+
+export const metricsSchema = z
+  .object({
+    desde: iso, hasta: iso, toleranciaPuntualidadMinutos: z.number().int(),
+    serviciosPorCategoria: z.array(z.object({ idCategoria: z.uuid(), nombre: z.string(), completados: z.number().int() })),
+    ingresosBrutosCentavos: z.number().int().describe('Cobrado menos reembolsado'),
+    ingresosNetosCentavos: z.number().int(), comisionCentavos: z.number().int(), reembolsadoCentavos: z.number().int(),
+    reservasPagadas: z.number().int(), ticketPromedioCentavos: z.number().int(),
+    tendenciaCalificacion: z.array(z.object({ semana: z.string(), promedio: z.number(), resenas: z.number().int() })),
+    puntualidad: z.object({ medidas: z.number().int(), aTiempo: z.number().int(), tasa: z.number().nullable() }),
+    recompra: z.object({ hogares: z.number().int(), hogaresQueRepiten: z.number().int(), tasa: z.number().nullable() }),
+  })
+  .meta({ id: 'MetricasEmpresa' });
+
+export const companyPaymentsQuerySchema = z
+  .strictObject({ estadoLiquidacion: z.enum(['por_liquidar', 'liquidada']).optional(), ...page })
+  .meta({ id: 'ConsultaPagosEmpresa' });
+
+export const companyPaymentsPageSchema = z
+  .object({
+    elementos: z.array(z.object({
+      idPago: z.uuid(), idReserva: z.uuid(), codigoReserva: z.string(), fechaReserva: iso, estado: z.string(),
+      montoCobradoCentavos: z.number().int(), comisionCentavos: z.number().int(), netoCentavos: z.number().int(), reembolsadoCentavos: z.number().int(),
+      estadoLiquidacion: z.enum(['por_liquidar', 'liquidada']), fechaLiquidacion: iso.nullable(), fechaTransaccion: iso.nullable(),
+    })),
+    pagina: z.number().int(), limite: z.number().int(), total: z.number().int(),
+  })
+  .meta({ id: 'PaginaPagosEmpresa' });
+
+export const companyReviewsQuerySchema = z.strictObject(page).meta({ id: 'ConsultaResenasEmpresa' });
+
+export const companyReviewsPageSchema = z
+  .object({
+    elementos: z.array(z.object({
+      idResena: z.uuid(), idReserva: z.uuid(), codigoReserva: z.string(), calificacion: z.number().int(), comentario: z.string().nullable(),
+      etiquetas: z.array(z.string()), estadoModeracion: z.enum(['visible', 'reportada', 'oculta']), fecha: iso,
+    })),
+    pagina: z.number().int(), limite: z.number().int(), total: z.number().int(),
+  })
+  .meta({ id: 'PaginaResenasEmpresa' });

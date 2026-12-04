@@ -11,6 +11,29 @@ CLAUDE.md
 AGENTS.md
 .claude/
 
+# Configuración local de Claude Code, por si se crea dentro del repo
+.claude/settings.local.json
+
+# Órdenes, bitácoras y reportes de los obreros de freellmapi
+.obreros/
+
+# Notas de trabajo locales en docs/ (el resto de docs/ y todo db/ sí se suben)
+docs/advancements/BACKEND-PROGRESS.md
+docs/advancements/PENDING.md
+docs/advancements/FILE-RENAMES.md
+docs/advancements/OC-1-PROGRESS.md
+docs/advancements/OC-1-DOC-UPDATES.md
+docs/advancements/OC-1-BLOQUE-3-GUIA.md
+
+# ORDEN-CC-BACKEND-1: referencia local (antes _referencia/), nunca se sube
+supabase/
+# Herramientas locales descargadas (por ejemplo, el binario de gitleaks)
+.tools/
+# Certificado raíz de Supabase para verificar SSL (cada equipo descarga el suyo)
+certs/
+# Salidas temporales de scripts y reportes de pruebas
+tmp/
+
 # Diagnostic reports (https://nodejs.org/api/report.html)
 report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
 
@@ -146,3 +169,9 @@ dist
 vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
 .vite/
+docs/advancements/Respuesta-Bloque3-Credenciales.md
+
+# Datos de demostración: llevan contraseñas, no se suben al repositorio (solo se aplican en la base de desarrollo)
+db/seeds/002_demo_data.sql
+db/seeds/reverse/002_demo_data.reverse.sql
+tests/unit/db/demo-seed.test.ts

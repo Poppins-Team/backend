@@ -1,0 +1,443 @@
+import type { UseCases } from '../application/use-cases.js';
+import { createHealthQuery } from '../application/health/check-health.js';
+import { createAuthenticate } from '../application/identity/authenticate.js';
+import { createAuthorize } from '../application/identity/authorize.js';
+import { createAccountService } from '../application/identity/accounts.js';
+import { createRecordAudit } from '../application/audit/record-audit.js';
+import { createRegistrationService } from '../application/identity/registration.js';
+import { createProfileService } from '../application/identity/profile.js';
+import { createRegisterPendingCompany } from '../application/catalog/register-pending-company.js';
+import { createCatalogService } from '../application/catalog/catalog-service.js';
+import { createBookingService } from '../application/bookings/booking-service.js';
+import { BookingsPg } from '../infrastructure/repositories/bookings/bookings.pg.js';
+import { IdempotencyStorePg } from '../infrastructure/repositories/bookings/idempotency.pg.js';
+import { BookingSupplyPg } from '../infrastructure/repositories/catalog/booking-supply.pg.js';
+import { createHouseholdDataService } from '../application/identity/household-data.js';
+import { createPaymentMethodService } from '../application/payments/payment-methods.js';
+import { createCheckoutService } from '../application/payments/checkout.js';
+import { PaymentsPg } from '../infrastructure/repositories/payments/payments.pg.js';
+import { createPreferencesService } from '../application/notifications/preferences.js';
+import { HouseholdDataPg } from '../infrastructure/repositories/identity/household-data.pg.js';
+import { createPaymentHistoryService } from '../application/payments/payment-history.js';
+import { PaymentHistoryPg } from '../infrastructure/repositories/payments/payment-history.pg.js';
+import { PaymentMethodsPg } from '../infrastructure/repositories/payments/payment-methods.pg.js';
+import { NotificationPreferencesPg } from '../infrastructure/repositories/notifications/preferences.pg.js';
+import { ComparisonQueriesPg } from '../infrastructure/repositories/catalog/comparison-queries.pg.js';
+import { createOpenCompanyVerification } from '../application/administration/open-company-verification.js';
+import { createEnqueueEvent } from '../application/audit/enqueue-event.js';
+import { createOpenTicket } from '../application/support/open-ticket.js';
+import { createHouseholdTicketService } from '../application/support/household-tickets.js';
+import { createBookingCancellationService } from '../application/bookings/cancellation.js';
+import { createSettingsService } from '../application/administration/settings.js';
+import { SettingsPg } from '../infrastructure/repositories/administration/settings.pg.js';
+import { createCancellationSettlement } from '../application/payments/cancellation-settlement.js';
+import { createTrackingService } from '../application/tracking/tracking-service.js';
+import { TrackingQueriesPg } from '../infrastructure/repositories/tracking/tracking-queries.pg.js';
+import { createReviewService } from '../application/reviews/review-service.js';
+import { ReviewsPg } from '../infrastructure/repositories/reviews/reviews.pg.js';
+import { createCompanyManagementService } from '../application/catalog/company-management.js';
+import { CompanyAdminPg } from '../infrastructure/repositories/catalog/company-admin.pg.js';
+import { createTeamService } from '../application/company_operations/team.js';
+import { CompanyPeoplePg } from '../infrastructure/repositories/identity/company-people.pg.js';
+import { StaffSkillsPg } from '../infrastructure/repositories/catalog/staff-skills.pg.js';
+import { StaffVerificationsPg } from '../infrastructure/repositories/administration/staff-verifications.pg.js';
+import { createScheduleService } from '../application/company_operations/schedule.js';
+import { CompanySlotsPg } from '../infrastructure/repositories/catalog/company-slots.pg.js';
+import { ScheduleQueriesPg } from '../infrastructure/repositories/company_operations/agenda-queries.pg.js';
+import { createCompanyBookingService } from '../application/company_operations/company-bookings.js';
+import { CompanyBookingQueriesPg } from '../infrastructure/repositories/company_operations/company-booking-queries.pg.js';
+import { TrackingEventsPg } from '../infrastructure/repositories/tracking/tracking-events.pg.js';
+import { createFieldOperationsService } from '../application/bookings/field-operations.js';
+import { StaffBookingsPg } from '../infrastructure/repositories/bookings/staff-bookings.pg.js';
+import { IncidentsPg } from '../infrastructure/repositories/support/incidents.pg.js';
+import { createCertificationService } from '../application/administration/certification.js';
+import { AdminReviewQueriesPg } from '../infrastructure/repositories/administration/review-queries.pg.js';
+import { CompanyStatusPg } from '../infrastructure/repositories/catalog/company-status.pg.js';
+import { AdminIdentityPg } from '../infrastructure/repositories/identity/admin-identity.pg.js';
+import { createAdminAccountsService } from '../application/identity/admin-accounts.js';
+import { AdminAccountQueriesPg } from '../infrastructure/repositories/identity/account-queries.pg.js';
+import { createAdminPaymentsService } from '../application/payments/admin-payments.js';
+import { AdminPaymentQueriesPg } from '../infrastructure/repositories/payments/admin-payment-queries.pg.js';
+import { AdminPaymentsPg } from '../infrastructure/repositories/payments/admin-payments.pg.js';
+import { createAdminSupportService } from '../application/support/admin-support.js';
+import { createReviewModerationService } from '../application/reviews/moderation.js';
+import { createAdminBookingQueryService } from '../application/bookings/admin-booking-queries.js';
+import { AdminBookingQueriesPg } from '../infrastructure/repositories/bookings/admin-booking-queries.pg.js';
+import { createAdminBookingService } from '../application/bookings/admin-cancellation.js';
+import { createReportsService } from '../application/reports/admin-reports.js';
+import { ReportQueriesPg } from '../infrastructure/repositories/reports/report-queries.pg.js';
+import { createCatalogAdminService } from '../application/catalog/catalog-admin.js';
+import { CatalogAdminPg } from '../infrastructure/repositories/catalog/catalog-admin.pg.js';
+import { createAuditLogService } from '../application/audit/audit-log-service.js';
+import { AuditLogQueriesPg } from '../infrastructure/repositories/audit/audit-log-queries.pg.js';
+import { createNotify } from '../application/notifications/notify.js';
+import { createNotificationService } from '../application/notifications/notification-service.js';
+import type { Notify } from '../application/notifications/contract.js';
+import { NotificationsPg } from '../infrastructure/repositories/notifications/notifications.pg.js';
+import { NotificationRecipientsPg } from '../infrastructure/repositories/notifications/recipients.pg.js';
+import { EmailContactsPg } from '../infrastructure/repositories/notifications/email-contacts.pg.js';
+import { createEmailNotifier } from '../application/notifications/email-notifier.js';
+import { DevicesPg } from '../infrastructure/repositories/notifications/devices.pg.js';
+import { createDevicePush } from '../application/notifications/device-push.js';
+import { createReverseGeocodingService } from '../application/identity/reverse-geocoding.js';
+import { createDeviceService } from '../application/notifications/devices.js';
+import { createOutboxProcessor } from '../application/audit/outbox-processor.js';
+import { createRealtimeRelay } from '../application/tracking/realtime-relay.js';
+import { createRefundProcessor } from '../application/payments/refund-processor.js';
+import { BUSINESS_TIME_ZONE } from '../shared/time-zone.js';
+import { createCompanyInsightsService } from '../application/company_operations/insights.js';
+import { CompanyInsightsPg } from '../infrastructure/repositories/company_operations/company-insights.pg.js';
+import { createCompanyTicketService } from '../application/support/company-tickets.js';
+import { CompaniesPg } from '../infrastructure/repositories/catalog/companies.pg.js';
+import { CompanyVerificationsPg } from '../infrastructure/repositories/administration/company-verifications.pg.js';
+import { OutboxPg } from '../infrastructure/repositories/audit/outbox.pg.js';
+import { TicketsPg } from '../infrastructure/repositories/support/tickets.pg.js';
+import { OwnProfilesPg } from '../infrastructure/repositories/identity/own-profiles.pg.js';
+import { FieldCipher } from '../infrastructure/db/field-cipher.js';
+import { FileInspectorSharp } from '../infrastructure/adapters/file-inspector.js';
+import { createCheckActiveSession } from '../application/identity/check-active-session.js';
+import { ActorProfilesPg } from '../infrastructure/repositories/identity/actor-profiles.pg.js';
+import { ManagerActivationPg } from '../infrastructure/repositories/identity/manager-activation.pg.js';
+import { AccountsPg } from '../infrastructure/repositories/identity/accounts.pg.js';
+import { AccountHistoryPg } from '../infrastructure/repositories/identity/account-history.pg.js';
+import { AuditLogPg } from '../infrastructure/repositories/audit/audit-log.pg.js';
+import { PgUnitOfWork } from '../infrastructure/db/unit-of-work.pg.js';
+import type { Logger } from '../shared/log.js';
+import type { Config } from '../config/config.js';
+import { createPinoLogger } from '../infrastructure/adapters/pino-logger.js';
+import { createPool } from '../infrastructure/db/pool.js';
+import { SimulatedGatewayStatePg } from '../infrastructure/repositories/payments/simulated-gateway-state.pg.js';
+import { runWorkerTick } from '../worker-runner.js';
+import { DatabaseProbe } from '../infrastructure/db/database-probe.js';
+import { SystemClock } from '../infrastructure/adapters/system-clock.js';
+import { SupabaseAuthProbe } from '../infrastructure/adapters/supabase-auth-probe.js';
+import { ProcessProbe } from '../infrastructure/adapters/process-probe.js';
+import type { HttpOptions } from '../interfaces/http/options.js';
+import { createAdapters, type Adapters } from './adapters.js';
+
+export interface Container {
+  cases: UseCases;
+  logger: Logger;
+  http: HttpOptions;
+  /** Puertos externos (§5.4). Los casos de uso los reciben inyectados desde aquí. */
+  adapters: Adapters;
+  /** Casos de uso del proceso worker (CP7.2): no se exponen por HTTP. */
+  internal: {
+    notify: Notify;
+    worker: {
+      /** `onlyIds`: solo esos eventos (pruebas sobre la base compartida). */
+      processOutbox(onlyIds?: readonly string[]): Promise<{ published: number; retried: number; failed: number }>;
+      expireHolds(scope?: { onlyBookingIds?: readonly string[] }): Promise<{ confirmed: number; cancelled: number }>;
+      purgeIdempotency(): Promise<number>;
+    };
+  };
+  /** Libera recursos (pool de conexiones). Lo llama el apagado ordenado. */
+  close: () => Promise<void>;
+}
+
+/** Único lugar que une puertos con implementaciones. */
+export function createContainer(config: Config): Container {
+  const clock = new SystemClock();
+  const logger = createPinoLogger({ level: config.logLevel, base: { servicio: 'api' } });
+  // El pool no conecta al crearse: la primera conexión ocurre en la primera consulta.
+  const pool = createPool({
+    url: config.db.url,
+    caPath: config.db.caPath,
+    ...(config.db.ca ? { ca: config.db.ca } : {}),
+    size: config.db.poolSize,
+    statementTimeoutMs: config.db.statementTimeoutMs,
+    logger,
+  });
+
+  const readinessProbes = [
+    new DatabaseProbe(pool),
+    new SupabaseAuthProbe(config.supabase.url, config.supabase.anonKey),
+  ];
+
+  // Con PAYMENTS_SIMULATOR_STORE=database (M-011) la API, el worker y las demás instancias comparten los cobros.
+  const gatewayState = config.payments.simulatorStore === 'database' ? new SimulatedGatewayStatePg(pool) : undefined;
+  const adapters = createAdapters(config, logger, clock, gatewayState);
+  const actorProfiles = new ActorProfilesPg(pool);
+  const unitOfWork = new PgUnitOfWork(pool);
+  const recordAudit = createRecordAudit({ auditLog: new AuditLogPg(pool), logger });
+  const accounts = new AccountsPg(pool);
+  const cipher = new FieldCipher(config.encryptionKey);
+  const householdData = createHouseholdDataService({ data: new HouseholdDataPg(pool), unitOfWork, geocoding: adapters.geocoding });
+  const bookingsRepo = new BookingsPg(pool);
+  const bookingSupply = new BookingSupplyPg(pool);
+  const paymentMethodsRepo = new PaymentMethodsPg(pool, cipher);
+  const outbox = new OutboxPg(pool);
+  const enqueueEvent = createEnqueueEvent({ outbox });
+  const paymentsRepo = new PaymentsPg(pool);
+  const fileInspector = new FileInspectorSharp();
+  const companyVerifications = new CompanyVerificationsPg(pool, cipher);
+  const openCompanyVerification = createOpenCompanyVerification({ verifications: companyVerifications });
+
+  // CO-6 (DC-8): dispositivos push. Con FCM configurado los avisos salen por Firebase; sin él, quedan `sin_canal`.
+  const devices = new DevicesPg(pool);
+  const deviceService = createDeviceService({ devices });
+  const push = adapters.pushTransport ? createDevicePush({ devices, transport: adapters.pushTransport, logger }) : adapters.push;
+
+  const accountService = createAccountService({
+    auth: adapters.authAdmin,
+    accounts,
+    history: new AccountHistoryPg(pool),
+    unitOfWork,
+    audit: recordAudit,
+    confirmEmailOnCreate: config.auth.confirmEmailOnCreate,
+    onSessionsClosed: (authId) => deviceService.removeAllOf(authId),
+  });
+  const staffVerifications = new StaffVerificationsPg(pool, cipher);
+  const reviewsRepo = new ReviewsPg(pool);
+  const companyBookingQueries = new CompanyBookingQueriesPg(pool);
+  const trackingEvents = new TrackingEventsPg(pool);
+  const companyStatus = new CompanyStatusPg(pool);
+  const incidents = new IncidentsPg(pool);
+  const notifications = new NotificationsPg(pool);
+  const notificationPreferences = new NotificationPreferencesPg(pool);
+  // `notificar` (CP7.1): lo usa el worker con cada evento de la outbox (CP7.2); no es una ruta HTTP.
+  const notify = createNotify({
+    notifications, recipients: new NotificationRecipientsPg(pool), preferences: notificationPreferences, push, logger,
+  });
+  // CO-7 (DC-12): correos del backend por la API de Brevo; sin ella, quedan registrados en el log (`sin_canal`).
+  const emailNotifier = createEmailNotifier({
+    email: adapters.email, contacts: new EmailContactsPg(pool), recipients: new NotificationRecipientsPg(pool),
+    preferences: notificationPreferences, logger,
+  });
+  // CO-5 (DC-9): los parámetros generales viven en interno.parametro; el .env es solo la semilla de las claves que falten.
+  const settings = createSettingsService({
+    store: new SettingsPg(pool),
+    defaults: { ...config.business, slaHours: config.slaHours },
+    unitOfWork, audit: recordAudit, clock,
+  });
+  const cancellationSettlement = createCancellationSettlement({ payments: paymentsRepo, enqueue: enqueueEvent, settings });
+
+  // Instancia única de TicketsPg para compartir entre openTicket y householdTickets
+  const tickets = new TicketsPg(pool);
+  const openTicket = createOpenTicket({ tickets, clock: clock, settings });
+  const idempotency = new IdempotencyStorePg(pool);
+  const trackingQueries = new TrackingQueriesPg(pool);
+  const checkout = createCheckoutService({
+    payments: paymentsRepo,
+    methods: paymentMethodsRepo,
+    bookings: bookingsRepo,
+    supply: bookingSupply,
+    enqueue: enqueueEvent,
+    gateway: adapters.gateway,
+    unitOfWork,
+    clock: clock,
+    settings,
+  });
+  // Worker (CP7.2): primero lo idempotente (tiempo real, reembolso con referencia por evento) y `notificar` al final,
+  // así un fallo del publicador se reintenta sin duplicar notificaciones.
+  const outboxProcessor = createOutboxProcessor({
+    queue: outbox,
+    handlers: [
+      createRealtimeRelay({ snapshots: trackingQueries, publisher: adapters.publisher }),
+      createRefundProcessor({ payments: paymentsRepo, gateway: adapters.gateway }),
+      async (e) => { await notify(e); },
+      // El correo va al final y nunca lanza: un fallo de Brevo no repite el evento (duplicaría las notificaciones).
+      emailNotifier,
+    ],
+    clock: clock,
+    logger,
+  });
+
+  const worker: Container['internal']['worker'] = {
+    processOutbox: (onlyIds) => outboxProcessor.processBatch(onlyIds),
+    expireHolds: (scope) => checkout.expireHolds(scope),
+    purgeIdempotency: () => idempotency.purgeExpired(),
+  };
+  const tickSecret = config.workerTickSecret;
+
+  return {
+    logger,
+    adapters,
+    internal: { notify, worker },
+    close: async () => {
+      await pool.end();
+    },
+    http: {
+      originsCors: config.http.corsOrigins,
+      globalRateLimitPerMinute: config.http.globalRateLimitPerMinute,
+      trustProxy: config.http.trustProxy,
+      ...(tickSecret ? { workerTick: { secret: tickSecret, run: () => runWorkerTick(worker, { logger }) } } : {}),
+    },
+    cases: {
+      health: {
+        query: createHealthQuery({ probes: [new ProcessProbe()], clock }),
+        queryReadiness: createHealthQuery({ probes: readinessProbes, clock, timeoutMs: 3000 }),
+      },
+      identity: {
+        authenticate: createAuthenticate({ tokenVerifier: adapters.tokenVerifier, profiles: actorProfiles }),
+        authorize: createAuthorize({ managerActivation: new ManagerActivationPg(pool) }),
+        checkActiveSession: createCheckActiveSession({ authAdmin: adapters.authAdmin }),
+        accounts: accountService,
+        registration: createRegistrationService({
+          auth: adapters.authAdmin,
+          accounts,
+          unitOfWork,
+          storage: adapters.storage,
+          fileInspector,
+          registerPendingCompany: createRegisterPendingCompany({ companies: new CompaniesPg(pool) }),
+          openCompanyVerification,
+          enqueueEvent,
+          confirmEmailOnCreate: config.auth.confirmEmailOnCreate,
+        }),
+        profile: createProfileService({
+          profiles: new OwnProfilesPg(pool),
+          accounts,
+          unitOfWork,
+          openTicket,
+          audit: recordAudit,
+        }),
+        householdData,
+        reverseGeocoding: createReverseGeocodingService({ geocoding: adapters.geocoding, clock }),
+      },
+      catalog: createCatalogService({ queries: new ComparisonQueriesPg(pool), clock: clock }),
+      bookings: createBookingService({
+        bookings: bookingsRepo,
+        idempotency,
+        supply: bookingSupply,
+        addresses: householdData,
+        unitOfWork,
+        clock: clock,
+        settings,
+      }),
+      payments: {
+        methods: createPaymentMethodService({ methods: paymentMethodsRepo, gateway: adapters.gateway, unitOfWork }),
+        checkout,
+        history: createPaymentHistoryService({ queries: new PaymentHistoryPg(pool, cipher) }),
+        // Las páginas del simulador existen solo con el simulador activo y fuera de producción (D-13).
+        simulator: {
+          enabled: config.payments.provider === 'simulator' && config.environment !== 'production',
+          tokenize: (lastDigits) => adapters.gateway.issueToken(lastDigits),
+          pay: async (reference, result) => {
+            const r = await adapters.gateway.pay(reference, result);
+            return { body: r.cuerpo, signature: r.firma };
+          },
+        },
+      },
+      notifications: {
+        preferences: createPreferencesService({ preferences: notificationPreferences, unitOfWork }),
+        inbox: createNotificationService({ notifications }),
+        devices: deviceService,
+      },
+      tracking: createTrackingService({ queries: trackingQueries }),
+      company: {
+        management: createCompanyManagementService({
+          companies: new CompanyAdminPg(pool),
+          verificationHistory: (companyId, tx) => companyVerifications.history(companyId, tx),
+          openVerification: openCompanyVerification,
+          storage: adapters.storage,
+          fileInspector,
+          enqueue: enqueueEvent,
+          unitOfWork,
+        }),
+        insights: createCompanyInsightsService({
+          queries: new CompanyInsightsPg(pool),
+          reportReview: (companyId, reviewId, tx) => reviewsRepo.report(companyId, reviewId, tx),
+          audit: recordAudit,
+          unitOfWork,
+          clock: clock,
+          settings,
+        }),
+        tickets: createCompanyTicketService({
+          tickets,
+          openTicket,
+          enqueue: enqueueEvent,
+          unitOfWork,
+          companyOwnsBooking: (companyId, bookingId) => companyBookingQueries.belongs(companyId, bookingId),
+        }),
+        bookings: createCompanyBookingService({
+          queries: companyBookingQueries,
+          transitions: bookingsRepo,
+          tracking: trackingEvents,
+          supply: bookingSupply,
+          settlement: cancellationSettlement,
+          enqueue: enqueueEvent,
+          audit: recordAudit,
+          unitOfWork,
+          timeZone: BUSINESS_TIME_ZONE,
+        }),
+        schedule: createScheduleService({ slots: new CompanySlotsPg(pool), schedule: new ScheduleQueriesPg(pool), unitOfWork, clock: clock }),
+        team: createTeamService({
+          accounts: accountService,
+          people: new CompanyPeoplePg(pool),
+          skills: new StaffSkillsPg(pool),
+          workload: new StaffBookingsPg(pool, cipher),
+          openVerification: (staffId, documents, tx) => staffVerifications.open(staffId, documents, tx),
+          verificationHistory: (staffId, tx) => staffVerifications.history(staffId, tx),
+          storage: adapters.storage,
+          fileInspector,
+          enqueue: enqueueEvent,
+          unitOfWork,
+        }),
+      },
+      staff: {
+        assignments: createFieldOperationsService({
+          bookings: new StaffBookingsPg(pool, cipher),
+          tracking: trackingEvents,
+          incidents,
+          storage: adapters.storage,
+          fileInspector,
+          enqueue: enqueueEvent,
+          unitOfWork,
+        }),
+      },
+      admin: {
+        certification: createCertificationService({
+          queries: new AdminReviewQueriesPg(pool),
+          companyVerifications,
+          staffVerifications,
+          companyStatus,
+          identity: new AdminIdentityPg(pool),
+          storage: adapters.storage,
+          audit: recordAudit,
+          enqueue: enqueueEvent,
+          unitOfWork,
+        }),
+        accounts: createAdminAccountsService({ queries: new AdminAccountQueriesPg(pool), accounts: accountService }),
+        payments: createAdminPaymentsService({
+          queries: new AdminPaymentQueriesPg(pool),
+          changes: new AdminPaymentsPg(pool),
+          gateway: adapters.gateway,
+          companyStatus,
+          enqueue: enqueueEvent,
+          audit: recordAudit,
+          unitOfWork,
+          timeZone: BUSINESS_TIME_ZONE,
+          settings,
+        }),
+        support: createAdminSupportService({ tickets, incidents, enqueue: enqueueEvent, audit: recordAudit, unitOfWork, clock: clock }),
+        moderation: createReviewModerationService({ reviews: reviewsRepo, audit: recordAudit, unitOfWork }),
+        bookings: createAdminBookingService({
+          bookings: bookingsRepo, supply: bookingSupply, settlement: cancellationSettlement, enqueue: enqueueEvent, audit: recordAudit, unitOfWork,
+        }),
+        settings,
+        bookingQueries: createAdminBookingQueryService({ queries: new AdminBookingQueriesPg(pool), audit: recordAudit }),
+        reports: createReportsService({ queries: new ReportQueriesPg(pool), clock: clock, timeZone: BUSINESS_TIME_ZONE }),
+        catalog: createCatalogAdminService({ catalog: new CatalogAdminPg(pool), audit: recordAudit, unitOfWork }),
+        auditLog: createAuditLogService({ queries: new AuditLogQueriesPg(pool) }),
+      },
+      reviews: createReviewService({ reviews: reviewsRepo, bookings: bookingsRepo, enqueue: enqueueEvent, unitOfWork }),
+      bookingCancellation: createBookingCancellationService({
+        bookings: bookingsRepo,
+        settlement: cancellationSettlement,
+        supply: bookingSupply,
+        enqueue: enqueueEvent,
+        unitOfWork,
+        settings,
+      }),
+      support: {
+        householdTickets: createHouseholdTicketService({
+          tickets,
+          openTicket,
+          enqueue: enqueueEvent,
+          unitOfWork,
+          ownsBooking: async (householdId, bookingId) => (await bookingsRepo.getForHousehold(householdId, bookingId)) !== null,
+        }),
+      },
+    },
+  };
+}

@@ -1,0 +1,45 @@
+import type { AdminBookingQueryService, AdminBookingService, BookingCancellationService, BookingService, FieldOperationsService } from './bookings/contract.js';
+import type { TrackingService } from './tracking/contract.js';
+import type { CertificationService, SettingsService } from './administration/contract.js';
+import type { ReviewModerationService, ReviewService } from './reviews/contract.js';
+import type { CatalogAdminService, CatalogService, CompanyManagementService } from './catalog/contract.js';
+import type { ReportsService } from './reports/contract.js';
+import type { AuditLogService } from './audit/contract.js';
+import type { CompanyBookingService, CompanyInsightsService, ScheduleService, TeamService } from './company_operations/contract.js';
+import type { ReadinessQuery, HealthQuery } from './health/contract.js';
+import type {
+  AccountService, AdminAccountsService, Authenticate, Authorize, CheckActiveSession, HouseholdDataService, ReverseGeocodingService, ProfileService, RegistrationService,
+} from './identity/contract.js';
+import type { AdminSupportService, CompanyTicketService, HouseholdTicketService } from './support/contract.js';
+import type { DeviceService, NotificationService, PreferencesService } from './notifications/contract.js';
+import type { AdminPaymentsService, CheckoutService, GatewaySimulator, PaymentHistoryService, PaymentMethodService } from './payments/contract.js';
+
+/** Agregado de contratos que recibe la capa de interfaces (lo arma `composition/container.ts`). */
+export interface UseCases {
+  health: { query: HealthQuery; queryReadiness: ReadinessQuery };
+  identity: {
+    authenticate: Authenticate; authorize: Authorize; checkActiveSession: CheckActiveSession;
+    accounts: AccountService; registration: RegistrationService; profile: ProfileService; householdData: HouseholdDataService;
+    reverseGeocoding: ReverseGeocodingService;
+  };
+  catalog: CatalogService;
+  bookings: BookingService;
+  bookingCancellation: BookingCancellationService;
+  tracking: TrackingService;
+  reviews: ReviewService;
+  /** Rol empresa (Nivel 4). */
+  company: { management: CompanyManagementService; team: TeamService; schedule: ScheduleService; bookings: CompanyBookingService;
+    insights: CompanyInsightsService; tickets: CompanyTicketService;
+  };
+  /** Rol personal (Nivel 5): asignaciones, acciones en campo e incidencias. */
+  staff: { assignments: FieldOperationsService };
+  /** Rol administrador (Nivel 6). */
+  admin: {
+    certification: CertificationService; accounts: AdminAccountsService; payments: AdminPaymentsService;
+    support: AdminSupportService; moderation: ReviewModerationService; bookings: AdminBookingService; bookingQueries: AdminBookingQueryService; settings: SettingsService;
+    reports: ReportsService; catalog: CatalogAdminService; auditLog: AuditLogService;
+  };
+  payments: { methods: PaymentMethodService; checkout: CheckoutService; history: PaymentHistoryService; simulator: GatewaySimulator };
+  notifications: { preferences: PreferencesService; inbox: NotificationService; devices: DeviceService };
+  support: { householdTickets: HouseholdTicketService };
+}

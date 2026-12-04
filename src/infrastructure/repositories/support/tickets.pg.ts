@@ -1,0 +1,237 @@
+import { randomInt } from 'node:crypto';
+import type { Pool } from 'pg';
+import type { Transaction } from '../../../domain/common/unit-of-work.js';
+import type {
+  AdminTicketDetail, AdminTickets, AdminTicketSummary, NewTicket, TicketDetail, TicketMessage, TicketPriority, TicketSummary, Tickets, TicketState, TicketType,
+} from '../../../domain/support/repositories/tickets.js';
+import type { Mandate } from '../../../shared/mandate.js';
+import { Conflict } from '../../../shared/errors.js';
+import { PgRepository } from '../pg-repository.js';
+
+/** Tickets y sus mensajes (módulo support, §5.3). */
+export const MANDATE: Mandate = 'LE';
+
+/** Código legible para el cliente: `TK-` + 6 caracteres Crockford (§7.2). */
+const ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+export function ticketCode(): string {
+  return `TK-${Array.from({ length: 6 }, () => ALPHABET[randomInt(ALPHABET.length)]).join('')}`;
+}
+
+/**
+ * Condición de dueño de un ticket, con el id del dueño en `$2` (RS-07). Es un mapa fijo para que en el SQL solo se
+ * interpole texto del código (S6).
+ */
+const OWNER_CONDITION = {
+  household: 't.id_usuario = $2',
+  company: companyOwns('$2'),
+  admin: 't.id_ticket = $2',
+} as const;
+type TicketOwner = keyof typeof OWNER_CONDITION;
+
+export class TicketsPg extends PgRepository implements Tickets, AdminTickets {
+  constructor(pool: Pool, private readonly newCode: () => string = ticketCode) {
+    super(pool);
+  }
+
+  async open(t: NewTicket, tx: Transaction): Promise<{ ticketId: string; code: string }> {
+    // `on conflict do nothing`: un código repetido no aborta la transacción; se reintenta con otro.
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const code = this.newCode();
+      const r = await this.query<{ id: string }>(tx,
+        `insert into public.ticket_soporte (id_usuario, id_responsable, id_reserva, codigo_ticket, tipo, prioridad, sla_vencimiento)
+         values ($1, $2, $3, $4, $5::public.tipo_ticket, $6::public.prioridad_ticket, $7)
+         on conflict (codigo_ticket) do nothing
+         returning id_ticket as id`,
+        [t.householdId ?? null, t.managerId ?? null, t.bookingId ?? null, code, t.type, t.priority, t.slaDue]);
+      const ticketId = r.rows[0]?.id;
+      if (!ticketId) continue;
+      await this.query(tx,
+        `insert into public.mensaje_ticket (id_ticket, id_usuario, id_responsable, contenido) values ($1, $2, $3, $4)`,
+        [ticketId, t.householdId ?? null, t.managerId ?? null, t.firstMessage]);
+      return { ticketId, code };
+    }
+    throw new Conflict('No se pudo generar el código del ticket', 'duplicate_code');
+  }
+
+  async listForHousehold(householdId: string, page: { limit: number; offset: number }): Promise<{ items: TicketSummary[]; total: number }> {
+    const r = await this.query<{
+      id_ticket: string; codigo_ticket: string; tipo: string; prioridad: string; estado_ticket: TicketState;
+      id_reserva: string | null; sla_vencimiento: Date | null; fecha_creacion: Date; fecha_actualizacion: Date;
+      total: string;
+    }>(undefined,
+      `select id_ticket, codigo_ticket, tipo, prioridad, estado_ticket, id_reserva, sla_vencimiento, fecha_creacion, fecha_actualizacion,
+              count(*) over () as total
+       from public.ticket_soporte
+       where id_usuario = $1
+       order by fecha_creacion desc, id_ticket
+       limit $2 offset $3`,
+      [householdId, page.limit, page.offset]);
+
+    const items: TicketSummary[] = r.rows.map((row) => ({
+      ticketId: row.id_ticket,
+      code: row.codigo_ticket,
+      type: row.tipo as 'problema_servicio' | 'cobro_incorrecto' | 'cancelacion' | 'calidad' | 'otro',
+      priority: row.prioridad as 'alta' | 'media' | 'baja',
+      state: row.estado_ticket,
+      bookingId: row.id_reserva,
+      slaDue: row.sla_vencimiento,
+      createdAt: row.fecha_creacion,
+      updatedAt: row.fecha_actualizacion,
+    }));
+
+    const total = r.rows[0] ? Number(r.rows[0].total) : 0;
+    return { items, total };
+  }
+
+  async getForHousehold(householdId: string, ticketId: string, tx?: Transaction): Promise<TicketDetail | null> {
+    return this.loadDetail(ticketId, 'household', householdId, tx);
+  }
+
+  async addHouseholdMessage(ticketId: string, householdId: string, content: string, tx: Transaction): Promise<TicketMessage> {
+    // Si soporte ya había respondido, el ticket vuelve a quedar en proceso.
+    await this.query(tx, "update public.ticket_soporte set estado_ticket = 'en_proceso' where id_ticket = $1 and estado_ticket = 'respondido'", [ticketId]);
+    const r = await this.query<{ id_mensaje: string; fecha_creacion: Date }>(tx,
+      'insert into public.mensaje_ticket (id_ticket, id_usuario, contenido) values ($1, $2, $3) returning id_mensaje, fecha_creacion',
+      [ticketId, householdId, content]);
+    const row = r.rows[0]!;
+    return { messageId: row.id_mensaje, author: 'hogar', content, createdAt: row.fecha_creacion };
+  }
+
+  async listForCompany(companyId: string, page: { limit: number; offset: number }): Promise<{ items: TicketSummary[]; total: number }> {
+    const r = await this.query<{
+      id_ticket: string; codigo_ticket: string; tipo: string; prioridad: string; estado_ticket: TicketState;
+      id_reserva: string | null; sla_vencimiento: Date | null; fecha_creacion: Date; fecha_actualizacion: Date; total: string;
+    }>(undefined,
+      `select t.id_ticket, t.codigo_ticket, t.tipo, t.prioridad, t.estado_ticket, t.id_reserva, t.sla_vencimiento, t.fecha_creacion,
+              t.fecha_actualizacion, count(*) over () as total
+         from public.ticket_soporte t
+        where ${companyOwns('$1')}
+        order by t.fecha_creacion desc, t.id_ticket
+        limit $2 offset $3`, [companyId, page.limit, page.offset]);
+    return {
+      total: r.rows[0] ? Number(r.rows[0].total) : 0,
+      items: r.rows.map((row) => ({
+        ticketId: row.id_ticket, code: row.codigo_ticket, type: row.tipo as TicketType, priority: row.prioridad as TicketPriority,
+        state: row.estado_ticket, bookingId: row.id_reserva, slaDue: row.sla_vencimiento, createdAt: row.fecha_creacion, updatedAt: row.fecha_actualizacion,
+      })),
+    };
+  }
+
+  async getForCompany(companyId: string, ticketId: string, tx?: Transaction): Promise<TicketDetail | null> {
+    return this.loadDetail(ticketId, 'company', companyId, tx);
+  }
+
+  async addManagerMessage(ticketId: string, managerId: string, content: string, tx: Transaction): Promise<TicketMessage> {
+    await this.query(tx, "update public.ticket_soporte set estado_ticket = 'en_proceso' where id_ticket = $1 and estado_ticket = 'respondido'", [ticketId]);
+    const r = await this.query<{ id_mensaje: string; fecha_creacion: Date }>(tx,
+      'insert into public.mensaje_ticket (id_ticket, id_responsable, contenido) values ($1, $2, $3) returning id_mensaje, fecha_creacion',
+      [ticketId, managerId, content]);
+    const row = r.rows[0]!;
+    return { messageId: row.id_mensaje, author: 'empresa', content, createdAt: row.fecha_creacion };
+  }
+
+  async listForAdmin(
+    filter: { state?: TicketState; priority?: TicketPriority; sla?: 'vencido' | 'por_vencer' }, now: Date, warnUntil: Date,
+    page: { limit: number; offset: number },
+  ): Promise<{ items: AdminTicketSummary[]; total: number }> {
+    // SLA: vencido = ya pasó y no está resuelto; por vencer = vence entre ahora y `warnUntil`.
+    const where = `where ($1::public.estado_ticket is null or t.estado_ticket = $1::public.estado_ticket)
+                     and ($2::public.prioridad_ticket is null or t.prioridad = $2::public.prioridad_ticket)
+                     and ($3::text is null
+                          or ($3::text = 'vencido' and t.estado_ticket <> 'resuelto' and t.sla_vencimiento < $4::timestamptz)
+                          or ($3::text = 'por_vencer' and t.estado_ticket <> 'resuelto' and t.sla_vencimiento >= $4::timestamptz and t.sla_vencimiento < $5::timestamptz))`;
+    const params = [filter.state ?? null, filter.priority ?? null, filter.sla ?? null, now, warnUntil];
+    const [rows, count] = await Promise.all([
+      this.query<{
+        id_ticket: string; codigo_ticket: string; tipo: TicketType; prioridad: TicketPriority; estado_ticket: TicketState; id_reserva: string | null;
+        sla_vencimiento: Date | null; fecha_creacion: Date; fecha_actualizacion: Date; id_usuario: string | null; id_administrador: string | null;
+      }>(undefined,
+        `select t.id_ticket, t.codigo_ticket, t.tipo, t.prioridad, t.estado_ticket, t.id_reserva, t.sla_vencimiento, t.fecha_creacion,
+                t.fecha_actualizacion, t.id_usuario, t.id_administrador
+           from public.ticket_soporte t ${where}
+          order by t.sla_vencimiento nulls last, t.fecha_creacion, t.id_ticket
+          limit $6 offset $7`, [...params, page.limit, page.offset]),
+      this.query<{ n: number }>(undefined, `select count(*)::int as n from public.ticket_soporte t ${where}`, params),
+    ]);
+    return {
+      total: count.rows[0]?.n ?? 0,
+      items: rows.rows.map((row) => ({
+        ticketId: row.id_ticket, code: row.codigo_ticket, type: row.tipo, priority: row.prioridad, state: row.estado_ticket, bookingId: row.id_reserva,
+        slaDue: row.sla_vencimiento, createdAt: row.fecha_creacion, updatedAt: row.fecha_actualizacion,
+        openedBy: row.id_usuario !== null ? 'hogar' as const : 'empresa' as const, assignedAdminId: row.id_administrador,
+      })),
+    };
+  }
+
+  async getForAdmin(ticketId: string, tx?: Transaction): Promise<AdminTicketDetail | null> {
+    const detail = await this.loadDetail(ticketId, 'admin', ticketId, tx);
+    if (!detail) return null;
+    const who = (await this.query<{ id_usuario: string | null; id_responsable: string | null; id_administrador: string | null }>(tx,
+      'select id_usuario, id_responsable, id_administrador from public.ticket_soporte where id_ticket = $1', [ticketId])).rows[0]!;
+    return {
+      ...detail, openedBy: who.id_usuario !== null ? 'hogar' : 'empresa', householdId: who.id_usuario, managerId: who.id_responsable,
+      assignedAdminId: who.id_administrador,
+    };
+  }
+
+  async lockForAdmin(ticketId: string, tx: Transaction): Promise<{ state: TicketState; householdId: string | null; managerId: string | null } | null> {
+    const r = (await this.query<{ estado_ticket: TicketState; id_usuario: string | null; id_responsable: string | null }>(tx,
+      'select estado_ticket, id_usuario, id_responsable from public.ticket_soporte where id_ticket = $1 for update', [ticketId])).rows[0];
+    return r ? { state: r.estado_ticket, householdId: r.id_usuario, managerId: r.id_responsable } : null;
+  }
+
+  async assign(ticketId: string, adminId: string, tx: Transaction): Promise<void> {
+    await this.query(tx,
+      `update public.ticket_soporte set id_administrador = $2,
+              estado_ticket = case when estado_ticket = 'abierto' then 'en_proceso'::public.estado_ticket else estado_ticket end
+        where id_ticket = $1`, [ticketId, adminId]);
+  }
+
+  async addAdminMessage(ticketId: string, adminId: string, content: string, tx: Transaction): Promise<TicketMessage> {
+    await this.query(tx, "update public.ticket_soporte set estado_ticket = 'respondido' where id_ticket = $1", [ticketId]);
+    const r = await this.query<{ id_mensaje: string; fecha_creacion: Date }>(tx,
+      'insert into public.mensaje_ticket (id_ticket, id_administrador, contenido) values ($1, $2, $3) returning id_mensaje, fecha_creacion',
+      [ticketId, adminId, content]);
+    const row = r.rows[0]!;
+    return { messageId: row.id_mensaje, author: 'soporte', content, createdAt: row.fecha_creacion };
+  }
+
+  async resolve(ticketId: string, resolution: string, tx: Transaction): Promise<void> {
+    await this.query(tx,
+      "update public.ticket_soporte set estado_ticket = 'resuelto', resolucion = $2, fecha_resolucion = now() where id_ticket = $1", [ticketId, resolution]);
+  }
+
+  /** Detalle con su hilo, si la condición de `owner` (con el dueño en `$2`) se cumple; si no, null (RS-07). */
+  private async loadDetail(ticketId: string, owner: TicketOwner, ownerId: string, tx?: Transaction): Promise<TicketDetail | null> {
+    const t = (await this.query<{
+      codigo_ticket: string; tipo: string; prioridad: string; estado_ticket: TicketState; id_reserva: string | null;
+      sla_vencimiento: Date | null; fecha_creacion: Date; fecha_actualizacion: Date; resolucion: string | null; fecha_resolucion: Date | null;
+    }>(tx,
+      `select t.codigo_ticket, t.tipo, t.prioridad, t.estado_ticket, t.id_reserva, t.sla_vencimiento, t.fecha_creacion, t.fecha_actualizacion,
+              t.resolucion, t.fecha_resolucion
+         from public.ticket_soporte t where t.id_ticket = $1 and ${OWNER_CONDITION[owner]}`, [ticketId, ownerId])).rows[0];
+    if (!t) return null;
+    const messages = (await this.query<{ id_mensaje: string; contenido: string; fecha_creacion: Date; id_responsable: string | null; id_administrador: string | null }>(tx,
+      `select id_mensaje, contenido, fecha_creacion, id_responsable, id_administrador
+         from public.mensaje_ticket where id_ticket = $1 order by fecha_creacion, id_mensaje`, [ticketId])).rows;
+    return {
+      ticketId, code: t.codigo_ticket, type: t.tipo as TicketType, priority: t.prioridad as TicketPriority, state: t.estado_ticket,
+      bookingId: t.id_reserva, slaDue: t.sla_vencimiento, createdAt: t.fecha_creacion, updatedAt: t.fecha_actualizacion,
+      resolution: t.resolucion, resolvedAt: t.fecha_resolucion,
+      // El autor sale de la FK que tiene el mensaje; el id del administrador nunca se expone.
+      messages: messages.map((m) => ({
+        messageId: m.id_mensaje, content: m.contenido, createdAt: m.fecha_creacion,
+        author: m.id_responsable !== null ? 'empresa' as const : m.id_administrador !== null ? 'soporte' as const : 'hogar' as const,
+      })),
+    };
+  }
+}
+
+/**
+ * Tickets de una empresa: los que abrieron sus responsables y los de sus reservas (§6.5). `param` es el marcador del
+ * id de la empresa (`$1`, `$2`…), siempre uno fijo del código: el valor va como parámetro, nunca en el texto.
+ */
+function companyOwns(param: '$1' | '$2'): string {
+  return `(t.id_responsable in (select re.id_responsable from public.responsable_empresa re where re.id_empresa = ${param})
+  or t.id_reserva in (select r.id_reserva from public.reserva r where r.id_empresa = ${param}))`;
+}

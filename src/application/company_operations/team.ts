@@ -1,0 +1,233 @@
+import { randomUUID } from 'node:crypto';
+import type { FileInspector } from '../../domain/common/file-inspector.js';
+import type { FileStorage } from '../../domain/common/file-storage.js';
+import type { UnitOfWork } from '../../domain/common/unit-of-work.js';
+import type { ActorContext } from '../../domain/identity/actor.js';
+import { Conflict, ValidationError, NotFound } from '../../shared/errors.js';
+import {
+  STAFF_DOCUMENT_TYPES, type OpenStaffVerification, type StaffDocumentType, type StaffVerificationDocument, type StaffVerificationHistory,
+} from '../administration/contract.js';
+import type { EnqueueEvent } from '../audit/contract.js';
+import type { StaffWorkload } from '../bookings/contract.js';
+import { scheduleProblem, type CatalogStaffSkills, type WeeklySlot } from '../catalog/contract.js';
+import type { AccountService, CompanyPeople, StaffAvailability, StaffMember } from '../identity/contract.js';
+import type { StaffDetail, StaffDocumentUpload, StaffView, TeamService } from './contract.js';
+
+export interface TeamDeps {
+  accounts: AccountService;
+  people: CompanyPeople;
+  skills: CatalogStaffSkills;
+  workload: StaffWorkload;
+  openVerification: OpenStaffVerification;
+  verificationHistory: StaffVerificationHistory;
+  storage: Pick<FileStorage, 'upload' | 'delete' | 'signedUrl'>;
+  fileInspector: FileInspector;
+  enqueue: EnqueueEvent;
+  unitOfWork: UnitOfWork;
+  newId?: () => string;
+}
+
+const DOCUMENTS_BUCKET = 'documentos-verificacion' as const;
+const PHOTO_BUCKET = 'perfiles' as const;
+
+/**
+ * Equipo de la empresa (CP4.2). Crear personal es una sola operación: credencial y perfil (identity), categorías y
+ * horario (catalog) y verificación con sus documentos (administration) quedan en la misma transacción; si algo
+ * falla no queda credencial ni archivos (compensación, §6.3).
+ */
+export function createTeamService(deps: TeamDeps): TeamService {
+  const newId = deps.newId ?? randomUUID;
+  const staffNotFound = () => new NotFound('Personal no encontrado', 'staff_not_found');
+
+  function companyOf(actor: ActorContext): string {
+    if (!actor.companyId) throw new NotFound('Recurso no encontrado');
+    return actor.companyId;
+  }
+
+  async function ownStaff(actor: ActorContext, staffId: string): Promise<StaffMember> {
+    const member = await deps.people.getStaff(companyOf(actor), staffId);
+    if (!member) throw staffNotFound();
+    return member;
+  }
+
+  async function view(m: StaffMember): Promise<StaffView> {
+    const { photoPath, ...rest } = m;
+    return {
+      ...rest,
+      photoUrl: photoPath ? await deps.storage.signedUrl(PHOTO_BUCKET, photoPath) : null,
+      assignable: m.verificationStatus === 'aprobada' && m.accountStatus === 'activa' && m.availability === 'disponible',
+    };
+  }
+
+  async function detail(companyId: string, staffId: string): Promise<StaffDetail> {
+    const member = await deps.people.getStaff(companyId, staffId);
+    if (!member) throw staffNotFound();
+    const [skills, verifications] = await Promise.all([deps.skills.get(staffId), deps.verificationHistory(staffId)]);
+    return { ...(await view(member)), categoryIds: skills.categoryIds, schedule: skills.schedule, verifications };
+  }
+
+  function validateSchedule(schedule: readonly WeeklySlot[]): void {
+    const problem = scheduleProblem(schedule);
+    if (problem) throw new ValidationError(problem, undefined, 'invalid_schedule');
+  }
+
+  /** Los dos documentos del personal (D-31), inspeccionados por su contenido real antes de subir nada (D-10). */
+  async function inspectDocuments(documents: readonly StaffDocumentUpload[]) {
+    const types = documents.map((d) => d.type).sort();
+    if (types.join() !== [...STAFF_DOCUMENT_TYPES].sort().join()) {
+      throw new ValidationError('Adjunte la cédula y los antecedentes penales', undefined, 'incomplete_documents');
+    }
+    return Promise.all(documents.map(async (d) => ({ type: d.type as StaffDocumentType, file: await deps.fileInspector.inspectDocument(d.content) })));
+  }
+
+  async function uploadDocuments(companyId: string, inspected: Awaited<ReturnType<typeof inspectDocuments>>, uploaded: string[]): Promise<StaffVerificationDocument[]> {
+    const docs: StaffVerificationDocument[] = [];
+    for (const { type, file } of inspected) {
+      // Todo lo de una empresa vive bajo su carpeta (como sus documentos y su logo).
+      const storagePath = `empresas/${companyId}/personal/${newId()}.${file.extension}`;
+      await deps.storage.upload(DOCUMENTS_BUCKET, storagePath, file.content, file.mime);
+      uploaded.push(storagePath);
+      docs.push({ type, storagePath });
+    }
+    return docs;
+  }
+
+  const compensateFiles = (uploaded: string[]) => (uploaded.length > 0 ? deps.storage.delete(DOCUMENTS_BUCKET, uploaded).catch(() => undefined) : Promise.resolve());
+  const badCategories = (missing: string[]) => new ValidationError('Alguna categoría no existe', { categorias: missing }, 'invalid_category');
+
+  return {
+    listManagers: (actor) => deps.people.listManagers(companyOf(actor)),
+
+    async inviteManager(actor, input) {
+      const companyId = companyOf(actor);
+      const { profileId } = await deps.accounts.create(actor, {
+        role: 'responsable', email: input.email, password: input.password, firstNames: input.firstNames, lastNames: input.lastNames,
+        policyVersion: input.policyVersion,
+      });
+      const manager = (await deps.people.listManagers(companyId)).find((m) => m.managerId === profileId);
+      if (!manager) throw new NotFound('Responsable no encontrado', 'manager_not_found');
+      return manager;
+    },
+
+    async listStaff(actor) {
+      return Promise.all((await deps.people.listStaff(companyOf(actor))).map(view));
+    },
+
+    async createStaff(actor, input, documents) {
+      const companyId = companyOf(actor);
+      validateSchedule(input.schedule);
+      const inspected = await inspectDocuments(documents);
+      const uploaded: string[] = [];
+      let staffId: string;
+      try {
+        const docs = await uploadDocuments(companyId, inspected, uploaded);
+        ({ profileId: staffId } = await deps.accounts.create(actor, {
+          role: 'personal', email: input.email, password: input.password, firstNames: input.firstNames, lastNames: input.lastNames,
+          policyVersion: input.policyVersion, zoneId: input.zoneId,
+          withinTransaction: async (tx, id) => {
+            const { missing } = await deps.skills.setCategories(id, input.categoryIds, tx);
+            if (missing.length > 0) throw badCategories(missing);
+            await deps.skills.setSchedule(id, input.schedule, tx);
+            await deps.openVerification(id, docs, tx);
+            await deps.enqueue({ eventType: 'verificacion_pendiente', aggregate: 'personal', aggregateId: id }, tx);
+          },
+        }));
+      } catch (e) {
+        await compensateFiles(uploaded);
+        throw e;
+      }
+      return detail(companyId, staffId);
+    },
+
+    async getStaff(actor, staffId) {
+      return detail(companyOf(actor), staffId);
+    },
+
+    async updateStaff(actor, staffId, changes) {
+      const companyId = companyOf(actor);
+      if (changes.schedule) validateSchedule(changes.schedule);
+      await deps.unitOfWork.run(async (tx) => {
+        const result = await deps.people.updateStaff(companyId, staffId, {
+          ...(changes.firstNames !== undefined ? { firstNames: changes.firstNames } : {}),
+          ...(changes.lastNames !== undefined ? { lastNames: changes.lastNames } : {}),
+          ...(changes.zoneId !== undefined ? { zoneId: changes.zoneId } : {}),
+          ...(changes.availability !== undefined ? { availability: changes.availability } : {}),
+        }, tx);
+        if (result === 'not_found') throw staffNotFound();
+        // La FK solo garantiza que la zona existe; la pertenencia a la empresa la valida la aplicación (CP4.2).
+        if (result === 'zone_not_in_company') throw new ValidationError('La zona no pertenece a su empresa', undefined, 'invalid_zone');
+        if (changes.categoryIds) {
+          const { missing } = await deps.skills.setCategories(staffId, changes.categoryIds, tx);
+          if (missing.length > 0) throw badCategories(missing);
+        }
+        if (changes.schedule) await deps.skills.setSchedule(staffId, changes.schedule, tx);
+      });
+      return detail(companyId, staffId);
+    },
+
+    async updateOwnAvailability(actor, availability: StaffAvailability) {
+      if (actor.role !== 'personal') throw new NotFound('Recurso no encontrado');
+      const companyId = companyOf(actor);
+      await deps.unitOfWork.run(async (tx) => {
+        // CO-2: con una reserva en camino o en ejecución no se pasa a no disponible ni a vacaciones.
+        if (availability !== 'disponible' && (await deps.workload.hasActiveWork(actor.profileId, tx))) {
+          throw new Conflict('No puede dejar de estar disponible con una reserva en camino o en ejecución', 'staff_on_duty');
+        }
+        const result = await deps.people.updateStaff(companyId, actor.profileId, { availability }, tx);
+        if (result !== 'ok') throw staffNotFound();
+      });
+      return detail(companyId, actor.profileId);
+    },
+
+    async editStaffCredentials(actor, staffId, changes) {
+      await ownStaff(actor, staffId);
+      await deps.accounts.editCredentials(actor, { role: 'personal', profileId: staffId }, changes);
+    },
+
+    async suspendStaff(actor, staffId) {
+      await ownStaff(actor, staffId);
+      await deps.accounts.suspend(actor, { role: 'personal', profileId: staffId });
+    },
+
+    async reactivateStaff(actor, staffId) {
+      await ownStaff(actor, staffId);
+      await deps.accounts.reactivate(actor, { role: 'personal', profileId: staffId });
+    },
+
+    async removeStaff(actor, staffId) {
+      await ownStaff(actor, staffId);
+      return deps.accounts.remove(actor, { role: 'personal', profileId: staffId });
+    },
+
+    resubmitStaffDocuments: (actor, staffId, documents) => resubmit(actor, staffId, documents),
+
+    async resubmitOwnDocuments(actor, documents) {
+      if (actor.role !== 'personal') throw new NotFound('Recurso no encontrado');
+      return resubmit(actor, actor.profileId, documents);
+    },
+  };
+
+  /** D-31: reenvío de la cédula y los antecedentes mientras el personal no esté verificado (por su empresa o él mismo). */
+  async function resubmit(actor: ActorContext, staffId: string, documents: readonly StaffDocumentUpload[]): Promise<StaffDetail> {
+    const companyId = companyOf(actor);
+    // Primero la propiedad (404), después los archivos: un id ajeno no revela nada (RS-07).
+    const member = await ownStaff(actor, staffId);
+    if (member.verificationStatus === 'aprobada') {
+      throw new Conflict('El personal ya está verificado: sus documentos no se reemplazan', 'staff_verified');
+    }
+    const inspected = await inspectDocuments(documents);
+    const uploaded: string[] = [];
+    try {
+      const docs = await uploadDocuments(companyId, inspected, uploaded);
+      await deps.unitOfWork.run(async (tx) => {
+        await deps.openVerification(staffId, docs, tx);
+        await deps.people.markVerificationPending(companyId, staffId, tx);
+        await deps.enqueue({ eventType: 'verificacion_pendiente', aggregate: 'personal', aggregateId: staffId }, tx);
+      });
+    } catch (e) {
+      await compensateFiles(uploaded);
+      throw e;
+    }
+    return detail(companyId, staffId);
+  }
+}

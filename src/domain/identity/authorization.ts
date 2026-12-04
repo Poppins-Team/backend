@@ -1,0 +1,109 @@
+import type { ActorContext } from './actor.js';
+import type { AdminLevel, Role } from './roles.js';
+
+/**
+ * Política de acceso (CP2.2): qué actor puede usar una ruta según su rol, su nivel, su `aal` y el estado de su
+ * cuenta y su empresa. Es pura: no lee la base ni conoce HTTP. Todo lo que no se permite explícitamente se niega
+ * (RS-06).
+ */
+
+/** `anonymous`: ruta pública sin token. `unregistered`: credencial válida todavía sin rol (D-33). */
+export type RouteRole = Role | 'anonymous' | 'unregistered';
+export type AccessMethod = 'get' | 'post' | 'put' | 'patch' | 'delete';
+/**
+ * `pending-company-read`: el responsable de una empresa pendiente puede usar esta ruta (D-30).
+ * `unverified-staff`: el personal todavía no verificado (pendiente o rechazado) puede usar esta ruta (D-31).
+ */
+export type RouteGate = 'standard' | 'pending-company-read' | 'unverified-staff';
+
+export interface AccessRequirement {
+  method: AccessMethod;
+  roles: readonly RouteRole[];
+  /** Solo para administradores: niveles admitidos. Sin `levels`, cualquier nivel. */
+  levels?: readonly AdminLevel[];
+  aal2: boolean;
+  gate: RouteGate;
+}
+
+export type AccessDenialCode =
+  | 'forbidden'
+  | 'aal2_required'
+  | 'account_inactive'
+  | 'staff_not_verified'
+  | 'company_not_certified'
+  | 'company_suspended';
+
+export type AccessDecision =
+  | { kind: 'allow' }
+  /** D-30: responsable invitado de una empresa ya certificada; se activa en su primer acceso y pasa. */
+  | { kind: 'activate-manager' }
+  | { kind: 'deny'; code: AccessDenialCode };
+
+/** Textos para el cliente: genéricos, sin datos internos. */
+export const ACCESS_DENIAL_MESSAGES: Readonly<Record<AccessDenialCode, string>> = {
+  forbidden: 'No tiene permiso para esta operación',
+  aal2_required: 'Esta operación requiere el segundo factor de autenticación',
+  account_inactive: 'No tiene acceso con esta cuenta',
+  staff_not_verified: 'Su cuenta todavía no está verificada',
+  company_not_certified: 'La empresa todavía no está certificada',
+  company_suspended: 'La empresa está suspendida: solo puede consultar',
+};
+
+const ALLOW: AccessDecision = { kind: 'allow' };
+const deny = (code: AccessDenialCode): AccessDecision => ({ kind: 'deny', code });
+
+export function evaluateAccess(actor: ActorContext, requirement: AccessRequirement): AccessDecision {
+  if (!requirement.roles.includes(actor.role)) return deny('forbidden');
+  if (actor.accountStatus === 'suspended') return deny('account_inactive');
+
+  if (actor.role === 'administrador') {
+    if (requirement.levels && (!actor.level || !requirement.levels.includes(actor.level))) return deny('forbidden');
+  }
+  // RS-05 / D-34: la ruta decide si exige aal2 (todo /admin/* lo exige).
+  if (requirement.aal2 && actor.aal !== 'aal2') return deny('aal2_required');
+
+  switch (actor.role) {
+    case 'administrador':
+    case 'hogar':
+      return ALLOW;
+    case 'personal':
+      // D-31: sin verificar solo entra a las rutas marcadas (reenviar sus documentos).
+      if (actor.verificationStatus === 'verified' || requirement.gate === 'unverified-staff') return ALLOW;
+      return deny('staff_not_verified');
+    case 'responsable':
+      // D-30: una empresa suspendida solo conserva la lectura.
+      if (actor.companyStatus === 'suspended') return requirement.method === 'get' ? ALLOW : deny('company_suspended');
+      // D-30: con la empresa pendiente solo entra a las rutas marcadas para ello (/yo, su empresa, su verificación).
+      if (actor.companyStatus !== 'certified') {
+        return requirement.gate === 'pending-company-read' ? ALLOW : deny('company_not_certified');
+      }
+      return actor.accountStatus === 'invited' ? { kind: 'activate-manager' } : ALLOW;
+  }
+}
+
+/**
+ * Capacidades de administrador por nivel (§6.4). Las rutas de administración declaran sus niveles con
+ * `levelsFor(capacidad)` en vez de repetir la lista.
+ */
+export const ADMIN_CAPABILITIES = {
+  manage_admins: ['superadmin'],
+  certify_companies: ['superadmin', 'operaciones'],
+  view_verification_documents: ['superadmin', 'operaciones'],
+  manage_accounts: ['superadmin', 'operaciones'],
+  view_accounts: ['superadmin', 'operaciones', 'soporte'],
+  support_operations: ['superadmin', 'operaciones', 'soporte'],
+  view_payments: ['superadmin', 'operaciones', 'soporte', 'finanzas'],
+  finance_operations: ['superadmin', 'finanzas'],
+  manage_catalog: ['superadmin', 'operaciones'],
+  view_reports: ['superadmin', 'operaciones', 'soporte', 'finanzas'],
+  view_audit_log: ['superadmin'],
+  view_bookings: ['superadmin', 'operaciones', 'soporte', 'finanzas'],
+  view_settings: ['superadmin', 'operaciones', 'soporte', 'finanzas'],
+  edit_settings: ['superadmin'],
+} as const satisfies Record<string, readonly AdminLevel[]>;
+
+export type AdminCapability = keyof typeof ADMIN_CAPABILITIES;
+
+export function levelsFor(capability: AdminCapability): readonly AdminLevel[] {
+  return ADMIN_CAPABILITIES[capability];
+}

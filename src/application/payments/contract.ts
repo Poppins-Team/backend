@@ -1,0 +1,121 @@
+import type { Transaction } from '../../domain/common/unit-of-work.js';
+import type { ActorContext } from '../../domain/identity/actor.js';
+import type { HouseholdPayment } from '../../domain/payments/repositories/payment-history.js';
+import type { CardBrand, PaymentMethod, PaymentMethodType } from '../../domain/payments/repositories/payment-methods.js';
+import type { AttemptResult, PaymentView } from '../../domain/payments/repositories/payments.js';
+import type { AdminPaymentDetail, AdminPaymentSummary, PaymentState, PendingRefund } from '../../domain/payments/repositories/admin-payments.js';
+export type { PaymentMethod, PaymentMethodType };
+export { CARD_BRANDS, PAYMENT_METHOD_TYPES, type CardBrand } from '../../domain/payments/repositories/payment-methods.js';
+
+export interface NewPaymentMethodInput {
+  type: PaymentMethodType;
+  /** Token que devolvió la página de tokenización de la pasarela. */
+  gatewayToken: string;
+  lastDigits: string;
+  /** M-010: solo para tarjetas. */
+  brand?: CardBrand;
+  expiry?: string;
+  isDefault?: boolean;
+}
+
+/** Métodos de pago del hogar (CP3.2). El token nunca sale en ninguna respuesta; `ultimos_digitos` solo lo ve su dueño. */
+export type { HouseholdPayment } from '../../domain/payments/repositories/payment-history.js';
+
+/** CO-3: historial de pagos del hogar. */
+export interface PaymentHistoryService {
+  list(actor: ActorContext, q: { page?: number; limit?: number }): Promise<{ items: HouseholdPayment[]; page: number; limit: number; total: number }>;
+}
+
+export interface PaymentMethodService {
+  list(actor: ActorContext): Promise<PaymentMethod[]>;
+  get(actor: ActorContext, paymentMethodId: string): Promise<PaymentMethod>;
+  add(actor: ActorContext, input: NewPaymentMethodInput): Promise<PaymentMethod>;
+  setDefault(actor: ActorContext, paymentMethodId: string): Promise<PaymentMethod>;
+  remove(actor: ActorContext, paymentMethodId: string): Promise<void>;
+}
+
+/** Controles del simulador de pasarela para sus páginas (solo con el simulador activo y fuera de producción). */
+export interface GatewaySimulator {
+  enabled: boolean;
+  /** Página de tokenización: recibe solo los últimos 4 dígitos, nunca el número completo. */
+  tokenize(lastDigits: string): Promise<string>;
+  /** Página de pago: resuelve el intento como lo haría el hogar y devuelve la notificación firmada que la pasarela enviaría. */
+  pay(reference: string, result: 'aprobado' | 'rechazado'): Promise<{ body: string; signature: string }>;
+}
+
+export type { AttemptResult, PaymentView } from '../../domain/payments/repositories/payments.js';
+
+export interface StartPaymentInput {
+  /** Un método guardado propio, o… */
+  paymentMethodId?: string;
+  /** …el tipo para pagar con una tarjeta nueva en la página alojada. */
+  methodType?: PaymentMethodType;
+}
+
+export interface CheckoutSession {
+  reference: string;
+  payUrl: string;
+  expiresAt: Date;
+}
+
+export type NotificationOutcome = 'confirmada' | 'rechazado' | 'cancelada' | 'pendiente' | 'ya_procesado' | 'ignorado' | 'aprobado_sin_reserva';
+
+/** Lo que la cancelación necesita de pagos (CP3.5, §7.4). */
+export interface CancellationSettlement {
+  approvedCharge(bookingId: string, tx?: Transaction): Promise<{ chargedCents: number } | null>;
+  /** Retiene `retainedCents`, recalcula comisión y neto sobre lo retenido y encola el reembolso del resto. */
+  settle(bookingId: string, retainedCents: number, tx: Transaction): Promise<{ refundCents: number }>;
+}
+
+/** Pagar (CP3.4, RF-05, RS-20). La app nunca confirma un pago: solo la notificación firmada + la consulta S2S. */
+export interface CheckoutService {
+  start(actor: ActorContext, bookingId: string, input: StartPaymentInput, idempotencyKey: string): Promise<CheckoutSession>;
+  status(actor: ActorContext, bookingId: string): Promise<{ payment: PaymentView | null; attempts: { reference: string; result: AttemptResult; createdAt: Date }[] }>;
+  /** `POST /pagos/notificacion`. Lanza NoAutenticado si la firma no vale. */
+  handleNotification(rawBody: string, signature: string | undefined): Promise<{ reference: string; outcome: NotificationOutcome }>;
+  /** Para el worker (CP7.2): concilia con la pasarela y cancela las retenciones vencidas (D-35). */
+  expireHolds(scope?: { onlyBookingIds?: readonly string[] }): Promise<{ confirmed: number; cancelled: number }>;
+}
+
+export type {
+  AdminPaymentAttempt, AdminPaymentDetail, AdminPaymentSummary, PaymentState, PendingRefund, SettlementState,
+} from '../../domain/payments/repositories/admin-payments.js';
+
+/** Una diferencia entre un pago y lo que responde la pasarela (CP6.3). */
+export interface ReconciliationDifference {
+  paymentId: string;
+  bookingCode: string;
+  reference: string | null;
+  kind: 'desconocido_en_pasarela' | 'estado_distinto' | 'monto_distinto';
+  local: { state: string; chargedCents: number };
+  gateway: { result: string; amountCents: number | null } | null;
+}
+
+export interface ReconciliationReport {
+  day: string;
+  reviewed: number;
+  matching: number;
+  /** true si el día tenía más pagos que el máximo revisado por consulta. */
+  truncated: boolean;
+  differences: ReconciliationDifference[];
+}
+
+/**
+ * Pagos para la administración (CP6.3, §6.4): consultar (todos los niveles); reembolsar, liquidar, conciliar y fijar
+ * la comisión (superadmin y finanzas). Todo cambio queda en la bitácora; un pago nunca se borra (RN-17).
+ */
+export interface AdminPaymentsService {
+  list(actor: ActorContext, q: { state?: PaymentState; from?: Date; to?: Date; page?: number; limit?: number }): Promise<{ items: AdminPaymentSummary[]; page: number; limit: number; total: number }>;
+  get(actor: ActorContext, paymentId: string): Promise<AdminPaymentDetail>;
+  /** Reembolso parcial o total contra la pasarela; el acumulado nunca supera lo cobrado (409). */
+  refund(actor: ActorContext, paymentId: string, input: { amountCents: number; reason: string }): Promise<AdminPaymentDetail>;
+  pendingRefunds(actor: ActorContext, q: { page?: number; limit?: number }): Promise<{ items: PendingRefund[]; page: number; limit: number; total: number }>;
+  /** Solo pagos aprobados de reservas completadas y por liquidar; si alguno no lo es, 409 y no se liquida ninguno. */
+  settle(actor: ActorContext, paymentIds: readonly string[]): Promise<{ settled: number }>;
+  reconcile(actor: ActorContext, day: string): Promise<ReconciliationReport>;
+  /** Comisión propia de la empresa (porcentaje) o null para volver a la general (D-26). */
+  setCommission(actor: ActorContext, companyId: string, rate: number | null): Promise<{ companyId: string; commissionRate: number | null }>;
+}
+
+/** Máximo de pagos que revisa una conciliación (cada uno es una consulta a la pasarela). */
+export const RECONCILIATION_MAX = 500;
