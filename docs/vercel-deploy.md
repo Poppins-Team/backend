@@ -44,7 +44,21 @@ Las mismas del `.env` local (ver `.env.example`), **sin** `PORT` ni `DATABASE_CA
 
 Los secretos se pegan en el panel de Vercel: nunca van al repositorio.
 
-Después de desplegar, comprobar `GET https://<tu-proyecto>.vercel.app/api/v1/salud/listo`.
+Para copiar el certificado al portapapeles (PowerShell, desde la carpeta del backend):
+
+```powershell
+Get-Content certs/prod-ca-2021.crt -Raw | Set-Clipboard
+```
+
+Se pega tal cual, con sus líneas `BEGIN CERTIFICATE` y `END CERTIFICATE`. **Un cambio de variables solo vale desde el
+siguiente despliegue**: después de guardarlas, hacer *Redeploy*.
+
+Si en los registros aparece `No existe el certificado raíz de la base de datos (DATABASE_CA_PATH=…)`, ese despliegue
+no tiene `DATABASE_CA`: falta la variable, está marcada para otro entorno (Production o Preview) o no se redesplegó.
+`DATABASE_CA_PATH` se puede borrar de Vercel.
+
+Después de desplegar, comprobar `GET https://<tu-proyecto>.vercel.app/api/v1/salud/listo`. La raíz (`/`) responde 404
+`route_not_found`: es lo normal, todas las rutas cuelgan de `/api/v1`.
 
 ### 4. Servicios externos: quitar los bloqueos por IP
 
