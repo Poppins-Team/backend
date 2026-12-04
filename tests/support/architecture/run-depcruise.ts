@@ -21,7 +21,7 @@ interface DepcruiseOutput {
 
 export function runDepcruise(): Violation[] {
   const binPath = path.join('node_modules', 'dependency-cruiser', 'bin', 'dependency-cruise.mjs');
-  let output = '';
+  let output: string;
   let errors = '';
   try {
     output = execFileSync(process.execPath, [binPath, 'src', '--config', '.dependency-cruiser.cjs', '--output-type', 'json'],
