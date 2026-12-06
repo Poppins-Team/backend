@@ -63,7 +63,8 @@ export function createPool(options: PoolOptions): pg.Pool {
 
 function readCa(path: string): string {
   if (!fs.existsSync(path)) {
-    throw new Error(`No existe el certificado raíz de la base de datos (DATABASE_CA_PATH=${path})`);
+    throw new Error(`No existe el certificado raíz de la base de datos (DATABASE_CA_PATH=${path}). `
+      + 'Donde no se puede subir el archivo (Vercel), define DATABASE_CA con su contenido.');
   }
   return fs.readFileSync(path, 'utf8');
 }
