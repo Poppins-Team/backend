@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
+import { btree_gist } from '@electric-sql/pglite/contrib/btree_gist';
 
 /**
  * Base PostgreSQL efímera en memoria (PGlite) para probar las migraciones sin tocar Supabase (CP1.5, paso 2).
@@ -65,6 +66,10 @@ export const SQL_FILES = {
   m010Reverse: 'db/migrations/reverse/M-010_audit_log_values.reverse.sql',
   m011: 'db/migrations/M-011_simulated_gateway_state.sql',
   m011Reverse: 'db/migrations/reverse/M-011_simulated_gateway_state.reverse.sql',
+  m000b: 'db/migrations/M-000b_unify_verification_state.sql',
+  m000bReverse: 'db/migrations/reverse/M-000b_unify_verification_state.reverse.sql',
+  m012: 'db/migrations/M-012_schema_version.sql',
+  m012Reverse: 'db/migrations/reverse/M-012_schema_version.reverse.sql',
   catalogSeed: 'db/seeds/001_catalog.sql',
 } as const;
 
@@ -76,7 +81,7 @@ export async function applyFile(db: PGlite, file: SqlFile): Promise<void> {
 
 /** Base con el esquema de referencia y el enum de notificaciones aplicados, como está hoy el proyecto real. */
 export async function createReferenceDb(): Promise<PGlite> {
-  const db = await PGlite.create();
+  const db = await PGlite.create({ extensions: { btree_gist } });
   await db.exec(SUPABASE_STUBS);
   await applyFile(db, 'schema');
   await applyFile(db, 'notificationsEnum');
@@ -93,4 +98,26 @@ export async function asAuthenticated<T>(db: PGlite, sub: string, topic: string,
     await db.exec('reset role');
     await db.exec("select set_config('request.jwt.claim.sub', '', false), set_config('realtime.topic', '', false)");
   }
+}
+
+/** Código de una migración a partir del nombre de su archivo (`M-013_x.sql` → `M-013`). */
+export function migrationCode(file: string): string {
+  const m = /^(M-\d{3}[a-z]?)_/.exec(file);
+  if (!m?.[1]) throw new Error(`nombre de migración no válido: ${file}`);
+  return m[1];
+}
+
+/** Los archivos de `db/migrations/` (sin las reversas) en el orden en que se aplican: M-000b, M-001, M-002… */
+export function listMigrationFiles(): string[] {
+  return fs.readdirSync('db/migrations')
+    .filter((f) => /^M-\d{3}[a-z]?_.+\.sql$/.test(f))
+    .sort((a, b) => migrationCode(a).localeCompare(migrationCode(b)));
+}
+
+/** Base con el esquema de referencia, TODAS las migraciones en orden y la semilla del catálogo (como la base local). */
+export async function createMigratedDb(): Promise<PGlite> {
+  const db = await createReferenceDb();
+  for (const file of listMigrationFiles()) await db.exec(fs.readFileSync(`db/migrations/${file}`, 'utf8'));
+  await applyFile(db, 'catalogSeed');
+  return db;
 }

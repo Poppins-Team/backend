@@ -168,7 +168,7 @@ describe('equipo de la empresa contra Supabase real', () => {
     expect(await status()).toMatchObject({ estado_cuenta: 'suspendida', id_auth: null });
   }, 120_000);
 
-  it('PR-42-015 · documentos: un personal verificado no los reemplaza (409); uno rechazado reenvía y abre una verificación nueva y vuelve a pendiente [D-31, RF-12]', async () => {
+  it('PB-23 · PR-42-015 · documentos: un personal verificado no los reemplaza (409); con una verificación pendiente un segundo envío reemplaza los documentos de esa misma verificación (201, sin abrir otra); uno rechazado reenvía y abre una verificación nueva y vuelve a pendiente [D-31, RF-12]', async () => {
     const company = await run.factory.certifiedCompany();
     const h = await auth(company);
     const verified = await run.factory.verifiedStaff(company);
@@ -180,7 +180,25 @@ describe('equipo de la empresa contra Supabase real', () => {
 
     const { res } = await createStaff(company);
     const staffId: string = res.body.idPersonal;
+    // PB-23: ya hay una verificación pendiente; un segundo envío no abre otra (M-019): cambia los documentos de esa misma.
+    const documents = async () => (await run.pool.query<{ id: string; archivo_url: string }>(
+      `select d.id_verificacion_personal as id, d.archivo_url from public.documento_verificacion_personal d
+         join public.verificacion_personal v using (id_verificacion_personal) where v.id_personal = $1 order by d.archivo_url`, [staffId])).rows;
+    const before = await documents();
+    expect(before).toHaveLength(2);
+    const second = await attach(staffId);
+    expect(second.status).toBe(201);
+    expect(second.body.estadoVerificacion).toBe('pendiente');
+    expect(second.body.verificaciones).toHaveLength(1);
+    expect((await run.pool.query<{ n: number }>('select count(*)::int as n from public.verificacion_personal where id_personal = $1', [staffId])).rows[0]!.n).toBe(1);
+    const after = await documents();
+    expect(after).toHaveLength(2);
+    expect(new Set(after.map((d) => d.id))).toEqual(new Set(before.map((d) => d.id)));
+    expect(after.some((d) => before.some((b) => b.archivo_url === d.archivo_url))).toBe(false);
     await run.pool.query("update public.personal set estado_verificacion = 'rechazada' where id_personal = $1", [staffId]);
+    // M-019: solo una verificación pendiente por personal; la anterior se decide antes de reenviar.
+    const admin = await run.factory.admin('operaciones');
+    await run.pool.query("update public.verificacion_personal set estado_verificacion = 'rechazada', id_administrador = $2, fecha_decision = now() where id_personal = $1", [staffId, admin.profileId]);
     const resent = await attach(staffId);
     expect(resent.status).toBe(201);
     expect(resent.body.estadoVerificacion).toBe('pendiente');

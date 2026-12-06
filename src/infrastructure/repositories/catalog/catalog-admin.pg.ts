@@ -13,17 +13,25 @@ export const MANDATE: Mandate = 'LE';
 
 interface CategoryRow {
   id_categoria: string; nombre: string; descripcion: string | null; precio_referencial: string | null; duracion_referencial: number | null; fecha_creacion: Date;
+  codigo: string; activa: boolean; orden: number;
 }
 
 const toCategory = (r: CategoryRow): CategoryRecord => ({
   categoryId: r.id_categoria, name: r.nombre, description: r.descripcion,
   referencePriceCents: r.precio_referencial === null ? null : numericToCents(r.precio_referencial),
-  referenceDurationMinutes: r.duracion_referencial, createdAt: r.fecha_creacion,
+  referenceDurationMinutes: r.duracion_referencial, code: r.codigo, active: r.activa, order: r.orden, createdAt: r.fecha_creacion,
 });
 
-const CATEGORY_COLUMNS = 'id_categoria, nombre, descripcion, precio_referencial, duracion_referencial, fecha_creacion';
-const duplicateName = { categoria_servicio_nombre_key: () => new Conflict('Ya existe una categoría con ese nombre', 'duplicate_name') };
-const duplicateAddon = { servicio_adicional_nombre_key: () => new Conflict('Ya existe un servicio adicional con ese nombre', 'duplicate_name') };
+const CATEGORY_COLUMNS = 'id_categoria, nombre, descripcion, precio_referencial, duracion_referencial, fecha_creacion, codigo, activa, orden';
+const duplicateName = {
+  categoria_servicio_nombre_key: () => new Conflict('Ya existe una categoría con ese nombre', 'category_name_taken'),
+  ux_categoria_nombre_normalizado: () => new Conflict('Ya existe una categoría con ese nombre', 'category_name_taken'),
+  uq_categoria_codigo: () => new Conflict('Ya existe una categoría con ese código', 'category_code_taken'),
+};
+const duplicateAddon = {
+  servicio_adicional_nombre_key: () => new Conflict('Ya existe un servicio adicional con ese nombre', 'duplicate_name'),
+  ux_servicio_adicional_nombre_normalizado: () => new Conflict('Ya existe un servicio adicional con ese nombre', 'duplicate_name'),
+};
 
 export class CatalogAdminPg extends PgRepository implements CatalogAdmin {
   constructor(pool: Pool) {
@@ -31,7 +39,7 @@ export class CatalogAdminPg extends PgRepository implements CatalogAdmin {
   }
 
   async listCategories(): Promise<CategoryRecord[]> {
-    const r = await this.query<CategoryRow>(undefined, `select ${CATEGORY_COLUMNS} from public.categoria_servicio order by nombre, id_categoria`, []);
+    const r = await this.query<CategoryRow>(undefined, `select ${CATEGORY_COLUMNS} from public.categoria_servicio order by orden, nombre, id_categoria`, []);
     return r.rows.map(toCategory);
   }
 
@@ -42,10 +50,11 @@ export class CatalogAdminPg extends PgRepository implements CatalogAdmin {
 
   async createCategory(input: CategoryInput, tx: Transaction): Promise<string> {
     const r = await this.query<{ id: string }>(tx,
-      `insert into public.categoria_servicio (nombre, descripcion, precio_referencial, duracion_referencial)
-       values ($1, $2, $3, $4) returning id_categoria as id`,
+      `insert into public.categoria_servicio (nombre, descripcion, precio_referencial, duracion_referencial, codigo, activa, orden)
+       values ($1, $2, $3, $4, $5, $6, coalesce($7::integer, (select coalesce(max(orden), 0) + 10 from public.categoria_servicio)))
+       returning id_categoria as id`,
       [input.name, input.description ?? null, input.referencePriceCents === undefined || input.referencePriceCents === null ? null : centsToNumeric(input.referencePriceCents),
-        input.referenceDurationMinutes ?? null],
+        input.referenceDurationMinutes ?? null, input.code ?? null, input.active ?? true, input.order ?? null],
       { perConstraint: duplicateName });
     return r.rows[0]!.id;
   }
@@ -57,13 +66,17 @@ export class CatalogAdminPg extends PgRepository implements CatalogAdmin {
           set nombre = case when $2::boolean then $3::text else nombre end,
               descripcion = case when $4::boolean then $5::text else descripcion end,
               precio_referencial = case when $6::boolean then $7::numeric else precio_referencial end,
-              duracion_referencial = case when $8::boolean then $9::integer else duracion_referencial end
+              duracion_referencial = case when $8::boolean then $9::integer else duracion_referencial end,
+              activa = case when $10::boolean then $11::boolean else activa end,
+              orden = case when $12::boolean then $13::integer else orden end
         where id_categoria = $1`,
       [categoryId,
         c.name !== undefined, c.name ?? null,
         c.description !== undefined, c.description ?? null,
         c.referencePriceCents !== undefined, c.referencePriceCents === undefined || c.referencePriceCents === null ? null : centsToNumeric(c.referencePriceCents),
-        c.referenceDurationMinutes !== undefined, c.referenceDurationMinutes ?? null],
+        c.referenceDurationMinutes !== undefined, c.referenceDurationMinutes ?? null,
+        c.active !== undefined, c.active ?? null,
+        c.order !== undefined, c.order ?? null],
       { perConstraint: duplicateName });
     return (r.rowCount ?? 0) > 0;
   }

@@ -29,12 +29,12 @@ export class NotificationRecipientsPg extends PgRepository implements Notificati
     return r.rows.map((x) => x.id_administrador);
   }
 
-  async ticket(ticketId: string): Promise<{ code: string; householdId: string | null; managerId: string | null; bookingManagerIds: string[] } | null> {
-    const t = (await this.query<{ codigo_ticket: string; id_usuario: string | null; id_responsable: string | null; responsables: string[] | null }>(undefined,
-      `select t.codigo_ticket, t.id_usuario, t.id_responsable,
+  async ticket(ticketId: string): Promise<{ code: string; type: string; householdId: string | null; managerId: string | null; bookingManagerIds: string[] } | null> {
+    const t = (await this.query<{ codigo_ticket: string; tipo: string; id_usuario: string | null; id_responsable: string | null; responsables: string[] | null }>(undefined,
+      `select t.codigo_ticket, t.tipo::text as tipo, t.id_usuario, t.id_responsable,
               (select ${ACTIVE_MANAGERS} from public.reserva r where r.id_reserva = t.id_reserva) as responsables
          from public.ticket_soporte t where t.id_ticket = $1`, [ticketId])).rows[0];
-    return t ? { code: t.codigo_ticket, householdId: t.id_usuario, managerId: t.id_responsable, bookingManagerIds: t.responsables ?? [] } : null;
+    return t ? { code: t.codigo_ticket, type: t.tipo, householdId: t.id_usuario, managerId: t.id_responsable, bookingManagerIds: t.responsables ?? [] } : null;
   }
 
   async review(reviewId: string): Promise<{ bookingCode: string; managerIds: string[] } | null> {

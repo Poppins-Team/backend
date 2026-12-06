@@ -5,7 +5,7 @@ import type { UnitOfWork } from '../../domain/common/unit-of-work.js';
 import type { ActorContext } from '../../domain/identity/actor.js';
 import { Conflict, ValidationError, NotFound } from '../../shared/errors.js';
 import {
-  STAFF_DOCUMENT_TYPES, type OpenStaffVerification, type StaffDocumentType, type StaffVerificationDocument, type StaffVerificationHistory,
+  STAFF_DOCUMENT_TYPES, type OpenStaffVerification, type ReplaceStaffVerificationDocuments, type StaffDocumentType, type StaffVerificationDocument, type StaffVerificationHistory,
 } from '../administration/contract.js';
 import type { EnqueueEvent } from '../audit/contract.js';
 import type { StaffWorkload } from '../bookings/contract.js';
@@ -19,6 +19,7 @@ export interface TeamDeps {
   skills: CatalogStaffSkills;
   workload: StaffWorkload;
   openVerification: OpenStaffVerification;
+  replacePendingDocuments: ReplaceStaffVerificationDocuments;
   verificationHistory: StaffVerificationHistory;
   storage: Pick<FileStorage, 'upload' | 'delete' | 'signedUrl'>;
   fileInspector: FileInspector;
@@ -29,6 +30,8 @@ export interface TeamDeps {
 
 const DOCUMENTS_BUCKET = 'documentos-verificacion' as const;
 const PHOTO_BUCKET = 'perfiles' as const;
+/** B5.2: lado máximo de la foto del personal, en píxeles. */
+const PHOTO_MAX_SIDE = 800;
 
 /**
  * Equipo de la empresa (CP4.2). Crear personal es una sola operación: credencial y perfil (identity), categorías y
@@ -199,12 +202,27 @@ export function createTeamService(deps: TeamDeps): TeamService {
       return deps.accounts.remove(actor, { role: 'personal', profileId: staffId });
     },
 
-    resubmitStaffDocuments: (actor, staffId, documents) => resubmit(actor, staffId, documents),
-
-    async resubmitOwnDocuments(actor, documents) {
-      if (actor.role !== 'personal') throw new NotFound('Recurso no encontrado');
-      return resubmit(actor, actor.profileId, documents);
+    async setStaffPhoto(actor, staffId, content) {
+      const companyId = companyOf(actor);
+      await ownStaff(actor, staffId);
+      if (!content) throw new ValidationError('Adjunte la imagen en el campo foto', undefined, 'photo_required');
+      const file = await deps.fileInspector.inspectPhoto(content, PHOTO_MAX_SIDE);
+      const path = `empresas/${companyId}/personal/${staffId}/foto-${newId()}.${file.extension}`;
+      await deps.storage.upload(PHOTO_BUCKET, path, file.content, file.mime);
+      let previous: string | null;
+      try {
+        const result = await deps.unitOfWork.run((tx) => deps.people.setPhoto(companyId, staffId, path, tx));
+        if (!result) throw staffNotFound();
+        previous = result.previous;
+      } catch (e) {
+        await deps.storage.delete(PHOTO_BUCKET, [path]).catch(() => undefined);
+        throw e;
+      }
+      if (previous && previous !== path) await deps.storage.delete(PHOTO_BUCKET, [previous]).catch(() => undefined);
+      return detail(companyId, staffId);
     },
+
+    resubmitStaffDocuments: (actor, staffId, documents) => resubmit(actor, staffId, documents),
   };
 
   /** D-31: reenvío de la cédula y los antecedentes mientras el personal no esté verificado (por su empresa o él mismo). */
@@ -217,9 +235,17 @@ export function createTeamService(deps: TeamDeps): TeamService {
     }
     const inspected = await inspectDocuments(documents);
     const uploaded: string[] = [];
+    let replaced: string[] = [];
     try {
       const docs = await uploadDocuments(companyId, inspected, uploaded);
       await deps.unitOfWork.run(async (tx) => {
+        // PB-23 (M-019): una sola verificación pendiente por personal. Con una pendiente, el reenvío cambia sus documentos
+        // (no abre otra ni vuelve a avisar); si no hay, abre una nueva.
+        const previous = member.verificationStatus === 'pendiente' ? await deps.replacePendingDocuments(staffId, docs, tx) : null;
+        if (previous) {
+          replaced = previous;
+          return;
+        }
         await deps.openVerification(staffId, docs, tx);
         await deps.people.markVerificationPending(companyId, staffId, tx);
         await deps.enqueue({ eventType: 'verificacion_pendiente', aggregate: 'personal', aggregateId: staffId }, tx);
@@ -228,6 +254,8 @@ export function createTeamService(deps: TeamDeps): TeamService {
       await compensateFiles(uploaded);
       throw e;
     }
+    // Los archivos reemplazados ya no los referencia nadie; si no se pueden borrar quedan huérfanos pero inaccesibles (bucket privado).
+    if (replaced.length > 0) await deps.storage.delete(DOCUMENTS_BUCKET, replaced).catch(() => undefined);
     return detail(companyId, staffId);
   }
 }

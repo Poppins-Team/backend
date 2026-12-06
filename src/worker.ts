@@ -29,6 +29,8 @@ const worker = startWorker({
   processOutbox: () => tasks.processOutbox(),
   expireHolds: () => tasks.expireHolds(),
   purgeIdempotency: () => tasks.purgeIdempotency(),
+  reviewOverdueBookings: () => tasks.reviewOverdueBookings(),
+  notifySlaExpiry: () => tasks.notifySlaExpiry(),
 }, { logger: container.logger });
 container.logger.info({ environment: config.environment }, 'Poppins worker running');
 

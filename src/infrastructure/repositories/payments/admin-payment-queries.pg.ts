@@ -1,8 +1,9 @@
 import type { Pool } from 'pg';
 import type {
-  AdminPaymentDetail, AdminPaymentQueries, AdminPaymentSummary, PaymentState, PendingRefund, ReconciliationRow, SettlementState,
+  AdminPaymentDetail, AdminPaymentFilter, AdminPaymentQueries, AdminPaymentSummary, PaymentState, PendingRefund, ReconciliationRow, SettlementState,
 } from '../../../domain/payments/repositories/admin-payments.js';
 import type { PaymentMethodType } from '../../../domain/payments/repositories/payment-methods.js';
+import { orderClause } from '../../../shared/list-query.js';
 import type { Mandate } from '../../../shared/mandate.js';
 import { numericToCents } from '../../db/money-pg.js';
 import { PgRepository } from '../pg-repository.js';
@@ -35,15 +36,20 @@ export class AdminPaymentQueriesPg extends PgRepository implements AdminPaymentQ
     super(pool);
   }
 
-  async list(filter: { state?: PaymentState; from?: Date; to?: Date }, page: { limit: number; offset: number }): Promise<{ items: AdminPaymentSummary[]; total: number }> {
+  async list(filter: AdminPaymentFilter, page: { limit: number; offset: number }): Promise<{ items: AdminPaymentSummary[]; total: number }> {
     // El rango se aplica a la fecha de creación del pago (siempre existe; la de transacción no en un pendiente).
     const where = `where ($1::public.estado_pago is null or p.estado = $1::public.estado_pago)
                      and ($2::timestamptz is null or p.fecha_creacion >= $2::timestamptz)
-                     and ($3::timestamptz is null or p.fecha_creacion < $3::timestamptz)`;
-    const params = [filter.state ?? null, filter.from ?? null, filter.to ?? null];
+                     and ($3::timestamptz is null or p.fecha_creacion < $3::timestamptz)
+                     and ($4::uuid is null or r.id_empresa = $4::uuid)
+                     and ($5::public.estado_liquidacion is null or p.estado_liquidacion = $5::public.estado_liquidacion)
+                     and ($6::text is null or upper(r.codigo_reserva) = upper($6::text))`;
+    const params = [filter.state ?? null, filter.from ?? null, filter.to ?? null, filter.companyId ?? null, filter.settlementState ?? null, filter.bookingCode ?? null];
+    const order = orderClause({ transactionDate: 'p.fecha_transaccion', amount: 'p.monto_cobrado' }, filter.sort, filter.direction,
+      'p.fecha_creacion desc, p.id_pago', 'p.id_pago');
     const [rows, count] = await Promise.all([
-      this.query<Row>(undefined, `${SUMMARY} ${where} order by p.fecha_creacion desc, p.id_pago limit $4 offset $5`, [...params, page.limit, page.offset]),
-      this.query<{ n: number }>(undefined, `select count(*)::int as n from public.pago p ${where}`, params),
+      this.query<Row>(undefined, `${SUMMARY} ${where} order by ${order} limit $7 offset $8`, [...params, page.limit, page.offset]),
+      this.query<{ n: number }>(undefined, `select count(*)::int as n from public.pago p join public.reserva r on r.id_reserva = p.id_reserva ${where}`, params),
     ]);
     return { items: rows.rows.map(toSummary), total: count.rows[0]?.n ?? 0 };
   }

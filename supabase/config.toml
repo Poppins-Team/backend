@@ -1,0 +1,47 @@
+# Base LOCAL de pruebas (ORDEN-CC-BACKEND-2, B1.3). `npx supabase start` levanta en Docker Postgres, Auth y Storage
+# locales; `npm run test:base-local` les aplica el esquema, las migraciones, los roles, los buckets y la semilla.
+# No se crea ningún otro proyecto en la nube: "Database" es la única base del producto (DEC-14).
+project_id = "poppins-backend-test"
+
+[api]
+enabled = true
+port = 54321
+schemas = ["public"]
+
+[db]
+port = 54322
+major_version = 17
+
+[studio]
+enabled = false
+
+[local_smtp]
+enabled = false
+
+[storage]
+enabled = true
+file_size_limit = "5MiB"
+
+[auth]
+enabled = true
+site_url = "http://127.0.0.1:3000"
+enable_signup = true
+minimum_password_length = 8
+password_requirements = "letters_digits"
+
+[auth.email]
+enable_signup = true
+enable_confirmations = false
+
+[auth.mfa.totp]
+enroll_enabled = true
+verify_enabled = true
+
+[realtime]
+enabled = true
+
+[edge_runtime]
+enabled = false
+
+[analytics]
+enabled = false

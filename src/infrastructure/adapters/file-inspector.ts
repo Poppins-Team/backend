@@ -11,6 +11,21 @@ const notAllowed = () => new ValidationError('Solo se aceptan archivos PDF, JPG 
  * salida salvo que se le pida (RS-16, D-10).
  */
 export class FileInspectorSharp implements FileInspector {
+  async inspectPhoto(content: Buffer, maxSide: number): Promise<InspectedFile> {
+    const detected = await fileTypeFromBuffer(content);
+    if (!detected || (detected.mime !== 'image/jpeg' && detected.mime !== 'image/png')) {
+      throw new ValidationError('La foto debe ser una imagen JPG o PNG', undefined, 'photo_not_image');
+    }
+    const mime = detected.mime;
+    try {
+      const image = sharp(content, { failOn: 'error' }).rotate().resize({ width: maxSide, height: maxSide, fit: 'inside', withoutEnlargement: true });
+      const clean = mime === 'image/jpeg' ? await image.jpeg({ quality: 85 }).toBuffer() : await image.png().toBuffer();
+      return { mime, extension: DOCUMENT_TYPES[mime], content: clean };
+    } catch {
+      throw new ValidationError('La foto debe ser una imagen JPG o PNG', undefined, 'photo_not_image');
+    }
+  }
+
   async inspectDocument(content: Buffer): Promise<InspectedFile> {
     const detected = await fileTypeFromBuffer(content);
     if (!detected || !(detected.mime in DOCUMENT_TYPES)) throw notAllowed();

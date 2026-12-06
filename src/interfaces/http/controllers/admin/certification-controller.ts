@@ -52,7 +52,11 @@ type Handler = (svc: CertificationService) => RequestHandler;
 
 export const listCompaniesAdminController: Handler = (svc) => async (req, res) => {
   const q = parseQuery(adminCompaniesQuerySchema, req);
-  const p = await svc.listCompanies(getActor(res), { ...(q.estado ? { state: q.estado } : {}), ...paging(q) });
+  const p = await svc.listCompanies(getActor(res), {
+    ...(q.estado ? { state: q.estado } : {}), ...(q.desde ? { from: q.desde } : {}), ...(q.hasta ? { to: q.hasta } : {}), ...(q.q ? { q: q.q } : {}),
+    ...(q.orden ? { sort: ({ fechaCreacion: 'createdAt', nombreComercial: 'tradeName', calificacion: 'rating' } as const)[q.orden] } : {}),
+    ...(q.direccion ? { direction: q.direccion } : {}), ...paging(q),
+  });
   res.json({ elementos: p.items.map(toSummary), pagina: p.page, limite: p.limit, total: p.total });
 };
 
@@ -75,7 +79,7 @@ export const rejectCompanyController: Handler = (svc) => async (req, res) => {
 export const suspendCompanyController: Handler = (svc) => async (req, res) => {
   const id = resourceId(req);
   const b = parseBody(suspensionReasonSchema, req);
-  res.json(toDetail(await svc.suspend(getActor(res), id, b.motivo)));
+  res.json(toDetail(await svc.suspend(getActor(res), id, b.motivo, b.politicaReservas)));
 };
 
 export const reactivateCompanyController: Handler = (svc) => async (req, res) => {
@@ -86,7 +90,11 @@ export const reactivateCompanyController: Handler = (svc) => async (req, res) =>
 
 export const listVerificationsController: Handler = (svc) => async (req, res) => {
   const q = parseQuery(verificationsQuerySchema, req);
-  const p = await svc.listVerifications(getActor(res), { ...(q.tipo ? { subject: q.tipo } : {}), ...(q.estado ? { state: q.estado } : {}), ...paging(q) });
+  const p = await svc.listVerifications(getActor(res), {
+    ...(q.tipo ? { subject: q.tipo } : {}), ...(q.estado ? { state: q.estado } : {}), ...(q.idEmpresa ? { companyId: q.idEmpresa } : {}),
+    ...(q.desde ? { from: q.desde } : {}), ...(q.hasta ? { to: q.hasta } : {}), ...(q.q ? { q: q.q } : {}),
+    ...(q.orden ? { sort: 'submittedAt' as const } : {}), ...(q.direccion ? { direction: q.direccion } : {}), ...paging(q),
+  });
   res.json({
     elementos: p.items.map((v) => ({
       tipo: v.subject, idVerificacion: v.verificationId, idSujeto: v.subjectId, nombre: v.subjectName, idEmpresa: v.companyId, empresa: v.companyName,

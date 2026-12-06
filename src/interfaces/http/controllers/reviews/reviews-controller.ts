@@ -22,6 +22,22 @@ export function createReviewController(reviews: ReviewService): RequestHandler {
   };
 }
 
+/** `GET /hogar/empresas/:id/resenas` (BE-019): sin datos del autor ni de la reserva. */
+export function listCompanyReviewsController(reviews: ReviewService): RequestHandler {
+  return async (req, res) => {
+    const q = parseQuery(reviewsQuerySchema, req);
+    const page = await reviews.listForCompany(resourceId(req), {
+      ...(q.pagina !== undefined ? { page: q.pagina } : {}), ...(q.limite !== undefined ? { limit: q.limite } : {}),
+    });
+    res.json({
+      elementos: page.items.map((r) => ({
+        idResena: r.reviewId, calificacion: r.rating, comentario: r.comment, etiquetas: r.tags, estadoModeracion: r.moderation, fecha: r.createdAt.toISOString(),
+      })),
+      pagina: page.page, limite: page.limit, total: page.total,
+    });
+  };
+}
+
 /** `GET /hogar/resenas`: las reseñas que escribió el hogar. */
 export function listReviewsController(reviews: ReviewService): RequestHandler {
   return async (req, res) => {

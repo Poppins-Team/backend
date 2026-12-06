@@ -3,7 +3,7 @@ import type {
   AddonView, CategoryView, CompanyCard, CompanyProfile, CompanySort, FeaturedCompany, ReviewView, SlotView,
 } from '../../domain/catalog/repositories/comparison-queries.js';
 import type {
-  CompanyOperationalStatus, CompanyProfileAdmin, CompanyProfileChanges, CompanyZone, OfferedAddon, OfferedService,
+  CompanyOperationalStatus, CompanyProfileAdmin, CompanyProfileChanges, CompanyZone, OfferedAddon, OfferedService, ServiceChanges,
 } from '../../domain/catalog/repositories/company-admin.js';
 import type { AddonRecord, CategoryInput, CategoryRecord } from '../../domain/catalog/repositories/catalog-admin.js';
 import type { Transaction } from '../../domain/common/unit-of-work.js';
@@ -79,10 +79,10 @@ export interface CompanyManagementService {
   updateZone(actor: ActorContext, zoneId: string, changes: { zone?: string; province?: string }): Promise<CompanyZone>;
   deleteZone(actor: ActorContext, zoneId: string): Promise<void>;
   listServices(actor: ActorContext): Promise<OfferedService[]>;
-  putService(actor: ActorContext, categoryId: string, s: { priceCents: number; durationMinutes: number }): Promise<OfferedService>;
+  putService(actor: ActorContext, categoryId: string, s: ServiceChanges): Promise<OfferedService>;
   deleteService(actor: ActorContext, categoryId: string): Promise<void>;
   listAddons(actor: ActorContext): Promise<OfferedAddon[]>;
-  putAddon(actor: ActorContext, addonId: string, priceCents: number): Promise<OfferedAddon>;
+  putAddon(actor: ActorContext, addonId: string, a: { priceCents?: number; active?: boolean }): Promise<OfferedAddon>;
   deleteAddon(actor: ActorContext, addonId: string): Promise<void>;
   verification(actor: ActorContext): Promise<{ status: CompanyOperationalStatus; history: VerificationRecord[] }>;
   /** Reenvío mientras está pendiente o tras un rechazo; una empresa certificada no reenvía (409). */
@@ -118,7 +118,7 @@ export interface CatalogAdminService {
 }
 
 /** Contrato del catálogo para la administración (CP6.1, CP6.3): estado operativo y comisión de la empresa. */
-export type { CompanyOperationalState, CompanyStatusChanges as CatalogCompanyStatus } from '../../domain/catalog/repositories/company-status.js';
+export type { BookingPolicy, CompanyOperationalState, CompanyStatusChanges as CatalogCompanyStatus } from '../../domain/catalog/repositories/company-status.js';
 
 /** Contrato del catálogo para el equipo (CP4.2): categorías y horario semanal del personal. */
 export type { StaffSkills, StaffSkillsRepository as CatalogStaffSkills, WeeklySlot } from '../../domain/catalog/repositories/staff-skills.js';

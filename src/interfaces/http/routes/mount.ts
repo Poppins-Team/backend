@@ -22,7 +22,7 @@ export function mountRoutes(router: Router, routes: readonly RouteDefinition[], 
     if (!r.roles.includes('anonymous')) {
       chain.push(authenticateRequest(identity.authenticate, { allowUnregistered: r.roles.includes('unregistered') }));
       chain.push(authorizeRequest(identity.authorize, {
-        method: r.method, roles: r.roles, aal2: r.aal2, gate: r.gate, ...(r.levels ? { levels: r.levels } : {}),
+        method: r.method, roles: r.roles, aal2: r.aal2, gate: r.gate, ...(r.skipConsent ? { skipConsent: true } : {}), ...(r.levels ? { levels: r.levels } : {}),
       }));
       if (r.sensitive) chain.push(requireActiveSession(identity.checkActiveSession));
     }

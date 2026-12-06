@@ -27,6 +27,7 @@ function setup(state: BookingState, owner = 'hogar-1') {
         return { reviewId };
       },
       getForHousehold: async (_h, id) => { const r = stored.get(id); return r ? view(r) : null; },
+      listPublicForCompany: async () => null,
       listForHousehold: async (_h, page) => { pages.push(page); return { items: [...stored.values()].map(view), total: stored.size }; },
       report: async () => 'not_found',
     },

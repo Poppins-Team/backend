@@ -49,6 +49,7 @@ export const reportController = (svc: ReportsService): RequestHandler => async (
 const toCategory = (c: CategoryRecord) => ({
   idCategoria: c.categoryId, nombre: c.name, descripcion: c.description, precioReferencialCentavos: c.referencePriceCents,
   duracionReferencialMinutos: c.referenceDurationMinutes, fechaCreacion: c.createdAt.toISOString(),
+  codigo: c.code, activa: c.active, orden: c.order,
 });
 const toAddon = (a: AddonRecord) => ({ idServicioAdicional: a.addonId, nombre: a.name });
 
@@ -63,7 +64,9 @@ export const getCategoryAdminController: Catalog = (svc) => async (req, res) => 
 export const createCategoryController: Catalog = (svc) => async (req, res) => {
   const b = parseBody(newCategorySchema, req);
   res.status(201).json(toCategory(await svc.createCategory(getActor(res), {
-    name: b.nombre,
+    name: b.nombre, code: b.codigo,
+    ...(b.activa !== undefined ? { active: b.activa } : {}),
+    ...(b.orden !== undefined ? { order: b.orden } : {}),
     ...(b.descripcion !== undefined ? { description: b.descripcion } : {}),
     ...(b.precioReferencialCentavos !== undefined ? { referencePriceCents: b.precioReferencialCentavos } : {}),
     ...(b.duracionReferencialMinutos !== undefined ? { referenceDurationMinutes: b.duracionReferencialMinutos } : {}),
@@ -74,6 +77,8 @@ export const updateCategoryController: Catalog = (svc) => async (req, res) => {
   const b = parseBody(categoryChangeSchema, req);
   res.json(toCategory(await svc.updateCategory(getActor(res), id, {
     ...(b.nombre !== undefined ? { name: b.nombre } : {}),
+    ...(b.activa !== undefined ? { active: b.activa } : {}),
+    ...(b.orden !== undefined ? { order: b.orden } : {}),
     ...(b.descripcion !== undefined ? { description: b.descripcion } : {}),
     ...(b.precioReferencialCentavos !== undefined ? { referencePriceCents: b.precioReferencialCentavos } : {}),
     ...(b.duracionReferencialMinutos !== undefined ? { referenceDurationMinutes: b.duracionReferencialMinutos } : {}),
@@ -108,7 +113,8 @@ export const auditLogController = (svc: AuditLogService): RequestHandler => asyn
   const q = parseQuery(auditLogQuerySchema, req);
   const p = await svc.list(getActor(res), {
     ...(q.desde ? { from: q.desde } : {}), ...(q.hasta ? { to: q.hasta } : {}), ...(q.idAdministrador ? { adminId: q.idAdministrador } : {}),
-    ...(q.accion ? { action: q.accion } : {}), ...(q.pagina !== undefined ? { page: q.pagina } : {}), ...(q.limite !== undefined ? { limit: q.limite } : {}),
+    ...(q.accion ? { action: q.accion } : {}), ...(q.entidad ? { entity: q.entidad } : {}), ...(q.idEntidad ? { entityId: q.idEntidad } : {}),
+    ...(q.orden ? { sort: 'createdAt' as const } : {}), ...(q.direccion ? { direction: q.direccion } : {}), ...(q.pagina !== undefined ? { page: q.pagina } : {}), ...(q.limite !== undefined ? { limit: q.limite } : {}),
   });
   res.json({
     elementos: p.items.map((e) => ({

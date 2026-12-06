@@ -1,11 +1,11 @@
 import type { CompanyBookingDetail, CompanyBookingQueries, StaffCandidate } from '../../domain/company_operations/repositories/company-booking-queries.js';
 import type { Transaction, UnitOfWork } from '../../domain/common/unit-of-work.js';
 import type { ActorContext } from '../../domain/identity/actor.js';
-import { Conflict, NotFound } from '../../shared/errors.js';
+import { Conflict, Forbidden, NotFound } from '../../shared/errors.js';
 import { normalizePagination } from '../../shared/pagination.js';
 import type { EnqueueEvent, RecordAudit } from '../audit/contract.js';
 import type { CompanyBookingTransitions } from '../bookings/contract.js';
-import type { CatalogBookingSupply } from '../catalog/contract.js';
+import type { CatalogBookingSupply, CatalogCompanyStatus } from '../catalog/contract.js';
 import type { CancellationSettlement } from '../payments/contract.js';
 import type { RecordTrackingEvents } from '../tracking/contract.js';
 import type { CompanyBookingService, CompanyBookingView } from './contract.js';
@@ -15,6 +15,8 @@ export interface CompanyBookingDeps {
   transitions: CompanyBookingTransitions;
   tracking: RecordTrackingEvents;
   supply: Pick<CatalogBookingSupply, 'releaseSlot'>;
+  /** DEC-04: con la empresa suspendida y la política `mantener`, solo se opera lo creado antes de la suspensión. */
+  companyStatus: Pick<CatalogCompanyStatus, 'suspension'>;
   settlement: CancellationSettlement;
   enqueue: EnqueueEvent;
   audit: RecordAudit;
@@ -64,17 +66,27 @@ export function createCompanyBookingService(deps: CompanyBookingDeps): CompanyBo
     if (c.busy) throw new Conflict('El personal ya tiene otra reserva en ese horario', 'staff_busy');
   }
 
-  /** Reserva visible y bloqueada; `agendada` (sin pago) no existe para la empresa. */
-  async function locked(companyId: string, bookingId: string, tx: Transaction) {
+  /**
+   * Reserva visible y bloqueada; `agendada` (sin pago) no existe para la empresa. Una empresa suspendida solo llega aquí por
+   * la puerta `suspended-bookings`: con la política `mantener` y una reserva anterior a la suspensión (DEC-04); si no, 403.
+   */
+  async function locked(actor: ActorContext, companyId: string, bookingId: string, tx: Transaction) {
     const b = await deps.transitions.lockForCompany(companyId, bookingId, tx);
     if (!b || b.state === 'agendada') throw notFound();
+    if (actor.companyStatus === 'suspended') {
+      const suspension = await deps.companyStatus.suspension(companyId, tx);
+      if (!suspension || suspension.policy !== 'mantener' || b.createdAt.getTime() >= suspension.since.getTime()) {
+        throw new Forbidden('La empresa está suspendida: solo opera las reservas creadas antes de la suspensión', 'company_suspended');
+      }
+    }
     return b;
   }
 
   return {
     async list(actor, q) {
       const page = normalizePagination({ ...(q.page !== undefined ? { page: q.page } : {}), ...(q.limit !== undefined ? { limit: q.limit } : {}) });
-      const result = await deps.queries.list(ids(actor).companyId, q.state ? { state: q.state } : {}, { limit: page.limit, offset: page.offset });
+      const { page: _page, limit: _limit, ...filter } = q;
+      const result = await deps.queries.list(ids(actor).companyId, filter, { limit: page.limit, offset: page.offset });
       return { ...result, page: page.page, limit: page.limit };
     },
 
@@ -83,7 +95,7 @@ export function createCompanyBookingService(deps: CompanyBookingDeps): CompanyBo
     async assign(actor, bookingId, staffId) {
       const { companyId, managerId } = ids(actor);
       await deps.unitOfWork.run(async (tx) => {
-        const b = await locked(companyId, bookingId, tx);
+        const b = await locked(actor, companyId, bookingId, tx);
         if (b.state !== 'confirmada') throw new Conflict('Solo se asigna personal a una reserva confirmada', 'booking_not_assignable');
         if (b.staffId) throw new Conflict('La reserva ya tiene personal: use reasignar', 'booking_already_assigned');
         await ensureAssignable(companyId, bookingId, staffId, tx);
@@ -97,18 +109,21 @@ export function createCompanyBookingService(deps: CompanyBookingDeps): CompanyBo
     async reassign(actor, bookingId, staffId, reason) {
       const { companyId, managerId } = ids(actor);
       await deps.unitOfWork.run(async (tx) => {
-        const b = await locked(companyId, bookingId, tx);
-        // D-29: solo tras la confirmación de recepción y mientras siga confirmada (antes de en_camino).
-        if (b.state !== 'confirmada' || !b.receptionConfirmedAt) {
-          throw new Conflict('Solo se reasigna cuando el personal ya confirmó la recepción y la reserva sigue confirmada', 'reassignment_not_allowed');
+        const b = await locked(actor, companyId, bookingId, tx);
+        // DEC-03: la empresa decide la asignación; reasigna mientras la reserva siga confirmada (antes de que el personal
+        // salga), haya confirmado la recepción o no. En camino o después, ya no.
+        if (b.state !== 'confirmada') {
+          throw new Conflict('Solo se reasigna una reserva confirmada, antes de que el personal salga', 'reassignment_not_allowed');
         }
+        if (!b.staffId) throw new Conflict('La reserva todavía no tiene personal: use asignar', 'booking_not_assigned');
         if (b.staffId === staffId) throw new Conflict('Ese personal ya está asignado', 'same_staff');
+        const previousStaffId = b.staffId;
         await ensureAssignable(companyId, bookingId, staffId, tx);
         if (!(await deps.transitions.reassignStaff(bookingId, staffId, managerId, tx))) throw new Conflict('La reserva cambió; intente de nuevo', 'reassignment_not_allowed');
         await deps.tracking.record({ bookingId, staffId, type: 'asignado' }, tx);
-        await deps.enqueue({ eventType: 'personal_asignado', aggregate: 'reserva', aggregateId: bookingId, payload: { idPersonal: staffId, reasignacion: true } }, tx);
+        await deps.enqueue({ eventType: 'personal_asignado', aggregate: 'reserva', aggregateId: bookingId, payload: { idPersonal: staffId, idPersonalAnterior: previousStaffId, reasignacion: true } }, tx);
         // El ER no tiene campo para el motivo: va al log de auditoría (D-24).
-        await deps.audit({ actor, action: 'reasignar_personal', entity: 'reserva', entityId: bookingId, detail: { motivo: reason, idPersonalNuevo: staffId } }, tx);
+        await deps.audit({ actor, action: 'reasignar_personal', entity: 'reserva', entityId: bookingId, detail: { motivo: reason, idPersonalAnterior: previousStaffId, idPersonalNuevo: staffId } }, tx);
       });
       return reload(companyId, bookingId);
     },
@@ -116,7 +131,7 @@ export function createCompanyBookingService(deps: CompanyBookingDeps): CompanyBo
     async cancel(actor, bookingId, reason) {
       const { companyId, managerId } = ids(actor);
       await deps.unitOfWork.run(async (tx) => {
-        const b = await locked(companyId, bookingId, tx);
+        const b = await locked(actor, companyId, bookingId, tx);
         if (b.state !== 'confirmada') {
           throw new Conflict('La empresa solo cancela una reserva confirmada (antes de que el personal salga)', 'cancellation_not_allowed');
         }

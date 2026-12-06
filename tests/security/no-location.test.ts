@@ -43,13 +43,13 @@ describe('ninguna ruta recibe ubicaciones', () => {
     }
   });
 
-  it('PR-51-014 · cada ruta responde 400 a un campo de ubicación en la consulta; el personal tiene sus 11 rutas (9 + iniciar-limpieza y disponibilidad de la OC-1) y ninguna de aceptar o rechazar [RN-13, S5, CP5.1]', async () => {
+  it('PR-51-014 · cada ruta responde 400 a un campo de ubicación en la consulta; el personal tiene sus 10 rutas (11 de la OC-1 menos POST /personal/documentos, DEC-10) y ninguna de aceptar o rechazar [RN-13, S5, CP5.1]', async () => {
     for (const r of routes.filter((x) => x.roles.includes('anonymous') || ownerOf(x))) {
       const res = await call(r, null, { lat: '18.47', lng: '-69.9' });
       expect(res.status, label(r)).toBe(400);
     }
     const staffRoutes = routes.filter((r) => r.path.startsWith('/personal'));
-    expect(staffRoutes.length).toBe(11);
+    expect(staffRoutes.length).toBe(10);
     expect(staffRoutes.some((r) => /aceptar|rechazar/.test(r.path))).toBe(false);
   });
 });

@@ -7,6 +7,7 @@ export interface CategoryView {
   categoryId: string;
   name: string;
   description: string | null;
+  code: string;
   referencePriceCents: number | null;
   referenceDurationMinutes: number | null;
 }
@@ -60,7 +61,7 @@ export interface CompanyProfile {
   logoUrl: string | null;
   rating: number;
   reviewCount: number;
-  services: { categoryId: string; categoryName: string; priceCents: number; durationMinutes: number }[];
+  services: { categoryId: string; categoryName: string; description: string | null; priceCents: number; durationMinutes: number }[];
   addons: { addonId: string; name: string; priceCents: number }[];
   zones: { zone: string; province: string }[];
   /** Reseñas visibles por calificación: claves '1' a '5', siempre presentes. */

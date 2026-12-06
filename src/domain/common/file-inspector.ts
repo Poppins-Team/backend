@@ -23,4 +23,6 @@ export interface InspectedFile {
 export interface FileInspector {
   /** Lanza ErrorValidacion `tipo_archivo_no_permitido` si no es PDF, JPG ni PNG de verdad. */
   inspectDocument(content: Buffer): Promise<InspectedFile>;
+  /** Foto de perfil (B5.2): solo JPG o PNG, sin metadatos y reducida para que ningún lado pase de `maxSide` píxeles. */
+  inspectPhoto(content: Buffer, maxSide: number): Promise<InspectedFile>;
 }

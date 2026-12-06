@@ -33,8 +33,14 @@ describe('despliegue en Vercel: configuración', () => {
     const c = loadConfig(fakeEnvironment({ DATABASE_CA_PATH: '', DATABASE_CA: pem.replace(/\n/g, '\\n') }));
     expect(c.db.ca).toBe(pem);
     expect(loadConfig(fakeEnvironment()).db.ca).toBeUndefined();
-    expect(problemsOf(fakeEnvironment({ DATABASE_CA_PATH: '' }))).toEqual(['DATABASE_CA_PATH']);
+    const remote = { DATABASE_URL: 'postgresql://usuario:clave@db.ejemplo.com:5432/postgres' };
+    expect(problemsOf(fakeEnvironment({ ...remote, DATABASE_CA_PATH: '' }))).toEqual(['DATABASE_CA_PATH']);
     expect(problemsOf(fakeEnvironment({ DATABASE_CA: 'no es un certificado' }))).toEqual(['DATABASE_CA']);
+  });
+
+  it('PB-01 · una base en este mismo equipo no exige el certificado (la pila local de pruebas no usa TLS); en producción sí [B1.3]', () => {
+    expect(problemsOf(fakeEnvironment({ DATABASE_CA_PATH: '' }))).toEqual([]);
+    expect(problemsOf(fakeEnvironment({ DATABASE_CA_PATH: '', NODE_ENV: 'production' }))).toContain('DATABASE_CA_PATH');
   });
 
   it('PR-112-002 · el estado del simulador es memory salvo que se pida database; el secreto del worker es opcional y de 32 o más', () => {

@@ -8,14 +8,14 @@ import { settingsChangeSchema, settingsSchema } from '../schemas/admin/settings.
 import { adminBookingSchema, adminBookingsPageSchema, adminBookingsQuerySchema } from '../schemas/admin/bookings.schema.js';
 import { bookingsQuerySchema, newBookingSchema, bookingsPageSchema, bookingSchema } from '../schemas/bookings/bookings.schema.js';
 import { cancelSchema, trackingSchema, cancellationViewSchema } from '../schemas/bookings/follow-up.schema.js';
-import { reviewsQuerySchema, newReviewSchema, reviewsPageSchema, reviewSchema } from '../schemas/reviews/reviews.schema.js';
+import { reviewsQuerySchema, newReviewSchema, reviewsPageSchema, reviewSchema, companyReviewsPublicPageSchema } from '../schemas/reviews/reviews.schema.js';
 import {
   companyAddonSchema, companyProfileChangeSchema, zoneChangeSchema, newZoneSchema, companyProfileSchema, addonPriceSchema,
   servicePriceSchema, companyServiceSchema, companyVerificationSchema, zoneSchema, LOGO_FIELD,
 } from '../schemas/company/company.schema.js';
 import {
   ownAvailabilitySchema, staffChangeSchema, staffCredentialsSchema, staffDetailSchema, inviteManagerSchema, newStaffSchema,
-  staffSchema, managerSchema, deletionResultSchema, STAFF_DOCUMENT_FIELDS,
+  staffSchema, managerSchema, deletionResultSchema, STAFF_DOCUMENT_FIELDS, STAFF_PHOTO_FIELD,
 } from '../schemas/company/team.schema.js';
 import {
   scheduleSchema, slotChangeSchema, scheduleQuerySchema, companySlotsQuerySchema, companySlotSchema, newSlotSchema, slotsPageSchema,
@@ -25,7 +25,7 @@ import {
 } from '../schemas/company/company-bookings.schema.js';
 import {
   metricsQuerySchema, companyPaymentsQuerySchema, companyReviewsQuerySchema, metricsSchema, companyPaymentsPageSchema,
-  companyReviewsPageSchema,
+  companyReviewsPageSchema, reportReviewBodySchema,
 } from '../schemas/company/insights.schema.js';
 import { healthStatusSchema } from '../schemas/health/health.schema.js';
 import {
@@ -33,7 +33,7 @@ import {
   adminCompaniesPageSchema, verificationsPageSchema, documentUrlSchema, adminStaffVerificationSchema,
 } from '../schemas/admin/certification.schema.js';
 import {
-  accountsQuerySchema, accountCredentialsSchema, accountSchema, adminLevelSchema, newAdminSchema, accountsPageSchema,
+  accountsQuerySchema, accountCredentialsSchema, accountSchema, adminLevelSchema, newAdminSchema, accountsPageSchema, suspendAccountSchema, removeAccountQuerySchema,
   accountDeletionResultSchema,
 } from '../schemas/admin/accounts.schema.js';
 import {
@@ -267,6 +267,7 @@ const REVIEW_ROUTES: readonly DocumentedRoute[] = [
     body: newReviewSchema,
     example: { calificacion: 5, comentario: 'Muy puntuales y amables', etiquetas: ['puntual', 'amable'] },
   }), { 404: 'Reserva no encontrada o de otro hogar', 409: 'La reserva no está completada o ya fue reseñada' }),
+  householdRoute('get', '/hogar/empresas/{id}/resenas', 'Reseñas visibles y reportadas de una empresa certificada, sin datos del autor', [200, 'Página de reseñas', companyReviewsPublicPageSchema], { query: reviewsQuerySchema, responses: { 404: { description: 'Empresa no encontrada o no certificada', schema: errorSchema } } }),
   householdRoute('get', '/hogar/resenas', 'Reseñas escritas por el hogar', [200, 'Página de reseñas', reviewsPageSchema], { query: reviewsQuerySchema }),
 ];
 const list = (schema: z.ZodType, id: string) => z.array(schema).meta({ id });
@@ -332,6 +333,9 @@ const TEAM_ROUTES: readonly DocumentedRoute[] = [
   companyRoute('post', '/empresa/personal/{id}/suspender', 'Suspender al personal', [204, 'Suspendido'], { responses: nf('Personal') }),
   companyRoute('post', '/empresa/personal/{id}/reactivar', 'Reactivar al personal', [204, 'Reactivado'], { responses: nf('Personal') }),
   companyRoute('delete', '/empresa/personal/{id}', 'Eliminar al personal (D-22: con historial se anonimiza)', [200, 'Resultado', deletionResultSchema], { responses: nf('Personal') }),
+  companyRoute('put', '/empresa/personal/{id}/foto', 'Subir o reemplazar la foto del personal (JPG o PNG de hasta 5 MB; se reduce a 800 px y se borra la anterior)', [200, 'Personal con la foto nueva', staffDetailSchema], {
+    files: [STAFF_PHOTO_FIELD], responses: nf('Personal'),
+  }),
   companyRoute('post', '/empresa/personal/{id}/documentos', 'Reenviar los documentos del personal mientras no esté verificado (D-31)', [201, 'Envío registrado', staffDetailSchema], {
     files: STAFF_DOCUMENT_FIELDS, responses: { ...nf('Personal'), 409: { description: 'El personal ya está verificado', schema: errorSchema } },
   }),
@@ -387,6 +391,7 @@ const COMPANY_INSIGHTS_ROUTES: readonly DocumentedRoute[] = [
   }),
   companyRoute('get', '/empresa/resenas', 'Reseñas de las reservas de la empresa', [200, 'Página de reseñas', companyReviewsPageSchema], { query: companyReviewsQuerySchema }),
   companyRoute('post', '/empresa/resenas/{id}/reportar', 'Reportar una reseña: pasa a reportada y sigue contando hasta que un administrador la oculte', [204, 'Reportada'], {
+    body: reportReviewBodySchema, example: { motivo: 'Contiene insultos hacia el personal' },
     responses: { ...nf('Reseña'), 409: { description: 'Ya reportada u oculta', schema: errorSchema } },
   }),
   companyRoute('get', '/empresa/tickets', 'Tickets de la empresa: los propios y los de sus reservas', [200, 'Página de tickets', ticketsPageSchema], { query: ticketsQuerySchema }),
@@ -452,9 +457,6 @@ const STAFF_ROUTES: readonly DocumentedRoute[] = [
   staffRoute('patch', '/personal/disponibilidad', 'Cambiar la propia disponibilidad (disponible, no_disponible o vacaciones); con una reserva en camino o en ejecución no se puede dejar de estar disponible', [200, 'Personal', staffDetailSchema], {
     body: ownAvailabilitySchema, example: { estadoDisponibilidad: 'no_disponible' }, responses: conflict('Tiene una reserva en camino o en ejecución'),
   }),
-  staffRoute('post', '/personal/documentos', 'Reemplazar la cédula y los antecedentes mientras no esté verificado (D-31; también sin verificar)', [201, 'Envío registrado', staffDetailSchema], {
-    files: STAFF_DOCUMENT_FIELDS, responses: conflict('El personal ya está verificado'),
-  }),
 ];
 
 /** Ruta de administración con sus errores habituales (401; 403 por nivel o sin aal2, D-34). */
@@ -489,8 +491,8 @@ const ADMIN_CERTIFICATION_ROUTES: readonly DocumentedRoute[] = [
     responses: { ...companyNotFound, ...conflict('No está pendiente o no tiene un envío pendiente') },
   }),
   adminRoute('post', '/admin/empresas/{id}/suspender', 'Suspender una empresa certificada (queda de solo lectura, D-30)', CERTIFIERS, [200, 'Empresa suspendida', adminCompanySchema], {
-    body: suspensionReasonSchema, example: { motivo: 'Quejas repetidas sin resolver' },
-    responses: { ...companyNotFound, ...conflict('La empresa no está certificada') },
+    body: suspensionReasonSchema, example: { motivo: 'Quejas repetidas sin resolver', politicaReservas: 'mantener' },
+    responses: { ...companyNotFound, ...conflict('La empresa no está certificada (company_not_certified) o tiene reservas activas y falta la política: company_has_active_bookings con `detalles.reservas` (código, estado, fecha)') },
   }),
   adminRoute('post', '/admin/empresas/{id}/reactivar', 'Reactivar una empresa suspendida', CERTIFIERS, [200, 'Empresa reactivada', adminCompanySchema], {
     responses: { ...companyNotFound, ...conflict('La empresa no está suspendida') },
@@ -525,7 +527,8 @@ const ADMIN_ACCOUNT_ROUTES: readonly DocumentedRoute[] = [
     responses: accountNotFound,
   }),
   adminRoute('post', '/admin/cuentas/{rol}/{id}/suspender', 'Suspender (ban en Auth y estado en la base; jerarquía de §6.2)', 'superadmin y operaciones', [200, 'Cuenta suspendida', accountSchema], {
-    responses: { ...accountNotFound, ...hierarchy('Nivel no permitido, sin aal2 o fuera de la jerarquía'), ...conflict('Último responsable activo de la empresa') },
+    body: suspendAccountSchema, example: { forzar: false },
+    responses: { ...accountNotFound, ...hierarchy('Nivel no permitido, sin aal2 o fuera de la jerarquía'), ...conflict('Último responsable activo de la empresa (last_manager) o personal con reservas vivas (staff_has_assignments, con `detalles.reservas`)') },
   }),
   adminRoute('post', '/admin/cuentas/{rol}/{id}/reactivar', 'Reactivar una cuenta suspendida', 'superadmin y operaciones', [200, 'Cuenta reactivada', accountSchema], {
     responses: { ...accountNotFound, ...hierarchy('Nivel no permitido, sin aal2 o fuera de la jerarquía') },
@@ -535,7 +538,8 @@ const ADMIN_ACCOUNT_ROUTES: readonly DocumentedRoute[] = [
     responses: { ...accountNotFound, ...hierarchy('Nivel no permitido, sin aal2 o fuera de la jerarquía'), ...conflict('El correo no se pudo cambiar') },
   }),
   adminRoute('delete', '/admin/cuentas/{rol}/{id}', 'Eliminar (D-22: con historial se anonimiza; la credencial siempre se borra)', 'superadmin y operaciones', [200, 'Resultado', accountDeletionResultSchema], {
-    responses: { ...accountNotFound, ...hierarchy('Nivel no permitido, sin aal2 o fuera de la jerarquía'), ...conflict('Último responsable activo de la empresa') },
+    query: removeAccountQuerySchema,
+    responses: { ...accountNotFound, ...hierarchy('Nivel no permitido, sin aal2 o fuera de la jerarquía'), ...conflict('Último responsable activo de la empresa (last_manager) o personal con reservas vivas (staff_has_assignments, con `detalles.reservas`)') },
   }),
   adminRoute('post', '/admin/administradores', 'Crear un administrador de operaciones, soporte o finanzas (nunca superadmin)', 'solo superadmin', [201, 'Administrador creado', accountSchema], {
     body: newAdminSchema,
@@ -597,6 +601,8 @@ const ADMIN_SETTINGS_ROUTES: readonly DocumentedRoute[] = [
 ];
 
 const SUPPORT = 'superadmin, operaciones y soporte';
+/** Cancelar una reserva (B3): soporte y finanzas la consultan pero no la cancelan (`manage_bookings`). */
+const OPERATIONS = 'superadmin y operaciones';
 const ticketNotFound = { 404: { description: 'Ticket no encontrado', schema: errorSchema } };
 
 /** Administración: soporte, disputas, moderación e incidencias (CP6.4, RF-13). */
@@ -616,7 +622,7 @@ const ADMIN_SUPPORT_ROUTES: readonly DocumentedRoute[] = [
     body: resolveTicketSchema, example: { resolucion: 'Se reembolsó la diferencia' },
     responses: { ...ticketNotFound, ...conflict('El ticket ya está resuelto') },
   }),
-  adminRoute('post', '/admin/reservas/{id}/cancelar', 'Cancelar por intervención desde confirmada o en camino: libera el cupo y reembolsa el 100 % (§7.4)', SUPPORT, [200, 'Reserva cancelada', adminCancelledBookingSchema], {
+  adminRoute('post', '/admin/reservas/{id}/cancelar', 'Cancelar por intervención desde confirmada o en camino: libera el cupo y reembolsa el 100 % (§7.4)', OPERATIONS, [200, 'Reserva cancelada', adminCancelledBookingSchema], {
     body: adminCancelBookingSchema, example: { motivo: 'La empresa no se presentó' },
     responses: { 404: { description: 'Reserva no encontrada', schema: errorSchema }, ...conflict('En ejecución, completada o cancelada: la vía es el ticket') },
   }),
@@ -646,11 +652,11 @@ const ADMIN_REPORT_ROUTES: readonly DocumentedRoute[] = [
   }),
   adminRoute('get', '/admin/categorias', 'Categorías de servicio', CATALOG, [200, 'Categorías', adminCategoriesListSchema]),
   adminRoute('post', '/admin/categorias', 'Crear una categoría', CATALOG, [201, 'Categoría creada', adminCategorySchema], {
-    body: newCategorySchema, example: { nombre: 'Limpieza profunda', duracionReferencialMinutos: 240 }, responses: conflict('Nombre repetido'),
+    body: newCategorySchema, example: { nombre: 'Limpieza profunda', codigo: 'profunda', duracionReferencialMinutos: 240 }, responses: conflict('Nombre o código repetido'),
   }),
   adminRoute('get', '/admin/categorias/{id}', 'Una categoría', CATALOG, [200, 'Categoría', adminCategorySchema], { responses: categoryNotFound }),
   adminRoute('patch', '/admin/categorias/{id}', 'Editar una categoría', CATALOG, [200, 'Categoría', adminCategorySchema], {
-    body: categoryChangeSchema, example: { descripcion: 'Incluye cocina y baños' }, responses: { ...categoryNotFound, ...conflict('Nombre repetido') },
+    body: categoryChangeSchema, example: { descripcion: 'Incluye cocina y baños', activa: true }, responses: { ...categoryNotFound, ...conflict('Nombre repetido') },
   }),
   adminRoute('delete', '/admin/categorias/{id}', 'Borrar una categoría que nadie usa (ni empresas, ni reservas, ni personal)', CATALOG, [204, 'Categoría borrada'], {
     responses: { ...categoryNotFound, ...conflict('La categoría está en uso') },
@@ -949,14 +955,29 @@ const COMMON_ERRORS: Record<number, string> = {
   500: 'Error interno',
 };
 
+/** Reescribe en todo el árbol los `#/$defs/<id>` de zod hacia `#/components/schemas/<id>`. */
+function rewriteRefs<T>(node: T): T {
+  if (Array.isArray(node)) return node.map(rewriteRefs) as T;
+  if (node !== null && typeof node === 'object') {
+    return Object.fromEntries(Object.entries(node).map(([key, value]) => [
+      key, key === '$ref' && typeof value === 'string' ? value.replace('#/$defs/', '#/components/schemas/') : rewriteRefs(value),
+    ])) as T;
+  }
+  return node;
+}
+
 function reference(schema: z.ZodType, components: Record<string, unknown>): Record<string, unknown> {
   const id = z.globalRegistry.get(schema)?.id;
   const json = z.toJSONSchema(schema, { target: 'draft-2020-12', unrepresentable: 'any' }) as Record<string, unknown>;
   delete json.$schema;
-  if (!id) return json;
+  // Los esquemas con `id` anidados (elementos de una lista, por ejemplo) llegan en `$defs`: todos pasan a
+  // `components.schemas` y sus `$ref` se reescriben, para que ninguna referencia apunte a algo que no existe (PB-52).
+  const definitions = (json.$defs ?? {}) as Record<string, unknown>;
+  delete json.$defs;
+  for (const [name, definition] of Object.entries(definitions)) components[name] = rewriteRefs(definition);
   // Con `id` en el esquema raíz, zod devuelve `{ $ref: '#/$defs/<id>', $defs: { <id>: … } }`: se toma la definición.
-  const definitions = json.$defs as Record<string, unknown> | undefined;
-  components[id] = definitions?.[id] ?? json;
+  if (!id) return rewriteRefs(json);
+  components[id] = components[id] ?? rewriteRefs(json);
   return { $ref: `#/components/schemas/${id}` };
 }
 

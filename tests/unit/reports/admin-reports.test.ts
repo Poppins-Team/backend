@@ -75,17 +75,18 @@ describe('catálogo general', () => {
     return createCatalogAdminService({
       catalog: {
         listCategories: async () => [...categories.values()],
-        getCategory: async (id) => categories.get(id) ?? null,
+        getCategory: async (id) => { const c = categories.get(id); return c ? { ...c } : null; },
         createCategory: async (input) => {
-          if ([...categories.values()].some((c) => c.name === input.name)) throw new Conflict('Ya existe una categoría con ese nombre', 'duplicate_name');
+          if ([...categories.values()].some((c) => c.name === input.name)) throw new Conflict('Ya existe una categoría con ese nombre', 'category_name_taken');
           const id = `c-${categories.size + 1}`;
-          categories.set(id, { categoryId: id, name: input.name, description: input.description ?? null, referencePriceCents: input.referencePriceCents ?? null, referenceDurationMinutes: input.referenceDurationMinutes ?? null, createdAt: new Date() });
+          categories.set(id, { categoryId: id, name: input.name, description: input.description ?? null, referencePriceCents: input.referencePriceCents ?? null, referenceDurationMinutes: input.referenceDurationMinutes ?? null, code: input.code ?? 'c', active: input.active ?? true, order: input.order ?? 0, createdAt: new Date() });
           return id;
         },
         updateCategory: async (id, changes) => {
           const c = categories.get(id);
           if (!c) return false;
           if (changes.name !== undefined) c.name = changes.name;
+          if (changes.active !== undefined) c.active = changes.active;
           return true;
         },
         deleteCategory: async (id) => {
@@ -112,9 +113,9 @@ describe('catálogo general', () => {
   });
 
   it('PR-65-004 · crear, editar y borrar una categoría deja la bitácora; una en uso no se borra (409) y un nombre repetido es 409 [CP6.5, S15]', async () => {
-    const created = await catalog().createCategory(admin, { name: 'Profunda', referenceDurationMinutes: 240 });
+    const created = await catalog().createCategory(admin, { name: 'Profunda', code: 'profunda', referenceDurationMinutes: 240 });
     expect(created).toMatchObject({ name: 'Profunda', referenceDurationMinutes: 240 });
-    await expect(catalog().createCategory(admin, { name: 'Profunda' })).rejects.toMatchObject({ httpStatus: 409, code: 'duplicate_name' });
+    await expect(catalog().createCategory(admin, { name: 'Profunda', code: 'otra' })).rejects.toMatchObject({ httpStatus: 409, code: 'category_name_taken' });
     expect((await catalog().updateCategory(admin, created.categoryId, { name: 'Muy profunda' })).name).toBe('Muy profunda');
     inUse.add(created.categoryId);
     await expect(catalog().deleteCategory(admin, created.categoryId)).rejects.toMatchObject({ httpStatus: 409, code: 'in_use' });
@@ -122,5 +123,15 @@ describe('catálogo general', () => {
     await catalog().deleteCategory(admin, created.categoryId);
     await expect(catalog().deleteCategory(admin, created.categoryId)).rejects.toMatchObject({ httpStatus: 404 });
     expect(audits.map((a) => a.action)).toEqual(['crear_categoria', 'editar_categoria', 'eliminar_categoria']);
+  });
+
+  it('PB-04 · activar y desactivar una categoría tiene su propia acción en la bitácora, con el valor anterior y el nuevo [DEC-17, DB-013]', async () => {
+    const created = await catalog().createCategory(admin, { name: 'Mudanza', code: 'mudanza' });
+    audits.length = 0;
+    await catalog().updateCategory(admin, created.categoryId, { active: false });
+    await catalog().updateCategory(admin, created.categoryId, { active: true });
+    expect(audits.map((a) => a.action)).toEqual(['desactivar_categoria', 'activar_categoria']);
+    expect(JSON.parse(audits[0]!.previousValue!)).toEqual({ activa: true });
+    expect(JSON.parse(audits[0]!.newValue!)).toEqual({ activa: false });
   });
 });

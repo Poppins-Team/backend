@@ -1,0 +1,216 @@
+import request from 'supertest';
+import type { Express } from 'express';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { createApp } from '../../../src/app.js';
+import { createContainer, type Container } from '../../../src/composition/container.js';
+import { ADMIN_CAPABILITIES } from '../../../src/domain/identity/authorization.js';
+import { ADMIN_LEVELS } from '../../../src/domain/identity/roles.js';
+import { nullLogger } from '../../../src/shared/log.js';
+import type { TestAccount } from '../../support/factories.js';
+import { startTestRun, type TestRunContext } from '../../support/test-run-context.js';
+
+/** B3 (ORDEN-CC-BACKEND-2): permisos por nivel, capacidades en GET /yo, filtros, búsqueda y orden de las listas del administrador. */
+let run: TestRunContext;
+let container: Container;
+let app: Express;
+
+beforeAll(async () => {
+  run = await startTestRun();
+  container = createContainer(run.config);
+  app = createApp({ cases: container.cases, http: container.http, logger: nullLogger });
+}, 60_000);
+
+afterAll(async () => {
+  await container?.close();
+  await run.finish();
+}, 180_000);
+
+const api = (path: string) => `/api/v1${path}`;
+const bearer = async (a: TestAccount) => ({ Authorization: `Bearer ${(await run.factory.session(a)).accessToken}` });
+const ids = (body: { elementos: Record<string, unknown>[] }, key: string) => body.elementos.map((e) => e[key]);
+
+describe('B3 · permisos y capacidades', () => {
+  it('PB-09 · finanzas y soporte ven las empresas (200) pero no certifican (403); soporte y finanzas no cancelan reservas (403) y operaciones sí [DEC-09, §6.4]', async () => {
+    const company = await run.factory.certifiedCompany();
+    const booking = await run.factory.booking('confirmada');
+    const operations = await run.factory.admin('operaciones');
+    for (const level of ['finanzas', 'soporte'] as const) {
+      const h = await bearer(await run.factory.admin(level));
+      expect((await request(app).get(api('/admin/empresas')).set(h)).status, `${level} lista`).toBe(200);
+      expect((await request(app).get(api(`/admin/empresas/${company.companyId}`)).set(h)).status, `${level} detalle`).toBe(200);
+      expect((await request(app).post(api(`/admin/empresas/${company.companyId}/certificar`)).set(h)).status, `${level} certificar`).toBe(403);
+      expect((await request(app).post(api(`/admin/empresas/${company.companyId}/suspender`)).set(h).send({ motivo: 'No debe poder' })).status, `${level} suspender`).toBe(403);
+      expect((await request(app).post(api(`/admin/reservas/${booking.bookingId}/cancelar`)).set(h).send({ motivo: 'No debe poder' })).status, `${level} cancelar`).toBe(403);
+    }
+    const cancelled = await request(app).post(api(`/admin/reservas/${booking.bookingId}/cancelar`)).set(await bearer(operations)).send({ motivo: 'La empresa no llegó' });
+    expect(cancelled.status).toBe(200);
+  }, 180_000);
+
+  it('PB-10 · GET /yo de cada nivel devuelve exactamente sus capacidades; un hogar no recibe el campo [BE-011]', async () => {
+    for (const level of ADMIN_LEVELS) {
+      const me = await request(app).get(api('/yo')).set(await bearer(await run.factory.admin(level)));
+      expect(me.status).toBe(200);
+      const expected = (Object.keys(ADMIN_CAPABILITIES) as (keyof typeof ADMIN_CAPABILITIES)[])
+        .filter((c) => (ADMIN_CAPABILITIES[c] as readonly string[]).includes(level)).sort();
+      expect([...me.body.capacidades].sort(), level).toEqual(expected);
+    }
+    const household = await request(app).get(api('/yo')).set(await bearer(await run.factory.household()));
+    expect(household.body).not.toHaveProperty('capacidades');
+  }, 180_000);
+});
+
+describe('B3 · filtros, búsqueda y orden (Anexo C)', () => {
+  it('PB-11 · cuentas y empresas: dos filtros más orden devuelven las filas y el total exactos; un filtro u orden fuera de la lista es 400 [BE-002]', async () => {
+    const superadmin = await bearer(await run.factory.admin('superadmin'));
+    const a = await run.factory.certifiedCompany({ zone: 'Zona A' });
+    const b = await run.factory.certifiedCompany({ zone: 'Zona B' });
+    await run.factory.verifiedStaff(a);
+
+    // Cuentas: la empresa A tiene un responsable y un personal; con el rol se queda solo el responsable.
+    const bothOfA = await request(app).get(api('/admin/cuentas')).set(superadmin).query({ idEmpresa: a.companyId, orden: 'nombre', direccion: 'asc' });
+    expect(bothOfA.status).toBe(200);
+    expect(bothOfA.body.total).toBe(2);
+    const managerOnly = await request(app).get(api('/admin/cuentas')).set(superadmin).query({ idEmpresa: a.companyId, rol: 'responsable' });
+    expect(ids(managerOnly.body, 'id')).toEqual([a.manager.profileId]);
+    expect(managerOnly.body.total).toBe(1);
+    const level = await request(app).get(api('/admin/cuentas')).set(superadmin).query({ rol: 'administrador', nivel: 'superadmin', limite: 50 });
+    expect(level.status).toBe(200);
+    expect(level.body.elementos.every((e: { nivel: string }) => e.nivel === 'superadmin')).toBe(true);
+    const future = await request(app).get(api('/admin/cuentas')).set(superadmin).query({ idEmpresa: a.companyId, desde: new Date(Date.now() + 86_400_000).toISOString() });
+    expect(future.body.total).toBe(0);
+
+    // Empresas: las dos de la corrida por texto (la marca va en el nombre comercial), ordenadas por nombre en los dos sentidos.
+    const mark = run.factory.mark;
+    const asc = await request(app).get(api('/admin/empresas')).set(superadmin).query({ q: mark, orden: 'nombreComercial', direccion: 'asc', limite: 50 });
+    const desc = await request(app).get(api('/admin/empresas')).set(superadmin).query({ q: mark, orden: 'nombreComercial', direccion: 'desc', limite: 50 });
+    expect(asc.status).toBe(200);
+    expect(ids(asc.body, 'idEmpresa')).toEqual(expect.arrayContaining([a.companyId, b.companyId]));
+    expect(asc.body.total).toBeGreaterThanOrEqual(2);
+    const unmatched = await request(app).get(api('/admin/empresas')).set(superadmin).query({ q: `${mark}-no-existe` });
+    expect(unmatched.body.total).toBe(0);
+    expect(ids(desc.body, 'idEmpresa')).toEqual([...ids(asc.body, 'idEmpresa')].reverse());
+    expect(asc.body.total).toBe(asc.body.elementos.length);
+    const none = await request(app).get(api('/admin/empresas')).set(superadmin).query({ q: mark, hasta: new Date(Date.now() - 365 * 86_400_000).toISOString() });
+    expect(none.body.total).toBe(0);
+    const byRating = await request(app).get(api('/admin/empresas')).set(superadmin).query({ q: mark, orden: 'calificacion' });
+    expect(byRating.status).toBe(200);
+
+    for (const [path, query] of [
+      ['/admin/cuentas', { orden: 'correo' }], ['/admin/cuentas', { nivel: 'dueno' }], ['/admin/cuentas', { direccion: 'arriba' }],
+      ['/admin/empresas', { orden: 'rnc' }], ['/admin/empresas', { idEmpresa: a.companyId }], ['/admin/empresas', { q: '' }],
+      ['/admin/empresas', { q: 'x'.repeat(101) }], ['/admin/empresas', { limite: 51 }],
+    ] as const) {
+      expect((await request(app).get(api(path)).set(superadmin).query(query)).status, `${path} ${JSON.stringify(query)}`).toBe(400);
+    }
+  }, 180_000);
+
+  it('PB-11 · reservas, pagos y reseñas: filtros combinados y orden con filas y total exactos [BE-002]', async () => {
+    const operations = await bearer(await run.factory.admin('operaciones'));
+    const company = await run.factory.certifiedCompany();
+    const cheap = await run.factory.booking('completada', { company, priceCents: 100_000 });
+    const dear = await run.factory.booking('completada', { company, priceCents: 300_000 });
+    const staffOfCheap = cheap.staffProfileId!;
+
+    const byCompany = await request(app).get(api('/admin/reservas')).set(operations).query({ idEmpresa: company.companyId, orden: 'total', direccion: 'asc' });
+    expect(ids(byCompany.body, 'idReserva')).toEqual([cheap.bookingId, dear.bookingId]);
+    expect(byCompany.body.total).toBe(2);
+    const byStaff = await request(app).get(api('/admin/reservas')).set(operations).query({ idEmpresa: company.companyId, idPersonal: staffOfCheap });
+    expect(ids(byStaff.body, 'idReserva')).toEqual([cheap.bookingId]);
+    expect(byStaff.body.total).toBe(1);
+    const byHousehold = await request(app).get(api('/admin/reservas')).set(operations).query({ idUsuario: dear.householdProfileId, orden: 'fechaCreacion' });
+    expect(ids(byHousehold.body, 'idReserva')).toEqual([dear.bookingId]);
+
+    const settledPayments = await request(app).get(api('/admin/pagos')).set(operations)
+      .query({ idEmpresa: company.companyId, estadoLiquidacion: 'por_liquidar', orden: 'monto', direccion: 'desc' });
+    expect(settledPayments.status).toBe(200);
+    expect(ids(settledPayments.body, 'idReserva')).toEqual([dear.bookingId, cheap.bookingId]);
+    expect(settledPayments.body.total).toBe(2);
+    const byCode = await request(app).get(api('/admin/pagos')).set(operations).query({ codigo: cheap.code.toLowerCase(), idEmpresa: company.companyId });
+    expect(byCode.body.total).toBe(1);
+    expect((await request(app).get(api('/admin/pagos')).set(operations).query({ idEmpresa: company.companyId, estadoLiquidacion: 'liquidada' })).body.total).toBe(0);
+
+    const reviewA = await run.factory.review(cheap, 2, { comment: 'Regular' });
+    await run.factory.review(dear, 5, { comment: 'Excelente' });
+    const support = await bearer(await run.factory.admin('soporte'));
+    const ratedTwo = await request(app).get(api('/admin/resenas')).set(support).query({ idEmpresa: company.companyId, calificacion: 2 });
+    expect(ids(ratedTwo.body, 'idResena')).toEqual([reviewA]);
+    const orderedByRating = await request(app).get(api('/admin/resenas')).set(support).query({ idEmpresa: company.companyId, orden: 'calificacion', direccion: 'desc' });
+    expect(orderedByRating.body.elementos.map((e: { calificacion: number }) => e.calificacion)).toEqual([5, 2]);
+    expect(orderedByRating.body.total).toBe(2);
+
+    for (const [path, query] of [
+      ['/admin/reservas', { orden: 'estado' }], ['/admin/reservas', { idCategoria: 'no-es-uuid' }], ['/admin/reservas', { campo: 'x' }],
+      ['/admin/pagos', { orden: 'comision' }], ['/admin/pagos', { estadoLiquidacion: 'pagada' }],
+      ['/admin/resenas', { calificacion: 6 }], ['/admin/resenas', { orden: 'comentario' }],
+    ] as const) {
+      const auth = path === '/admin/resenas' ? support : operations;
+      expect((await request(app).get(api(path)).set(auth).query(query)).status, `${path} ${JSON.stringify(query)}`).toBe(400);
+    }
+  }, 180_000);
+
+  it('PB-11 · tickets, incidencias, verificaciones y bitácora: filtros y orden aceptados con resultados exactos; fuera de la lista, 400 [BE-002]', async () => {
+    const superadmin = await bearer(await run.factory.admin('superadmin'));
+    const company = await run.factory.certifiedCompany();
+    const household = await run.factory.household();
+
+    const fromHousehold = await request(app).post(api('/hogar/tickets')).set(await bearer(household)).send({ tipo: 'calidad', descripcion: 'Quedó sucio' });
+    const fromCompany = await request(app).post(api('/empresa/tickets')).set(await bearer(company.manager)).send({ tipo: 'otro', descripcion: 'Una duda' });
+    run.registry.addRow('public.ticket_soporte', fromHousehold.body.idTicket);
+    run.registry.addRow('public.ticket_soporte', fromCompany.body.idTicket);
+
+    const byCompany = await request(app).get(api('/admin/tickets')).set(superadmin).query({ idEmpresa: company.companyId, abiertoPor: 'empresa', tipo: 'otro' });
+    expect(ids(byCompany.body, 'idTicket')).toEqual([fromCompany.body.idTicket]);
+    expect(byCompany.body.total).toBe(1);
+    const byCode = await request(app).get(api('/admin/tickets')).set(superadmin).query({ codigo: fromHousehold.body.codigo.toLowerCase(), abiertoPor: 'hogar' });
+    expect(ids(byCode.body, 'idTicket')).toEqual([fromHousehold.body.idTicket]);
+    const byPriority = await request(app).get(api('/admin/tickets')).set(superadmin)
+      .query({ codigo: fromHousehold.body.codigo, orden: 'prioridad', direccion: 'desc', desde: new Date(Date.now() - 3_600_000).toISOString() });
+    expect(byPriority.status).toBe(200);
+    expect(byPriority.body.total).toBe(1);
+    expect((await request(app).get(api('/admin/tickets')).set(superadmin).query({ idAdministrador: (await run.factory.admin('soporte')).profileId })).body.total).toBe(0);
+
+    expect((await request(app).get(api('/admin/incidencias')).set(superadmin).query({ idEmpresa: company.companyId, tipo: 'otro', orden: 'fechaCreacion' })).body.total).toBe(0);
+    const verifications = await request(app).get(api('/admin/verificaciones')).set(superadmin).query({ idEmpresa: company.companyId, q: 'zzz', orden: 'fechaEnvio', direccion: 'desc' });
+    expect(verifications.status).toBe(200);
+    expect(verifications.body.total).toBe(0);
+
+    // Bitácora de un registro: crear una categoría y pedir su historial por entidad e id.
+    const category = await request(app).post(api('/admin/categorias')).set(superadmin)
+      .send({ nombre: `${run.factory.mark} Bitácora B3`, codigo: `t_b3_${run.runId}`.toLowerCase().replace(/[^a-z0-9_]/g, '_').slice(-40) });
+    run.registry.addRow('public.categoria_servicio', category.body.idCategoria);
+    await request(app).patch(api(`/admin/categorias/${category.body.idCategoria}`)).set(superadmin).send({ activa: false });
+    const history = await request(app).get(api('/admin/bitacora')).set(superadmin)
+      .query({ entidad: 'categoria_servicio', idEntidad: category.body.idCategoria, orden: 'fechaCreacion', direccion: 'asc' });
+    expect(history.status).toBe(200);
+    expect(history.body.elementos.map((e: { accion: string }) => e.accion)).toEqual(['crear_categoria', 'desactivar_categoria']);
+    expect(history.body.total).toBe(2);
+    expect((await request(app).get(api('/admin/bitacora')).set(superadmin).query({ idEntidad: 'x' })).status).toBe(400);
+
+    for (const [path, query] of [
+      ['/admin/tickets', { orden: 'estado' }], ['/admin/tickets', { abiertoPor: 'soporte' }], ['/admin/tickets', { tipo: 'queja' }],
+      ['/admin/incidencias', { orden: 'tipo' }], ['/admin/incidencias', { tipo: 'robo' }],
+      ['/admin/verificaciones', { orden: 'nombre' }], ['/admin/verificaciones', { idEmpresa: 'x' }],
+      ['/admin/bitacora', { orden: 'accion' }],
+    ] as const) {
+      expect((await request(app).get(api(path)).set(superadmin).query(query)).status, `${path} ${JSON.stringify(query)}`).toBe(400);
+    }
+  }, 180_000);
+
+  it('PB-12 · una búsqueda con %, _, comillas o una barra invertida se trata como texto: no devuelve todo ni rompe la consulta [D-2, RS-09]', async () => {
+    const superadmin = await bearer(await run.factory.admin('superadmin'));
+    await run.factory.certifiedCompany();
+    const everything = await request(app).get(api('/admin/empresas')).set(superadmin).query({ limite: 50 });
+    expect(everything.body.total).toBeGreaterThan(0);
+    for (const q of ['%', '_', '%_%', "'", "'; drop table empresa; --", "' or '1'='1", '\\', '\\%', 'a%b']) {
+      const res = await request(app).get(api('/admin/empresas')).set(superadmin).query({ q });
+      expect(res.status, q).toBe(200);
+      expect(res.body.total, q).toBe(0);
+      const accounts = await request(app).get(api('/admin/cuentas')).set(superadmin).query({ q });
+      expect(accounts.status, q).toBe(200);
+      expect(accounts.body.total, q).toBe(0);
+    }
+    // La tabla sigue ahí y la búsqueda normal funciona.
+    const normal = await request(app).get(api('/admin/empresas')).set(superadmin).query({ q: run.factory.mark.toUpperCase() });
+    expect(normal.body.total).toBeGreaterThan(0);
+  }, 180_000);
+});

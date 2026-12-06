@@ -70,13 +70,18 @@ describe('empresa: perfil, cobertura, servicios y verificación contra Supabase 
     expect(blocked.body.error.codigo).toBe('company_suspended');
   }, 120_000);
 
-  it('PR-41-011 · perfil: se editan nombre comercial, teléfono, banco y cuenta; la razón social y el RNC no (400); una certificada no reenvía documentos (409) [RF-08, S5]', async () => {
+  it('PB-25 · PR-41-011 · perfil: se editan nombre comercial, teléfono, banco y cuenta; la razón social y el RNC no (400); una certificada no reenvía documentos (409) [RF-08, S5]', async () => {
     const company = await run.factory.certifiedCompany();
     const h = await auth(company);
     const res = await request(app).patch(api('/empresa/perfil')).set(h)
       .send({ nombreComercial: `[PRUEBA ${run.runId}] Nuevo nombre`, telefonoContacto: '809-555-0199', banco: 'Banco Prueba', numeroCuenta: '000-1234567' });
     expect(res.status).toBe(200);
-    expect(res.body).toMatchObject({ nombreComercial: `[PRUEBA ${run.runId}] Nuevo nombre`, telefonoContacto: '809-555-0199', banco: 'Banco Prueba', numeroCuenta: '000-1234567' });
+    expect(res.body).toMatchObject({ nombreComercial: `[PRUEBA ${run.runId}] Nuevo nombre`, telefonoContacto: '809-555-0199', banco: 'Banco Prueba', numeroCuentaEnmascarado: '•••• 4567' });
+    expect(res.body).not.toHaveProperty('numeroCuenta');
+    // PB-25 · DEC-11: en la base va cifrado, no en claro.
+    const stored = (await run.pool.query<{ numero_cuenta: string }>('select numero_cuenta from public.empresa where id_empresa = $1', [company.companyId])).rows[0]!.numero_cuenta;
+    expect(stored).toMatch(/^v1:/);
+    expect(stored).not.toContain('1234567');
     expect((await request(app).patch(api('/empresa/perfil')).set(h).send({ razonSocial: 'Otra SRL' })).status).toBe(400);
     expect((await request(app).patch(api('/empresa/perfil')).set(h).send({ rnc: '999999999' })).status).toBe(400);
     const resubmit = await request(app).post(api('/empresa/verificacion/documentos')).set(h)

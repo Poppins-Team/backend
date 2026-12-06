@@ -3,6 +3,7 @@ import type { AuditEvent, OutboxEvent } from '../../../src/application/audit/con
 import { createCompanyBookingService } from '../../../src/application/company_operations/company-bookings.js';
 import type { CompanyBookingLock } from '../../../src/domain/bookings/repositories/company-bookings.js';
 import type { BookingState } from '../../../src/domain/bookings/repositories/bookings.js';
+import type { BookingPolicy } from '../../../src/domain/catalog/repositories/company-status.js';
 import type { CompanyBookingDetail, StaffCandidate } from '../../../src/domain/company_operations/repositories/company-booking-queries.js';
 import type { ActorContext } from '../../../src/domain/identity/actor.js';
 
@@ -16,6 +17,7 @@ let events: OutboxEvent[];
 let audits: AuditEvent[];
 let released: string[];
 let settled: number[];
+let suspension: { since: Date; policy: BookingPolicy | null } | null;
 
 const candidate = (id: string, over: Partial<StaffCandidate> = {}): StaffCandidate => ({
   staffId: id, firstNames: id, lastNames: 'X', verified: true, active: true, available: true, hasCategory: true, scheduleFits: true, busy: false, ...over,
@@ -25,7 +27,7 @@ function detail(): CompanyBookingDetail {
   return {
     bookingId: booking.bookingId, code: 'PP-AAAAAA', state: booking.state as CompanyBookingDetail['state'], startsAt: new Date(), categoryName: 'General',
     sector: 'Naco', totalCents: 100_000, staff: booking.staffId ? { staffId: booking.staffId, firstNames: 'A', lastNames: 'B' } : null,
-    categoryId: 'cat-1', slot: { slotId: 'c-1', startsAt: new Date(), endsAt: new Date() },
+    requiresReview: false, reviewReason: null, categoryId: 'cat-1', slot: { slotId: 'c-1', startsAt: new Date(), endsAt: new Date() },
     address: { alias: 'Casa', street: 'Calle 1', sector: 'Naco', city: 'Santo Domingo', latitude: 18.4861, longitude: -69.9312 }, rooms: null, notes: null,
     breakdown: { categoryPriceCents: 100_000, addons: [], subtotalCents: 100_000, itbisCents: 0, totalCents: 100_000 },
     payment: null, assignedAt: null, receptionConfirmedAt: booking.receptionConfirmedAt, arrivedAt: null, startedAt: null, cancellationReason: booking.reason ?? null,
@@ -49,7 +51,7 @@ function service() {
         return true;
       },
       reassignStaff: async (_id, staffId, managerId) => {
-        if (booking.state !== 'confirmada' || !booking.receptionConfirmedAt) return false;
+        if (booking.state !== 'confirmada' || !booking.staffId) return false;
         Object.assign(booking, { staffId, managerId, receptionConfirmedAt: null });
         return true;
       },
@@ -61,6 +63,7 @@ function service() {
     },
     tracking: { record: async (e) => { tracking.push({ staffId: e.staffId, type: e.type }); } },
     supply: { releaseSlot: async (id) => { released.push(id); } },
+    companyStatus: { suspension: async () => suspension },
     settlement: { approvedCharge: async () => ({ chargedCents: 100_000 }), settle: async (_id, retained) => { settled.push(retained); return { refundCents: 100_000 - retained }; } },
     enqueue: async (e) => { events.push(e); },
     audit: async (e) => { audits.push(e); },
@@ -72,7 +75,8 @@ function service() {
 const withState = (state: BookingState, over: Partial<CompanyBookingLock> = {}) => { Object.assign(booking, { state, ...over }); };
 
 beforeEach(() => {
-  booking = { bookingId: 'r-1', companyId: 'e-1', state: 'confirmada', staffId: null, receptionConfirmedAt: null, slotId: 'c-1' };
+  booking = { bookingId: 'r-1', companyId: 'e-1', state: 'confirmada', staffId: null, receptionConfirmedAt: null, slotId: 'c-1', createdAt: new Date('2026-12-01T10:00:00Z') };
+  suspension = null;
   candidates = new Map([['s-ok', candidate('s-ok')]]);
   tracking = [];
   events = [];
@@ -115,21 +119,58 @@ describe('reservas de la empresa', () => {
     expect(booking.staffId).toBeNull();
   });
 
-  it('PR-44-004 · reasignar (D-29): antes de la confirmación de recepción o desde en_camino → 409; tras confirmar, cambia el personal, reinicia la recepción, registra el hito y deja el motivo en el log de auditoría [D-29]', async () => {
-    withState('confirmada', { staffId: 's-viejo', receptionConfirmedAt: null });
-    await expect(service().reassign(actor, 'r-1', 's-ok', 'Se enfermó')).rejects.toMatchObject({ httpStatus: 409, code: 'reassignment_not_allowed' });
+  it('PR-44-004 · reasignar (DEC-03): sin personal → 409 booking_not_assigned; desde en_camino → 409; confirmada, haya confirmado la recepción o no, cambia el personal, borra la recepción, avisa al anterior y deja el motivo en el log de auditoría [DEC-03]', async () => {
+    withState('confirmada', { staffId: null, receptionConfirmedAt: null });
+    await expect(service().reassign(actor, 'r-1', 's-ok', 'Se enfermó')).rejects.toMatchObject({ httpStatus: 409, code: 'booking_not_assigned' });
     withState('en_camino', { receptionConfirmedAt: new Date() });
     await expect(service().reassign(actor, 'r-1', 's-ok', 'Se enfermó')).rejects.toMatchObject({ httpStatus: 409, code: 'reassignment_not_allowed' });
     withState('confirmada', { staffId: 's-ok', receptionConfirmedAt: new Date() });
     await expect(service().reassign(actor, 'r-1', 's-ok', 'Se enfermó')).rejects.toMatchObject({ httpStatus: 409, code: 'same_staff' });
 
     candidates.set('s-nuevo', candidate('s-nuevo'));
+    // Sin confirmación de recepción (antes se exigía): ahora reasigna igual.
+    withState('confirmada', { staffId: 's-viejo', receptionConfirmedAt: null });
+    await service().reassign(actor, 'r-1', 's-nuevo', 'Se enfermó');
+    expect(booking).toMatchObject({ staffId: 's-nuevo', receptionConfirmedAt: null, managerId: 'resp-1' });
+    // Con la recepción confirmada, también; la confirmación anterior se borra.
     withState('confirmada', { staffId: 's-viejo', receptionConfirmedAt: new Date() });
+    tracking.length = 0; events.length = 0; audits.length = 0;
     await service().reassign(actor, 'r-1', 's-nuevo', 'Se enfermó');
     expect(booking).toMatchObject({ staffId: 's-nuevo', receptionConfirmedAt: null, managerId: 'resp-1' });
     expect(tracking).toEqual([{ staffId: 's-nuevo', type: 'asignado' }]);
-    expect(events.map((e) => e.eventType)).toEqual(['personal_asignado']);
-    expect(audits).toEqual([expect.objectContaining({ action: 'reasignar_personal', entityId: 'r-1', detail: { motivo: 'Se enfermó', idPersonalNuevo: 's-nuevo' } })]);
+    expect(events).toEqual([expect.objectContaining({ eventType: 'personal_asignado', payload: { idPersonal: 's-nuevo', idPersonalAnterior: 's-viejo', reasignacion: true } })]);
+    expect(audits).toEqual([expect.objectContaining({ action: 'reasignar_personal', entityId: 'r-1', detail: { motivo: 'Se enfermó', idPersonalAnterior: 's-viejo', idPersonalNuevo: 's-nuevo' } })]);
+  });
+
+  it('PB-15 · empresa suspendida: con la política mantener opera solo las reservas creadas antes de la suspensión; con cancelar, sin política o con una reserva posterior → 403 company_suspended [DEC-04]', async () => {
+    const suspended: ActorContext = { ...actor, companyStatus: 'suspended' };
+    candidates.set('s-nuevo', candidate('s-nuevo'));
+
+    // Sin registro de suspensión o con la política cancelar: nada se opera.
+    withState('confirmada', { staffId: null });
+    await expect(service().assign(suspended, 'r-1', 's-ok')).rejects.toMatchObject({ httpStatus: 403, code: 'company_suspended' });
+    suspension = { since: new Date('2026-12-05T00:00:00Z'), policy: 'cancelar' };
+    await expect(service().assign(suspended, 'r-1', 's-ok')).rejects.toMatchObject({ httpStatus: 403, code: 'company_suspended' });
+
+    // mantener: una reserva anterior a la suspensión se asigna, se reasigna y se cancela.
+    suspension = { since: new Date('2026-12-05T00:00:00Z'), policy: 'mantener' };
+    await service().assign(suspended, 'r-1', 's-ok');
+    expect(booking.staffId).toBe('s-ok');
+    await service().reassign(suspended, 'r-1', 's-nuevo', 'Se enfermó');
+    expect(booking.staffId).toBe('s-nuevo');
+    await service().cancel(suspended, 'r-1', 'Sin personal');
+    expect(booking.state).toBe('cancelada');
+
+    // mantener, pero la reserva se creó después de suspender la empresa: 403 (no debería existir, pero no se opera).
+    withState('confirmada', { staffId: null, createdAt: new Date('2026-12-06T00:00:00Z') });
+    await expect(service().assign(suspended, 'r-1', 's-ok')).rejects.toMatchObject({ httpStatus: 403, code: 'company_suspended' });
+    expect(booking.staffId).toBeNull();
+
+    // Una empresa certificada no consulta la suspensión.
+    suspension = null;
+    withState('confirmada', { staffId: null, createdAt: new Date('2026-12-06T00:00:00Z') });
+    await service().assign(actor, 'r-1', 's-ok');
+    expect(booking.staffId).toBe('s-ok');
   });
 
   it('PR-44-005 · cancelar por falta de personal: solo desde confirmada (en_camino → 409); libera el cupo, reembolsa el 100 % (nada retenido) y encola reserva_cancelada [§7.4, D-28]', async () => {

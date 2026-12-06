@@ -144,7 +144,7 @@ describe('comparación de empresas', () => {
     const c = await run.factory.certifiedCompany();
     await run.factory.offerService(c, category, 150_000);
     const free = await run.factory.slot(c, { capacity: 3 });
-    const full = await run.factory.slot(c, { capacity: 2 });
+    const full = await run.factory.slot(c, { capacity: 2, startsAt: new Date(free.startsAt.getTime() + 5 * 3_600_000) }); // M-018: sin solape
     await run.pool.query('update public.cupo set cupos_ocupados = capacidad where id_cupo = $1', [full.slotId]);
     await run.factory.slot(c, { startsAt: new Date(Date.now() + 40 * DAY) });
     const from = new Date();

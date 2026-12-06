@@ -63,6 +63,7 @@ function people(): CompanyPeople {
   return {
     listStaff: async (c) => [...staff.values()].filter((s) => s.companyId === c),
     getStaff: async (c, id) => { const s = staff.get(id); return s && s.companyId === c ? s : null; },
+    setPhoto: async (c, id, path) => { const s = staff.get(id); if (!s || s.companyId !== c) return null; const previous = s.photoPath; s.photoPath = path; return { previous }; },
     updateStaff: async (c, id, changes) => {
       const s = staff.get(id);
       if (!s || s.companyId !== c) return 'not_found';
@@ -86,6 +87,13 @@ function service() {
         return { missing };
       },
       setSchedule: async (id, s) => { schedules.set(id, [...s]); },
+    },
+    replacePendingDocuments: async (staffId, documents) => {
+      const current = verifications.find((v) => v.staffId === staffId);
+      if (!current) return null;
+      const old = current.documents.map((d) => d.storagePath);
+      current.documents = documents;
+      return old;
     },
     openVerification: async (staffId, documents) => { verifications.push({ staffId, documents }); return `v-${verifications.length}`; },
     verificationHistory: async (id) => verifications.filter((v) => v.staffId === id).map((v, i) => ({
@@ -171,20 +179,19 @@ describe('equipo de la empresa', () => {
     expect(events.map((e) => e.eventType)).toEqual(['verificacion_pendiente']);
   });
 
-  it('PR-51-012 · el propio personal reemplaza sus documentos mientras no esté verificado (D-31); verificado → 409; otro rol → 404 sin subir nada [D-31, CP5.1]', async () => {
+  it('PB-23 · PR-42-006b · con una verificación pendiente el reenvío reemplaza los documentos de esa verificación: no abre otra, no avisa de nuevo y borra los archivos anteriores [D-31, RF-12]', async () => {
     const svc = service();
-    staff.set('s-pendiente', member('s-pendiente', 'e-1'));
-    const self: ActorContext = { authId: 'a-9', role: 'personal', profileId: 's-pendiente', aal: 'aal1', accountStatus: 'active', companyId: 'e-1', companyStatus: 'certified', verificationStatus: 'pending' };
-    const result = await svc.resubmitOwnDocuments(self, await docs());
-    expect(result).toMatchObject({ staffId: 's-pendiente', verificationStatus: 'pendiente' });
-    expect(verifications.map((v) => v.staffId)).toEqual(['s-pendiente']);
-    expect([...storage.files.keys()].every((k) => k.startsWith('documentos-verificacion/empresas/e-1/personal/'))).toBe(true);
-
-    await expect(svc.resubmitOwnDocuments({ ...self, profileId: 's-verificado', verificationStatus: 'verified' }, await docs()))
-      .rejects.toMatchObject({ httpStatus: 409, code: 'staff_verified' });
-    const before = storage.files.size;
-    await expect(svc.resubmitOwnDocuments(actor, await docs())).rejects.toMatchObject({ httpStatus: 404 });
-    expect(storage.files.size).toBe(before);
+    const created = await svc.createStaff(actor, { ...newStaff }, await docs());
+    const firstFiles = [...storage.files.keys()];
+    expect(firstFiles).toHaveLength(2);
+    events.length = 0;
+    const result = await svc.resubmitStaffDocuments(actor, created.staffId, await docs());
+    expect(result.verificationStatus).toBe('pendiente');
+    expect(verifications).toHaveLength(1);
+    expect(events).toEqual([]);
+    const current = [...storage.files.keys()];
+    expect(current).toHaveLength(2);
+    expect(current.some((k) => firstFiles.includes(k))).toBe(false);
   });
 
   it('PR-102-003 · el personal cambia su propia disponibilidad (la empresa lo ve); con una reserva en camino o en ejecución no pasa a no_disponible ni a vacaciones (409) pero sí a disponible; otros roles → 404 [CO-2]', async () => {

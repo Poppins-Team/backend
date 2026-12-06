@@ -2,8 +2,8 @@ import type { RequestHandler } from 'express';
 import type { CompanyInsightsService } from '../../../../application/company_operations/contract.js';
 import { resourceId } from '../../params.js';
 import { getActor } from '../../request-context.js';
-import { metricsQuerySchema, companyPaymentsQuerySchema, companyReviewsQuerySchema } from '../../schemas/company/insights.schema.js';
-import { parseQuery } from '../../validation.js';
+import { metricsQuerySchema, companyPaymentsQuerySchema, companyReviewsQuerySchema, reportReviewBodySchema } from '../../schemas/company/insights.schema.js';
+import { parseBody, parseQuery } from '../../validation.js';
 
 type Handler = (svc: CompanyInsightsService) => RequestHandler;
 
@@ -58,6 +58,7 @@ export const companyReviewsController: Handler = (svc) => async (req, res) => {
 };
 
 export const reportReviewController: Handler = (svc) => async (req, res) => {
-  await svc.reportReview(getActor(res), resourceId(req));
+  const body = parseBody(reportReviewBodySchema, req);
+  await svc.reportReview(getActor(res), resourceId(req), body.motivo);
   res.status(204).end();
 };

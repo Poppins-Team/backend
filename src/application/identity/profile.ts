@@ -9,7 +9,9 @@ import type { ProfileService } from './contract.js';
 /** Perfil propio, consentimiento y solicitud de supresión (CP2.4). */
 export function createProfileService(deps: {
   profiles: OwnProfiles;
-  accounts: Pick<Accounts, 'recordConsent'>;
+  accounts: Pick<Accounts, 'recordConsent' | 'latestConsentVersion'>;
+  /** Versión vigente de la política (B5.11). */
+  policyVersion?: string;
   unitOfWork: UnitOfWork;
   openTicket: OpenTicket;
   audit: RecordAudit;
@@ -17,6 +19,10 @@ export function createProfileService(deps: {
   async function getOwn(actor: Parameters<ProfileService['getOwn']>[0]) {
     const view = await deps.profiles.get(actor.role, actor.profileId);
     if (!view) throw new NotFound('Cuenta no encontrada');
+    if (deps.policyVersion && actor.role !== 'administrador') {
+      const accepted = await deps.accounts.latestConsentVersion(actor.authId);
+      return { ...view, policy: { current: deps.policyVersion, ...(accepted ? { accepted } : {}) } };
+    }
     return view;
   }
 

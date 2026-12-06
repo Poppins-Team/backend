@@ -21,6 +21,8 @@ interface Row {
   nombre_comercial?: string;
   estado_operativo?: string;
   estado_verificacion?: string;
+  estado_disponibilidad?: string;
+  observaciones?: string | null;
   nivel_permiso?: string;
 }
 
@@ -48,7 +50,9 @@ export class OwnProfilesPg extends PgRepository implements OwnProfiles {
       }
       case 'personal': {
         const row = (await this.query<Row>(undefined,
-          `select p.id_personal as profile_id, p.nombres, p.apellidos, p.correo, p.estado_cuenta, p.estado_verificacion,
+          `select p.id_personal as profile_id, p.nombres, p.apellidos, p.correo, p.estado_cuenta, p.estado_verificacion, p.estado_disponibilidad::text,
+                  (select v.observaciones from public.verificacion_personal v where v.id_personal = p.id_personal and v.estado_verificacion <> 'pendiente'
+                    order by v.fecha_decision desc nulls last, v.fecha_envio desc limit 1) as observaciones,
                   e.id_empresa as company_id, e.nombre_comercial, e.estado_operativo,
                   (select t.numero from public.telefono_personal t where t.id_personal = p.id_personal and t.es_principal) as telefono
              from public.personal p
@@ -60,6 +64,8 @@ export class OwnProfilesPg extends PgRepository implements OwnProfiles {
         return {
           ...this.base(role, row), accountStatus: accountStatusFrom(role, row.estado_cuenta), company: this.company(row),
           verificationStatus: v === 'pendiente' ? 'pending' : v === 'aprobada' ? 'verified' : 'rejected',
+          ...(row.estado_disponibilidad ? { availability: toEnum(row.estado_disponibilidad, ['disponible', 'no_disponible', 'vacaciones'] as const, 'estado_disponibilidad') } : {}),
+          ...(v === 'rechazada' && row.observaciones ? { verificationNotes: row.observaciones } : {}),
         };
       }
       case 'administrador': {

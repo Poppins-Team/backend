@@ -93,11 +93,11 @@ export function createCompanyInsightsService(deps: CompanyInsightsDeps): Company
       return { ...result, page: p.page, limit: p.limit };
     },
 
-    async reportReview(actor, reviewId) {
+    async reportReview(actor, reviewId, reason) {
       const companyId = companyOf(actor);
       const result = await deps.unitOfWork.run(async (tx) => {
-        const outcome = await deps.reportReview(companyId, reviewId, tx);
-        if (outcome === 'reported') await deps.audit({ actor, action: 'reportar_resena', entity: 'resena', entityId: reviewId }, tx);
+        const outcome = await deps.reportReview(companyId, reviewId, tx, reason);
+        if (outcome === 'reported') await deps.audit({ actor, action: 'reportar_resena', entity: 'resena', entityId: reviewId, ...(reason ? { detail: { motivo: reason } } : {}) }, tx);
         return outcome;
       });
       if (result === 'not_found') throw new NotFound('Reseña no encontrada', 'review_not_found');

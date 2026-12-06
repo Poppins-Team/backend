@@ -3,7 +3,7 @@ import type { VerificationRecord } from '../administration/contract.js';
 import type { ScheduleBooking, ScheduleSlot } from '../../domain/company_operations/repositories/agenda-queries.js';
 import type { CompanyMetrics, CompanyPayment, CompanyReview } from '../../domain/company_operations/repositories/company-insights.js';
 import type {
-  CompanyBookingDetail, CompanyBookingSummary, CompanyVisibleState,
+  CompanyBookingDetail, CompanyBookingFilter, CompanyBookingSummary,
 } from '../../domain/company_operations/repositories/company-booking-queries.js';
 import type { CompanySlot, WeeklySlot } from '../catalog/contract.js';
 import type { CredentialChanges, Manager, StaffAvailability, StaffMember } from '../identity/contract.js';
@@ -68,11 +68,11 @@ export interface CompanyInsightsService {
   metricsCsv(actor: ActorContext, q: { from?: Date; to?: Date }): Promise<string>;
   payments(actor: ActorContext, q: { settlementState?: 'por_liquidar' | 'liquidada'; page?: number; limit?: number }): Promise<{ items: CompanyPayment[]; total: number; page: number; limit: number }>;
   reviews(actor: ActorContext, q: { page?: number; limit?: number }): Promise<{ items: CompanyReview[]; total: number; page: number; limit: number }>;
-  reportReview(actor: ActorContext, reviewId: string): Promise<void>;
+  reportReview(actor: ActorContext, reviewId: string, reason?: string): Promise<void>;
 }
 
 export type {
-  CompanyBookingDetail, CompanyBookingSummary, CompanyVisibleState, StaffCandidate,
+  CompanyBookingDetail, CompanyBookingFilter, CompanyBookingSummary, CompanyVisibleState, StaffCandidate,
 } from '../../domain/company_operations/repositories/company-booking-queries.js';
 export { COMPANY_VISIBLE_STATES } from '../../domain/company_operations/repositories/company-booking-queries.js';
 
@@ -88,7 +88,7 @@ export interface CompanyBookingView extends Omit<CompanyBookingDetail, 'address'
  * empresa asigna, reasigna (tras la confirmación de recepción) y cancela por falta de personal (reembolso del 100 %).
  */
 export interface CompanyBookingService {
-  list(actor: ActorContext, q: { state?: CompanyVisibleState; page?: number; limit?: number }): Promise<{ items: CompanyBookingSummary[]; total: number; page: number; limit: number }>;
+  list(actor: ActorContext, q: CompanyBookingFilter & { page?: number; limit?: number }): Promise<{ items: CompanyBookingSummary[]; total: number; page: number; limit: number }>;
   get(actor: ActorContext, bookingId: string): Promise<CompanyBookingView>;
   assign(actor: ActorContext, bookingId: string, staffId: string): Promise<CompanyBookingView>;
   reassign(actor: ActorContext, bookingId: string, staffId: string, reason: string): Promise<CompanyBookingView>;
@@ -101,8 +101,9 @@ export interface CompanyBookingService {
  */
 export interface ScheduleService {
   listSlots(actor: ActorContext, q: { from?: Date; to?: Date; page?: number; limit?: number }): Promise<{ items: CompanySlot[]; total: number; page: number; limit: number; from: Date; to: Date }>;
-  createSlot(actor: ActorContext, slot: { startsAt: Date; endsAt: Date; capacity: number }): Promise<CompanySlot>;
-  updateSlot(actor: ActorContext, slotId: string, changes: { startsAt?: Date; endsAt?: Date; capacity?: number }): Promise<CompanySlot>;
+  /** `warning` (DEC-16): la capacidad supera al personal asignable de esa franja; avisa, no bloquea. */
+  createSlot(actor: ActorContext, slot: { startsAt: Date; endsAt: Date; capacity: number }): Promise<CompanySlot & { warning?: 'capacity_exceeds_staff' }>;
+  updateSlot(actor: ActorContext, slotId: string, changes: { startsAt?: Date; endsAt?: Date; capacity?: number }): Promise<CompanySlot & { warning?: 'capacity_exceeds_staff' }>;
   deleteSlot(actor: ActorContext, slotId: string): Promise<void>;
   schedule(actor: ActorContext, q: { from?: Date; to?: Date; view?: ScheduleView }): Promise<{ from: Date; to: Date; view: ScheduleView; slots: ScheduleSlot[]; unassigned: ScheduleBooking[] }>;
 }
@@ -123,10 +124,10 @@ export interface TeamService {
   suspendStaff(actor: ActorContext, staffId: string): Promise<void>;
   reactivateStaff(actor: ActorContext, staffId: string): Promise<void>;
   removeStaff(actor: ActorContext, staffId: string): Promise<{ outcome: 'deleted' | 'anonymized' }>;
+  /** B5.2: reemplaza la foto del personal (JPG o PNG, reducida a 800 px, sin metadatos) y borra la anterior. */
+  setStaffPhoto(actor: ActorContext, staffId: string, content: Buffer | undefined): Promise<StaffDetail>;
   /** D-31: reenvío mientras no esté verificado; cada envío es una verificación nueva. */
   resubmitStaffDocuments(actor: ActorContext, staffId: string, documents: readonly StaffDocumentUpload[]): Promise<StaffDetail>;
   /** CO-2: el personal cambia su propia disponibilidad; 409 si tiene una reserva en camino o en ejecución. */
   updateOwnAvailability(actor: ActorContext, availability: StaffAvailability): Promise<StaffDetail>;
-  /** D-31: el propio personal reemplaza sus documentos mientras no esté verificado (CP5.1). */
-  resubmitOwnDocuments(actor: ActorContext, documents: readonly StaffDocumentUpload[]): Promise<StaffDetail>;
 }

@@ -41,5 +41,13 @@ export function createReviewService(deps: ReviewDeps): ReviewService {
       const result = await deps.reviews.listForHousehold(actor.profileId, { limit, offset: (pageNumber - 1) * limit });
       return { ...result, page: pageNumber, limit };
     },
+
+    async listForCompany(companyId, page) {
+      const limit = Math.min(page.limit ?? 20, 50);
+      const pageNumber = page.page ?? 1;
+      const result = await deps.reviews.listPublicForCompany(companyId, { limit, offset: (pageNumber - 1) * limit });
+      if (!result) throw new NotFound('Empresa no encontrada', 'company_not_found');
+      return { ...result, page: pageNumber, limit };
+    },
   };
 }

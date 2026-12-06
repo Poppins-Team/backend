@@ -7,6 +7,7 @@ import { Conflict, NotFound } from '../../shared/errors.js';
 import { normalizePagination } from '../../shared/pagination.js';
 import type { EnqueueEvent, RecordAudit } from '../audit/contract.js';
 import type { CatalogCompanyStatus, CompanyOperationalState } from '../catalog/contract.js';
+import type { BookingLifecycleService } from '../bookings/contract.js';
 import type { AdminIdentityChanges } from '../identity/contract.js';
 import { DOCUMENT_URL_SECONDS, type AdminCompanyDetail, type AdminStaffVerificationDetail, type CertificationService } from './contract.js';
 
@@ -16,6 +17,8 @@ export interface CertificationDeps {
   staffVerifications: Pick<StaffVerifications, 'lockForDecision' | 'decide' | 'documentPath'>;
   companyStatus: CatalogCompanyStatus;
   identity: AdminIdentityChanges;
+  /** B4 (DEC-04): las reservas vivas de la empresa al suspenderla. */
+  bookings: Pick<BookingLifecycleService, 'activeOfCompany' | 'cancelConfirmedOfCompany'>;
   storage: Pick<FileStorage, 'signedUrl'>;
   audit: RecordAudit;
   /** CO-7: la decisión deja un evento en la outbox para el correo al interesado (sin payload). */
@@ -82,7 +85,8 @@ export function createCertificationService(deps: CertificationDeps): Certificati
   return {
     async listCompanies(_actor, q) {
       const page = paging(q);
-      const r = await deps.queries.listCompanies(q.state ? { state: q.state } : {}, { limit: page.limit, offset: page.offset });
+      const { page: _page, limit: _limit, ...filter } = q;
+      const r = await deps.queries.listCompanies(filter, { limit: page.limit, offset: page.offset });
       return { ...r, page: page.page, limit: page.limit };
     },
 
@@ -112,16 +116,31 @@ export function createCertificationService(deps: CertificationDeps): Certificati
       return company(companyId);
     },
 
-    async suspend(actor, companyId, reason) {
+    async suspend(actor, companyId, reason, bookingPolicy) {
       await transition(companyId, 'certificada', 'suspendida', 'company_not_certified', 'Solo se suspende una empresa certificada', async (tx) => {
+        // DEC-04: con reservas vivas, la decisión es del administrador; sin política, 409 con la lista y no se cambia nada.
+        const active = await deps.bookings.activeOfCompany(companyId, tx);
+        if (active.length > 0 && !bookingPolicy) {
+          throw new Conflict('La empresa tiene reservas activas: indique qué hacer con ellas (politicaReservas)', 'company_has_active_bookings', {
+            reservas: active.map((b) => ({ codigo: b.code, estado: b.state, fecha: b.startsAt.toISOString() })),
+          });
+        }
+        await deps.companyStatus.markSuspended(companyId, active.length > 0 ? bookingPolicy ?? null : null, tx);
+        const cancelled = active.length > 0 && bookingPolicy === 'cancelar'
+          ? await deps.bookings.cancelConfirmedOfCompany(companyId, 'La empresa fue suspendida', tx)
+          : [];
         // La bitácora no tiene columna para el motivo: va al log de auditoría (D-24).
-        await deps.audit({ actor, action: 'suspender_empresa', entity: 'empresa', entityId: companyId, detail: { motivo: reason } }, tx);
+        await deps.audit({
+          actor, action: 'suspender_empresa', entity: 'empresa', entityId: companyId,
+          detail: { motivo: reason, ...(active.length > 0 && bookingPolicy ? { politicaReservas: bookingPolicy, reservasActivas: String(active.length), reservasCanceladas: String(cancelled.length) } : {}) },
+        }, tx);
       });
       return company(companyId);
     },
 
     async reactivate(actor, companyId) {
       await transition(companyId, 'suspendida', 'certificada', 'company_not_suspended', 'Solo se reactiva una empresa suspendida', async (tx) => {
+        await deps.companyStatus.clearSuspension(companyId, tx);
         await deps.audit({ actor, action: 'reactivar_empresa', entity: 'empresa', entityId: companyId }, tx);
       });
       return company(companyId);
@@ -129,9 +148,8 @@ export function createCertificationService(deps: CertificationDeps): Certificati
 
     async listVerifications(_actor, q) {
       const page = paging(q);
-      const r = await deps.queries.listVerifications(
-        { ...(q.subject ? { subject: q.subject } : {}), ...(q.state ? { state: q.state } : {}) },
-        { limit: page.limit, offset: page.offset });
+      const { page: _page, limit: _limit, ...filter } = q;
+      const r = await deps.queries.listVerifications(filter, { limit: page.limit, offset: page.offset });
       return { ...r, page: page.page, limit: page.limit };
     },
 

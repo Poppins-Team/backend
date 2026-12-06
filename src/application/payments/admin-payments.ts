@@ -47,9 +47,8 @@ export function createAdminPaymentsService(deps: AdminPaymentsDeps): AdminPaymen
   return {
     async list(_actor, q) {
       const page = paging(q);
-      const r = await deps.queries.list(
-        { ...(q.state ? { state: q.state } : {}), ...(q.from ? { from: q.from } : {}), ...(q.to ? { to: q.to } : {}) },
-        { limit: page.limit, offset: page.offset });
+      const { page: _page, limit: _limit, ...filter } = q;
+      const r = await deps.queries.list(filter, { limit: page.limit, offset: page.offset });
       return { ...r, page: page.page, limit: page.limit };
     },
 

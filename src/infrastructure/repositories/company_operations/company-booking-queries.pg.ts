@@ -1,8 +1,9 @@
 import type { Pool } from 'pg';
 import type { Transaction } from '../../../domain/common/unit-of-work.js';
 import type {
-  CompanyBookingDetail, CompanyBookingQueries, CompanyBookingSummary, CompanyVisibleState, StaffCandidate,
+  CompanyBookingDetail, CompanyBookingFilter, CompanyBookingQueries, CompanyBookingSummary, CompanyVisibleState, StaffCandidate,
 } from '../../../domain/company_operations/repositories/company-booking-queries.js';
+import { escapeLike, likeContains } from '../../../shared/list-query.js';
 import type { Mandate } from '../../../shared/mandate.js';
 import { numericToCents } from '../../db/money-pg.js';
 import { toCoordinate } from '../../db/coordinates-pg.js';
@@ -16,8 +17,8 @@ const VISIBLE = `(r.estado_reserva in ('confirmada', 'en_camino', 'en_ejecucion'
   or (r.estado_reserva = 'cancelada' and exists (select 1 from public.pago pg where pg.id_reserva = r.id_reserva and pg.estado in ('aprobado', 'reembolsado'))))`;
 
 const SUMMARY_SELECT = `
-  select r.id_reserva, r.codigo_reserva, r.estado_reserva, r.fecha_hora, c.nombre as categoria, r.direccion_sector, r.precio_total,
-         r.id_personal, p.nombres, p.apellidos
+  select r.id_reserva, r.codigo_reserva, r.estado_reserva, r.fecha_hora, r.categoria_nombre as categoria, r.direccion_sector, r.precio_total,
+         r.id_personal, p.nombres, p.apellidos, r.requiere_revision, r.motivo_revision
     from public.reserva r
     join public.categoria_servicio c on c.id_categoria = r.id_categoria
     left join public.personal p on p.id_personal = r.id_personal`;
@@ -25,12 +26,14 @@ const SUMMARY_SELECT = `
 interface SummaryRow {
   id_reserva: string; codigo_reserva: string; estado_reserva: CompanyVisibleState; fecha_hora: Date; categoria: string;
   direccion_sector: string; precio_total: string; id_personal: string | null; nombres: string | null; apellidos: string | null;
+  requiere_revision: boolean; motivo_revision: string | null;
 }
 
 const toSummary = (r: SummaryRow): CompanyBookingSummary => ({
   bookingId: r.id_reserva, code: r.codigo_reserva, state: r.estado_reserva, startsAt: r.fecha_hora, categoryName: r.categoria,
   sector: r.direccion_sector, totalCents: numericToCents(r.precio_total),
   staff: r.id_personal ? { staffId: r.id_personal, firstNames: r.nombres ?? '', lastNames: r.apellidos ?? '' } : null,
+  requiresReview: r.requiere_revision, reviewReason: r.motivo_revision,
 });
 
 export class CompanyBookingQueriesPg extends PgRepository implements CompanyBookingQueries {
@@ -38,12 +41,20 @@ export class CompanyBookingQueriesPg extends PgRepository implements CompanyBook
     super(pool);
   }
 
-  async list(companyId: string, filter: { state?: CompanyVisibleState }, page: { limit: number; offset: number }): Promise<{ items: CompanyBookingSummary[]; total: number }> {
-    const where = `where r.id_empresa = $1 and ${VISIBLE} and ($2::public.estado_reserva is null or r.estado_reserva = $2)`;
+  async list(companyId: string, filter: CompanyBookingFilter, page: { limit: number; offset: number }): Promise<{ items: CompanyBookingSummary[]; total: number }> {
+    // DEC-15: `query` busca por código de la reserva o por el nombre del cliente (texto literal, sin comodines del cliente).
+    const where = `where r.id_empresa = $1 and ${VISIBLE} and ($2::public.estado_reserva is null or r.estado_reserva = $2)
+       and ($3::boolean is null or r.requiere_revision = $3::boolean)
+       and ($4::uuid is null or r.id_categoria = $4::uuid)
+       and ($5::uuid is null or r.id_personal = $5::uuid)
+       and ($6::timestamptz is null or r.fecha_hora >= $6::timestamptz)
+       and ($7::timestamptz is null or r.fecha_hora < $7::timestamptz)
+       and ($8::text is null or ${likeContains("r.codigo_reserva || ' ' || coalesce((select u.nombres || ' ' || u.apellidos from public.usuario u where u.id_usuario = r.id_usuario), '')", 8)})`;
+    const params = [companyId, filter.state ?? null, filter.requiresReview ?? null, filter.categoryId ?? null, filter.staffId ?? null,
+      filter.from ?? null, filter.to ?? null, filter.query === undefined ? null : escapeLike(filter.query)];
     const [rows, count] = await Promise.all([
-      this.query<SummaryRow>(undefined, `${SUMMARY_SELECT} ${where} order by r.fecha_hora desc, r.id_reserva limit $3 offset $4`,
-        [companyId, filter.state ?? null, page.limit, page.offset]),
-      this.query<{ n: number }>(undefined, `select count(*)::int as n from public.reserva r ${where}`, [companyId, filter.state ?? null]),
+      this.query<SummaryRow>(undefined, `${SUMMARY_SELECT} ${where} order by r.fecha_hora desc, r.id_reserva limit $9 offset $10`, [...params, page.limit, page.offset]),
+      this.query<{ n: number }>(undefined, `select count(*)::int as n from public.reserva r ${where}`, params),
     ]);
     return { items: rows.rows.map(toSummary), total: count.rows[0]?.n ?? 0 };
   }
@@ -55,8 +66,8 @@ export class CompanyBookingQueriesPg extends PgRepository implements CompanyBook
       fecha_asignacion: Date | null; fecha_confirmacion_recepcion: Date | null; hora_llegada_real: Date | null; hora_inicio_real: Date | null; motivo_cancelacion: string | null;
       pago_estado: string | null; monto_cobrado: string | null; comision_poppins: string | null; monto_neto: string | null; monto_reembolsado: string | null;
     }>(tx,
-      `select r.id_reserva, r.codigo_reserva, r.estado_reserva, r.fecha_hora, c.nombre as categoria, r.direccion_sector, r.precio_total,
-              r.id_personal, p.nombres, p.apellidos, r.id_categoria, r.id_cupo, cu.fecha_hora_inicio as cupo_inicio, cu.fecha_hora_fin as cupo_fin,
+      `select r.id_reserva, r.codigo_reserva, r.estado_reserva, r.fecha_hora, r.categoria_nombre as categoria, r.direccion_sector, r.precio_total,
+              r.id_personal, p.nombres, p.apellidos, r.requiere_revision, r.motivo_revision, r.id_categoria, r.id_cupo, cu.fecha_hora_inicio as cupo_inicio, cu.fecha_hora_fin as cupo_fin,
               r.direccion_alias, r.direccion_calle, r.direccion_ciudad, r.direccion_latitud, r.direccion_longitud, r.cantidad_habitaciones, r.notas, r.precio_categoria, r.subtotal, r.itbis,
               r.fecha_asignacion, r.fecha_confirmacion_recepcion, r.hora_llegada_real, r.hora_inicio_real, r.motivo_cancelacion,
               pg.estado as pago_estado, pg.monto_cobrado, pg.comision_poppins, pg.monto_neto, pg.monto_reembolsado
@@ -68,9 +79,8 @@ export class CompanyBookingQueriesPg extends PgRepository implements CompanyBook
         where r.id_empresa = $1 and r.id_reserva = $2 and ${VISIBLE}`, [companyId, bookingId])).rows[0];
     if (!row) return null;
     const addons = await this.query<{ nombre: string; precio_congelado: string }>(tx,
-      `select sa.nombre, rsa.precio_congelado from public.reserva_servicio_adicional rsa
-         join public.servicio_adicional sa using (id_servicio_adicional)
-        where rsa.id_reserva = $1 order by sa.nombre`, [bookingId]);
+      `select rsa.nombre_congelado as nombre, rsa.precio_congelado from public.reserva_servicio_adicional rsa
+        where rsa.id_reserva = $1 order by rsa.nombre_congelado`, [bookingId]);
     return {
       ...toSummary(row),
       categoryId: row.id_categoria,
@@ -102,7 +112,8 @@ export class CompanyBookingQueriesPg extends PgRepository implements CompanyBook
            from public.reserva r join public.cupo cu on cu.id_cupo = r.id_cupo
           where r.id_reserva = $2 and r.id_empresa = $1)
        select p.id_personal, p.nombres, p.apellidos, p.estado_verificacion, p.estado_cuenta, p.estado_disponibilidad,
-              exists (select 1 from public.personal_categoria pc where pc.id_personal = p.id_personal and pc.id_categoria = b.id_categoria) as tiene_categoria,
+              exists (select 1 from public.personal_categoria pc join public.categoria_servicio ca on ca.id_categoria = pc.id_categoria and ca.activa
+                       where pc.id_personal = p.id_personal and pc.id_categoria = b.id_categoria) as tiene_categoria,
               exists (select 1 from public.horario_personal h
                        where h.id_personal = p.id_personal
                          and h.dia = extract(isodow from (b.ini at time zone $3))::int

@@ -1,4 +1,4 @@
-import type { UnitOfWork } from '../../domain/common/unit-of-work.js';
+import type { Transaction, UnitOfWork } from '../../domain/common/unit-of-work.js';
 import {
   SETTING_KEYS, type SettingKey, type Settings, type SettingsStore, type StoredSetting,
 } from '../../domain/administration/repositories/settings.js';
@@ -14,6 +14,8 @@ export interface SettingsServiceDeps {
   unitOfWork: UnitOfWork;
   audit: RecordAudit;
   clock: Clock;
+  /** DEC-07: al cambiar las horas de SLA de una prioridad, recalcula los tickets no resueltos (misma transacción). */
+  recalculateSla?: (priority: 'alta' | 'media' | 'baja', hours: number | null, tx: Transaction) => Promise<unknown>;
   /** Vida de la caché en memoria; 60 segundos por defecto (CO-5). */
   ttlMs?: number;
 }
@@ -148,6 +150,7 @@ export function createSettingsService(deps: SettingsServiceDeps): SettingsServic
             detail: { clave: key },
             previousValue: old === null ? null : String(old), newValue: value === null ? null : String(value),
           }, tx);
+          if (key.startsWith('sla_horas_')) await deps.recalculateSla?.(key.replace('sla_horas_', '') as 'alta' | 'media' | 'baja', value, tx);
         }
       });
       cache = null;

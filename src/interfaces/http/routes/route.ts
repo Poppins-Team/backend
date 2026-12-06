@@ -20,6 +20,8 @@ export interface RouteDefinition {
   sensitive: boolean;
   aal2: boolean;
   gate: RouteGate;
+  /** B5.11: sigue abierta con una política nueva sin aceptar. */
+  skipConsent?: boolean;
   /** Middlewares propios de la ruta que corren primero (límite de uso, subida multipart). */
   before: readonly RequestHandler[];
   handler: RequestHandler;
@@ -33,6 +35,7 @@ export interface RouteInput {
   sensitive?: boolean;
   aal2?: boolean;
   gate?: RouteGate;
+  skipConsent?: boolean;
   before?: readonly RequestHandler[];
   handler: RequestHandler;
 }
@@ -63,6 +66,7 @@ export function route(input: RouteInput): RouteDefinition {
     sensitive: input.sensitive === true || input.aal2 === true,
     aal2: input.aal2 ?? false,
     gate: input.gate ?? 'standard',
+    ...(input.skipConsent ? { skipConsent: true } : {}),
     before: [...(input.before ?? [])],
     handler: input.handler,
   };

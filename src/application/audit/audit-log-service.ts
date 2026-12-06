@@ -7,9 +7,8 @@ export function createAuditLogService(deps: { queries: AuditLogQueries }): Audit
   return {
     async list(_actor, q) {
       const page = normalizePagination({ ...(q.page !== undefined ? { page: q.page } : {}), ...(q.limit !== undefined ? { limit: q.limit } : {}) });
-      const r = await deps.queries.list({
-        ...(q.from ? { from: q.from } : {}), ...(q.to ? { to: q.to } : {}), ...(q.adminId ? { adminId: q.adminId } : {}), ...(q.action ? { action: q.action } : {}),
-      }, { limit: page.limit, offset: page.offset });
+      const { page: _page, limit: _limit, ...filter } = q;
+      const r = await deps.queries.list(filter, { limit: page.limit, offset: page.offset });
       return { ...r, page: page.page, limit: page.limit };
     },
   };

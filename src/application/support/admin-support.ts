@@ -34,8 +34,9 @@ export function createAdminSupportService(deps: AdminSupportDeps): AdminSupportS
     async listTickets(_actor, q) {
       const page = paging(q);
       const now = deps.clock.now();
+      const { page: _page, limit: _limit, ...filter } = q;
       const r = await deps.tickets.listForAdmin(
-        { ...(q.state ? { state: q.state } : {}), ...(q.priority ? { priority: q.priority } : {}), ...(q.sla ? { sla: q.sla } : {}) },
+        filter,
         now, new Date(now.getTime() + SLA_WARNING_HOURS * 3_600_000), { limit: page.limit, offset: page.offset });
       return { ...r, page: page.page, limit: page.limit };
     },
@@ -83,7 +84,8 @@ export function createAdminSupportService(deps: AdminSupportDeps): AdminSupportS
 
     async listIncidents(_actor, q) {
       const page = paging(q);
-      const r = await deps.incidents.listForAdmin(q.state ? { state: q.state } : {}, { limit: page.limit, offset: page.offset });
+      const { page: _page, limit: _limit, ...filter } = q;
+      const r = await deps.incidents.listForAdmin(filter, { limit: page.limit, offset: page.offset });
       return { ...r, page: page.page, limit: page.limit };
     },
 

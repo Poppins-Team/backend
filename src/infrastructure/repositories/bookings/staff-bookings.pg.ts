@@ -16,7 +16,7 @@ export const MANDATE: Mandate = 'LE';
 export const EVIDENCE_PATH_CONTEXT = 'evidencia_reserva.archivo_url';
 
 const SUMMARY_SELECT = `
-  select r.id_reserva, r.codigo_reserva, r.estado_reserva, cu.fecha_hora_inicio, cu.fecha_hora_fin, c.nombre as categoria,
+  select r.id_reserva, r.codigo_reserva, r.estado_reserva, cu.fecha_hora_inicio, cu.fecha_hora_fin, r.categoria_nombre as categoria,
          e.nombre_comercial, r.direccion_sector, r.hora_llegada_real, r.hora_inicio_real
     from public.reserva r
     join public.cupo cu on cu.id_cupo = r.id_cupo
@@ -57,7 +57,7 @@ export class StaffBookingsPg extends PgRepository implements StaffBookings {
       fecha_asignacion: Date | null; fecha_confirmacion_recepcion: Date | null; hora_fin_real: Date | null;
       notas_cierre: string | null;
     }>(tx,
-      `select r.id_reserva, r.codigo_reserva, r.estado_reserva, cu.fecha_hora_inicio, cu.fecha_hora_fin, c.nombre as categoria,
+      `select r.id_reserva, r.codigo_reserva, r.estado_reserva, cu.fecha_hora_inicio, cu.fecha_hora_fin, r.categoria_nombre as categoria,
               e.nombre_comercial, r.direccion_sector, r.direccion_alias, r.direccion_calle, r.direccion_ciudad, r.direccion_latitud, r.direccion_longitud, r.cantidad_habitaciones,
               r.notas, r.fecha_asignacion, r.fecha_confirmacion_recepcion, r.hora_llegada_real, r.hora_inicio_real, r.hora_fin_real, r.notas_cierre
          from public.reserva r
@@ -68,8 +68,8 @@ export class StaffBookingsPg extends PgRepository implements StaffBookings {
     if (!row) return null;
     const [addons, evidence] = await Promise.all([
       this.query<{ nombre: string }>(tx,
-        `select sa.nombre from public.reserva_servicio_adicional rsa join public.servicio_adicional sa using (id_servicio_adicional)
-          where rsa.id_reserva = $1 order by sa.nombre`, [bookingId]),
+        `select rsa.nombre_congelado as nombre from public.reserva_servicio_adicional rsa
+          where rsa.id_reserva = $1 order by rsa.nombre_congelado`, [bookingId]),
       this.query<{ archivo_url: string }>(tx,
         'select archivo_url from public.evidencia_reserva where id_reserva = $1 order by fecha_creacion, id_evidencia', [bookingId]),
     ]);

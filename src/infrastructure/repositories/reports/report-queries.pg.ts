@@ -21,7 +21,6 @@ const SUMS = `count(*)::int as pagos, coalesce(sum(p.monto_cobrado), 0)::numeric
   coalesce(sum(p.monto_neto), 0)::numeric(14,2) as neto`;
 const CHARGED = `from public.pago p
   join public.reserva r on r.id_reserva = p.id_reserva
-  join public.categoria_servicio c on c.id_categoria = r.id_categoria
  where p.estado in ('aprobado', 'reembolsado') and p.fecha_transaccion >= $1 and p.fecha_transaccion < $2`;
 
 export class ReportQueriesPg extends PgRepository implements ReportQueries {
@@ -31,7 +30,7 @@ export class ReportQueriesPg extends PgRepository implements ReportQueries {
 
   async income(from: Date, to: Date): Promise<IncomeReport> {
     const [byCategory, byMethod, totals] = await Promise.all([
-      this.query<IncomeSqlRow>(undefined, `select c.nombre as clave, ${SUMS} ${CHARGED} group by c.nombre order by c.nombre`, [from, to]),
+      this.query<IncomeSqlRow>(undefined, `select r.categoria_nombre as clave, ${SUMS} ${CHARGED} group by r.categoria_nombre order by r.categoria_nombre`, [from, to]),
       this.query<IncomeSqlRow>(undefined, `select p.metodo_pago::text as clave, ${SUMS} ${CHARGED} group by p.metodo_pago order by 1`, [from, to]),
       this.query<IncomeSqlRow>(undefined, `select 'total' as clave, ${SUMS} ${CHARGED}`, [from, to]),
     ]);
