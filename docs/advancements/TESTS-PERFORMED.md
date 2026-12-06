@@ -1533,8 +1533,18 @@ Batería completa de la rama `actualizacion01` (base local de Supabase): `tsc` l
 | PB-18 | `PATCH /admin/configuracion` recalcula `sla_vencimiento` de los tickets abiertos | tests/integration/admin/b4-lifecycle.test.ts |
 | PB-19 | Aviso de SLA por vencer, una sola vez por ticket | tests/unit/support/sla-notices.test.ts |
 | PB-20 | Motivo del reporte de una reseña visible para la administración (M-017) | tests/integration/company/b5-minor.test.ts |
-| PB-21 | Cupo solapado → 409 `slot_overlap` (M-018) | tests/integration/company/b5-minor.test.ts |
+| PB-21 | Foto del personal: 800 px, reemplazo que borra la anterior, URL firmada en lista, detalle y seguimiento | tests/integration/company/b5-minor.test.ts |
+| PB-22 | Cupo solapado → 409 `slot_overlap` (M-018); `advertencia` de capacidad (DEC-16) | tests/integration/company/b5-minor.test.ts |
+| PB-24 | Normalización de sectores con casos reales | tests/unit/shared/sector.test.ts |
+| PB-25 | Cuenta bancaria cifrada en la base y enmascarada en la respuesta (DEC-11) | tests/integration/company/company-profile.test.ts |
+| PB-26 | Teléfonos del hogar: principal único y máximo 5 (DEC-12) | tests/integration/household/household-data.test.ts |
+| PB-27 | `empresa` en `GET /hogar/pagos`; reseñas públicas paginadas y sin autor | tests/integration/company/b5-minor.test.ts |
+| PB-28 | Política nueva → 409 `consent_required`; tras aceptar, pasa | tests/integration/company/b5-minor.test.ts |
+| PB-29 | `POST /personal/documentos` retirada (404); `GET /yo` del personal rechazado trae `observacionesVerificacion` y `estadoDisponibilidad` | tests/integration/staff/field-operations.test.ts |
+| PB-30 | `GET /empresa/reservas` con `idCategoria`, `idPersonal` y `q` | tests/integration/company/b5-minor.test.ts |
 
 Defectos encontrados y corregidos en esta tanda: la búsqueda `q` no filtraba (se perdían las barras invertidas del `escape`); tres pruebas viejas chocaban con M-018 y M-019 y se ajustaron; el escáner S6 no reconocía `orderClause` (lista blanca D-1); `administration/contract.ts` importaba un repositorio de otro módulo (A6).
 
-**No hecho de B5** (queda para una siguiente tanda): foto del personal, advertencia de solape, normalización de sectores, cifrado de cuentas bancarias, política de privacidad versionada (`consent_required`), `estadoDisponibilidad` en `GET /yo` del personal, reseñas públicas de una empresa y retiro de `POST /personal/documentos`.
+**Pendiente de B5:** PB-23 (segundo envío de documentos con una verificación pendiente) quedó cubierta por el índice único de M-019 y por la prueba PR-42-015 ajustada, sin prueba propia con ese ID.
+
+**Entorno:** `tests/integration/realtime/channel-policies.test.ts` (PR-73-001) falla en la base local reiniciada porque Realtime vuelve a aceptar canales públicos (`_realtime.tenants.private_only`); no depende de este cambio y pasó en la primera corrida de la tanda.

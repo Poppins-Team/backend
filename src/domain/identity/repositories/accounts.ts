@@ -59,6 +59,8 @@ export interface Accounts {
   /** D-22: nombres "Usuario eliminado", correo `eliminado+<id>@poppins.invalid`, datos personales borrados y cuenta suspendida. */
   anonymize(role: Role, profileId: string, tx: Transaction): Promise<void>;
   recordConsent(consent: ConsentRecord, tx: Transaction): Promise<void>;
+  /** La versión de la política que aceptó por última vez esa credencial; null si no hay constancia (B5.11). */
+  latestConsentVersion(authId: string): Promise<string | null>;
   /** Cambia el nivel de un administrador (CP6.2). */
   setAdminLevel(adminId: string, level: AdminLevel, tx: Transaction): Promise<void>;
   /**

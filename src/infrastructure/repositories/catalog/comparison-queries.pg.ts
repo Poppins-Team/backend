@@ -10,7 +10,7 @@ import { PgRepository } from '../pg-repository.js';
 export const MANDATE: Mandate = 'L';
 
 /** D-36: la cobertura se compara sin mayúsculas ni acentos (sin depender de la extensión unaccent). */
-const norm = (column: string) => `translate(lower(${column}), 'áéíóúüñ', 'aeiouun')`;
+const norm = (column: string) => `btrim(regexp_replace(regexp_replace(translate(lower(${column}), 'áéíóúüñ', 'aeiouun'), '\\s+', ' ', 'g'), '^\\s*(ensanche|urbanizacion|urb\\.?|sector|residencial|reparto)\\s+', ''))`;
 
 /**
  * D-37: órdenes permitidos. El texto del ORDER BY sale de este mapa constante, nunca de la petición (RS-09). El

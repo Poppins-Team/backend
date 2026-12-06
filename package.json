@@ -29,6 +29,7 @@
     "test:base-local": "tsx scripts/prepare-local-test-db.ts",
     "clean-tests": "tsx scripts/clean-test-data.ts",
     "create-superadmin": "tsx scripts/create-superadmin.ts",
+    "encrypt-bank-accounts": "tsx scripts/encrypt-bank-accounts.ts",
     "openapi": "tsx scripts/generate-openapi.ts",
     "depcruise": "depcruise src --config .dependency-cruiser.cjs"
   },

@@ -4,6 +4,7 @@ import type {
 } from '../../../domain/catalog/repositories/company-admin.js';
 import type { Transaction } from '../../../domain/common/unit-of-work.js';
 import type { Mandate } from '../../../shared/mandate.js';
+import type { FieldCipher } from '../../db/field-cipher.js';
 import { centsToNumeric, numericToCents } from '../../db/money-pg.js';
 import { PgRepository } from '../pg-repository.js';
 
@@ -28,8 +29,11 @@ const toZone = (r: { id_zona_empresa: string; zona: string; provincia: string; p
   zoneId: r.id_zona_empresa, zone: r.zona, province: r.provincia, staffCount: r.personal,
 });
 
+/** DEC-11: el número de cuenta se guarda cifrado (contexto propio); las filas anteriores en claro se leen tal cual hasta correr el script. */
+export const ACCOUNT_NUMBER_CONTEXT = 'empresa.numero_cuenta';
+
 export class CompanyAdminPg extends PgRepository implements CompanyAdmin {
-  constructor(pool: Pool) {
+  constructor(pool: Pool, private readonly cipher: FieldCipher) {
     super(pool);
   }
 
@@ -46,7 +50,7 @@ export class CompanyAdminPg extends PgRepository implements CompanyAdmin {
     return r ? {
       companyId, legalName: r.razon_social, rnc: r.rnc, businessEmail: r.correo_empresarial, fiscalAddress: r.direccion_fiscal,
       tradeName: r.nombre_comercial, description: r.descripcion, phone: r.telefono_contacto, logoPath: r.logo_url,
-      bank: r.banco, accountNumber: r.numero_cuenta, status: r.estado_operativo, certifiedAt: r.fecha_certificacion,
+      bank: r.banco, accountNumber: r.numero_cuenta === null ? null : (r.numero_cuenta.startsWith('v1:') ? this.cipher.decrypt(r.numero_cuenta, ACCOUNT_NUMBER_CONTEXT) : r.numero_cuenta), status: r.estado_operativo, certifiedAt: r.fecha_certificacion,
       commissionRate: r.tasa_comision === null ? null : Number(r.tasa_comision),
       rating: Number(r.calificacion_promedio), totalReviews: r.total_resenas,
     } : null;
@@ -56,7 +60,7 @@ export class CompanyAdminPg extends PgRepository implements CompanyAdmin {
     const entries = (Object.keys(PROFILE_COLUMNS) as (keyof CompanyProfileChanges)[]).filter((k) => changes[k] !== undefined);
     if (entries.length === 0) return;
     const sets = entries.map((k, i) => `${PROFILE_COLUMNS[k]} = $${i + 2}`).join(', ');
-    await this.query(tx, `update public.empresa set ${sets} where id_empresa = $1`, [companyId, ...entries.map((k) => changes[k])]);
+    await this.query(tx, `update public.empresa set ${sets} where id_empresa = $1`, [companyId, ...entries.map((k) => (k === 'accountNumber' && typeof changes[k] === 'string' ? this.cipher.encrypt(changes[k], ACCOUNT_NUMBER_CONTEXT) : changes[k]))]);
   }
 
   async setLogo(companyId: string, logoPath: string, tx: Transaction): Promise<{ previous: string | null }> {

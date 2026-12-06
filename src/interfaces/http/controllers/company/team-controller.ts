@@ -5,7 +5,7 @@ import { uploadedFile } from '../../middlewares/uploads.js';
 import { resourceId } from '../../params.js';
 import { getActor } from '../../request-context.js';
 import {
-  ownAvailabilitySchema, staffChangeSchema, staffCredentialsSchema, inviteManagerSchema, newStaffSchema, STAFF_DOCUMENT_FIELDS,
+  ownAvailabilitySchema, staffChangeSchema, staffCredentialsSchema, inviteManagerSchema, newStaffSchema, STAFF_DOCUMENT_FIELDS, STAFF_PHOTO_FIELD,
 } from '../../schemas/company/team.schema.js';
 import { parseBody } from '../../validation.js';
 
@@ -109,11 +109,12 @@ export const removeStaffController: Handler = (svc) => async (req, res) => {
   res.json({ resultado: outcome === 'deleted' ? 'eliminado' : 'anonimizado' });
 };
 
+export const setStaffPhotoController: Handler = (svc) => async (req, res) => {
+  // Primero la propiedad (404) y después el archivo (400): un id ajeno no revela nada (RS-07).
+  res.json(toDetail(await svc.setStaffPhoto(getActor(res), resourceId(req), uploadedFile(req, STAFF_PHOTO_FIELD))));
+};
+
 export const resubmitStaffDocumentsController: Handler = (svc) => async (req, res) => {
   res.status(201).json(toDetail(await svc.resubmitStaffDocuments(getActor(res), resourceId(req), staffDocuments(req))));
 };
 
-/** D-31: el propio personal (aun sin verificar) reemplaza su cédula y sus antecedentes (CP5.1). */
-export const resubmitOwnDocumentsController: Handler = (svc) => async (req, res) => {
-  res.status(201).json(toDetail(await svc.resubmitOwnDocuments(getActor(res), staffDocuments(req))));
-};

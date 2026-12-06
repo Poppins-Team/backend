@@ -15,6 +15,8 @@ export interface HouseholdPayment {
   brand: CardBrand | null;
   transactionDate: Date | null;
   createdAt: Date;
+  /** La empresa de la reserva (B5.9). */
+  company?: { companyId: string; tradeName: string };
 }
 
 /** Historial de pagos del hogar (módulo payments, mandato **L**: solo lectura). Todo se filtra por el hogar dueño (RS-07). */

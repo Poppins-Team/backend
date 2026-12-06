@@ -21,7 +21,7 @@ export const companyProfileSchema = z
     idEmpresa: z.uuid(), razonSocial: z.string(), rnc: z.string(), correoEmpresarial: z.string(), direccionFiscal: z.string(),
     nombreComercial: z.string(), descripcion: z.string().nullable(), telefonoContacto: z.string(),
     logoUrl: z.string().nullable().describe('URL firmada de 5 minutos (RS-16)'),
-    banco: z.string().nullable(), numeroCuenta: z.string().nullable(), estado: status, fechaCertificacion: iso.nullable(),
+    banco: z.string().nullable(), numeroCuentaEnmascarado: z.string().nullable().describe('`•••• 1234`: solo los últimos 4 dígitos (DEC-11)'), estado: status, fechaCertificacion: iso.nullable(),
     tasaComision: z.number().nullable(), calificacionPromedio: z.number(), totalResenas: z.number().int(),
   })
   .meta({ id: 'PerfilEmpresa' });

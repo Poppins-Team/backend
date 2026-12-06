@@ -2,10 +2,10 @@ import type { UseCases } from '../../../../application/use-cases.js';
 import {
   createStaffController, getStaffController, inviteManagerController, listManagersController, listStaffController,
   reactivateStaffController, removeStaffController, resubmitStaffDocumentsController, staffCredentialsController,
-  suspendStaffController, updateStaffController,
+  suspendStaffController, updateStaffController, setStaffPhotoController,
 } from '../../controllers/company/team-controller.js';
 import { multipartFiles } from '../../middlewares/uploads.js';
-import { STAFF_DOCUMENT_FIELDS } from '../../schemas/company/team.schema.js';
+import { STAFF_DOCUMENT_FIELDS, STAFF_PHOTO_FIELD } from '../../schemas/company/team.schema.js';
 import { route, type RouteDefinition } from '../route.js';
 
 /** Equipo de la empresa (CP4.2). Cambiar credenciales, suspender y eliminar son sensibles: se consulta Auth (RS-04). */
@@ -27,6 +27,9 @@ export function teamRoutes(cases: UseCases): RouteDefinition[] {
     route({ method: 'post', path: '/empresa/personal/:id/suspender', roles: manager, sensitive: true, handler: suspendStaffController(svc) }),
     route({ method: 'post', path: '/empresa/personal/:id/reactivar', roles: manager, sensitive: true, handler: reactivateStaffController(svc) }),
     route({ method: 'delete', path: '/empresa/personal/:id', roles: manager, sensitive: true, handler: removeStaffController(svc) }),
+    route({
+      method: 'put', path: '/empresa/personal/:id/foto', roles: manager, before: [multipartFiles([STAFF_PHOTO_FIELD], [])], handler: setStaffPhotoController(svc),
+    }),
     route({
       method: 'post', path: '/empresa/personal/:id/documentos', roles: manager,
       before: [multipartFiles(STAFF_DOCUMENT_FIELDS, [])], handler: resubmitStaffDocumentsController(svc),

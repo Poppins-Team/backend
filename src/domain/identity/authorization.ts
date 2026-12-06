@@ -25,6 +25,8 @@ export interface AccessRequirement {
   levels?: readonly AdminLevel[];
   aal2: boolean;
   gate: RouteGate;
+  /** La ruta sigue abierta aunque haya una política nueva sin aceptar (`POST /yo/consentimiento`). */
+  skipConsent?: boolean;
 }
 
 export type AccessDenialCode =
@@ -69,8 +71,8 @@ export function evaluateAccess(actor: ActorContext, requirement: AccessRequireme
     case 'hogar':
       return ALLOW;
     case 'personal':
-      // D-31: sin verificar solo entra a las rutas marcadas (reenviar sus documentos).
-      if (actor.verificationStatus === 'verified' || requirement.gate === 'unverified-staff') return ALLOW;
+      // D-31 y DEC-10: sin verificar solo entra a las rutas de su propia cuenta (`GET /yo` trae el motivo del rechazo).
+      if (actor.verificationStatus === 'verified' || requirement.gate === 'unverified-staff' || requirement.gate === 'pending-company-read') return ALLOW;
       return deny('staff_not_verified');
     case 'responsable':
       // D-30: una empresa suspendida solo conserva la lectura.

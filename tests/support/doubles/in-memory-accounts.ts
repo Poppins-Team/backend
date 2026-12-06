@@ -105,6 +105,10 @@ export class InMemoryAccounts implements Accounts {
     this.consents.push({ ...c });
   }
 
+  async latestConsentVersion(authId: string): Promise<string | null> {
+    return [...this.consents].reverse().find((c) => c.authId === authId)?.policyVersion ?? null;
+  }
+
   async setAdminLevel(adminId: string, level: AdminLevel): Promise<void> {
     this.check('setAdminLevel');
     this.get('administrador', adminId)!.level = level;

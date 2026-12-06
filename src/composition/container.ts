@@ -304,7 +304,10 @@ export function createContainer(config: Config): Container {
       },
       identity: {
         authenticate: createAuthenticate({ tokenVerifier: adapters.tokenVerifier, profiles: actorProfiles }),
-        authorize: createAuthorize({ managerActivation: new ManagerActivationPg(pool) }),
+        authorize: createAuthorize({
+          managerActivation: new ManagerActivationPg(pool),
+          policy: { currentVersion: config.privacyPolicyVersion, acceptedVersion: (authId) => accounts.latestConsentVersion(authId) },
+        }),
         checkActiveSession: createCheckActiveSession({ authAdmin: adapters.authAdmin }),
         accounts: accountService,
         registration: createRegistrationService({
@@ -321,6 +324,7 @@ export function createContainer(config: Config): Container {
         profile: createProfileService({
           profiles: new OwnProfilesPg(pool),
           accounts,
+          policyVersion: config.privacyPolicyVersion,
           unitOfWork,
           openTicket,
           audit: recordAudit,
@@ -357,10 +361,10 @@ export function createContainer(config: Config): Container {
         inbox: createNotificationService({ notifications }),
         devices: deviceService,
       },
-      tracking: createTrackingService({ queries: trackingQueries }),
+      tracking: createTrackingService({ queries: trackingQueries, storage: adapters.storage }),
       company: {
         management: createCompanyManagementService({
-          companies: new CompanyAdminPg(pool),
+          companies: new CompanyAdminPg(pool, cipher),
           verificationHistory: (companyId, tx) => companyVerifications.history(companyId, tx),
           openVerification: openCompanyVerification,
           storage: adapters.storage,

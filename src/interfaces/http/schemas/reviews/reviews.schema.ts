@@ -31,6 +31,16 @@ export const reviewSchema = z
   })
   .meta({ id: 'Resena' });
 
+export const companyReviewsPublicPageSchema = z
+  .object({
+    elementos: z.array(z.object({
+      idResena: z.uuid(), calificacion: z.number().int(), comentario: z.string().nullable(), etiquetas: z.array(tags),
+      estadoModeracion: z.enum(['visible', 'reportada']), fecha: z.string(),
+    }).meta({ id: 'ResenaPublica' })),
+    pagina: z.number().int(), limite: z.number().int(), total: z.number().int(),
+  })
+  .meta({ id: 'PaginaResenasPublicas' });
+
 export const reviewsPageSchema = z
   .object({ elementos: z.array(reviewSchema), pagina: z.number().int(), limite: z.number().int(), total: z.number().int() })
   .meta({ id: 'PaginaResenas' });

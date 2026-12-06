@@ -21,6 +21,9 @@ export function toMeResponse(v: OwnProfileView) {
     estadoCuenta: (v.role === 'responsable' ? MANAGER_STATE : ACCOUNT_STATE)[v.accountStatus],
     ...(v.company ? { empresa: { idEmpresa: v.company.companyId, nombreComercial: v.company.tradeName, estado: COMPANY_STATE[v.company.status] } } : {}),
     ...(v.verificationStatus ? { estadoVerificacion: VERIFICATION_STATE[v.verificationStatus] } : {}),
+    ...(v.availability ? { estadoDisponibilidad: v.availability } : {}),
+    ...(v.verificationNotes ? { observacionesVerificacion: v.verificationNotes } : {}),
+    ...(v.policy ? { versionPoliticaVigente: v.policy.current, ...(v.policy.accepted ? { versionPoliticaAceptada: v.policy.accepted } : {}) } : {}),
     ...(v.level ? { nivel: v.level, capacidades: capabilitiesOf(v.level) } : {}),
   };
 }

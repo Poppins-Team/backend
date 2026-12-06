@@ -33,6 +33,8 @@ export interface Reviews {
   /** Null si la reserva ya tenía reseña (UNIQUE(id_reserva)); así dos envíos simultáneos no crean dos. */
   insert(review: NewReview, tx: Transaction): Promise<{ reviewId: string } | null>;
   getForHousehold(householdId: string, reviewId: string, tx?: Transaction): Promise<ReviewView | null>;
+  /** BE-019: reseñas visibles y reportadas de una empresa certificada, sin datos del autor; null si la empresa no existe o no está certificada. */
+  listPublicForCompany(companyId: string, page: { limit: number; offset: number }): Promise<{ items: ReviewView[]; total: number } | null>;
   listForHousehold(householdId: string, page: { limit: number; offset: number }): Promise<{ items: ReviewView[]; total: number }>;
   /**
    * La empresa reporta una reseña suya (CP4.5): `visible` → `reportada`. Sigue contando en la reputación hasta que

@@ -108,6 +108,7 @@ describe('registro de punta a punta contra Supabase real', () => {
     expect(me.status).toBe(200);
     expect(me.body).toEqual({
       rol: 'hogar', idPerfil: res.body.idPerfil, nombres: 'Ana', apellidos: 'Registro', correo: address, telefono: '809-555-1234', estadoCuenta: 'activa',
+      versionPoliticaVigente: run.config.privacyPolicyVersion, versionPoliticaAceptada: policy(),
     });
     const patched = await request(app).patch('/api/v1/yo').set('Authorization', `Bearer ${accessToken}`).send({ apellidos: 'Cambiado', telefono: null });
     expect(patched.status).toBe(200);

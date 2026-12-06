@@ -13,10 +13,17 @@ import {
 import { DOCUMENT_FIELDS } from '../../schemas/identity/registration.schema.js';
 import { parseBody } from '../../validation.js';
 
+/** DEC-11: solo se devuelven los últimos 4 dígitos (`•••• 1234`); el número completo no sale de la base. */
+export const maskAccount = (n: string | null): string | null => {
+  if (n === null) return null;
+  const digits = n.replace(/\D/g, '');
+  return digits.length === 0 ? null : `•••• ${digits.slice(-4)}`;
+};
+
 const toProfile = (p: CompanyProfileView) => ({
   idEmpresa: p.companyId, razonSocial: p.legalName, rnc: p.rnc, correoEmpresarial: p.businessEmail, direccionFiscal: p.fiscalAddress,
   nombreComercial: p.tradeName, descripcion: p.description, telefonoContacto: p.phone, logoUrl: p.logoUrl,
-  banco: p.bank, numeroCuenta: p.accountNumber, estado: p.status, fechaCertificacion: p.certifiedAt?.toISOString() ?? null,
+  banco: p.bank, numeroCuentaEnmascarado: maskAccount(p.accountNumber), estado: p.status, fechaCertificacion: p.certifiedAt?.toISOString() ?? null,
   tasaComision: p.commissionRate, calificacionPromedio: p.rating, totalResenas: p.totalReviews,
 });
 const toZone = (z: CompanyZone) => ({ idZona: z.zoneId, zona: z.zone, provincia: z.province, personal: z.staffCount });

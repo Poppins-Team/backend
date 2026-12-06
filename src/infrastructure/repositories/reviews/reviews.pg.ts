@@ -99,6 +99,19 @@ export class ReviewsPg extends PgRepository implements Reviews, ReviewModeration
     return (r.rowCount ?? 0) > 0;
   }
 
+  async listPublicForCompany(companyId: string, page: { limit: number; offset: number }): Promise<{ items: ReviewView[]; total: number } | null> {
+    const certified = await this.query(undefined, "select 1 from public.empresa where id_empresa = $1 and estado_operativo = 'certificada'", [companyId]);
+    if (certified.rowCount === 0) return null;
+    const visible = "rs.estado_moderacion in ('visible', 'reportada')";
+    const [rows, count] = await Promise.all([
+      this.query<ReviewRow>(undefined,
+        `${SELECT_REVIEW} where r.id_empresa = $1 and ${visible} order by rs.fecha_creacion desc, rs.id_resena limit $2 offset $3`, [companyId, page.limit, page.offset]),
+      this.query<{ n: number }>(undefined,
+        `select count(*)::int as n from public.resena rs join public.reserva r on r.id_reserva = rs.id_reserva where r.id_empresa = $1 and ${visible}`, [companyId]),
+    ]);
+    return { items: rows.rows.map(toView), total: count.rows[0]?.n ?? 0 };
+  }
+
   async listForHousehold(householdId: string, page: { limit: number; offset: number }): Promise<{ items: ReviewView[]; total: number }> {
     const [rows, count] = await Promise.all([
       this.query<ReviewRow>(undefined,

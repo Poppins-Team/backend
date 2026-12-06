@@ -5976,6 +5976,85 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+  /empresa/personal/{id}/foto:
+    put:
+      summary: Subir o reemplazar la foto del personal (JPG o PNG de hasta 5 MB; se reduce a 800 px y se borra la anterior)
+      tags:
+        - empresa
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - foto
+              properties:
+                foto:
+                  type: string
+                  format: binary
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "200":
+          description: Personal con la foto nueva
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DetallePersonal"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Solo responsables; empresa no certificada o suspendida (D-30)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Personal no encontrado o de otra empresa
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /empresa/personal/{id}/reactivar:
     post:
       summary: Reactivar al personal
@@ -8561,6 +8640,87 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Cupos"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Solo hogares
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /hogar/empresas/{id}/resenas:
+    get:
+      summary: Reseñas visibles y reportadas de una empresa certificada, sin datos del autor
+      tags:
+        - hogar
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+        - name: pagina
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 10000
+        - name: limite
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+      responses:
+        "200":
+          description: Página de reseñas
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaginaResenasPublicas"
         "400":
           description: Petición inválida
           content:
@@ -11804,89 +11964,6 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-  /personal/documentos:
-    post:
-      summary: Reemplazar la cédula y los antecedentes mientras no esté verificado (D-31; también sin verificar)
-      tags:
-        - personal
-      requestBody:
-        required: true
-        content:
-          multipart/form-data:
-            schema:
-              type: object
-              required:
-                - cedula
-                - antecedentes_penales
-              properties:
-                cedula:
-                  type: string
-                  format: binary
-                antecedentes_penales:
-                  type: string
-                  format: binary
-      parameters:
-        - name: X-Correlation-Id
-          in: header
-          required: false
-          schema:
-            type: string
-            pattern: ^[A-Za-z0-9._-]{8,64}$
-      responses:
-        "201":
-          description: Envío registrado
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/DetallePersonal"
-        "400":
-          description: Petición inválida
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "401":
-          description: Sin sesión válida
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "403":
-          description: Solo personal verificado
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "404":
-          description: No encontrado
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "409":
-          description: El personal ya está verificado
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "413":
-          description: Cuerpo demasiado grande
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "429":
-          description: Demasiadas peticiones
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "500":
-          description: Error interno
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
   /personal/incidencias:
     get:
       summary: Incidencias reportadas por el personal
@@ -13913,6 +13990,9 @@ components:
           minimum: -9007199254740991
           maximum: 9007199254740991
           description: "Reservas que lo referencian: con alguna no se borra ni cambia de horario"
+        advertencia:
+          description: "Solo al crear o editar: la capacidad supera al personal asignable con horario compatible (DEC-16); avisa, no bloquea"
+          type: string
       required:
         - idCupo
         - inicio
@@ -16561,6 +16641,31 @@ components:
         - limite
         - total
       additionalProperties: false
+    PaginaResenasPublicas:
+      type: object
+      properties:
+        elementos:
+          type: array
+          items:
+            $ref: "#/$defs/ResenaPublica"
+        pagina:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        limite:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        total:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+      required:
+        - elementos
+        - pagina
+        - limite
+        - total
+      additionalProperties: false
     PaginaReservas:
       type: object
       properties:
@@ -17238,7 +17343,8 @@ components:
           type:
             - string
             - "null"
-        numeroCuenta:
+        numeroCuentaEnmascarado:
+          description: "`•••• 1234`: solo los últimos 4 dígitos (DEC-11)"
           type:
             - string
             - "null"
@@ -17274,7 +17380,7 @@ components:
         - telefonoContacto
         - logoUrl
         - banco
-        - numeroCuenta
+        - numeroCuentaEnmascarado
         - estado
         - fechaCertificacion
         - tasaComision
@@ -17340,6 +17446,22 @@ components:
             - pendiente
             - aprobada
             - rechazada
+        estadoDisponibilidad:
+          description: Solo personal
+          type: string
+          enum:
+            - disponible
+            - no_disponible
+            - vacaciones
+        observacionesVerificacion:
+          description: "Solo personal rechazado: el motivo que dejó el administrador"
+          type: string
+        versionPoliticaVigente:
+          description: Versión vigente de la política de privacidad (no para administradores)
+          type: string
+        versionPoliticaAceptada:
+          description: La última versión que aceptó esta cuenta; si es anterior a la vigente, las escrituras dan 409 consent_required
+          type: string
         nivel:
           type: string
           enum:

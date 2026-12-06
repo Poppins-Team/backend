@@ -30,6 +30,7 @@ export const companySlotSchema = z
   .object({
     idCupo: z.uuid(), inicio: iso, fin: iso, capacidad: z.number().int(), ocupados: z.number().int(), libres: z.number().int(),
     reservas: z.number().int().describe('Reservas que lo referencian: con alguna no se borra ni cambia de horario'),
+    advertencia: z.string().optional().describe('Solo al crear o editar: la capacidad supera al personal asignable con horario compatible (DEC-16); avisa, no bloquea'),
   })
   .meta({ id: 'CupoEmpresa' });
 

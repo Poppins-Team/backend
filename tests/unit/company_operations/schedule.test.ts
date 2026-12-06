@@ -20,7 +20,7 @@ function setup(updateResult: Awaited<ReturnType<CompanySlots['update']>> = 'not_
       update: async () => updateResult,
       delete: async (_c, id) => (id === 'c-1' ? 'has_bookings' : 'not_found'),
     },
-    schedule: { schedule: async (_c, r) => { calls.agenda.push(r); return scheduleSlots; } },
+    schedule: { schedule: async (_c, r) => { calls.agenda.push(r); return scheduleSlots; }, assignableStaff: async () => 1 },
     unitOfWork: { run: (work) => work({ type: 'transaction' } as never) },
     clock: { now: () => NOW },
   });

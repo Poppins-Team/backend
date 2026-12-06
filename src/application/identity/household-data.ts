@@ -1,8 +1,11 @@
 import type { UnitOfWork } from '../../domain/common/unit-of-work.js';
 import type { GeocodingService } from '../../domain/identity/ports.js';
 import type { AddressInput, HouseholdData } from '../../domain/identity/repositories/household-data.js';
-import { NotFound } from '../../shared/errors.js';
+import { Conflict, NotFound } from '../../shared/errors.js';
 import type { HouseholdDataService } from './contract.js';
+
+/** DEC-12: máximo de teléfonos por hogar. */
+const MAX_PHONES = 5;
 
 /**
  * Direcciones y teléfonos del hogar (CP3.2). Un solo principal por tipo de dato: el primero nace principal, marcar
@@ -81,7 +84,9 @@ export function createHouseholdDataService(deps: { data: HouseholdData; unitOfWo
 
     async addPhone(actor, input) {
       const id = await deps.unitOfWork.run(async (tx) => {
-        const first = (await deps.data.countPhones(actor.profileId, tx)) === 0;
+        const count = await deps.data.countPhones(actor.profileId, tx);
+        if (count >= MAX_PHONES) throw new Conflict(`Un hogar guarda como máximo ${MAX_PHONES} teléfonos`, 'phone_limit');
+        const first = count === 0;
         const isPrimary = first || input.isPrimary === true;
         if (isPrimary) await deps.data.clearPrimaryPhone(actor.profileId, tx);
         return deps.data.addPhone(actor.profileId, { ...input, isPrimary }, tx);

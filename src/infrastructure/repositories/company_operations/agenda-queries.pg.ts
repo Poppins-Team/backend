@@ -11,6 +11,21 @@ export class ScheduleQueriesPg extends PgRepository implements ScheduleQueries {
     super(pool);
   }
 
+  async assignableStaff(companyId: string, startsAt: Date, endsAt: Date): Promise<number> {
+    const r = await this.query<{ n: number }>(undefined,
+      `with franja as (
+         select (($2::timestamptz) at time zone 'America/Santo_Domingo') as inicio, (($3::timestamptz) at time zone 'America/Santo_Domingo') as fin)
+       select count(distinct p.id_personal)::int as n
+         from public.personal p
+         join public.zona_empresa z on z.id_zona_empresa = p.id_zona_empresa
+         join public.horario_personal h on h.id_personal = p.id_personal
+         cross join franja f
+        where z.id_empresa = $1 and p.estado_verificacion = 'aprobada' and p.estado_cuenta = 'activa' and p.estado_disponibilidad = 'disponible'
+          and h.dia = extract(isodow from f.inicio)::int and f.inicio::date = f.fin::date
+          and h.hora_inicio <= f.inicio::time and h.hora_fin >= f.fin::time`, [companyId, startsAt, endsAt]);
+    return r.rows[0]?.n ?? 0;
+  }
+
   async schedule(companyId: string, range: { from: Date; to: Date }): Promise<ScheduleSlot[]> {
     const [slots, bookings] = await Promise.all([
       this.query<{ id_cupo: string; fecha_hora_inicio: Date; fecha_hora_fin: Date; capacidad: number; cupos_ocupados: number }>(undefined,

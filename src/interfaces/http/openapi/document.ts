@@ -8,14 +8,14 @@ import { settingsChangeSchema, settingsSchema } from '../schemas/admin/settings.
 import { adminBookingSchema, adminBookingsPageSchema, adminBookingsQuerySchema } from '../schemas/admin/bookings.schema.js';
 import { bookingsQuerySchema, newBookingSchema, bookingsPageSchema, bookingSchema } from '../schemas/bookings/bookings.schema.js';
 import { cancelSchema, trackingSchema, cancellationViewSchema } from '../schemas/bookings/follow-up.schema.js';
-import { reviewsQuerySchema, newReviewSchema, reviewsPageSchema, reviewSchema } from '../schemas/reviews/reviews.schema.js';
+import { reviewsQuerySchema, newReviewSchema, reviewsPageSchema, reviewSchema, companyReviewsPublicPageSchema } from '../schemas/reviews/reviews.schema.js';
 import {
   companyAddonSchema, companyProfileChangeSchema, zoneChangeSchema, newZoneSchema, companyProfileSchema, addonPriceSchema,
   servicePriceSchema, companyServiceSchema, companyVerificationSchema, zoneSchema, LOGO_FIELD,
 } from '../schemas/company/company.schema.js';
 import {
   ownAvailabilitySchema, staffChangeSchema, staffCredentialsSchema, staffDetailSchema, inviteManagerSchema, newStaffSchema,
-  staffSchema, managerSchema, deletionResultSchema, STAFF_DOCUMENT_FIELDS,
+  staffSchema, managerSchema, deletionResultSchema, STAFF_DOCUMENT_FIELDS, STAFF_PHOTO_FIELD,
 } from '../schemas/company/team.schema.js';
 import {
   scheduleSchema, slotChangeSchema, scheduleQuerySchema, companySlotsQuerySchema, companySlotSchema, newSlotSchema, slotsPageSchema,
@@ -267,6 +267,7 @@ const REVIEW_ROUTES: readonly DocumentedRoute[] = [
     body: newReviewSchema,
     example: { calificacion: 5, comentario: 'Muy puntuales y amables', etiquetas: ['puntual', 'amable'] },
   }), { 404: 'Reserva no encontrada o de otro hogar', 409: 'La reserva no está completada o ya fue reseñada' }),
+  householdRoute('get', '/hogar/empresas/{id}/resenas', 'Reseñas visibles y reportadas de una empresa certificada, sin datos del autor', [200, 'Página de reseñas', companyReviewsPublicPageSchema], { query: reviewsQuerySchema, responses: { 404: { description: 'Empresa no encontrada o no certificada', schema: errorSchema } } }),
   householdRoute('get', '/hogar/resenas', 'Reseñas escritas por el hogar', [200, 'Página de reseñas', reviewsPageSchema], { query: reviewsQuerySchema }),
 ];
 const list = (schema: z.ZodType, id: string) => z.array(schema).meta({ id });
@@ -332,6 +333,9 @@ const TEAM_ROUTES: readonly DocumentedRoute[] = [
   companyRoute('post', '/empresa/personal/{id}/suspender', 'Suspender al personal', [204, 'Suspendido'], { responses: nf('Personal') }),
   companyRoute('post', '/empresa/personal/{id}/reactivar', 'Reactivar al personal', [204, 'Reactivado'], { responses: nf('Personal') }),
   companyRoute('delete', '/empresa/personal/{id}', 'Eliminar al personal (D-22: con historial se anonimiza)', [200, 'Resultado', deletionResultSchema], { responses: nf('Personal') }),
+  companyRoute('put', '/empresa/personal/{id}/foto', 'Subir o reemplazar la foto del personal (JPG o PNG de hasta 5 MB; se reduce a 800 px y se borra la anterior)', [200, 'Personal con la foto nueva', staffDetailSchema], {
+    files: [STAFF_PHOTO_FIELD], responses: nf('Personal'),
+  }),
   companyRoute('post', '/empresa/personal/{id}/documentos', 'Reenviar los documentos del personal mientras no esté verificado (D-31)', [201, 'Envío registrado', staffDetailSchema], {
     files: STAFF_DOCUMENT_FIELDS, responses: { ...nf('Personal'), 409: { description: 'El personal ya está verificado', schema: errorSchema } },
   }),
@@ -452,9 +456,6 @@ const STAFF_ROUTES: readonly DocumentedRoute[] = [
   }),
   staffRoute('patch', '/personal/disponibilidad', 'Cambiar la propia disponibilidad (disponible, no_disponible o vacaciones); con una reserva en camino o en ejecución no se puede dejar de estar disponible', [200, 'Personal', staffDetailSchema], {
     body: ownAvailabilitySchema, example: { estadoDisponibilidad: 'no_disponible' }, responses: conflict('Tiene una reserva en camino o en ejecución'),
-  }),
-  staffRoute('post', '/personal/documentos', 'Reemplazar la cédula y los antecedentes mientras no esté verificado (D-31; también sin verificar)', [201, 'Envío registrado', staffDetailSchema], {
-    files: STAFF_DOCUMENT_FIELDS, responses: conflict('El personal ya está verificado'),
   }),
 ];
 

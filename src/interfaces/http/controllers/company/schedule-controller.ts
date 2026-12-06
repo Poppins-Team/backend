@@ -5,9 +5,10 @@ import { getActor } from '../../request-context.js';
 import { slotChangeSchema, scheduleQuerySchema, companySlotsQuerySchema, newSlotSchema } from '../../schemas/company/schedule.schema.js';
 import { parseBody, parseQuery } from '../../validation.js';
 
-const toSlot = (s: CompanySlot) => ({
+const toSlot = (s: CompanySlot & { warning?: 'capacity_exceeds_staff' }) => ({
   idCupo: s.slotId, inicio: s.startsAt.toISOString(), fin: s.endsAt.toISOString(), capacidad: s.capacity, ocupados: s.occupied,
   libres: Math.max(0, s.capacity - s.occupied), reservas: s.bookings,
+  ...(s.warning ? { advertencia: 'La capacidad supera al personal disponible con horario compatible en esa franja' } : {}),
 });
 const toBooking = (b: AgendaBooking) => ({
   idReserva: b.bookingId, codigo: b.code, estado: b.state, fechaHora: b.startsAt.toISOString(), categoria: b.categoryName, sector: b.sector,

@@ -27,6 +27,8 @@ export interface Config {
     enRouteCancellationPenalty: number;
     punctualityToleranceMinutes: number;
   };
+  /** B5.11: versión vigente de la política de privacidad; quien aceptó una anterior debe volver a aceptar. */
+  privacyPolicyVersion: string;
   /** Llaves = valores del enum prioridad_ticket de la base. */
   slaHours: { alta?: number; media?: number; baja?: number };
   auth: { confirmEmailOnCreate: boolean };
@@ -116,6 +118,7 @@ const schema = z
     CONFIRMED_CANCELLATION_PENALTY: percentage(15),
     EN_ROUTE_CANCELLATION_PENALTY: percentage(30),
     /** CP4.5: minutos de gracia tras la hora agendada para contar una llegada como puntual. */
+    PRIVACY_POLICY_VERSION: z.string().trim().min(1).max(50).default('1.0'),
     PUNCTUALITY_TOLERANCE_MINUTES: z.coerce.number({ error: 'debe ser un número' }).int().min(0).max(240).default(15),
 
     SLA_HOURS_HIGH: optionalHours,
@@ -226,6 +229,7 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     },
     encryptionKey: Buffer.from(v.ENCRYPTION_KEY, 'base64'),
     http: { corsOrigins: v.CORS_ORIGINS, globalRateLimitPerMinute: v.GLOBAL_RATE_LIMIT_PER_MINUTE, trustProxy: v.TRUST_PROXY },
+    privacyPolicyVersion: v.PRIVACY_POLICY_VERSION,
     business: {
       defaultCommission: v.DEFAULT_COMMISSION,
       itbisRate: v.ITBIS_RATE,

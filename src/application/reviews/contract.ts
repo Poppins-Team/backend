@@ -23,4 +23,6 @@ export interface ReviewModerationService {
 export interface ReviewService {
   create(actor: ActorContext, bookingId: string, input: { rating: number; comment?: string; tags: readonly ReviewTag[] }): Promise<ReviewView>;
   list(actor: ActorContext, page: { page?: number; limit?: number }): Promise<{ items: ReviewView[]; total: number; page: number; limit: number }>;
+  /** BE-019: reseñas públicas de una empresa certificada; 404 si no existe o no está certificada. */
+  listForCompany(companyId: string, page: { page?: number; limit?: number }): Promise<{ items: ReviewView[]; total: number; page: number; limit: number }>;
 }
