@@ -44,7 +44,7 @@ interface DetailRow extends Row {
 }
 
 const SUMMARY = `r.id_reserva, r.codigo_reserva, r.estado_reserva, r.id_empresa, e.nombre_comercial, r.id_categoria,
-  c.nombre as categoria, r.fecha_hora, r.precio_total, r.fecha_creacion`;
+  r.categoria_nombre as categoria, r.fecha_hora, r.precio_total, r.fecha_creacion`;
 const FROM = `from public.reserva r
   join public.empresa e on e.id_empresa = r.id_empresa
   join public.categoria_servicio c on c.id_categoria = r.id_categoria`;
@@ -56,10 +56,10 @@ const toSummary = (r: Row): BookingSummary => ({
 
 export class BookingsPg extends PgRepository implements Bookings, BookingTransitions, CompanyBookingTransitions {
   async lockForCompany(companyId: string, bookingId: string, tx: Transaction): Promise<CompanyBookingLock | null> {
-    const r = (await this.query<{ estado_reserva: BookingState; id_personal: string | null; fecha_confirmacion_recepcion: Date | null; id_cupo: string }>(tx,
-      `select estado_reserva, id_personal, fecha_confirmacion_recepcion, id_cupo from public.reserva
+    const r = (await this.query<{ estado_reserva: BookingState; id_personal: string | null; fecha_confirmacion_recepcion: Date | null; id_cupo: string; fecha_creacion: Date }>(tx,
+      `select estado_reserva, id_personal, fecha_confirmacion_recepcion, id_cupo, fecha_creacion from public.reserva
         where id_reserva = $2 and id_empresa = $1 for update`, [companyId, bookingId])).rows[0];
-    return r ? { bookingId, state: r.estado_reserva, staffId: r.id_personal, receptionConfirmedAt: r.fecha_confirmacion_recepcion, slotId: r.id_cupo } : null;
+    return r ? { bookingId, state: r.estado_reserva, staffId: r.id_personal, receptionConfirmedAt: r.fecha_confirmacion_recepcion, slotId: r.id_cupo, createdAt: r.fecha_creacion } : null;
   }
 
   async assignStaff(bookingId: string, staffId: string, managerId: string, tx: Transaction): Promise<boolean> {
@@ -74,7 +74,7 @@ export class BookingsPg extends PgRepository implements Bookings, BookingTransit
     const r = await this.query(tx,
       `update public.reserva
           set id_personal = $2, id_responsable = $3, fecha_asignacion = now(), fecha_confirmacion_recepcion = null
-        where id_reserva = $1 and estado_reserva = 'confirmada' and fecha_confirmacion_recepcion is not null
+        where id_reserva = $1 and estado_reserva = 'confirmada' and id_personal is not null
           and id_personal is distinct from $2`, [bookingId, staffId, managerId]);
     return (r.rowCount ?? 0) > 0;
   }
@@ -134,17 +134,17 @@ export class BookingsPg extends PgRepository implements Bookings, BookingTransit
     await this.query(tx,
       `insert into public.reserva (id_reserva, codigo_reserva, id_usuario, id_empresa, id_categoria, id_cupo,
          direccion_alias, direccion_calle, direccion_sector, direccion_ciudad, direccion_latitud, direccion_longitud, cantidad_habitaciones, notas, fecha_hora,
-         precio_categoria, subtotal_adicionales, subtotal, itbis, precio_total, estado_reserva)
-       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, 'agendada')`,
+         precio_categoria, subtotal_adicionales, subtotal, itbis, precio_total, estado_reserva, categoria_nombre)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, 'agendada', $21)`,
       [b.bookingId, b.code, b.householdId, b.companyId, b.categoryId, b.slotId,
         b.address.alias, b.address.street, b.address.sector, b.address.city, b.address.latitude, b.address.longitude, b.rooms, b.notes, b.startsAt,
         centsToNumeric(b.categoryPriceCents), centsToNumeric(b.addonsSubtotalCents), centsToNumeric(b.subtotalCents),
-        centsToNumeric(b.itbisCents), centsToNumeric(b.totalCents)],
+        centsToNumeric(b.itbisCents), centsToNumeric(b.totalCents), b.categoryName],
       { perConstraint: { reserva_codigo_reserva_key: () => new Conflict('Código de reserva repetido', 'duplicate_code') } });
     for (const a of b.addons) {
       await this.query(tx,
-        'insert into public.reserva_servicio_adicional (id_reserva, id_servicio_adicional, precio_congelado) values ($1, $2, $3)',
-        [b.bookingId, a.addonId, centsToNumeric(a.priceCents)]);
+        'insert into public.reserva_servicio_adicional (id_reserva, id_servicio_adicional, precio_congelado, nombre_congelado) values ($1, $2, $3, $4)',
+        [b.bookingId, a.addonId, centsToNumeric(a.priceCents), a.name]);
     }
   }
 
@@ -169,9 +169,9 @@ export class BookingsPg extends PgRepository implements Bookings, BookingTransit
     const row = (await this.query<DetailRow & { adicionales: { id_servicio_adicional: string; nombre: string; precio_congelado: string }[] }>(tx,
       `select ${SUMMARY}, r.id_cupo, r.direccion_alias, r.direccion_calle, r.direccion_sector, r.direccion_ciudad, r.direccion_latitud, r.direccion_longitud,
               r.cantidad_habitaciones, r.notas, r.precio_categoria, r.subtotal_adicionales, r.subtotal, r.itbis, r.motivo_cancelacion,
-              coalesce((select json_agg(json_build_object('id_servicio_adicional', rsa.id_servicio_adicional, 'nombre', a.nombre,
-                                                          'precio_congelado', rsa.precio_congelado::text) order by a.nombre, rsa.id_servicio_adicional)
-                          from public.reserva_servicio_adicional rsa join public.servicio_adicional a using (id_servicio_adicional)
+              coalesce((select json_agg(json_build_object('id_servicio_adicional', rsa.id_servicio_adicional, 'nombre', rsa.nombre_congelado,
+                                                          'precio_congelado', rsa.precio_congelado::text) order by rsa.nombre_congelado, rsa.id_servicio_adicional)
+                          from public.reserva_servicio_adicional rsa
                          where rsa.id_reserva = r.id_reserva), '[]'::json) as adicionales
          ${FROM}
         where r.id_usuario = $1 and r.id_reserva = $2`, [householdId, bookingId])).rows[0];

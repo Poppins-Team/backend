@@ -1,3 +1,4 @@
+import type { DateRange, SortDirection } from '../../../shared/list-query.js';
 import type { Transaction } from '../../common/unit-of-work.js';
 
 /** Enum `etiqueta_resena`. */
@@ -22,6 +23,9 @@ export interface ReviewView {
   /** `visible`, `reportada` u `oculta` (la modera soporte, CP6.4). */
   moderation: 'visible' | 'reportada' | 'oculta';
   createdAt: Date;
+  /** Por qué la empresa la reportó (M-017); solo la ve la administración. */
+  reportReason?: string;
+  reportedAt?: Date;
 }
 
 /** Reseñas (módulo reviews, mandato **LE**: `resena` y `resena_etiqueta`). */
@@ -34,13 +38,21 @@ export interface Reviews {
    * La empresa reporta una reseña suya (CP4.5): `visible` → `reportada`. Sigue contando en la reputación hasta que
    * un administrador la oculte (M-004). `not_found` si no es de la empresa; `not_visible` si ya estaba reportada u oculta.
    */
-  report(companyId: string, reviewId: string, tx: Transaction): Promise<'reported' | 'not_found' | 'not_visible'>;
+  report(companyId: string, reviewId: string, tx: Transaction, reason?: string): Promise<'reported' | 'not_found' | 'not_visible'>;
+}
+
+export interface AdminReviewFilter extends DateRange {
+  moderation?: ReviewView['moderation'];
+  companyId?: string;
+  rating?: number;
+  sort?: 'createdAt' | 'rating';
+  direction?: SortDirection;
 }
 
 /** Moderación de reseñas por soporte (módulo reviews, mandato **LE**, CP6.4). */
 export interface ReviewModeration {
   /** Soporte (CP6.4): reseñas por estado de moderación. */
-  listForAdmin(filter: { moderation?: ReviewView['moderation'] }, page: { limit: number; offset: number }): Promise<{ items: ReviewView[]; total: number }>;
+  listForAdmin(filter: AdminReviewFilter, page: { limit: number; offset: number }): Promise<{ items: ReviewView[]; total: number }>;
   getForAdmin(reviewId: string, tx?: Transaction): Promise<ReviewView | null>;
   /** Fija la moderación (`visible` u `oculta`); el trigger recalcula la reputación (M-004). False si no existe. */
   moderate(reviewId: string, state: 'visible' | 'oculta', tx: Transaction): Promise<boolean>;

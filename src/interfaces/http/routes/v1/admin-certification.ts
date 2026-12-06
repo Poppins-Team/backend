@@ -16,9 +16,11 @@ export function adminCertificationRoutes(cases: UseCases): RouteDefinition[] {
   const admin = ['administrador'] as const;
   const levels = levelsFor('certify_companies');
   const r = (method: 'get' | 'post', path: string, handler: RouteDefinition['handler']) => route({ method, path, roles: admin, levels, aal2: true, handler });
+  // B3: ver las empresas lo pueden todos los niveles; certificar, suspender y reactivar siguen siendo de operaciones.
+  const viewCompanies = levelsFor('view_companies');
   return [
-    r('get', '/admin/empresas', listCompaniesAdminController(svc)),
-    r('get', '/admin/empresas/:id', getCompanyAdminController(svc)),
+    route({ method: 'get', path: '/admin/empresas', roles: admin, levels: viewCompanies, aal2: true, handler: listCompaniesAdminController(svc) }),
+    route({ method: 'get', path: '/admin/empresas/:id', roles: admin, levels: viewCompanies, aal2: true, handler: getCompanyAdminController(svc) }),
     r('post', '/admin/empresas/:id/certificar', certifyCompanyController(svc)),
     r('post', '/admin/empresas/:id/rechazar', rejectCompanyController(svc)),
     r('post', '/admin/empresas/:id/suspender', suspendCompanyController(svc)),

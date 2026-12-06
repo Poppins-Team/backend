@@ -7,6 +7,7 @@ import type { AccountHistory, AccountRecord, Accounts } from '../../domain/ident
 import type { Role } from '../../domain/identity/roles.js';
 import { Conflict, ValidationError, isAppError, NotFound, Forbidden } from '../../shared/errors.js';
 import type { RecordAudit } from '../audit/contract.js';
+import type { BookingLifecycleService } from '../bookings/contract.js';
 import type { AccountRef, AccountService, CreateAccountInput, CredentialChanges } from './contract.js';
 
 /**
@@ -28,6 +29,8 @@ export interface AccountServiceDeps {
   confirmEmailOnCreate: boolean;
   /** CO-6: se llama con la cuenta tras cerrar sesiones (borra sus dispositivos push). */
   onSessionsClosed?: (authId: string) => Promise<void>;
+  /** DEC-05: las reservas vivas del personal que se suspende o elimina. */
+  staffAssignments?: Pick<BookingLifecycleService, 'activeOfStaff' | 'flagStaffBookings'>;
   newId?: () => string;
 }
 
@@ -67,6 +70,26 @@ export function createAccountService(deps: AccountServiceDeps): AccountService {
     if (await deps.accounts.countOtherActiveManagers(target.companyId, target.profileId) === 0) {
       throw new Conflict('Es el último responsable activo de la empresa', 'last_manager');
     }
+  }
+
+  /**
+   * DEC-05: un personal con reservas vivas no se suspende ni se elimina (409 con la lista). `force` solo vale para un
+   * administrador; devuelve true si hay que marcar sus reservas confirmadas para revisión dentro de la transacción.
+   */
+  async function guardStaffAssignments(actor: ActorContext, target: AccountRecord, force: boolean | undefined): Promise<boolean> {
+    if (target.role !== 'personal' || !deps.staffAssignments) return false;
+    const active = await deps.staffAssignments.activeOfStaff(target.profileId);
+    if (active.length === 0) return false;
+    if (force === true && actor.role === 'administrador') return true;
+    throw new Conflict('El personal tiene reservas asignadas: reasígnelas o cancélelas antes', 'staff_has_assignments', {
+      reservas: active.map((b) => ({ codigo: b.code, estado: b.state, fecha: b.startsAt.toISOString() })),
+    });
+  }
+
+  /** La parte de `force` dentro de la transacción: marca las confirmadas y deja el dato en el detalle de la bitácora. */
+  async function flagForced(target: AccountRecord, tx: Transaction): Promise<Record<string, string>> {
+    const flagged = await deps.staffAssignments!.flagStaffBookings(target.profileId, tx);
+    return { forzar: 'true', reservasMarcadas: String(flagged.length) };
   }
 
   /** Cambia correo y/o contraseña en Auth y sincroniza el correo del perfil; si la base falla, revierte el correo en Auth. */
@@ -162,16 +185,18 @@ export function createAccountService(deps: AccountServiceDeps): AccountService {
         deps.audit({ actor, action: 'editar_credenciales', entity: entityOf(target.role), entityId: target.profileId }, tx));
     },
 
-    async suspend(actor: ActorContext, ref: AccountRef) {
+    async suspend(actor: ActorContext, ref: AccountRef, options?: { force?: boolean }) {
       const target = await authorizedTarget(actor, 'suspend', ref);
       await ensureNotLastManager(target);
+      const forced = await guardStaffAssignments(actor, target, options?.force);
       const authId = target.authId;
       // El ban de Auth impide iniciar sesión y renovar tokens; las rutas sensibles lo consultan (RS-04).
       if (authId) await deps.auth.suspend(authId);
       try {
         await deps.unitOfWork.run(async (tx) => {
           if (target.role !== 'administrador') await deps.accounts.setAccountStatus(target.role, target.profileId, 'suspended', tx);
-          await deps.audit({ actor, action: 'suspender_cuenta', entity: entityOf(target.role), entityId: target.profileId }, tx);
+          const detail = forced ? await flagForced(target, tx) : undefined;
+          await deps.audit({ actor, action: 'suspender_cuenta', entity: entityOf(target.role), entityId: target.profileId, ...(detail ? { detail } : {}) }, tx);
         });
       } catch (e) {
         if (authId) await deps.auth.reactivate(authId);
@@ -194,19 +219,22 @@ export function createAccountService(deps: AccountServiceDeps): AccountService {
       }
     },
 
-    async remove(actor: ActorContext, ref: AccountRef) {
+    async remove(actor: ActorContext, ref: AccountRef, options?: { force?: boolean }) {
       const target = await authorizedTarget(actor, 'delete', ref);
       await ensureNotLastManager(target);
+      const forced = await guardStaffAssignments(actor, target, options?.force);
       const withHistory = await deps.history.hasHistory(target.role, target.profileId);
       const authId = target.authId;
       // Primero se bloquea el acceso; la credencial se borra al final (D-22: siempre).
       if (authId) await deps.auth.suspend(authId);
       try {
         await deps.unitOfWork.run(async (tx) => {
+          const detail = forced ? await flagForced(target, tx) : undefined;
           if (withHistory) await deps.accounts.anonymize(target.role, target.profileId, tx);
           else await deps.accounts.delete(target.role, target.profileId, tx);
           await deps.audit({
             actor, action: withHistory ? 'anonimizar_cuenta' : 'eliminar_cuenta', entity: entityOf(target.role), entityId: target.profileId,
+            ...(detail ? { detail } : {}),
           }, tx);
         });
       } catch (e) {

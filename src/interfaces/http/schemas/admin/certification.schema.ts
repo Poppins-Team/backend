@@ -1,23 +1,35 @@
 import { z } from 'zod';
+import { dateRange, pagination, searchText, sortDirection } from './list-filters.js';
 
 /** Certificación de empresas y verificación de personal (CP6.1). */
 const iso = z.string().describe('Fecha ISO 8601');
 const companyStates = z.enum(['pendiente', 'certificada', 'suspendida']);
 const verificationStates = z.enum(['pendiente', 'aprobada', 'rechazada']);
 const subjects = z.enum(['empresa', 'personal']);
-const page = {
-  pagina: z.coerce.number().int().min(1).max(10_000).optional(),
-  limite: z.coerce.number().int().min(1).max(50).optional(),
-};
+const page = pagination;
 const text = z.string().trim().min(3).max(1000);
 
-export const adminCompaniesQuerySchema = z.strictObject({ estado: companyStates.optional(), ...page }).meta({ id: 'ConsultaEmpresasAdmin' });
+export const adminCompaniesQuerySchema = z
+  .strictObject({
+    estado: companyStates.optional(), ...dateRange, q: searchText.optional().describe('Nombre comercial, razón social, RNC o correo'),
+    orden: z.enum(['fechaCreacion', 'nombreComercial', 'calificacion']).optional(), direccion: sortDirection.optional(), ...page,
+  })
+  .meta({ id: 'ConsultaEmpresasAdmin' });
 export const verificationsQuerySchema = z
-  .strictObject({ tipo: subjects.optional(), estado: verificationStates.optional(), ...page })
+  .strictObject({
+    tipo: subjects.optional(), estado: verificationStates.optional(), idEmpresa: z.uuid().optional(), ...dateRange,
+    q: searchText.optional().describe('Nombre de la empresa o de la persona'), orden: z.enum(['fechaEnvio']).optional(), direccion: sortDirection.optional(), ...page,
+  })
   .meta({ id: 'ConsultaVerificaciones' });
 
 export const observationsSchema = z.strictObject({ observaciones: text }).meta({ id: 'Observaciones' });
-export const suspensionReasonSchema = z.strictObject({ motivo: text }).meta({ id: 'MotivoSuspension' });
+export const suspensionReasonSchema = z
+  .strictObject({
+    motivo: text,
+    politicaReservas: z.enum(['mantener', 'cancelar']).optional()
+      .describe('Obligatoria si la empresa tiene reservas confirmadas, en camino o en ejecución. `mantener`: la empresa sigue operando solo lo creado antes de la suspensión. `cancelar`: se cancelan las confirmadas con reembolso total; las que están en curso siguen'),
+  })
+  .meta({ id: 'MotivoSuspension' });
 export const noDataSchema = z.strictObject({}).meta({ id: 'SinDatos' });
 
 const companySummary = {

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { NOTIFICATION_EVENTS } from '../../../../application/notifications/contract.js';
+import { NOTIFICATION_KINDS } from '../../../../application/notifications/contract.js';
 
 /** Notificaciones propias (CP7.1). */
 export const notificationsQuerySchema = z
@@ -12,7 +12,7 @@ export const notificationsQuerySchema = z
 export const notificationsPageSchema = z
   .object({
     elementos: z.array(z.object({
-      idNotificacion: z.uuid(), tipo: z.enum(NOTIFICATION_EVENTS), mensaje: z.string(), leida: z.boolean(),
+      idNotificacion: z.uuid(), tipo: z.enum(NOTIFICATION_KINDS), mensaje: z.string(), leida: z.boolean(),
       estadoEnvio: z.string().nullable().describe('enviado, silenciado, sin_canal o error'), fecha: z.string(),
     })),
     sinLeer: z.number().int(), pagina: z.number().int(), limite: z.number().int(), total: z.number().int(),

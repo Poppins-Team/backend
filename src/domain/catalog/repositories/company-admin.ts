@@ -44,14 +44,26 @@ export interface CompanyZone {
 export interface OfferedService {
   categoryId: string;
   categoryName: string;
+  description: string | null;
   priceCents: number;
   durationMinutes: number;
+  /** Pausada por la empresa: no sale en la comparación ni se puede reservar (M-015). */
+  active: boolean;
 }
 
 export interface OfferedAddon {
   addonId: string;
   name: string;
   priceCents: number;
+  active: boolean;
+}
+
+/** Cambios de una oferta (PUT): lo que no viene se conserva; al crearla hacen falta el precio y la duración. */
+export interface ServiceChanges {
+  priceCents?: number;
+  durationMinutes?: number;
+  description?: string | null;
+  active?: boolean;
 }
 
 /**
@@ -75,10 +87,10 @@ export interface CompanyAdmin {
 
   services(companyId: string): Promise<OfferedService[]>;
   /** `no_category` si la categoría no existe. Un cambio de precio no toca las reservas: sus precios están congelados (RN-07). */
-  upsertService(companyId: string, categoryId: string, s: { priceCents: number; durationMinutes: number }, tx: Transaction): Promise<'ok' | 'no_category'>;
+  upsertService(companyId: string, categoryId: string, s: ServiceChanges, tx: Transaction): Promise<'ok' | 'no_category'>;
   deleteService(companyId: string, categoryId: string, tx: Transaction): Promise<boolean>;
 
   addons(companyId: string): Promise<OfferedAddon[]>;
-  upsertAddon(companyId: string, addonId: string, priceCents: number, tx: Transaction): Promise<'ok' | 'no_addon'>;
+  upsertAddon(companyId: string, addonId: string, a: { priceCents?: number; active?: boolean }, tx: Transaction): Promise<'ok' | 'no_addon'>;
   deleteAddon(companyId: string, addonId: string, tx: Transaction): Promise<boolean>;
 }

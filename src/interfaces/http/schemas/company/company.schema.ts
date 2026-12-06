@@ -41,21 +41,31 @@ export const zoneSchema = z
 
 export const servicePriceSchema = z
   .strictObject({
-    precioCentavos: z.number().int().min(0).max(100_000_000),
-    duracionMinutos: z.number().int().min(15).max(1440),
+    precioCentavos: z.number().int().min(0).max(100_000_000).optional().describe('Obligatorio al ofrecer la categoría por primera vez'),
+    duracionMinutos: z.number().int().min(15).max(1440).optional().describe('Obligatorio al ofrecer la categoría por primera vez'),
+    descripcion: z.string().trim().max(500).nullable().optional().describe('Lo que incluye el servicio; los hogares lo ven en la ficha de la empresa'),
+    activo: z.boolean().optional().describe('false pausa la oferta: deja de salir en la comparación y no se puede reservar'),
   })
+  .refine((b) => Object.keys(b).length > 0, { message: 'Indique al menos un campo' })
   .meta({ id: 'PrecioServicio' });
 
 export const companyServiceSchema = z
-  .object({ idCategoria: z.uuid(), nombre: z.string(), precioCentavos: z.number().int(), duracionMinutos: z.number().int() })
+  .object({
+    idCategoria: z.uuid(), nombre: z.string(), precioCentavos: z.number().int(), duracionMinutos: z.number().int(),
+    descripcion: z.string().nullable().optional(), activo: z.boolean().optional(),
+  })
   .meta({ id: 'ServicioEmpresa' });
 
 export const addonPriceSchema = z
-  .strictObject({ precioCentavos: z.number().int().min(0).max(100_000_000) })
+  .strictObject({
+    precioCentavos: z.number().int().min(0).max(100_000_000).optional().describe('Obligatorio al ofrecer el adicional por primera vez'),
+    activo: z.boolean().optional().describe('false pausa el adicional: no se puede reservar'),
+  })
+  .refine((b) => Object.keys(b).length > 0, { message: 'Indique al menos un campo' })
   .meta({ id: 'PrecioAdicional' });
 
 export const companyAddonSchema = z
-  .object({ idServicioAdicional: z.uuid(), nombre: z.string(), precioCentavos: z.number().int() })
+  .object({ idServicioAdicional: z.uuid(), nombre: z.string(), precioCentavos: z.number().int(), activo: z.boolean().optional() })
   .meta({ id: 'AdicionalEmpresa' });
 
 export const companyVerificationSchema = z

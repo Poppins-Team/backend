@@ -198,6 +198,37 @@ paths:
             type: string
             minLength: 1
             maxLength: 100
+        - name: entidad
+          in: query
+          required: false
+          schema:
+            description: La entidad afectada, por ejemplo categoria_servicio
+            type: string
+            minLength: 1
+            maxLength: 100
+        - name: idEntidad
+          in: query
+          required: false
+          schema:
+            description: "El registro afectado: con `entidad`, su historial"
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        - name: orden
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - fechaCreacion
+        - name: direccion
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - asc
+              - desc
         - name: pagina
           in: query
           required: false
@@ -346,6 +377,7 @@ paths:
               $ref: "#/components/schemas/NuevaCategoria"
             example:
               nombre: Limpieza profunda
+              codigo: profunda
               duracionReferencialMinutos: 240
       parameters:
         - name: X-Correlation-Id
@@ -386,7 +418,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/Error"
         "409":
-          description: Nombre repetido
+          description: Nombre o código repetido
           content:
             application/json:
               schema:
@@ -550,6 +582,7 @@ paths:
               $ref: "#/components/schemas/CambioCategoria"
             example:
               descripcion: Incluye cocina y baños
+              activa: true
       parameters:
         - name: X-Correlation-Id
           in: header
@@ -795,6 +828,52 @@ paths:
             type: string
             minLength: 1
             maxLength: 100
+        - name: idEmpresa
+          in: query
+          required: false
+          schema:
+            description: Responsables y personal de esa empresa
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        - name: nivel
+          in: query
+          required: false
+          schema:
+            description: Solo administradores
+            type: string
+            enum:
+              - superadmin
+              - operaciones
+              - soporte
+              - finanzas
+        - name: desde
+          in: query
+          required: false
+          schema:
+            description: Desde esta fecha (incluida)
+        - name: hasta
+          in: query
+          required: false
+          schema:
+            description: Hasta esta fecha (excluida)
+        - name: orden
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - fechaCreacion
+              - nombre
+        - name: direccion
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - asc
+              - desc
+            description: Por defecto desc
         - name: pagina
           in: query
           required: false
@@ -876,6 +955,15 @@ paths:
           schema:
             type: string
             pattern: ^[A-Za-z0-9._-]{8,64}$
+        - name: forzar
+          in: query
+          required: false
+          schema:
+            description: "Solo para personal con reservas confirmadas, en camino o en ejecución: suspende de todos modos, deja las confirmadas marcadas para revisión y avisa al responsable (DEC-05)"
+            type: string
+            enum:
+              - "true"
+              - "false"
       responses:
         "200":
           description: Resultado
@@ -908,7 +996,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/Error"
         "409":
-          description: Último responsable activo de la empresa
+          description: Último responsable activo de la empresa (last_manager) o personal con reservas vivas (staff_has_assignments, con `detalles.reservas`)
           content:
             application/json:
               schema:
@@ -1140,6 +1228,14 @@ paths:
       summary: Suspender (ban en Auth y estado en la base; jerarquía de §6.2) (superadmin y operaciones; aal2)
       tags:
         - admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SuspenderCuenta"
+            example:
+              forzar: false
       parameters:
         - name: X-Correlation-Id
           in: header
@@ -1179,7 +1275,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/Error"
         "409":
-          description: Último responsable activo de la empresa
+          description: Último responsable activo de la empresa (last_manager) o personal con reservas vivas (staff_has_assignments, con `detalles.reservas`)
           content:
             application/json:
               schema:
@@ -1290,6 +1386,42 @@ paths:
               - pendiente
               - certificada
               - suspendida
+        - name: desde
+          in: query
+          required: false
+          schema:
+            description: Desde esta fecha (incluida)
+        - name: hasta
+          in: query
+          required: false
+          schema:
+            description: Hasta esta fecha (excluida)
+        - name: q
+          in: query
+          required: false
+          schema:
+            description: Nombre comercial, razón social, RNC o correo
+            type: string
+            minLength: 1
+            maxLength: 100
+        - name: orden
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - fechaCreacion
+              - nombreComercial
+              - calificacion
+        - name: direccion
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - asc
+              - desc
+            description: Por defecto desc
         - name: pagina
           in: query
           required: false
@@ -1723,6 +1855,7 @@ paths:
               $ref: "#/components/schemas/MotivoSuspension"
             example:
               motivo: Quejas repetidas sin resolver
+              politicaReservas: mantener
       parameters:
         - name: X-Correlation-Id
           in: header
@@ -1762,7 +1895,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/Error"
         "409":
-          description: La empresa no está certificada
+          description: "La empresa no está certificada (company_not_certified) o tiene reservas activas y falta la política: company_has_active_bookings con `detalles.reservas` (código, estado, fecha)"
           content:
             application/json:
               schema:
@@ -1806,6 +1939,50 @@ paths:
               - abierta
               - en_revision
               - resuelta
+        - name: idEmpresa
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        - name: tipo
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - acceso_denegado
+              - cliente_ausente
+              - condiciones_inseguras
+              - dano_material
+              - otro
+        - name: desde
+          in: query
+          required: false
+          schema:
+            description: Desde esta fecha (incluida)
+        - name: hasta
+          in: query
+          required: false
+          schema:
+            description: Hasta esta fecha (excluida)
+        - name: orden
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - fechaCreacion
+        - name: direccion
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - asc
+              - desc
+            description: Por defecto desc
         - name: pagina
           in: query
           required: false
@@ -2056,6 +2233,46 @@ paths:
           in: query
           required: false
           schema: {}
+        - name: idEmpresa
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        - name: estadoLiquidacion
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - por_liquidar
+              - liquidada
+        - name: codigo
+          in: query
+          required: false
+          schema:
+            description: Código de la reserva del pago (exacto, sin importar mayúsculas)
+            type: string
+            minLength: 3
+            maxLength: 50
+        - name: orden
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - fechaTransaccion
+              - monto
+        - name: direccion
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - asc
+              - desc
+            description: Por defecto desc
         - name: pagina
           in: query
           required: false
@@ -2541,6 +2758,47 @@ paths:
               - visible
               - reportada
               - oculta
+        - name: idEmpresa
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        - name: calificacion
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 5
+        - name: desde
+          in: query
+          required: false
+          schema:
+            description: Desde esta fecha (incluida)
+        - name: hasta
+          in: query
+          required: false
+          schema:
+            description: Hasta esta fecha (excluida)
+        - name: orden
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - fechaCreacion
+              - calificacion
+        - name: direccion
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - asc
+              - desc
+            description: Por defecto desc
         - name: pagina
           in: query
           required: false
@@ -2732,6 +2990,55 @@ paths:
             type: string
             minLength: 3
             maxLength: 50
+        - name: idCategoria
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        - name: idPersonal
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        - name: idUsuario
+          in: query
+          required: false
+          schema:
+            description: El hogar que reservó
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        - name: requiereRevision
+          in: query
+          required: false
+          schema:
+            description: "true: solo las marcadas para revisión (atrasadas); false: solo las que no"
+            type: string
+            enum:
+              - "true"
+              - "false"
+        - name: orden
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - fechaHora
+              - fechaCreacion
+              - total
+        - name: direccion
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - asc
+              - desc
+            description: Por defecto desc
         - name: pagina
           in: query
           required: false
@@ -3327,6 +3634,78 @@ paths:
             enum:
               - vencido
               - por_vencer
+        - name: idEmpresa
+          in: query
+          required: false
+          schema:
+            description: "Tickets de esa empresa: los que abrieron sus responsables y los de sus reservas"
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        - name: tipo
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - problema_servicio
+              - cobro_incorrecto
+              - cancelacion
+              - calidad
+              - otro
+              - solicitud_categoria
+        - name: abiertoPor
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - hogar
+              - empresa
+        - name: codigo
+          in: query
+          required: false
+          schema:
+            description: Código del ticket (exacto, sin importar mayúsculas)
+            type: string
+            minLength: 3
+            maxLength: 50
+        - name: idAdministrador
+          in: query
+          required: false
+          schema:
+            description: El administrador asignado
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        - name: desde
+          in: query
+          required: false
+          schema:
+            description: Desde esta fecha (incluida)
+        - name: hasta
+          in: query
+          required: false
+          schema:
+            description: Hasta esta fecha (excluida)
+        - name: orden
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - fechaCreacion
+              - slaVencimiento
+              - prioridad
+        - name: direccion
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - asc
+              - desc
+            description: Por defecto desc
         - name: pagina
           in: query
           required: false
@@ -3716,6 +4095,47 @@ paths:
               - pendiente
               - aprobada
               - rechazada
+        - name: idEmpresa
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        - name: desde
+          in: query
+          required: false
+          schema:
+            description: Desde esta fecha (incluida)
+        - name: hasta
+          in: query
+          required: false
+          schema:
+            description: Hasta esta fecha (excluida)
+        - name: q
+          in: query
+          required: false
+          schema:
+            description: Nombre de la empresa o de la persona
+            type: string
+            minLength: 1
+            maxLength: 100
+        - name: orden
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - fechaEnvio
+        - name: direccion
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - asc
+              - desc
+            description: Por defecto desc
         - name: pagina
           in: query
           required: false
@@ -5768,6 +6188,14 @@ paths:
       summary: "Reportar una reseña: pasa a reportada y sigue contando hasta que un administrador la oculte"
       tags:
         - empresa
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReportarResena"
+            example:
+              motivo: Contiene insultos hacia el personal
       parameters:
         - name: X-Correlation-Id
           in: header
@@ -5850,6 +6278,47 @@ paths:
               - en_ejecucion
               - completada
               - cancelada
+        - name: requiereRevision
+          in: query
+          required: false
+          schema:
+            description: "true: solo las marcadas para revisión (atrasadas); false: solo las que no"
+            type: string
+            enum:
+              - "true"
+              - "false"
+        - name: idCategoria
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        - name: idPersonal
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        - name: desde
+          in: query
+          required: false
+          schema:
+            description: Desde esta fecha (incluida)
+        - name: hasta
+          in: query
+          required: false
+          schema:
+            description: Hasta esta fecha (excluida)
+        - name: q
+          in: query
+          required: false
+          schema:
+            description: Código de la reserva o nombre del cliente (texto literal)
+            type: string
+            minLength: 1
+            maxLength: 100
         - name: pagina
           in: query
           required: false
@@ -12326,6 +12795,8 @@ components:
           type: integer
           minimum: -9007199254740991
           maximum: 9007199254740991
+        activo:
+          type: boolean
       required:
         - idServicioAdicional
         - nombre
@@ -12656,6 +13127,12 @@ components:
           type: string
           minLength: 1
           maxLength: 100
+        activa:
+          type: boolean
+        orden:
+          type: integer
+          minimum: 0
+          maximum: 100000
         descripcion:
           anyOf:
             - type: string
@@ -13019,6 +13496,14 @@ components:
         fechaCreacion:
           type: string
           description: Fecha ISO 8601
+        codigo:
+          type: string
+        activa:
+          type: boolean
+        orden:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
       required:
         - idCategoria
         - nombre
@@ -13045,6 +13530,8 @@ components:
                 type:
                   - string
                   - "null"
+              codigo:
+                type: string
               precioReferencialCentavos:
                 anyOf:
                   - type: integer
@@ -13061,8 +13548,6 @@ components:
               - idCategoria
               - nombre
               - descripcion
-              - precioReferencialCentavos
-              - duracionReferencialMinutos
             additionalProperties: false
       required:
         - elementos
@@ -14014,6 +14499,10 @@ components:
                 pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
               categoria:
                 type: string
+              descripcion:
+                type:
+                  - string
+                  - "null"
               precioCentavos:
                 type: integer
                 minimum: -9007199254740991
@@ -14636,6 +15125,12 @@ components:
           type: string
           minLength: 3
           maxLength: 1000
+        politicaReservas:
+          description: "Obligatoria si la empresa tiene reservas confirmadas, en camino o en ejecución. `mantener`: la empresa sigue operando solo lo creado antes de la suspensión. `cancelar`: se cancelan las confirmadas con reembolso total; las que están en curso siguen"
+          type: string
+          enum:
+            - mantener
+            - cancelar
       required:
         - motivo
       additionalProperties: false
@@ -14674,6 +15169,16 @@ components:
           type: string
           minLength: 1
           maxLength: 100
+        codigo:
+          type: string
+          pattern: ^[a-z0-9_]{2,40}$
+          description: Identificador estable de la categoría; no se puede cambiar después
+        activa:
+          type: boolean
+        orden:
+          type: integer
+          minimum: 0
+          maximum: 100000
         descripcion:
           anyOf:
             - type: string
@@ -14693,6 +15198,7 @@ components:
             - type: "null"
       required:
         - nombre
+        - codigo
       additionalProperties: false
     NuevaDireccion:
       type: object
@@ -15026,6 +15532,7 @@ components:
             - cancelacion
             - calidad
             - otro
+            - solicitud_categoria
         idReserva:
           type: string
           format: uuid
@@ -15587,6 +16094,8 @@ components:
                   - reembolso_procesado
                   - ticket_abierto
                   - verificacion_pendiente
+                  - reserva_requiere_revision
+                  - ticket_sla_por_vencer
               mensaje:
                 type: string
               leida:
@@ -15950,6 +16459,12 @@ components:
               fechaCreacion:
                 type: string
                 description: Fecha ISO 8601
+              motivoReporte:
+                description: Por qué la empresa reportó la reseña (M-017)
+                type: string
+              fechaReporte:
+                type: string
+                description: Fecha ISO 8601
             required:
               - idResena
               - idReserva
@@ -16176,6 +16691,14 @@ components:
                 type: integer
                 minimum: -9007199254740991
                 maximum: 9007199254740991
+              requiereRevision:
+                description: "DEC-06: marcada por estar atrasada; el estado no cambia"
+                type: boolean
+              motivoRevision:
+                description: sin_personal_24h, sin_recepcion_12h, sin_salida_30min, excede_duracion o personal_forzado
+                type:
+                  - string
+                  - "null"
             required:
               - idReserva
               - codigo
@@ -16257,6 +16780,14 @@ components:
                       - apellidos
                     additionalProperties: false
                   - type: "null"
+              requiereRevision:
+                description: "DEC-06: marcada por estar atrasada; el estado no cambia"
+                type: boolean
+              motivoRevision:
+                description: sin_personal_24h, sin_recepcion_12h, sin_salida_30min, excede_duracion o personal_forzado
+                type:
+                  - string
+                  - "null"
             required:
               - idReserva
               - codigo
@@ -16332,6 +16863,7 @@ components:
                   - cancelacion
                   - calidad
                   - otro
+                  - solicitud_categoria
               prioridad:
                 type: string
                 enum:
@@ -16815,6 +17347,11 @@ components:
             - operaciones
             - soporte
             - finanzas
+        capacidades:
+          description: "Solo administradores: lo que su nivel puede hacer (por ejemplo view_companies, manage_bookings)"
+          type: array
+          items:
+            type: string
       required:
         - rol
         - idPerfil
@@ -16828,26 +17365,36 @@ components:
       type: object
       properties:
         precioCentavos:
+          description: Obligatorio al ofrecer el adicional por primera vez
           type: integer
           minimum: 0
           maximum: 100000000
-      required:
-        - precioCentavos
+        activo:
+          description: "false pausa el adicional: no se puede reservar"
+          type: boolean
       additionalProperties: false
     PrecioServicio:
       type: object
       properties:
         precioCentavos:
+          description: Obligatorio al ofrecer la categoría por primera vez
           type: integer
           minimum: 0
           maximum: 100000000
         duracionMinutos:
+          description: Obligatorio al ofrecer la categoría por primera vez
           type: integer
           minimum: 15
           maximum: 1440
-      required:
-        - precioCentavos
-        - duracionMinutos
+        descripcion:
+          description: Lo que incluye el servicio; los hogares lo ven en la ficha de la empresa
+          anyOf:
+            - type: string
+              maxLength: 500
+            - type: "null"
+        activo:
+          description: "false pausa la oferta: deja de salir en la comparación y no se puede reservar"
+          type: boolean
       additionalProperties: false
     Preferencias:
       type: object
@@ -17060,6 +17607,14 @@ components:
         - correo
         - contrasena
         - versionPolitica
+      additionalProperties: false
+    ReportarResena:
+      type: object
+      properties:
+        motivo:
+          type: string
+          minLength: 3
+          maxLength: 500
       additionalProperties: false
     Reporte:
       type: object
@@ -17319,6 +17874,12 @@ components:
         fechaCreacion:
           type: string
           description: Fecha ISO 8601
+        motivoReporte:
+          description: Por qué la empresa reportó la reseña (M-017)
+          type: string
+        fechaReporte:
+          type: string
+          description: Fecha ISO 8601
       required:
         - idResena
         - idReserva
@@ -17543,6 +18104,14 @@ components:
           type: integer
           minimum: -9007199254740991
           maximum: 9007199254740991
+        requiereRevision:
+          description: "DEC-06: marcada por estar atrasada; el estado no cambia"
+          type: boolean
+        motivoRevision:
+          description: sin_personal_24h, sin_recepcion_12h, sin_salida_30min, excede_duracion o personal_forzado
+          type:
+            - string
+            - "null"
         idHogar:
           type: string
           format: uuid
@@ -17925,6 +18494,14 @@ components:
                 - apellidos
               additionalProperties: false
             - type: "null"
+        requiereRevision:
+          description: "DEC-06: marcada por estar atrasada; el estado no cambia"
+          type: boolean
+        motivoRevision:
+          description: sin_personal_24h, sin_recepcion_12h, sin_salida_30min, excede_duracion o personal_forzado
+          type:
+            - string
+            - "null"
         idCategoria:
           type: string
           format: uuid
@@ -18303,6 +18880,12 @@ components:
           type: integer
           minimum: -9007199254740991
           maximum: 9007199254740991
+        descripcion:
+          type:
+            - string
+            - "null"
+        activo:
+          type: boolean
       required:
         - idCategoria
         - nombre
@@ -18351,6 +18934,13 @@ components:
           type: string
           maxLength: 1000
       additionalProperties: false
+    SuspenderCuenta:
+      type: object
+      properties:
+        forzar:
+          description: "Solo para personal con reservas confirmadas, en camino o en ejecución: suspende de todos modos, deja las confirmadas marcadas para revisión y avisa al responsable (DEC-05)"
+          type: boolean
+      additionalProperties: false
     Telefono:
       type: object
       properties:
@@ -18391,6 +18981,7 @@ components:
             - cancelacion
             - calidad
             - otro
+            - solicitud_categoria
         prioridad:
           type: string
           enum:
@@ -18464,6 +19055,7 @@ components:
             - cancelacion
             - calidad
             - otro
+            - solicitud_categoria
         prioridad:
           type: string
           enum:

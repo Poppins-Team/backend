@@ -3,7 +3,7 @@ import type { NotificationRecord } from '../../domain/notifications/repositories
 import type { NotificationEvent } from '../../domain/notifications/repositories/preferences.js';
 import type { DevicePlatform } from '../../domain/notifications/repositories/devices.js';
 export type { NotificationEvent };
-export { NOTIFICATION_EVENTS } from '../../domain/notifications/repositories/preferences.js';
+export { NOTIFICATION_EVENTS, NOTIFICATION_KINDS } from '../../domain/notifications/repositories/preferences.js';
 
 export interface PreferenceView {
   event: NotificationEvent;

@@ -13,8 +13,10 @@ export type AccessMethod = 'get' | 'post' | 'put' | 'patch' | 'delete';
 /**
  * `pending-company-read`: el responsable de una empresa pendiente puede usar esta ruta (D-30).
  * `unverified-staff`: el personal todavía no verificado (pendiente o rechazado) puede usar esta ruta (D-31).
+ * `suspended-bookings`: una empresa suspendida con la política `mantener` sigue asignando, reasignando y cancelando las
+ * reservas creadas antes de su suspensión (DEC-04); el caso de uso comprueba la reserva, la puerta solo deja pasar.
  */
-export type RouteGate = 'standard' | 'pending-company-read' | 'unverified-staff';
+export type RouteGate = 'standard' | 'pending-company-read' | 'unverified-staff' | 'suspended-bookings';
 
 export interface AccessRequirement {
   method: AccessMethod;
@@ -72,7 +74,9 @@ export function evaluateAccess(actor: ActorContext, requirement: AccessRequireme
       return deny('staff_not_verified');
     case 'responsable':
       // D-30: una empresa suspendida solo conserva la lectura.
-      if (actor.companyStatus === 'suspended') return requirement.method === 'get' ? ALLOW : deny('company_suspended');
+      if (actor.companyStatus === 'suspended') {
+        return requirement.method === 'get' || requirement.gate === 'suspended-bookings' ? ALLOW : deny('company_suspended');
+      }
       // D-30: con la empresa pendiente solo entra a las rutas marcadas para ello (/yo, su empresa, su verificación).
       if (actor.companyStatus !== 'certified') {
         return requirement.gate === 'pending-company-read' ? ALLOW : deny('company_not_certified');
@@ -90,6 +94,10 @@ export const ADMIN_CAPABILITIES = {
   certify_companies: ['superadmin', 'operaciones'],
   view_verification_documents: ['superadmin', 'operaciones'],
   manage_accounts: ['superadmin', 'operaciones'],
+  /** B3: ver el listado y el detalle de las empresas (antes solo certificaban operaciones y superadmin). */
+  view_companies: ['superadmin', 'operaciones', 'soporte', 'finanzas'],
+  /** B3: cancelar una reserva con reembolso total; soporte y finanzas la consultan pero no la cancelan. */
+  manage_bookings: ['superadmin', 'operaciones'],
   view_accounts: ['superadmin', 'operaciones', 'soporte'],
   support_operations: ['superadmin', 'operaciones', 'soporte'],
   view_payments: ['superadmin', 'operaciones', 'soporte', 'finanzas'],
@@ -106,4 +114,9 @@ export type AdminCapability = keyof typeof ADMIN_CAPABILITIES;
 
 export function levelsFor(capability: AdminCapability): readonly AdminLevel[] {
   return ADMIN_CAPABILITIES[capability];
+}
+
+/** Las capacidades de un nivel, para que el portal muestre u oculte acciones sin repetir la tabla (`GET /yo`). */
+export function capabilitiesOf(level: AdminLevel): AdminCapability[] {
+  return (Object.keys(ADMIN_CAPABILITIES) as AdminCapability[]).filter((c) => (ADMIN_CAPABILITIES[c] as readonly AdminLevel[]).includes(level));
 }

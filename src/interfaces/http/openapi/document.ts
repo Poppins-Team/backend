@@ -25,7 +25,7 @@ import {
 } from '../schemas/company/company-bookings.schema.js';
 import {
   metricsQuerySchema, companyPaymentsQuerySchema, companyReviewsQuerySchema, metricsSchema, companyPaymentsPageSchema,
-  companyReviewsPageSchema,
+  companyReviewsPageSchema, reportReviewBodySchema,
 } from '../schemas/company/insights.schema.js';
 import { healthStatusSchema } from '../schemas/health/health.schema.js';
 import {
@@ -33,7 +33,7 @@ import {
   adminCompaniesPageSchema, verificationsPageSchema, documentUrlSchema, adminStaffVerificationSchema,
 } from '../schemas/admin/certification.schema.js';
 import {
-  accountsQuerySchema, accountCredentialsSchema, accountSchema, adminLevelSchema, newAdminSchema, accountsPageSchema,
+  accountsQuerySchema, accountCredentialsSchema, accountSchema, adminLevelSchema, newAdminSchema, accountsPageSchema, suspendAccountSchema, removeAccountQuerySchema,
   accountDeletionResultSchema,
 } from '../schemas/admin/accounts.schema.js';
 import {
@@ -387,6 +387,7 @@ const COMPANY_INSIGHTS_ROUTES: readonly DocumentedRoute[] = [
   }),
   companyRoute('get', '/empresa/resenas', 'Reseñas de las reservas de la empresa', [200, 'Página de reseñas', companyReviewsPageSchema], { query: companyReviewsQuerySchema }),
   companyRoute('post', '/empresa/resenas/{id}/reportar', 'Reportar una reseña: pasa a reportada y sigue contando hasta que un administrador la oculte', [204, 'Reportada'], {
+    body: reportReviewBodySchema, example: { motivo: 'Contiene insultos hacia el personal' },
     responses: { ...nf('Reseña'), 409: { description: 'Ya reportada u oculta', schema: errorSchema } },
   }),
   companyRoute('get', '/empresa/tickets', 'Tickets de la empresa: los propios y los de sus reservas', [200, 'Página de tickets', ticketsPageSchema], { query: ticketsQuerySchema }),
@@ -489,8 +490,8 @@ const ADMIN_CERTIFICATION_ROUTES: readonly DocumentedRoute[] = [
     responses: { ...companyNotFound, ...conflict('No está pendiente o no tiene un envío pendiente') },
   }),
   adminRoute('post', '/admin/empresas/{id}/suspender', 'Suspender una empresa certificada (queda de solo lectura, D-30)', CERTIFIERS, [200, 'Empresa suspendida', adminCompanySchema], {
-    body: suspensionReasonSchema, example: { motivo: 'Quejas repetidas sin resolver' },
-    responses: { ...companyNotFound, ...conflict('La empresa no está certificada') },
+    body: suspensionReasonSchema, example: { motivo: 'Quejas repetidas sin resolver', politicaReservas: 'mantener' },
+    responses: { ...companyNotFound, ...conflict('La empresa no está certificada (company_not_certified) o tiene reservas activas y falta la política: company_has_active_bookings con `detalles.reservas` (código, estado, fecha)') },
   }),
   adminRoute('post', '/admin/empresas/{id}/reactivar', 'Reactivar una empresa suspendida', CERTIFIERS, [200, 'Empresa reactivada', adminCompanySchema], {
     responses: { ...companyNotFound, ...conflict('La empresa no está suspendida') },
@@ -525,7 +526,8 @@ const ADMIN_ACCOUNT_ROUTES: readonly DocumentedRoute[] = [
     responses: accountNotFound,
   }),
   adminRoute('post', '/admin/cuentas/{rol}/{id}/suspender', 'Suspender (ban en Auth y estado en la base; jerarquía de §6.2)', 'superadmin y operaciones', [200, 'Cuenta suspendida', accountSchema], {
-    responses: { ...accountNotFound, ...hierarchy('Nivel no permitido, sin aal2 o fuera de la jerarquía'), ...conflict('Último responsable activo de la empresa') },
+    body: suspendAccountSchema, example: { forzar: false },
+    responses: { ...accountNotFound, ...hierarchy('Nivel no permitido, sin aal2 o fuera de la jerarquía'), ...conflict('Último responsable activo de la empresa (last_manager) o personal con reservas vivas (staff_has_assignments, con `detalles.reservas`)') },
   }),
   adminRoute('post', '/admin/cuentas/{rol}/{id}/reactivar', 'Reactivar una cuenta suspendida', 'superadmin y operaciones', [200, 'Cuenta reactivada', accountSchema], {
     responses: { ...accountNotFound, ...hierarchy('Nivel no permitido, sin aal2 o fuera de la jerarquía') },
@@ -535,7 +537,8 @@ const ADMIN_ACCOUNT_ROUTES: readonly DocumentedRoute[] = [
     responses: { ...accountNotFound, ...hierarchy('Nivel no permitido, sin aal2 o fuera de la jerarquía'), ...conflict('El correo no se pudo cambiar') },
   }),
   adminRoute('delete', '/admin/cuentas/{rol}/{id}', 'Eliminar (D-22: con historial se anonimiza; la credencial siempre se borra)', 'superadmin y operaciones', [200, 'Resultado', accountDeletionResultSchema], {
-    responses: { ...accountNotFound, ...hierarchy('Nivel no permitido, sin aal2 o fuera de la jerarquía'), ...conflict('Último responsable activo de la empresa') },
+    query: removeAccountQuerySchema,
+    responses: { ...accountNotFound, ...hierarchy('Nivel no permitido, sin aal2 o fuera de la jerarquía'), ...conflict('Último responsable activo de la empresa (last_manager) o personal con reservas vivas (staff_has_assignments, con `detalles.reservas`)') },
   }),
   adminRoute('post', '/admin/administradores', 'Crear un administrador de operaciones, soporte o finanzas (nunca superadmin)', 'solo superadmin', [201, 'Administrador creado', accountSchema], {
     body: newAdminSchema,
@@ -646,11 +649,11 @@ const ADMIN_REPORT_ROUTES: readonly DocumentedRoute[] = [
   }),
   adminRoute('get', '/admin/categorias', 'Categorías de servicio', CATALOG, [200, 'Categorías', adminCategoriesListSchema]),
   adminRoute('post', '/admin/categorias', 'Crear una categoría', CATALOG, [201, 'Categoría creada', adminCategorySchema], {
-    body: newCategorySchema, example: { nombre: 'Limpieza profunda', duracionReferencialMinutos: 240 }, responses: conflict('Nombre repetido'),
+    body: newCategorySchema, example: { nombre: 'Limpieza profunda', codigo: 'profunda', duracionReferencialMinutos: 240 }, responses: conflict('Nombre o código repetido'),
   }),
   adminRoute('get', '/admin/categorias/{id}', 'Una categoría', CATALOG, [200, 'Categoría', adminCategorySchema], { responses: categoryNotFound }),
   adminRoute('patch', '/admin/categorias/{id}', 'Editar una categoría', CATALOG, [200, 'Categoría', adminCategorySchema], {
-    body: categoryChangeSchema, example: { descripcion: 'Incluye cocina y baños' }, responses: { ...categoryNotFound, ...conflict('Nombre repetido') },
+    body: categoryChangeSchema, example: { descripcion: 'Incluye cocina y baños', activa: true }, responses: { ...categoryNotFound, ...conflict('Nombre repetido') },
   }),
   adminRoute('delete', '/admin/categorias/{id}', 'Borrar una categoría que nadie usa (ni empresas, ni reservas, ni personal)', CATALOG, [204, 'Categoría borrada'], {
     responses: { ...categoryNotFound, ...conflict('La categoría está en uso') },

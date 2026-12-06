@@ -5,6 +5,7 @@ import { Conflict, ValidationError, ExternalServiceUnavailable } from '../../../
 import { nullLogger } from '../../../src/shared/log.js';
 import { FieldCipher } from '../../../src/infrastructure/db/field-cipher.js';
 import { createPool } from '../../../src/infrastructure/db/pool.js';
+import { isLoopbackDatabaseUrl } from '../../../src/shared/database-url.js';
 import { translatePgError } from '../../../src/infrastructure/db/pg-errors.js';
 import { clientOf, PgUnitOfWork } from '../../../src/infrastructure/db/unit-of-work.pg.js';
 import { mark } from '../../support/test-run.js';
@@ -21,6 +22,8 @@ const warnings: string[] = [];
 process.on('warning', (w) => warnings.push(`${w.name}: ${w.message}`));
 let pool: Pool;
 const created: string[] = [];
+/** La base local de pruebas (Supabase CLI) no usa TLS; la de Supabase en la nube sí (RS-14). */
+const localDatabase = isLoopbackDatabaseUrl(config.db.url);
 
 beforeAll(() => {
   pool = createPool({ url: config.db.url, caPath: config.db.caPath, size: 3, statementTimeoutMs: 5000, logger: nullLogger });
@@ -37,7 +40,7 @@ afterAll(async () => {
 
 async function insertCategory(client: { query: Pool['query'] }, name: string, price: string | null = null): Promise<string> {
   const r = await client.query<{ id_categoria: string }>(
-    'insert into public.categoria_servicio (nombre, precio_referencial) values ($1, $2) returning id_categoria',
+    "insert into public.categoria_servicio (nombre, precio_referencial, codigo) values ($1, $2, 'c' || substr(md5($1), 1, 12)) returning id_categoria",
     [name, price],
   );
   const id = r.rows[0]?.id_categoria ?? '';
@@ -50,10 +53,10 @@ describe('acceso a datos contra Supabase real', () => {
     const r = await pool.query<{ usuario: string; ssl: boolean }>(
       'select current_user as usuario, (select ssl from pg_stat_ssl where pid = pg_backend_pid()) as ssl',
     );
-    expect(r.rows[0]).toEqual({ usuario: 'poppins_api', ssl: true });
+    expect(r.rows[0]).toEqual({ usuario: 'poppins_api', ssl: !localDatabase });
   });
 
-  it('PR-13-017 · con un CA que no es el de Supabase la conexión se rechaza y responde 503, y sin CA el pool no se crea [RS-14, RS-22]', async () => {
+  it.skipIf(localDatabase)('PR-13-017 · con un CA que no es el de Supabase la conexión se rechaza y responde 503, y sin CA el pool no se crea [RS-14, RS-22]', async () => {
     const foreign = createPool({
       url: config.db.url, caPath: '', ca: tls.rootCertificates[0] ?? '', size: 1, statementTimeoutMs: 5000, logger: nullLogger,
     });

@@ -1,16 +1,19 @@
 /**
  * `npm run clean-tests -- <ID_CORRIDA>` (§8.1, punto 2): borra lo que una corrida de pruebas dejó registrado
  * en `tmp/test-runs/<ID_CORRIDA>/` y no alcanzó a limpiar (por ejemplo, si el proceso se cortó).
- * Sin argumento, lista las corridas pendientes. Prohibido con NODE_ENV=production.
+ * Sin argumento, lista las corridas pendientes. Prohibido con NODE_ENV=production y contra "Database" (el proyecto
+ * principal): solo corre contra la base local de pruebas. Los datos viejos de "Database" se limpian una sola vez con
+ * scripts/one-time-test-data-cleanup.sql.
  */
-import fs from 'node:fs';
 import { createAdapters } from '../src/composition/adapters.js';
 import { loadConfig } from '../src/config/config.js';
 import { SystemClock } from '../src/infrastructure/adapters/system-clock.js';
 import { createPool } from '../src/infrastructure/db/pool.js';
 import { nullLogger } from '../src/shared/log.js';
 import { cleanupRun } from '../tests/support/cleanup.js';
+import { assertNotMainProject } from '../tests/support/main-project-guard.js';
 import { assertRunId, RunRegistry } from '../tests/support/run-registry.js';
+import { testEnvFile } from '../tests/support/real-env.js';
 
 async function main(): Promise<number> {
   if (process.env.NODE_ENV === 'production') {
@@ -30,7 +33,9 @@ async function main(): Promise<number> {
     return 0;
   }
 
-  if (fs.existsSync('.env')) process.loadEnvFile('.env');
+  // ORDEN-CC-BACKEND-2 B1.4: las pruebas ya no escriben en "Database", así que esta limpieza tampoco corre contra ella.
+  process.loadEnvFile(testEnvFile());
+  assertNotMainProject(process.env);
   const config = loadConfig({ ...process.env, NODE_ENV: process.env.NODE_ENV ?? 'development' });
   const pool = createPool({
     url: config.db.url, caPath: config.db.caPath, ...(config.db.ca ? { ca: config.db.ca } : {}), size: 2, statementTimeoutMs: config.db.statementTimeoutMs, logger: nullLogger,

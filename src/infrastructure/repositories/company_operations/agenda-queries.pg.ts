@@ -22,7 +22,7 @@ export class ScheduleQueriesPg extends PgRepository implements ScheduleQueries {
         id_reserva: string; id_cupo: string; codigo_reserva: string; estado_reserva: ScheduleBooking['state']; fecha_hora: Date;
         categoria: string; direccion_sector: string; id_personal: string | null; nombres: string | null; apellidos: string | null;
       }>(undefined,
-        `select r.id_reserva, r.id_cupo, r.codigo_reserva, r.estado_reserva, r.fecha_hora, c.nombre as categoria, r.direccion_sector,
+        `select r.id_reserva, r.id_cupo, r.codigo_reserva, r.estado_reserva, r.fecha_hora, r.categoria_nombre as categoria, r.direccion_sector,
                 r.id_personal, p.nombres, p.apellidos
            from public.reserva r
            join public.cupo cu on cu.id_cupo = r.id_cupo

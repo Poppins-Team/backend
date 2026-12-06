@@ -12,7 +12,7 @@ const toStaff = (s: { staffId: string; firstNames: string; lastNames: string } |
 
 const toSummary = (b: CompanyBookingSummary) => ({
   idReserva: b.bookingId, codigo: b.code, estado: b.state, fechaHora: b.startsAt.toISOString(), categoria: b.categoryName, sector: b.sector,
-  totalCentavos: b.totalCents, personal: toStaff(b.staff),
+  totalCentavos: b.totalCents, personal: toStaff(b.staff), requiereRevision: b.requiresReview, motivoRevision: b.reviewReason,
 });
 
 const toView = (b: CompanyBookingView) => ({
@@ -43,7 +43,10 @@ type Handler = (svc: CompanyBookingService) => RequestHandler;
 export const listCompanyBookingsController: Handler = (svc) => async (req, res) => {
   const q = parseQuery(companyBookingsQuerySchema, req);
   const page = await svc.list(getActor(res), {
-    ...(q.estado ? { state: q.estado } : {}), ...(q.pagina !== undefined ? { page: q.pagina } : {}), ...(q.limite !== undefined ? { limit: q.limite } : {}),
+    ...(q.estado ? { state: q.estado } : {}), ...(q.requiereRevision ? { requiresReview: q.requiereRevision === 'true' } : {}),
+    ...(q.idCategoria ? { categoryId: q.idCategoria } : {}), ...(q.idPersonal ? { staffId: q.idPersonal } : {}),
+    ...(q.desde ? { from: q.desde } : {}), ...(q.hasta ? { to: q.hasta } : {}), ...(q.q ? { query: q.q } : {}),
+    ...(q.pagina !== undefined ? { page: q.pagina } : {}), ...(q.limite !== undefined ? { limit: q.limite } : {}),
   });
   res.json({ elementos: page.items.map(toSummary), pagina: page.page, limite: page.limit, total: page.total });
 };

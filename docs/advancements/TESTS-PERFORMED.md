@@ -1517,3 +1517,24 @@ corrida no lleva la carga (RNF-01 y RD-03 solo los cubren las pruebas de carga);
 **Defectos encontrados y corregidos:** ninguno
 **Métricas del checkpoint:** —
 **Datos de prueba que quedaron:** ninguno
+
+## ORDEN-CC-BACKEND-2 · B0–B4 y ajustes de B5 (PB-xx)
+
+Batería completa de la rama `actualizacion01` (base local de Supabase): `tsc` limpio, 572 pruebas (unitarias, API, arquitectura e integración) sin fallos al cierre de este bloque. `eslint` solo reporta dos errores `no-useless-assignment` de archivos que no se tocaron (`scripts/verify.ts`, `tests/support/architecture/run-depcruise.ts`).
+
+| ID | Qué prueba | Archivo |
+|---|---|---|
+| PB-09, PB-10 | Permisos por nivel de administrador y capacidades de `GET /yo` | tests/integration/admin/b3-admin-lists.test.ts |
+| PB-11, PB-12 | Filtros, búsqueda `q` (comodines escapados) y orden de las listas del administrador | tests/integration/admin/b3-admin-lists.test.ts |
+| PB-14 | Reasignar una reserva `confirmada` sin exigir recepción; avisa a las dos personas | tests/unit/company_operations/company-bookings.test.ts, tests/integration/company/company-bookings.test.ts |
+| PB-15 | Suspender una empresa con reservas vivas (política `cancelar` / `mantener`, 409 con la lista, puerta `suspended-bookings`) | tests/unit/administration/certification.test.ts, tests/integration/admin/b4-lifecycle.test.ts |
+| PB-16 | Suspender o eliminar personal con reservas (409 `staff_has_assignments`, `forzar` solo del administrador) | tests/integration/admin/b4-lifecycle.test.ts |
+| PB-17 | Reservas atrasadas: cuatro casos, marca única, limpieza al avanzar, filtro `requiereRevision` | tests/unit/bookings/review-overdue.test.ts, tests/integration/admin/b4-lifecycle.test.ts |
+| PB-18 | `PATCH /admin/configuracion` recalcula `sla_vencimiento` de los tickets abiertos | tests/integration/admin/b4-lifecycle.test.ts |
+| PB-19 | Aviso de SLA por vencer, una sola vez por ticket | tests/unit/support/sla-notices.test.ts |
+| PB-20 | Motivo del reporte de una reseña visible para la administración (M-017) | tests/integration/company/b5-minor.test.ts |
+| PB-21 | Cupo solapado → 409 `slot_overlap` (M-018) | tests/integration/company/b5-minor.test.ts |
+
+Defectos encontrados y corregidos en esta tanda: la búsqueda `q` no filtraba (se perdían las barras invertidas del `escape`); tres pruebas viejas chocaban con M-018 y M-019 y se ajustaron; el escáner S6 no reconocía `orderClause` (lista blanca D-1); `administration/contract.ts` importaba un repositorio de otro módulo (A6).
+
+**No hecho de B5** (queda para una siguiente tanda): foto del personal, advertencia de solape, normalización de sectores, cifrado de cuentas bancarias, política de privacidad versionada (`consent_required`), `estadoDisponibilidad` en `GET /yo` del personal, reseñas públicas de una empresa y retiro de `POST /personal/documentos`.

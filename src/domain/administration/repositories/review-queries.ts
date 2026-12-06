@@ -1,3 +1,4 @@
+import type { DateRange, SortDirection } from '../../../shared/list-query.js';
 import type { VerificationRecord, VerificationState } from './company-verifications.js';
 
 /** Enum `estado_operativo_empresa`, tal como lo ve la administración (A6: sin importar el dominio de catalog). */
@@ -68,10 +69,28 @@ export interface AdminStaffVerificationDetail {
   history: VerificationRecord[];
 }
 
+export interface AdminCompanyFilter extends DateRange {
+  state?: CompanyOperationalState;
+  /** Texto en nombre comercial, razón social, RNC o correo empresarial. */
+  q?: string;
+  sort?: 'createdAt' | 'tradeName' | 'rating';
+  direction?: SortDirection;
+}
+
+export interface AdminVerificationFilter extends DateRange {
+  subject?: VerificationSubject;
+  state?: VerificationState;
+  companyId?: string;
+  /** Texto en el nombre del sujeto (la empresa o la persona). */
+  q?: string;
+  sort?: 'submittedAt';
+  direction?: SortDirection;
+}
+
 /** Consultas de certificación y verificación para el administrador (módulo administration, mandato **L**, CP6.1). */
 export interface AdminReviewQueries {
-  listCompanies(filter: { state?: CompanyOperationalState }, page: { limit: number; offset: number }): Promise<{ items: AdminCompanySummary[]; total: number }>;
+  listCompanies(filter: AdminCompanyFilter, page: { limit: number; offset: number }): Promise<{ items: AdminCompanySummary[]; total: number }>;
   companyDetail(companyId: string): Promise<AdminCompanyDetail | null>;
-  listVerifications(filter: { subject?: VerificationSubject; state?: VerificationState }, page: { limit: number; offset: number }): Promise<{ items: AdminVerificationSummary[]; total: number }>;
+  listVerifications(filter: AdminVerificationFilter, page: { limit: number; offset: number }): Promise<{ items: AdminVerificationSummary[]; total: number }>;
   staffVerification(verificationId: string): Promise<AdminStaffVerificationDetail | null>;
 }

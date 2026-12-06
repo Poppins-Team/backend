@@ -2,8 +2,9 @@ import { randomInt } from 'node:crypto';
 import type { Pool } from 'pg';
 import type { Transaction } from '../../../domain/common/unit-of-work.js';
 import type {
-  AdminTicketDetail, AdminTickets, AdminTicketSummary, NewTicket, TicketDetail, TicketMessage, TicketPriority, TicketSummary, Tickets, TicketState, TicketType,
+  AdminTicketDetail, AdminTicketFilter, AdminTickets, AdminTicketSummary, NewTicket, TicketDetail, TicketMessage, TicketPriority, TicketSla, TicketSummary, Tickets, TicketState, TicketType,
 } from '../../../domain/support/repositories/tickets.js';
+import { orderClause } from '../../../shared/list-query.js';
 import type { Mandate } from '../../../shared/mandate.js';
 import { Conflict } from '../../../shared/errors.js';
 import { PgRepository } from '../pg-repository.js';
@@ -28,9 +29,32 @@ const OWNER_CONDITION = {
 } as const;
 type TicketOwner = keyof typeof OWNER_CONDITION;
 
-export class TicketsPg extends PgRepository implements Tickets, AdminTickets {
+export class TicketsPg extends PgRepository implements Tickets, AdminTickets, TicketSla {
   constructor(pool: Pool, private readonly newCode: () => string = ticketCode) {
     super(pool);
+  }
+
+  async recalculate(priority: TicketPriority, hours: number | null, tx: Transaction): Promise<number> {
+    const r = await this.query(tx,
+      `update public.ticket_soporte
+          set sla_vencimiento = case when $2::numeric is null then null else fecha_creacion + make_interval(secs => ($2::numeric * 3600)::double precision) end,
+              fecha_aviso_sla = null
+        where prioridad = $1::public.prioridad_ticket and estado_ticket <> 'resuelto'`, [priority, hours]);
+    return r.rowCount ?? 0;
+  }
+
+  async dueSoon(from: Date, until: Date, limit: number): Promise<{ ticketId: string; code: string }[]> {
+    const r = await this.query<{ id_ticket: string; codigo_ticket: string }>(undefined,
+      `select id_ticket, codigo_ticket from public.ticket_soporte
+        where estado_ticket <> 'resuelto' and fecha_aviso_sla is null and sla_vencimiento >= $1 and sla_vencimiento < $2
+        order by sla_vencimiento, id_ticket limit $3`, [from, until, limit]);
+    return r.rows.map((x) => ({ ticketId: x.id_ticket, code: x.codigo_ticket }));
+  }
+
+  async markWarned(ticketId: string, at: Date, tx: Transaction): Promise<boolean> {
+    const r = await this.query(tx,
+      "update public.ticket_soporte set fecha_aviso_sla = $2 where id_ticket = $1 and fecha_aviso_sla is null and estado_ticket <> 'resuelto'", [ticketId, at]);
+    return (r.rowCount ?? 0) > 0;
   }
 
   async open(t: NewTicket, tx: Transaction): Promise<{ ticketId: string; code: string }> {
@@ -70,7 +94,7 @@ export class TicketsPg extends PgRepository implements Tickets, AdminTickets {
     const items: TicketSummary[] = r.rows.map((row) => ({
       ticketId: row.id_ticket,
       code: row.codigo_ticket,
-      type: row.tipo as 'problema_servicio' | 'cobro_incorrecto' | 'cancelacion' | 'calidad' | 'otro',
+      type: row.tipo as TicketType,
       priority: row.prioridad as 'alta' | 'media' | 'baja',
       state: row.estado_ticket,
       bookingId: row.id_reserva,
@@ -131,7 +155,7 @@ export class TicketsPg extends PgRepository implements Tickets, AdminTickets {
   }
 
   async listForAdmin(
-    filter: { state?: TicketState; priority?: TicketPriority; sla?: 'vencido' | 'por_vencer' }, now: Date, warnUntil: Date,
+    filter: AdminTicketFilter, now: Date, warnUntil: Date,
     page: { limit: number; offset: number },
   ): Promise<{ items: AdminTicketSummary[]; total: number }> {
     // SLA: vencido = ya pasó y no está resuelto; por vencer = vence entre ahora y `warnUntil`.
@@ -139,8 +163,19 @@ export class TicketsPg extends PgRepository implements Tickets, AdminTickets {
                      and ($2::public.prioridad_ticket is null or t.prioridad = $2::public.prioridad_ticket)
                      and ($3::text is null
                           or ($3::text = 'vencido' and t.estado_ticket <> 'resuelto' and t.sla_vencimiento < $4::timestamptz)
-                          or ($3::text = 'por_vencer' and t.estado_ticket <> 'resuelto' and t.sla_vencimiento >= $4::timestamptz and t.sla_vencimiento < $5::timestamptz))`;
-    const params = [filter.state ?? null, filter.priority ?? null, filter.sla ?? null, now, warnUntil];
+                          or ($3::text = 'por_vencer' and t.estado_ticket <> 'resuelto' and t.sla_vencimiento >= $4::timestamptz and t.sla_vencimiento < $5::timestamptz))
+                     and ($6::uuid is null or ${companyOwns('$6')})
+                     and ($7::public.tipo_ticket is null or t.tipo = $7::public.tipo_ticket)
+                     and ($8::text is null or ($8::text = 'hogar' and t.id_usuario is not null) or ($8::text = 'empresa' and t.id_responsable is not null))
+                     and ($9::text is null or upper(t.codigo_ticket) = upper($9::text))
+                     and ($10::uuid is null or t.id_administrador = $10::uuid)
+                     and ($11::timestamptz is null or t.fecha_creacion >= $11::timestamptz)
+                     and ($12::timestamptz is null or t.fecha_creacion < $12::timestamptz)`;
+    const params = [filter.state ?? null, filter.priority ?? null, filter.sla ?? null, now, warnUntil, filter.companyId ?? null, filter.type ?? null,
+      filter.openedBy ?? null, filter.code ?? null, filter.assignedAdminId ?? null, filter.from ?? null, filter.to ?? null];
+    const order = orderClause({
+      createdAt: 't.fecha_creacion', slaDue: 't.sla_vencimiento', priority: "case t.prioridad when 'alta' then 3 when 'media' then 2 else 1 end",
+    }, filter.sort, filter.direction, 't.sla_vencimiento nulls last, t.fecha_creacion, t.id_ticket', 't.id_ticket');
     const [rows, count] = await Promise.all([
       this.query<{
         id_ticket: string; codigo_ticket: string; tipo: TicketType; prioridad: TicketPriority; estado_ticket: TicketState; id_reserva: string | null;
@@ -149,8 +184,8 @@ export class TicketsPg extends PgRepository implements Tickets, AdminTickets {
         `select t.id_ticket, t.codigo_ticket, t.tipo, t.prioridad, t.estado_ticket, t.id_reserva, t.sla_vencimiento, t.fecha_creacion,
                 t.fecha_actualizacion, t.id_usuario, t.id_administrador
            from public.ticket_soporte t ${where}
-          order by t.sla_vencimiento nulls last, t.fecha_creacion, t.id_ticket
-          limit $6 offset $7`, [...params, page.limit, page.offset]),
+          order by ${order}
+          limit $13 offset $14`, [...params, page.limit, page.offset]),
       this.query<{ n: number }>(undefined, `select count(*)::int as n from public.ticket_soporte t ${where}`, params),
     ]);
     return {
@@ -231,7 +266,7 @@ export class TicketsPg extends PgRepository implements Tickets, AdminTickets {
  * Tickets de una empresa: los que abrieron sus responsables y los de sus reservas (§6.5). `param` es el marcador del
  * id de la empresa (`$1`, `$2`…), siempre uno fijo del código: el valor va como parámetro, nunca en el texto.
  */
-function companyOwns(param: '$1' | '$2'): string {
+function companyOwns(param: '$1' | '$2' | '$6'): string {
   return `(t.id_responsable in (select re.id_responsable from public.responsable_empresa re where re.id_empresa = ${param})
   or t.id_reserva in (select r.id_reserva from public.reserva r where r.id_empresa = ${param}))`;
 }

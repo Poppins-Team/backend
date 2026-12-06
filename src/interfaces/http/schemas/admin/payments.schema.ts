@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { sortDirection } from './list-filters.js';
 
 /** Pagos, reembolsos, liquidaciones, conciliación y comisión (CP6.3). Los montos van en centavos. */
 const iso = z.string().describe('Fecha ISO 8601');
@@ -10,7 +11,12 @@ const page = {
 };
 
 export const adminPaymentsQuerySchema = z
-  .strictObject({ estado: paymentStates.optional(), desde: z.coerce.date().optional(), hasta: z.coerce.date().optional(), ...page })
+  .strictObject({
+    estado: paymentStates.optional(), desde: z.coerce.date().optional(), hasta: z.coerce.date().optional(),
+    idEmpresa: z.uuid().optional(), estadoLiquidacion: settlementStates.optional(),
+    codigo: z.string().trim().min(3).max(50).optional().describe('Código de la reserva del pago (exacto, sin importar mayúsculas)'),
+    orden: z.enum(['fechaTransaccion', 'monto']).optional(), direccion: sortDirection.optional(), ...page,
+  })
   .meta({ id: 'ConsultaPagosAdmin' });
 
 export const pageQuerySchema = z.strictObject({ ...page }).meta({ id: 'ConsultaPagina' });

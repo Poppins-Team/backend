@@ -6,14 +6,14 @@ import type { AdminLevel, Role } from '../../domain/identity/roles.js';
 import type { OwnProfileChanges, OwnProfileView } from '../../domain/identity/repositories/own-profiles.js';
 import type { Address, AddressInput, Phone, PhoneInput } from '../../domain/identity/repositories/household-data.js';
 import type { CompanyDocumentType } from '../administration/contract.js';
-import type { AdminAccountDetail, AdminAccountState, AdminAccountSummary } from '../../domain/identity/repositories/account-queries.js';
+import type { AdminAccountDetail, AdminAccountFilter, AdminAccountSummary } from '../../domain/identity/repositories/account-queries.js';
 export type { CompanyDocumentType, OwnProfileChanges, OwnProfileView };
 /** Límite por archivo subido (D-8), para la capa HTTP. */
 export { MAX_UPLOAD_BYTES } from '../../domain/common/file-inspector.js';
 export type { AccessRequirement, ActorContext };
 export type { AccessMethod, AdminCapability, RouteGate, RouteRole } from '../../domain/identity/authorization.js';
 /** Niveles de administrador de cada capacidad (§6.4), para declarar las rutas de /admin. */
-export { levelsFor } from '../../domain/identity/authorization.js';
+export { levelsFor, capabilitiesOf } from '../../domain/identity/authorization.js';
 
 /** Resultado de autenticar: un actor con perfil, o una credencial válida todavía sin rol (D-33, Google). */
 export type AuthenticationResult =
@@ -66,10 +66,15 @@ export interface AccountService {
   /** `PATCH /yo/credenciales`: el propio correo o contraseña, cualquier rol activo. */
   updateOwnCredentials(actor: ActorContext, accessToken: string, changes: CredentialChanges): Promise<void>;
   editCredentials(actor: ActorContext, target: AccountRef, changes: CredentialChanges): Promise<void>;
-  suspend(actor: ActorContext, target: AccountRef): Promise<void>;
+  /**
+   * Un personal con reservas `confirmada`, `en_camino` o `en_ejecucion` no se suspende ni se elimina: 409
+   * `staff_has_assignments` con la lista (DEC-05). Solo un administrador puede mandar `force`: las `confirmada` quedan
+   * marcadas para revisión y se avisa al responsable.
+   */
+  suspend(actor: ActorContext, target: AccountRef, options?: { force?: boolean }): Promise<void>;
   reactivate(actor: ActorContext, target: AccountRef): Promise<void>;
   /** D-22: borra si no hay historial; si lo hay, anonimiza y suspende. Siempre borra la credencial. */
-  remove(actor: ActorContext, target: AccountRef): Promise<{ outcome: 'deleted' | 'anonymized' }>;
+  remove(actor: ActorContext, target: AccountRef, options?: { force?: boolean }): Promise<{ outcome: 'deleted' | 'anonymized' }>;
   /** `POST /yo/cerrar-sesiones` (RS-03). */
   closeSessions(actor: ActorContext, accessToken: string, scope: 'global' | 'otras'): Promise<void>;
   /**
@@ -148,12 +153,12 @@ export type {
  * compensación con Auth y bitácora.
  */
 export interface AdminAccountsService {
-  list(actor: ActorContext, q: { role?: Role; state?: AdminAccountState; q?: string; page?: number; limit?: number }): Promise<{ items: AdminAccountSummary[]; page: number; limit: number; total: number }>;
+  list(actor: ActorContext, q: AdminAccountFilter & { page?: number; limit?: number }): Promise<{ items: AdminAccountSummary[]; page: number; limit: number; total: number }>;
   get(actor: ActorContext, role: Role, profileId: string): Promise<AdminAccountDetail>;
-  suspend(actor: ActorContext, role: Role, profileId: string): Promise<AdminAccountDetail>;
+  suspend(actor: ActorContext, role: Role, profileId: string, options?: { force?: boolean }): Promise<AdminAccountDetail>;
   reactivate(actor: ActorContext, role: Role, profileId: string): Promise<AdminAccountDetail>;
   editCredentials(actor: ActorContext, role: Role, profileId: string, changes: CredentialChanges): Promise<void>;
-  remove(actor: ActorContext, role: Role, profileId: string): Promise<{ outcome: 'deleted' | 'anonymized' }>;
+  remove(actor: ActorContext, role: Role, profileId: string, options?: { force?: boolean }): Promise<{ outcome: 'deleted' | 'anonymized' }>;
   createAdmin(actor: ActorContext, input: Omit<CreateAccountInput, 'role' | 'zoneId' | 'withinTransaction' | 'level'> & { level: Exclude<AdminLevel, 'superadmin'> }): Promise<AdminAccountDetail>;
   changeAdminLevel(actor: ActorContext, adminId: string, level: Exclude<AdminLevel, 'superadmin'>): Promise<AdminAccountDetail>;
 }

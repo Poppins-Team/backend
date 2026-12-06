@@ -1,9 +1,11 @@
 import type { Pool } from 'pg';
 import type { VerificationState } from '../../../domain/administration/repositories/company-verifications.js';
 import type {
-  AdminCompanyDetail, AdminCompanySummary, AdminReviewQueries, AdminStaffVerificationDetail, AdminVerificationSummary, CompanyOperationalState,
+  AdminCompanyDetail, AdminCompanyFilter, AdminCompanySummary, AdminReviewQueries, AdminStaffVerificationDetail, AdminVerificationFilter,
+  AdminVerificationSummary, CompanyOperationalState,
   DocumentRef, VerificationSubject, VerificationWithDocuments,
 } from '../../../domain/administration/repositories/review-queries.js';
+import { escapeLike, likeContains, orderClause } from '../../../shared/list-query.js';
 import type { Mandate } from '../../../shared/mandate.js';
 import { PgRepository } from '../pg-repository.js';
 
@@ -46,12 +48,17 @@ export class AdminReviewQueriesPg extends PgRepository implements AdminReviewQue
     super(pool);
   }
 
-  async listCompanies(filter: { state?: CompanyOperationalState }, page: { limit: number; offset: number }): Promise<{ items: AdminCompanySummary[]; total: number }> {
-    const where = 'where ($1::public.estado_operativo_empresa is null or e.estado_operativo = $1::public.estado_operativo_empresa)';
+  async listCompanies(filter: AdminCompanyFilter, page: { limit: number; offset: number }): Promise<{ items: AdminCompanySummary[]; total: number }> {
+    const where = `where ($1::public.estado_operativo_empresa is null or e.estado_operativo = $1::public.estado_operativo_empresa)
+                     and ($2::timestamptz is null or e.fecha_creacion >= $2::timestamptz)
+                     and ($3::timestamptz is null or e.fecha_creacion < $3::timestamptz)
+                     and ($4::text is null or ${likeContains("e.nombre_comercial || ' ' || e.razon_social || ' ' || e.rnc || ' ' || e.correo_empresarial", 4)})`;
+    const params = [filter.state ?? null, filter.from ?? null, filter.to ?? null, filter.q === undefined ? null : escapeLike(filter.q)];
+    const order = orderClause({ createdAt: 'e.fecha_creacion', tradeName: 'lower(e.nombre_comercial)', rating: 'e.calificacion_promedio' },
+      filter.sort, filter.direction, 'e.fecha_creacion desc, e.id_empresa', 'e.id_empresa');
     const [rows, count] = await Promise.all([
-      this.query<CompanyRow>(undefined, `${COMPANY_SELECT} ${where} order by e.fecha_creacion desc, e.id_empresa limit $2 offset $3`,
-        [filter.state ?? null, page.limit, page.offset]),
-      this.query<{ n: number }>(undefined, `select count(*)::int as n from public.empresa e ${where}`, [filter.state ?? null]),
+      this.query<CompanyRow>(undefined, `${COMPANY_SELECT} ${where} order by ${order} limit $5 offset $6`, [...params, page.limit, page.offset]),
+      this.query<{ n: number }>(undefined, `select count(*)::int as n from public.empresa e ${where}`, params),
     ]);
     return { items: rows.rows.map(toCompany), total: count.rows[0]?.n ?? 0 };
   }
@@ -89,7 +96,7 @@ export class AdminReviewQueriesPg extends PgRepository implements AdminReviewQue
     };
   }
 
-  async listVerifications(filter: { subject?: VerificationSubject; state?: VerificationState }, page: { limit: number; offset: number }): Promise<{ items: AdminVerificationSummary[]; total: number }> {
+  async listVerifications(filter: AdminVerificationFilter, page: { limit: number; offset: number }): Promise<{ items: AdminVerificationSummary[]; total: number }> {
     // Las dos clases de verificación en una sola lista, la más antigua primero (la que lleva más tiempo esperando).
     const union = `
       select 'empresa'::text as sujeto, v.id_verificacion_empresa as id, e.id_empresa as id_sujeto, e.nombre_comercial as nombre_sujeto,
@@ -103,14 +110,22 @@ export class AdminReviewQueriesPg extends PgRepository implements AdminReviewQue
         join public.zona_empresa z on z.id_zona_empresa = p.id_zona_empresa
         join public.empresa e on e.id_empresa = z.id_empresa`;
     const where = `where ($1::text is null or u.sujeto = $1::text)
-                     and ($2::public.estado_verificacion is null or u.estado_verificacion = $2::public.estado_verificacion)`;
+                     and ($2::public.estado_verificacion is null or u.estado_verificacion = $2::public.estado_verificacion)
+                     and ($3::uuid is null or u.id_empresa = $3::uuid)
+                     and ($4::timestamptz is null or u.fecha_envio >= $4::timestamptz)
+                     and ($5::timestamptz is null or u.fecha_envio < $5::timestamptz)
+                     and ($6::text is null or ${likeContains('u.nombre_sujeto', 6)})`;
+    const params = [filter.subject ?? null, filter.state ?? null, filter.companyId ?? null, filter.from ?? null, filter.to ?? null,
+      filter.q === undefined ? null : escapeLike(filter.q)];
+    // Sin orden pedido, la más antigua primero (la que lleva más tiempo esperando).
+    const order = orderClause({ submittedAt: 'u.fecha_envio' }, filter.sort ?? (filter.direction ? 'submittedAt' : undefined), filter.direction,
+      'u.fecha_envio, u.id', 'u.id');
     const [rows, count] = await Promise.all([
       this.query<{
         sujeto: VerificationSubject; id: string; id_sujeto: string; nombre_sujeto: string; id_empresa: string; nombre_comercial: string;
         estado_verificacion: VerificationState; fecha_envio: Date; fecha_decision: Date | null;
-      }>(undefined, `select u.* from (${union}) u ${where} order by u.fecha_envio, u.id limit $3 offset $4`,
-        [filter.subject ?? null, filter.state ?? null, page.limit, page.offset]),
-      this.query<{ n: number }>(undefined, `select count(*)::int as n from (${union}) u ${where}`, [filter.subject ?? null, filter.state ?? null]),
+      }>(undefined, `select u.* from (${union}) u ${where} order by ${order} limit $7 offset $8`, [...params, page.limit, page.offset]),
+      this.query<{ n: number }>(undefined, `select count(*)::int as n from (${union}) u ${where}`, params),
     ]);
     return {
       total: count.rows[0]?.n ?? 0,

@@ -1,3 +1,4 @@
+import type { SortDirection } from '../../../shared/list-query.js';
 import type { BookingState } from './bookings.js';
 
 /** CO-4: lo que el administrador ve en el listado de reservas. */
@@ -12,6 +13,9 @@ export interface AdminBookingSummary {
   categoryName: string;
   sector: string;
   totalCents: number;
+  /** DEC-06: marcada por el worker o por una suspensión forzada; el estado no cambia. */
+  requiresReview: boolean;
+  reviewReason: string | null;
 }
 
 export interface AdminBookingFilter {
@@ -21,6 +25,13 @@ export interface AdminBookingFilter {
   to?: Date;
   /** Código de la reserva, exacto (sin mayúsculas). */
   code?: string;
+  categoryId?: string;
+  staffId?: string;
+  householdId?: string;
+  /** DEC-06: true, solo las marcadas para revisión; false, solo las que no. */
+  requiresReview?: boolean;
+  sort?: 'startsAt' | 'createdAt' | 'total';
+  direction?: SortDirection;
 }
 
 /** Detalle de una reserva para el administrador (CO-4). Sin tokens de la pasarela ni datos de tarjeta (RS-15). */

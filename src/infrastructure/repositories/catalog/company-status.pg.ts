@@ -1,5 +1,5 @@
 import type { Pool } from 'pg';
-import type { CompanyOperationalState, CompanyStatusChanges } from '../../../domain/catalog/repositories/company-status.js';
+import type { BookingPolicy, CompanyOperationalState, CompanyStatusChanges } from '../../../domain/catalog/repositories/company-status.js';
 import type { Transaction } from '../../../domain/common/unit-of-work.js';
 import type { Mandate } from '../../../shared/mandate.js';
 import { PgRepository } from '../pg-repository.js';
@@ -24,6 +24,21 @@ export class CompanyStatusPg extends PgRepository implements CompanyStatusChange
           set estado_operativo = $2::text::public.estado_operativo_empresa,
               fecha_certificacion = case when $2::text = 'certificada' then coalesce(fecha_certificacion, now()) else fecha_certificacion end
         where id_empresa = $1`, [companyId, state]);
+  }
+
+  async markSuspended(companyId: string, policy: BookingPolicy | null, tx: Transaction): Promise<void> {
+    await this.query(tx, 'update public.empresa set fecha_suspension = now(), politica_reservas_suspension = $2 where id_empresa = $1', [companyId, policy]);
+  }
+
+  async clearSuspension(companyId: string, tx: Transaction): Promise<void> {
+    await this.query(tx, 'update public.empresa set fecha_suspension = null, politica_reservas_suspension = null where id_empresa = $1', [companyId]);
+  }
+
+  async suspension(companyId: string, tx?: Transaction): Promise<{ since: Date; policy: BookingPolicy | null } | null> {
+    const r = (await this.query<{ fecha_suspension: Date | null; politica_reservas_suspension: BookingPolicy | null }>(tx,
+      "select fecha_suspension, politica_reservas_suspension from public.empresa where id_empresa = $1 and estado_operativo = 'suspendida'", [companyId])).rows[0];
+    // Una empresa suspendida antes de M-016 no tiene fecha: se trata como suspendida desde siempre (no opera nada).
+    return r ? { since: r.fecha_suspension ?? new Date(0), policy: r.politica_reservas_suspension } : null;
   }
 
   async setCommission(companyId: string, rate: number | null, tx: Transaction): Promise<void> {

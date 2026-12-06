@@ -26,7 +26,10 @@ docs/advancements/OC-1-DOC-UPDATES.md
 docs/advancements/OC-1-BLOQUE-3-GUIA.md
 
 # ORDEN-CC-BACKEND-1: referencia local (antes _referencia/), nunca se sube
-supabase/
+# supabase/config.toml sí se sube (base local de pruebas); las funciones de referencia y los temporales no
+supabase/edge-functions/
+supabase/.temp/
+supabase/.branches/
 # Herramientas locales descargadas (por ejemplo, el binario de gitleaks)
 .tools/
 # Certificado raíz de Supabase para verificar SSL (cada equipo descarga el suyo)
@@ -97,6 +100,7 @@ web_modules/
 .env
 .env.*
 !.env.example
+!.env.test.example
 
 # parcel-bundler cache (https://parceljs.org/)
 .cache

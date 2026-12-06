@@ -11,8 +11,7 @@ export function categoriesController(catalog: CatalogService): RequestHandler {
     const items = await catalog.categories();
     res.json({
       elementos: items.map((c) => ({
-        idCategoria: c.categoryId, nombre: c.name, descripcion: c.description,
-        precioReferencialCentavos: c.referencePriceCents, duracionReferencialMinutos: c.referenceDurationMinutes,
+        idCategoria: c.categoryId, nombre: c.name, descripcion: c.description, codigo: c.code,
       })),
     });
   };
@@ -70,7 +69,7 @@ export function companyProfileController(catalog: CatalogService): RequestHandle
     res.json({
       idEmpresa: p.companyId, nombreComercial: p.tradeName, descripcion: p.description, logoUrl: p.logoUrl,
       calificacion: p.rating, totalResenas: p.reviewCount,
-      servicios: p.services.map((s) => ({ idCategoria: s.categoryId, categoria: s.categoryName, precioCentavos: s.priceCents, duracionMinutos: s.durationMinutes })),
+      servicios: p.services.map((s) => ({ idCategoria: s.categoryId, categoria: s.categoryName, descripcion: s.description, precioCentavos: s.priceCents, duracionMinutos: s.durationMinutes })),
       adicionales: p.addons.map((a) => ({ idServicioAdicional: a.addonId, nombre: a.name, precioCentavos: a.priceCents })),
       zonas: p.zones.map((z) => ({ zona: z.zone, provincia: z.province })),
       distribucionCalificaciones: p.ratingDistribution,

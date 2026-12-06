@@ -181,6 +181,9 @@ describe('equipo de la empresa contra Supabase real', () => {
     const { res } = await createStaff(company);
     const staffId: string = res.body.idPersonal;
     await run.pool.query("update public.personal set estado_verificacion = 'rechazada' where id_personal = $1", [staffId]);
+    // M-019: solo una verificación pendiente por personal; la anterior se decide antes de reenviar.
+    const admin = await run.factory.admin('operaciones');
+    await run.pool.query("update public.verificacion_personal set estado_verificacion = 'rechazada', id_administrador = $2, fecha_decision = now() where id_personal = $1", [staffId, admin.profileId]);
     const resent = await attach(staffId);
     expect(resent.status).toBe(201);
     expect(resent.body.estadoVerificacion).toBe('pendiente');

@@ -13,6 +13,7 @@ export const ownProfileSchema = z
     empresa: z.object({ idEmpresa: z.uuid(), nombreComercial: z.string(), estado: z.enum(['pendiente', 'certificada', 'suspendida']) }).optional(),
     estadoVerificacion: z.enum(['pendiente', 'aprobada', 'rechazada']).optional(),
     nivel: z.enum(['superadmin', 'operaciones', 'soporte', 'finanzas']).optional(),
+    capacidades: z.array(z.string()).optional().describe('Solo administradores: lo que su nivel puede hacer (por ejemplo view_companies, manage_bookings)'),
   })
   .meta({ id: 'PerfilPropio' });
 

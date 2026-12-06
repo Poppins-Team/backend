@@ -8,6 +8,8 @@ export interface CompanyBookingLock {
   staffId: string | null;
   receptionConfirmedAt: Date | null;
   slotId: string;
+  /** Cuándo se creó la reserva: con la política `mantener`, la empresa suspendida opera solo las anteriores a su suspensión (DEC-04). */
+  createdAt: Date;
 }
 
 /**
@@ -19,7 +21,7 @@ export interface CompanyBookingTransitions {
   lockForCompany(companyId: string, bookingId: string, tx: Transaction): Promise<CompanyBookingLock | null>;
   /** Primera asignación: solo `confirmada` y sin personal. Guarda `id_responsable` y `fecha_asignacion`. */
   assignStaff(bookingId: string, staffId: string, managerId: string, tx: Transaction): Promise<boolean>;
-  /** D-29: solo `confirmada` con la recepción ya confirmada; reinicia `fecha_confirmacion_recepcion`. */
+  /** DEC-03: solo `confirmada` y con personal (haya confirmado la recepción o no); borra `fecha_confirmacion_recepcion`. */
   reassignStaff(bookingId: string, staffId: string, managerId: string, tx: Transaction): Promise<boolean>;
   /** Cancelación por falta de personal: solo desde `confirmada`; guarda el responsable y el motivo. */
   cancelByCompany(bookingId: string, managerId: string, reason: string, tx: Transaction): Promise<{ slotId: string } | null>;

@@ -10,6 +10,10 @@ import { createRegisterPendingCompany } from '../application/catalog/register-pe
 import { createCatalogService } from '../application/catalog/catalog-service.js';
 import { createBookingService } from '../application/bookings/booking-service.js';
 import { BookingsPg } from '../infrastructure/repositories/bookings/bookings.pg.js';
+import { BookingLifecyclePg } from '../infrastructure/repositories/bookings/booking-lifecycle.pg.js';
+import { createBookingLifecycleService } from '../application/bookings/lifecycle.js';
+import { createOverdueBookingsReview } from '../application/bookings/review-overdue.js';
+import { createSlaNotices } from '../application/support/sla-notices.js';
 import { IdempotencyStorePg } from '../infrastructure/repositories/bookings/idempotency.pg.js';
 import { BookingSupplyPg } from '../infrastructure/repositories/catalog/booking-supply.pg.js';
 import { createHouseholdDataService } from '../application/identity/household-data.js';
@@ -129,6 +133,10 @@ export interface Container {
       processOutbox(onlyIds?: readonly string[]): Promise<{ published: number; retried: number; failed: number }>;
       expireHolds(scope?: { onlyBookingIds?: readonly string[] }): Promise<{ confirmed: number; cancelled: number }>;
       purgeIdempotency(): Promise<number>;
+      /** DEC-06: marca las reservas atrasadas (sin cambiar su estado); como mucho una vez cada 10 minutos por proceso. */
+      reviewOverdueBookings(): Promise<{ reviewed: number; marked: number } | { skipped: true }>;
+      /** DEC-07: avisa una sola vez por ticket que está por vencer; como mucho una vez cada 10 minutos por proceso. */
+      notifySlaExpiry(): Promise<{ notified: number } | { skipped: true }>;
     };
   };
   /** Libera recursos (pool de conexiones). Lo llama el apagado ordenado. */
@@ -178,6 +186,24 @@ export function createContainer(config: Config): Container {
   const deviceService = createDeviceService({ devices });
   const push = adapters.pushTransport ? createDevicePush({ devices, transport: adapters.pushTransport, logger }) : adapters.push;
 
+  // Instancia única de TicketsPg para compartir entre openTicket, householdTickets, el SLA y el recálculo de los parámetros.
+  const tickets = new TicketsPg(pool);
+  // CO-5 (DC-9): los parámetros generales viven en interno.parametro; el .env es solo la semilla de las claves que falten.
+  const settings = createSettingsService({
+    store: new SettingsPg(pool),
+    defaults: { ...config.business, slaHours: config.slaHours },
+    unitOfWork, audit: recordAudit, clock,
+    // DEC-07: cambiar las horas de SLA recalcula los tickets no resueltos en la misma transacción.
+    recalculateSla: (priority, hours, tx) => tickets.recalculate(priority, hours, tx),
+  });
+  const cancellationSettlement = createCancellationSettlement({ payments: paymentsRepo, enqueue: enqueueEvent, settings });
+
+  // B4 (DEC-04, DEC-05, DEC-06): reservas vivas de una empresa o de un personal y su marca de revisión.
+  const bookingLifecycleRepo = new BookingLifecyclePg(pool);
+  const bookingLifecycle = createBookingLifecycleService({
+    lifecycle: bookingLifecycleRepo, bookings: bookingsRepo, supply: bookingSupply, settlement: cancellationSettlement, enqueue: enqueueEvent,
+  });
+
   const accountService = createAccountService({
     auth: adapters.authAdmin,
     accounts,
@@ -186,6 +212,7 @@ export function createContainer(config: Config): Container {
     audit: recordAudit,
     confirmEmailOnCreate: config.auth.confirmEmailOnCreate,
     onSessionsClosed: (authId) => deviceService.removeAllOf(authId),
+    staffAssignments: bookingLifecycle,
   });
   const staffVerifications = new StaffVerificationsPg(pool, cipher);
   const reviewsRepo = new ReviewsPg(pool);
@@ -204,16 +231,7 @@ export function createContainer(config: Config): Container {
     email: adapters.email, contacts: new EmailContactsPg(pool), recipients: new NotificationRecipientsPg(pool),
     preferences: notificationPreferences, logger,
   });
-  // CO-5 (DC-9): los parámetros generales viven en interno.parametro; el .env es solo la semilla de las claves que falten.
-  const settings = createSettingsService({
-    store: new SettingsPg(pool),
-    defaults: { ...config.business, slaHours: config.slaHours },
-    unitOfWork, audit: recordAudit, clock,
-  });
-  const cancellationSettlement = createCancellationSettlement({ payments: paymentsRepo, enqueue: enqueueEvent, settings });
 
-  // Instancia única de TicketsPg para compartir entre openTicket y householdTickets
-  const tickets = new TicketsPg(pool);
   const openTicket = createOpenTicket({ tickets, clock: clock, settings });
   const idempotency = new IdempotencyStorePg(pool);
   const trackingQueries = new TrackingQueriesPg(pool);
@@ -243,10 +261,26 @@ export function createContainer(config: Config): Container {
     logger,
   });
 
+  // B4: las dos tareas nuevas corren dentro de la misma vuelta, pero como mucho cada 10 minutos (el resto de las vueltas
+  // las salta). Marcar y avisar son idempotentes: si otra instancia corre a la vez, la segunda no repite nada.
+  const overdueReview = createOverdueBookingsReview({ lifecycle: bookingLifecycleRepo, enqueue: enqueueEvent, unitOfWork, clock });
+  const slaNotices = createSlaNotices({ tickets, enqueue: enqueueEvent, unitOfWork, clock });
+  const everyAtMost = <T>(ms: number, task: () => Promise<T>): (() => Promise<T | { skipped: true }>) => {
+    let last: number | null = null;
+    return async () => {
+      const now = clock.now().getTime();
+      if (last !== null && now - last < ms) return { skipped: true as const };
+      last = now;
+      return task();
+    };
+  };
+  const TEN_MINUTES_MS = 600_000;
   const worker: Container['internal']['worker'] = {
     processOutbox: (onlyIds) => outboxProcessor.processBatch(onlyIds),
     expireHolds: (scope) => checkout.expireHolds(scope),
     purgeIdempotency: () => idempotency.purgeExpired(),
+    reviewOverdueBookings: everyAtMost(TEN_MINUTES_MS, () => overdueReview.run()),
+    notifySlaExpiry: everyAtMost(TEN_MINUTES_MS, () => slaNotices.run()),
   };
   const tickSecret = config.workerTickSecret;
 
@@ -336,7 +370,7 @@ export function createContainer(config: Config): Container {
         }),
         insights: createCompanyInsightsService({
           queries: new CompanyInsightsPg(pool),
-          reportReview: (companyId, reviewId, tx) => reviewsRepo.report(companyId, reviewId, tx),
+          reportReview: (companyId, reviewId, tx, reason) => reviewsRepo.report(companyId, reviewId, tx, reason),
           audit: recordAudit,
           unitOfWork,
           clock: clock,
@@ -354,6 +388,7 @@ export function createContainer(config: Config): Container {
           transitions: bookingsRepo,
           tracking: trackingEvents,
           supply: bookingSupply,
+          companyStatus,
           settlement: cancellationSettlement,
           enqueue: enqueueEvent,
           audit: recordAudit,
@@ -392,6 +427,7 @@ export function createContainer(config: Config): Container {
           staffVerifications,
           companyStatus,
           identity: new AdminIdentityPg(pool),
+          bookings: bookingLifecycle,
           storage: adapters.storage,
           audit: recordAudit,
           enqueue: enqueueEvent,

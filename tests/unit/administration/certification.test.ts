@@ -2,7 +2,8 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { createCertificationService } from '../../../src/application/administration/certification.js';
 import type { AuditEvent } from '../../../src/application/audit/contract.js';
 import type { AdminCompanyDetail, AdminStaffVerificationDetail } from '../../../src/domain/administration/repositories/review-queries.js';
-import type { CompanyOperationalState } from '../../../src/domain/catalog/repositories/company-status.js';
+import type { ActiveBooking } from '../../../src/domain/bookings/repositories/booking-lifecycle.js';
+import type { BookingPolicy, CompanyOperationalState } from '../../../src/domain/catalog/repositories/company-status.js';
 import type { ActorContext } from '../../../src/domain/identity/actor.js';
 import { InMemoryStorage } from '../../support/doubles/other-doubles.js';
 
@@ -15,6 +16,9 @@ let staffStatus: Map<string, string>;
 let audits: AuditEvent[];
 let events: { eventType: string; aggregate: string; aggregateId: string }[];
 let storage: InMemoryStorage;
+let suspensions: Map<string, BookingPolicy | null>;
+let activeBookings: (ActiveBooking & { companyId: string })[];
+let cancelled: string[];
 
 const detail = (id: string): AdminCompanyDetail => {
   const c = companies.get(id)!;
@@ -67,7 +71,18 @@ function service() {
     companyStatus: {
       lock: async (id) => (companies.has(id) ? { state: companies.get(id)!.state, commissionRate: null } : null),
       setState: async (id, state) => { companies.get(id)!.state = state; },
+      markSuspended: async (id, policy) => { suspensions.set(id, policy); },
+      clearSuspension: async (id) => { suspensions.delete(id); },
+      suspension: async (id) => (suspensions.has(id) ? { since: new Date(), policy: suspensions.get(id) ?? null } : null),
       setCommission: async () => undefined,
+    },
+    bookings: {
+      activeOfCompany: async (id) => activeBookings.filter((b) => b.companyId === id).map(({ companyId: _c, ...b }) => b),
+      cancelConfirmedOfCompany: async (id) => {
+        const confirmed = activeBookings.filter((b) => b.companyId === id && b.state === 'confirmada');
+        for (const b of confirmed) cancelled.push(b.bookingId);
+        return confirmed.map((b) => ({ bookingId: b.bookingId, code: b.code }));
+      },
     },
     identity: {
       activateInvitedManagers: async (id) => {
@@ -97,6 +112,9 @@ beforeEach(async () => {
     ['v-nueva', { staffId: 's-1', state: 'pendiente', latest: true }],
   ]);
   staffStatus = new Map();
+  suspensions = new Map();
+  activeBookings = [];
+  cancelled = [];
   audits = [];
   events = [];
   storage = new InMemoryStorage();
@@ -134,6 +152,44 @@ describe('certificación y verificación', () => {
     expect(audits.map((a) => a.action)).toEqual(['rechazar_empresa', 'suspender_empresa', 'reactivar_empresa']);
     expect(events).toEqual([{ eventType: 'empresa_rechazada', aggregate: 'empresa', aggregateId: 'e-pend' }]);
     expect(audits[1]!.detail).toEqual({ motivo: 'Quejas' });
+  });
+
+  it('PB-15 · suspender con reservas activas: sin política → 409 company_has_active_bookings con la lista y nada cambia; mantener guarda la política; cancelar cancela solo las confirmadas y deja la cuenta en la bitácora [DEC-04]', async () => {
+    const booking = (bookingId: string, state: 'confirmada' | 'en_camino' | 'en_ejecucion'): ActiveBooking & { companyId: string } =>
+      ({ companyId: 'e-cert', bookingId, code: `PP-${bookingId}`, state, startsAt: new Date('2026-12-10T14:00:00Z'), createdAt: new Date('2026-12-01T10:00:00Z'), staffId: null });
+    activeBookings = [booking('1', 'confirmada'), booking('2', 'en_camino'), booking('3', 'en_ejecucion')];
+
+    const refused = await service().suspend(admin, 'e-cert', 'Quejas').catch((e: { httpStatus: number; code: string; details: { reservas: unknown[] } }) => e);
+    expect(refused).toMatchObject({ httpStatus: 409, code: 'company_has_active_bookings' });
+    expect((refused as { details: { reservas: unknown[] } }).details.reservas).toEqual([
+      { codigo: 'PP-1', estado: 'confirmada', fecha: '2026-12-10T14:00:00.000Z' },
+      { codigo: 'PP-2', estado: 'en_camino', fecha: '2026-12-10T14:00:00.000Z' },
+      { codigo: 'PP-3', estado: 'en_ejecucion', fecha: '2026-12-10T14:00:00.000Z' },
+    ]);
+    expect(suspensions.size).toBe(0);
+    expect(audits).toEqual([]);
+    companies.get('e-cert')!.state = 'certificada'; // la transacción real se revierte; el doble en memoria no.
+
+    // mantener: la empresa queda suspendida con la política guardada y ninguna reserva se cancela.
+    await service().suspend(admin, 'e-cert', 'Quejas', 'mantener');
+    expect(suspensions.get('e-cert')).toBe('mantener');
+    expect(cancelled).toEqual([]);
+    expect(audits[0]).toMatchObject({ action: 'suspender_empresa', detail: { motivo: 'Quejas', politicaReservas: 'mantener', reservasActivas: '3', reservasCanceladas: '0' } });
+
+    // cancelar: solo las confirmadas se cancelan; las que están en curso siguen.
+    await service().reactivate(admin, 'e-cert');
+    expect(suspensions.has('e-cert')).toBe(false);
+    audits = [];
+    await service().suspend(admin, 'e-cert', 'Fraude', 'cancelar');
+    expect(cancelled).toEqual(['1']);
+    expect(audits[0]).toMatchObject({ detail: { politicaReservas: 'cancelar', reservasActivas: '3', reservasCanceladas: '1' } });
+
+    // Sin reservas vivas la política es innecesaria: se suspende sin guardarla.
+    companies.get('e-cert')!.state = 'certificada';
+    suspensions.clear();
+    activeBookings = [];
+    await service().suspend(admin, 'e-cert', 'Cierre temporal');
+    expect(suspensions.get('e-cert')).toBeNull();
   });
 
   it('PR-61-004 · aprobar al personal lo deja verificado; un envío reemplazado o ya decidido es 409; inexistente 404 [RN-04, D-31, S9]', async () => {

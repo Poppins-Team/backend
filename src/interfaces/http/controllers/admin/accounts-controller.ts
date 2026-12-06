@@ -6,7 +6,7 @@ import { NotFound } from '../../../../shared/errors.js';
 import { resourceId } from '../../params.js';
 import { getActor } from '../../request-context.js';
 import {
-  accountsQuerySchema, accountCredentialsSchema, adminLevelSchema, newAdminSchema,
+  accountsQuerySchema, accountCredentialsSchema, adminLevelSchema, newAdminSchema, removeAccountQuerySchema, suspendAccountSchema,
 } from '../../schemas/admin/accounts.schema.js';
 import { noDataSchema } from '../../schemas/admin/certification.schema.js';
 import { parseBody, parseQuery } from '../../validation.js';
@@ -40,6 +40,9 @@ export const listAccountsController: Handler = (svc) => async (req, res) => {
   const q = parseQuery(accountsQuerySchema, req);
   const p = await svc.list(getActor(res), {
     ...(q.rol ? { role: q.rol } : {}), ...(q.estado ? { state: q.estado } : {}), ...(q.q ? { q: q.q } : {}),
+    ...(q.idEmpresa ? { companyId: q.idEmpresa } : {}), ...(q.nivel ? { level: q.nivel } : {}),
+    ...(q.desde ? { from: q.desde } : {}), ...(q.hasta ? { to: q.hasta } : {}),
+    ...(q.orden ? { sort: q.orden === 'nombre' ? 'name' as const : 'createdAt' as const } : {}), ...(q.direccion ? { direction: q.direccion } : {}),
     ...(q.pagina !== undefined ? { page: q.pagina } : {}), ...(q.limite !== undefined ? { limit: q.limite } : {}),
   });
   res.json({ elementos: p.items.map(toSummary), pagina: p.page, limite: p.limit, total: p.total });
@@ -53,8 +56,8 @@ export const getAccountController: Handler = (svc) => async (req, res) => {
 export const suspendAccountController: Handler = (svc) => async (req, res) => {
   const role = roleParam(req);
   const id = resourceId(req);
-  parseBody(noDataSchema, req);
-  res.json(toDetail(await svc.suspend(getActor(res), role, id)));
+  const b = parseBody(suspendAccountSchema, req);
+  res.json(toDetail(await svc.suspend(getActor(res), role, id, { force: b.forzar === true })));
 };
 
 export const reactivateAccountController: Handler = (svc) => async (req, res) => {
@@ -74,7 +77,8 @@ export const accountCredentialsController: Handler = (svc) => async (req, res) =
 
 export const removeAccountController: Handler = (svc) => async (req, res) => {
   const role = roleParam(req);
-  const { outcome } = await svc.remove(getActor(res), role, resourceId(req));
+  const q = parseQuery(removeAccountQuerySchema, req);
+  const { outcome } = await svc.remove(getActor(res), role, resourceId(req), { force: q.forzar === 'true' });
   res.json({ resultado: outcome === 'deleted' ? 'eliminado' : 'anonimizado' });
 };
 

@@ -91,6 +91,10 @@ export function createBookingService(deps: BookingServiceDeps): BookingService {
       const address = settled(addressResult);
       const quote = settled(quoteResult);
       if (!quote) throw new Conflict('La empresa no ofrece ese servicio ahora', 'service_unavailable');
+      if (!quote.categoryActive) throw new Conflict('Esa categoría ya no está disponible', 'category_inactive');
+      if (quote.servicePaused || quote.pausedAddonIds.length > 0) {
+        throw new Conflict('La empresa tiene pausado ese servicio o alguno de los adicionales', 'service_paused');
+      }
       if (quote.missingAddonIds.length > 0) {
         throw new ValidationError('La empresa no ofrece algún adicional pedido', { adicionales: quote.missingAddonIds }, 'addon_not_offered');
       }
@@ -110,10 +114,10 @@ export function createBookingService(deps: BookingServiceDeps): BookingService {
           // esperaban ese bloqueo con una conexión del pool tomada. La FK de la reserva al cupo no choca con el UPDATE.
           await deps.unitOfWork.run(async (tx) => {
             await deps.bookings.insert({
-              bookingId, code: newCode(), householdId: actor.profileId, companyId: input.companyId, categoryId: input.categoryId,
+              bookingId, code: newCode(), householdId: actor.profileId, companyId: input.companyId, categoryId: input.categoryId, categoryName: quote.categoryName,
               slotId: input.slotId, address: { alias: address.alias, street: address.street, sector: address.sector, city: address.city, latitude: address.latitude, longitude: address.longitude },
               rooms: input.rooms ?? null, notes: input.notes ?? null, startsAt,
-              categoryPriceCents: quote.categoryPriceCents, addons: quote.addons.map((a) => ({ addonId: a.addonId, priceCents: a.priceCents })),
+              categoryPriceCents: quote.categoryPriceCents, addons: quote.addons.map((a) => ({ addonId: a.addonId, name: a.name, priceCents: a.priceCents })),
               addonsSubtotalCents, subtotalCents, itbisCents, totalCents: subtotalCents + itbisCents,
             }, tx);
             await deps.idempotency.save({

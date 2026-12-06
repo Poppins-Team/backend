@@ -3,6 +3,7 @@ import type {
   AdminBookingDetail, AdminBookingFilter, AdminBookingQueries, AdminBookingSummary,
 } from '../../../domain/bookings/repositories/admin-booking-queries.js';
 import type { BookingState } from '../../../domain/bookings/repositories/bookings.js';
+import { orderClause } from '../../../shared/list-query.js';
 import type { Mandate } from '../../../shared/mandate.js';
 import { numericToCents } from '../../db/money-pg.js';
 import { toCoordinate } from '../../db/coordinates-pg.js';
@@ -13,19 +14,20 @@ export const MANDATE: Mandate = 'L';
 
 const SUMMARY_SELECT = `
   select r.id_reserva, r.codigo_reserva, r.estado_reserva, r.fecha_hora, r.fecha_creacion, e.id_empresa, e.nombre_comercial,
-         c.nombre as categoria, r.direccion_sector, r.precio_total
+         r.categoria_nombre as categoria, r.direccion_sector, r.precio_total, r.requiere_revision, r.motivo_revision
     from public.reserva r
     join public.empresa e on e.id_empresa = r.id_empresa
     join public.categoria_servicio c on c.id_categoria = r.id_categoria`;
 
 interface SummaryRow {
   id_reserva: string; codigo_reserva: string; estado_reserva: BookingState; fecha_hora: Date; fecha_creacion: Date; id_empresa: string;
-  nombre_comercial: string; categoria: string; direccion_sector: string; precio_total: string;
+  nombre_comercial: string; categoria: string; direccion_sector: string; precio_total: string; requiere_revision: boolean; motivo_revision: string | null;
 }
 
 const toSummary = (r: SummaryRow): AdminBookingSummary => ({
   bookingId: r.id_reserva, code: r.codigo_reserva, state: r.estado_reserva, startsAt: r.fecha_hora, createdAt: r.fecha_creacion,
   companyId: r.id_empresa, companyName: r.nombre_comercial, categoryName: r.categoria, sector: r.direccion_sector, totalCents: numericToCents(r.precio_total),
+  requiresReview: r.requiere_revision, reviewReason: r.motivo_revision,
 });
 
 export class AdminBookingQueriesPg extends PgRepository implements AdminBookingQueries {
@@ -38,10 +40,17 @@ export class AdminBookingQueriesPg extends PgRepository implements AdminBookingQ
        and ($2::uuid is null or r.id_empresa = $2::uuid)
        and ($3::timestamptz is null or r.fecha_hora >= $3::timestamptz)
        and ($4::timestamptz is null or r.fecha_hora < $4::timestamptz)
-       and ($5::text is null or upper(r.codigo_reserva) = upper($5::text))`;
-    const params = [filter.state ?? null, filter.companyId ?? null, filter.from ?? null, filter.to ?? null, filter.code ?? null];
+       and ($5::text is null or upper(r.codigo_reserva) = upper($5::text))
+       and ($6::uuid is null or r.id_categoria = $6::uuid)
+       and ($7::uuid is null or r.id_personal = $7::uuid)
+       and ($8::uuid is null or r.id_usuario = $8::uuid)
+       and ($9::boolean is null or r.requiere_revision = $9::boolean)`;
+    const params = [filter.state ?? null, filter.companyId ?? null, filter.from ?? null, filter.to ?? null, filter.code ?? null,
+      filter.categoryId ?? null, filter.staffId ?? null, filter.householdId ?? null, filter.requiresReview ?? null];
+    const order = orderClause({ startsAt: 'r.fecha_hora', createdAt: 'r.fecha_creacion', total: 'r.precio_total' }, filter.sort, filter.direction,
+      'r.fecha_hora desc, r.id_reserva', 'r.id_reserva');
     const [rows, count] = await Promise.all([
-      this.query<SummaryRow>(undefined, `${SUMMARY_SELECT} ${where} order by r.fecha_hora desc, r.id_reserva limit $6 offset $7`, [...params, page.limit, page.offset]),
+      this.query<SummaryRow>(undefined, `${SUMMARY_SELECT} ${where} order by ${order} limit $10 offset $11`, [...params, page.limit, page.offset]),
       this.query<{ n: number }>(undefined, `select count(*)::int as n from public.reserva r ${where}`, params),
     ]);
     return { items: rows.rows.map(toSummary), total: count.rows[0]?.n ?? 0 };
@@ -55,7 +64,7 @@ export class AdminBookingQueriesPg extends PgRepository implements AdminBookingQ
       hora_llegada_real: Date | null; hora_inicio_real: Date | null; hora_fin_real: Date | null;
     }>(undefined,
       `select r.id_reserva, r.codigo_reserva, r.estado_reserva, r.fecha_hora, r.fecha_creacion, e.id_empresa, e.nombre_comercial,
-              c.nombre as categoria, r.direccion_sector, r.precio_total, r.id_usuario, r.direccion_alias, r.direccion_calle, r.direccion_ciudad, r.direccion_latitud, r.direccion_longitud,
+              r.categoria_nombre as categoria, r.direccion_sector, r.precio_total, r.requiere_revision, r.motivo_revision, r.id_usuario, r.direccion_alias, r.direccion_calle, r.direccion_ciudad, r.direccion_latitud, r.direccion_longitud,
               r.cantidad_habitaciones, r.notas, r.motivo_cancelacion, r.precio_categoria, r.subtotal, r.itbis,
               r.id_personal, p.nombres, p.apellidos, r.fecha_asignacion, r.fecha_confirmacion_recepcion,
               r.hora_llegada_real, r.hora_inicio_real, r.hora_fin_real
@@ -68,8 +77,8 @@ export class AdminBookingQueriesPg extends PgRepository implements AdminBookingQ
 
     const [addons, payment, attempts, milestones, incidents, tickets] = await Promise.all([
       this.query<{ nombre: string; precio_congelado: string }>(undefined,
-        `select sa.nombre, rsa.precio_congelado from public.reserva_servicio_adicional rsa
-           join public.servicio_adicional sa using (id_servicio_adicional) where rsa.id_reserva = $1 order by sa.nombre`, [bookingId]),
+        `select rsa.nombre_congelado as nombre, rsa.precio_congelado from public.reserva_servicio_adicional rsa
+          where rsa.id_reserva = $1 order by rsa.nombre_congelado`, [bookingId]),
       this.query<{
         estado: 'pendiente' | 'aprobado' | 'rechazado' | 'reembolsado'; metodo_pago: 'tarjeta_credito' | 'tarjeta_debito' | 'transferencia';
         monto_cobrado: string; comision_poppins: string; monto_neto: string; monto_reembolsado: string; estado_liquidacion: 'por_liquidar' | 'liquidada';

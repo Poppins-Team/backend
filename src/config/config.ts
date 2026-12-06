@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isLoopbackDatabaseUrl } from '../shared/database-url.js';
 
 /**
  * Configuración validada al iniciar (CP1.2). Si falta una variable o es inválida, la API no arranca y el error
@@ -146,7 +147,9 @@ const schema = z
     if (!v.JWT_JWKS_URL && !v.JWT_SECRET) {
       ctx.addIssue({ code: 'custom', path: ['JWT_JWKS_URL'], message: 'falta: se necesita JWT_JWKS_URL o JWT_SECRET' });
     }
-    if (!v.DATABASE_CA_PATH && !v.DATABASE_CA) {
+    // Una base en este mismo equipo (base local de pruebas) no necesita certificado, salvo en producción.
+    const localDatabase = v.NODE_ENV !== 'production' && isLoopbackDatabaseUrl(v.DATABASE_URL);
+    if (!v.DATABASE_CA_PATH && !v.DATABASE_CA && !localDatabase) {
       ctx.addIssue({ code: 'custom', path: ['DATABASE_CA_PATH'], message: 'falta: se necesita DATABASE_CA_PATH o DATABASE_CA' });
     }
     if (v.DATABASE_CA !== undefined && !/-----BEGIN CERTIFICATE-----[\s\S]+-----END CERTIFICATE-----/.test(unescapePem(v.DATABASE_CA))) {

@@ -230,3 +230,9 @@ Lo que queda por hacer fuera del código. Ninguno bloquea la entrega de la OC-1.
 - **CO-9, pasarela real (PC-6):** el piloto sigue con la pasarela simulada. Se retoma cuando haya credenciales de prueba
   de Azul o CardNet.
 - **CO-8 con Google (PC-5):** la geocodificación usa el adaptador falso hasta que haya llave.
+
+## Notas de seguridad del panel (ORDEN-CC-BACKEND-2)
+
+- **Leaked password protection** (Auth → Passwords): es un ajuste del panel de Supabase, no de la base. Actívelo ahí; el backend no lo cambia.
+- **`pg_net`**: no se mueve de esquema; el aviso del asesor de seguridad es conocido y se acepta.
+- **Base local de pruebas**: `npx supabase start -x studio,mailpit,imgproxy,edge-runtime,logflare,vector,postgres-meta,supavisor`, luego `npm run test:base-local` (aplica el esquema y las migraciones M-000b a M-020 en orden) y `npx vitest run` con `.env.test`. Al terminar, `npx supabase stop`.

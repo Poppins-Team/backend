@@ -1,6 +1,7 @@
 import type { Pool } from 'pg';
 import type { Transaction } from '../../../domain/common/unit-of-work.js';
-import type { AdminIncident, AdminIncidents, Incident, Incidents, IncidentState, IncidentType } from '../../../domain/support/repositories/incidents.js';
+import type { AdminIncident, AdminIncidentFilter, AdminIncidents, Incident, Incidents, IncidentState, IncidentType } from '../../../domain/support/repositories/incidents.js';
+import { orderClause } from '../../../shared/list-query.js';
 import type { Mandate } from '../../../shared/mandate.js';
 import { PgRepository } from '../pg-repository.js';
 
@@ -50,12 +51,18 @@ export class IncidentsPg extends PgRepository implements Incidents, AdminInciden
     return r.rows[0] ? toIncident(r.rows[0]) : null;
   }
 
-  async listForAdmin(filter: { state?: IncidentState }, page: { limit: number; offset: number }): Promise<{ items: AdminIncident[]; total: number }> {
-    const where = 'where ($1::public.estado_incidencia is null or i.estado = $1::public.estado_incidencia)';
+  async listForAdmin(filter: AdminIncidentFilter, page: { limit: number; offset: number }): Promise<{ items: AdminIncident[]; total: number }> {
+    const where = `where ($1::public.estado_incidencia is null or i.estado = $1::public.estado_incidencia)
+                     and ($2::uuid is null or r.id_empresa = $2::uuid)
+                     and ($3::public.tipo_incidencia is null or i.tipo_incidencia = $3::public.tipo_incidencia)
+                     and ($4::timestamptz is null or i.fecha_creacion >= $4::timestamptz)
+                     and ($5::timestamptz is null or i.fecha_creacion < $5::timestamptz)`;
+    const params = [filter.state ?? null, filter.companyId ?? null, filter.type ?? null, filter.from ?? null, filter.to ?? null];
+    const order = orderClause({ createdAt: 'i.fecha_creacion' }, filter.sort, filter.direction, 'i.fecha_creacion desc, i.id_incidencia', 'i.id_incidencia');
     const [rows, count] = await Promise.all([
-      this.query<AdminRow>(undefined, `${ADMIN_SELECT} ${where} order by i.fecha_creacion desc, i.id_incidencia limit $2 offset $3`,
-        [filter.state ?? null, page.limit, page.offset]),
-      this.query<{ n: number }>(undefined, `select count(*)::int as n from public.incidencia i ${where}`, [filter.state ?? null]),
+      this.query<AdminRow>(undefined, `${ADMIN_SELECT} ${where} order by ${order} limit $6 offset $7`, [...params, page.limit, page.offset]),
+      this.query<{ n: number }>(undefined,
+        `select count(*)::int as n from public.incidencia i join public.reserva r on r.id_reserva = i.id_reserva ${where}`, params),
     ]);
     return { items: rows.rows.map(toAdminIncident), total: count.rows[0]?.n ?? 0 };
   }

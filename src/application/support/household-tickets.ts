@@ -1,4 +1,4 @@
-import { NotFound, Conflict } from '../../shared/errors.js';
+import { NotFound, Conflict, ValidationError } from '../../shared/errors.js';
 import type { Transaction } from '../../domain/common/unit-of-work.js';
 import type { Tickets } from '../../domain/support/repositories/tickets.js';
 import type { HouseholdTicketService, OpenTicket } from './contract.js';
@@ -18,6 +18,8 @@ export interface HouseholdTicketDeps {
 export function createHouseholdTicketService(deps: HouseholdTicketDeps): HouseholdTicketService {
   return {
     async open(actor, input) {
+      // La solicitud de una categoría nueva es de las empresas (DEC-17); un hogar no la abre.
+      if (input.type === 'solicitud_categoria') throw new ValidationError('Ese tipo de ticket es solo para empresas', undefined, 'ticket_type_not_allowed');
       // Verificar que la reserva es del hogar si se proporciona
       if (input.bookingId) {
         const owns = await deps.ownsBooking(actor.profileId, input.bookingId);

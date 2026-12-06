@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 export const newTicketSchema = z
   .strictObject({
-    tipo: z.enum(['problema_servicio', 'cobro_incorrecto', 'cancelacion', 'calidad', 'otro']),
+    tipo: z.enum(['problema_servicio', 'cobro_incorrecto', 'cancelacion', 'calidad', 'otro', 'solicitud_categoria']),
     idReserva: z.uuid().optional(),
     descripcion: z.string().trim().min(1).max(4000),
   })
@@ -26,7 +26,7 @@ const iso = z.string().describe('Fecha ISO 8601');
 export const ticketSummarySchema = z.object({
   idTicket: z.uuid(),
   codigo: z.string(),
-  tipo: z.enum(['problema_servicio', 'cobro_incorrecto', 'cancelacion', 'calidad', 'otro']),
+  tipo: z.enum(['problema_servicio', 'cobro_incorrecto', 'cancelacion', 'calidad', 'otro', 'solicitud_categoria']),
   prioridad: z.enum(['alta', 'media', 'baja']),
   estado: z.enum(['abierto', 'en_proceso', 'respondido', 'resuelto']),
   idReserva: z.uuid().nullable(),
@@ -45,7 +45,7 @@ export const ticketMessageSchema = z.object({
 export const ticketSchema = z.object({
   idTicket: z.uuid(),
   codigo: z.string(),
-  tipo: z.enum(['problema_servicio', 'cobro_incorrecto', 'cancelacion', 'calidad', 'otro']),
+  tipo: z.enum(['problema_servicio', 'cobro_incorrecto', 'cancelacion', 'calidad', 'otro', 'solicitud_categoria']),
   prioridad: z.enum(['alta', 'media', 'baja']),
   estado: z.enum(['abierto', 'en_proceso', 'respondido', 'resuelto']),
   idReserva: z.uuid().nullable(),

@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import pg from 'pg';
+import { isLoopbackDatabaseUrl } from '../../shared/database-url.js';
 import type { Logger } from '../../shared/log.js';
 
 export interface PoolOptions {
@@ -28,7 +29,9 @@ function urlWithoutTlsParams(url: string): string {
  * falla cerrada en lugar de conectar sin verificar.
  */
 export function createPool(options: PoolOptions): pg.Pool {
-  const ca = options.ca ?? readCa(options.caPath);
+  // Solo una base en loopback sin certificado configurado conecta sin TLS; cualquier otra falla cerrada (RS-14).
+  const plain = isLoopbackDatabaseUrl(options.url) && !options.ca && !options.caPath;
+  const ca = plain ? '' : (options.ca ?? readCa(options.caPath));
   // El pooler de Supabase no aplica el parámetro de arranque `statement_timeout` (DEF-13-01): se fija por sesión
   // en cada conexión nueva. `onConnect` corre antes de entregar el cliente y pg-pool espera su promesa, así que no
   // queda una consulta encolada detrás de otra (PENDING §2: pg 9 ya no lo permitirá). Si falla, la conexión se
@@ -45,7 +48,7 @@ export function createPool(options: PoolOptions): pg.Pool {
   };
   const pool = new pg.Pool({
     connectionString: urlWithoutTlsParams(options.url),
-    ssl: { ca, rejectUnauthorized: true },
+    ssl: plain ? false : { ca, rejectUnauthorized: true },
     max: options.size,
     statement_timeout: options.statementTimeoutMs,
     idleTimeoutMillis: 30_000,

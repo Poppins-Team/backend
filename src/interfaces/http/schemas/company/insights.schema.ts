@@ -43,6 +43,8 @@ export const companyPaymentsPageSchema = z
   })
   .meta({ id: 'PaginaPagosEmpresa' });
 
+/** B5.1 (M-017): el motivo del reporte es opcional para no romper a los portales que aún no lo envían. */
+export const reportReviewBodySchema = z.strictObject({ motivo: z.string().trim().min(3).max(500).optional() }).meta({ id: 'ReportarResena' });
 export const companyReviewsQuerySchema = z.strictObject(page).meta({ id: 'ConsultaResenasEmpresa' });
 
 export const companyReviewsPageSchema = z

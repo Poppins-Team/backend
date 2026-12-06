@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { dateRange, pagination, searchText, sortDirection } from './list-filters.js';
 
 /** Cuentas y administradores (CP6.2). Ningún esquema permite el nivel superadmin (§6.2). */
 const iso = z.string().describe('Fecha ISO 8601');
@@ -12,9 +13,9 @@ const name = z.string().trim().min(1).max(100);
 
 export const accountsQuerySchema = z
   .strictObject({
-    rol: roles.optional(), estado: states.optional(), q: z.string().trim().min(1).max(100).optional().describe('Nombre o correo (texto literal)'),
-    pagina: z.coerce.number().int().min(1).max(10_000).optional(),
-    limite: z.coerce.number().int().min(1).max(50).optional(),
+    rol: roles.optional(), estado: states.optional(), q: searchText.optional().describe('Nombre o correo (texto literal)'),
+    idEmpresa: z.uuid().optional().describe('Responsables y personal de esa empresa'), nivel: levels.optional().describe('Solo administradores'),
+    ...dateRange, orden: z.enum(['fechaCreacion', 'nombre']).optional(), direccion: sortDirection.optional(), ...pagination,
   })
   .meta({ id: 'ConsultaCuentas' });
 
@@ -25,6 +26,14 @@ export const accountCredentialsSchema = z
 export const newAdminSchema = z
   .strictObject({ nombres: name, apellidos: name, correo: email, contrasena: password, nivel: assignableLevels, versionPolitica: z.string().trim().min(1).max(50) })
   .meta({ id: 'NuevoAdministrador' });
+
+const forceDescription = 'Solo para personal con reservas confirmadas, en camino o en ejecución: suspende de todos modos, deja las confirmadas marcadas para revisión y avisa al responsable (DEC-05)';
+export const suspendAccountSchema = z
+  .strictObject({ forzar: z.boolean().optional().describe(forceDescription) })
+  .meta({ id: 'SuspenderCuenta' });
+export const removeAccountQuerySchema = z
+  .strictObject({ forzar: z.enum(['true', 'false']).optional().describe(forceDescription) })
+  .meta({ id: 'ConsultaEliminarCuenta' });
 
 export const adminLevelSchema = z.strictObject({ nivel: assignableLevels }).meta({ id: 'NivelAdministrador' });
 

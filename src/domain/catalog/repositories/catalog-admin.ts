@@ -6,11 +6,19 @@ export interface CategoryRecord {
   description: string | null;
   referencePriceCents: number | null;
   referenceDurationMinutes: number | null;
+  /** Código estable en minúsculas (M-013): lo usa el front como llave; no cambia después de crear la categoría. */
+  code: string;
+  active: boolean;
+  order: number;
   createdAt: Date;
 }
 
 export interface CategoryInput {
   name: string;
+  /** Solo al crear: el código no se edita. */
+  code?: string;
+  active?: boolean;
+  order?: number;
   description?: string | null;
   referencePriceCents?: number | null;
   referenceDurationMinutes?: number | null;

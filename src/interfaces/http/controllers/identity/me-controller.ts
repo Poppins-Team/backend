@@ -1,5 +1,5 @@
 import type { RequestHandler } from 'express';
-import type { OwnProfileView, ProfileService } from '../../../../application/identity/contract.js';
+import { capabilitiesOf, type OwnProfileView, type ProfileService } from '../../../../application/identity/contract.js';
 import { getActor } from '../../request-context.js';
 import {
   adminProfileChangeSchema, profileChangeSchemaWithPhone, consentSchema, erasureRequestSchema,
@@ -21,7 +21,7 @@ export function toMeResponse(v: OwnProfileView) {
     estadoCuenta: (v.role === 'responsable' ? MANAGER_STATE : ACCOUNT_STATE)[v.accountStatus],
     ...(v.company ? { empresa: { idEmpresa: v.company.companyId, nombreComercial: v.company.tradeName, estado: COMPANY_STATE[v.company.status] } } : {}),
     ...(v.verificationStatus ? { estadoVerificacion: VERIFICATION_STATE[v.verificationStatus] } : {}),
-    ...(v.level ? { nivel: v.level } : {}),
+    ...(v.level ? { nivel: v.level, capacidades: capabilitiesOf(v.level) } : {}),
   };
 }
 

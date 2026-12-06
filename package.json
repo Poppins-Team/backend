@@ -26,6 +26,7 @@
     "test:api": "vitest run tests/api",
     "verify": "tsx scripts/verify.ts",
     "record-tests": "tsx scripts/record-tests.ts",
+    "test:base-local": "tsx scripts/prepare-local-test-db.ts",
     "clean-tests": "tsx scripts/clean-test-data.ts",
     "create-superadmin": "tsx scripts/create-superadmin.ts",
     "openapi": "tsx scripts/generate-openapi.ts",

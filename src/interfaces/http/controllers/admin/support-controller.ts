@@ -30,6 +30,7 @@ const toTicket = (t: AdminTicketDetail) => ({
 const toReview = (r: ReviewView) => ({
   idResena: r.reviewId, idReserva: r.bookingId, idEmpresa: r.companyId, empresa: r.companyName, calificacion: r.rating, comentario: r.comment,
   etiquetas: r.tags, estadoModeracion: r.moderation, fechaCreacion: r.createdAt.toISOString(),
+  ...(r.reportReason ? { motivoReporte: r.reportReason } : {}), ...(r.reportedAt ? { fechaReporte: r.reportedAt.toISOString() } : {}),
 });
 const toIncident = (i: AdminIncident) => ({
   idIncidencia: i.incidentId, idReserva: i.bookingId, codigoReserva: i.bookingCode, tipo: i.type, descripcion: i.description, estado: i.state,
@@ -42,7 +43,12 @@ type Support = (svc: AdminSupportService) => RequestHandler;
 export const listTicketsAdminController: Support = (svc) => async (req, res) => {
   const q = parseQuery(adminTicketsQuerySchema, req);
   const p = await svc.listTickets(getActor(res), {
-    ...(q.estado ? { state: q.estado } : {}), ...(q.prioridad ? { priority: q.prioridad } : {}), ...(q.sla ? { sla: q.sla } : {}), ...paging(q),
+    ...(q.estado ? { state: q.estado } : {}), ...(q.prioridad ? { priority: q.prioridad } : {}), ...(q.sla ? { sla: q.sla } : {}),
+    ...(q.idEmpresa ? { companyId: q.idEmpresa } : {}), ...(q.tipo ? { type: q.tipo } : {}), ...(q.abiertoPor ? { openedBy: q.abiertoPor } : {}),
+    ...(q.codigo ? { code: q.codigo } : {}), ...(q.idAdministrador ? { assignedAdminId: q.idAdministrador } : {}),
+    ...(q.desde ? { from: q.desde } : {}), ...(q.hasta ? { to: q.hasta } : {}),
+    ...(q.orden ? { sort: ({ fechaCreacion: 'createdAt', slaVencimiento: 'slaDue', prioridad: 'priority' } as const)[q.orden] } : {}),
+    ...(q.direccion ? { direction: q.direccion } : {}), ...paging(q),
   });
   res.json({ elementos: p.items.map(toTicketSummary), pagina: p.page, limite: p.limit, total: p.total });
 };
@@ -71,7 +77,11 @@ export const resolveTicketController: Support = (svc) => async (req, res) => {
 
 export const listIncidentsAdminController: Support = (svc) => async (req, res) => {
   const q = parseQuery(adminIncidentsQuerySchema, req);
-  const p = await svc.listIncidents(getActor(res), { ...(q.estado ? { state: q.estado } : {}), ...paging(q) });
+  const p = await svc.listIncidents(getActor(res), {
+    ...(q.estado ? { state: q.estado } : {}), ...(q.idEmpresa ? { companyId: q.idEmpresa } : {}), ...(q.tipo ? { type: q.tipo } : {}),
+    ...(q.desde ? { from: q.desde } : {}), ...(q.hasta ? { to: q.hasta } : {}),
+    ...(q.orden ? { sort: 'createdAt' as const } : {}), ...(q.direccion ? { direction: q.direccion } : {}), ...paging(q),
+  });
   res.json({ elementos: p.items.map(toIncident), pagina: p.page, limite: p.limit, total: p.total });
 };
 
@@ -85,7 +95,12 @@ type Moderation = (svc: ReviewModerationService) => RequestHandler;
 
 export const listReviewsAdminController: Moderation = (svc) => async (req, res) => {
   const q = parseQuery(adminReviewsQuerySchema, req);
-  const p = await svc.list(getActor(res), { ...(q.estadoModeracion ? { moderation: q.estadoModeracion } : {}), ...paging(q) });
+  const p = await svc.list(getActor(res), {
+    ...(q.estadoModeracion ? { moderation: q.estadoModeracion } : {}), ...(q.idEmpresa ? { companyId: q.idEmpresa } : {}),
+    ...(q.calificacion !== undefined ? { rating: q.calificacion } : {}), ...(q.desde ? { from: q.desde } : {}), ...(q.hasta ? { to: q.hasta } : {}),
+    ...(q.orden ? { sort: q.orden === 'calificacion' ? 'rating' as const : 'createdAt' as const } : {}), ...(q.direccion ? { direction: q.direccion } : {}),
+    ...paging(q),
+  });
   res.json({ elementos: p.items.map(toReview), pagina: p.page, limite: p.limit, total: p.total });
 };
 

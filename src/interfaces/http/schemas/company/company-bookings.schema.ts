@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { booleanFlag, dateRange, searchText } from '../admin/list-filters.js';
 
 /** Reservas de la empresa (CP4.4). */
 const iso = z.string().describe('Fecha ISO 8601');
@@ -9,6 +10,9 @@ const reason = z.string().trim().min(3).max(500);
 export const companyBookingsQuerySchema = z
   .strictObject({
     estado: states.optional().describe('Nunca agendada: esas aún no tienen pago'),
+    requiereRevision: booleanFlag.optional().describe('true: solo las marcadas para revisión (atrasadas); false: solo las que no'),
+    idCategoria: z.uuid().optional(), idPersonal: z.uuid().optional(), ...dateRange,
+    q: searchText.optional().describe('Código de la reserva o nombre del cliente (texto literal)'),
     pagina: z.coerce.number().int().min(1).max(10_000).optional(),
     limite: z.coerce.number().int().min(1).max(50).optional(),
   })
@@ -21,6 +25,8 @@ export const cancelCompanySchema = z.strictObject({ motivo: reason }).meta({ id:
 const summary = {
   idReserva: z.uuid(), codigo: z.string(), estado: states, fechaHora: iso, categoria: z.string(), sector: z.string(),
   totalCentavos: z.number().int(), personal: staff.nullable(),
+  requiereRevision: z.boolean().optional().describe('DEC-06: marcada por estar atrasada; el estado no cambia'),
+  motivoRevision: z.string().nullable().optional().describe('sin_personal_24h, sin_recepcion_12h, sin_salida_30min, excede_duracion o personal_forzado'),
 };
 
 export const companyBookingsPageSchema = z

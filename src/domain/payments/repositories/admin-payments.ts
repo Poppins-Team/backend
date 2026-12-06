@@ -1,3 +1,4 @@
+import type { SortDirection } from '../../../shared/list-query.js';
 import type { Transaction } from '../../common/unit-of-work.js';
 import type { PaymentMethodType } from './payment-methods.js';
 
@@ -98,8 +99,20 @@ export interface ReconciliationRow {
 }
 
 /** Lecturas de pagos para el administrador (módulo payments, mandato **L**, CP6.3). */
+export interface AdminPaymentFilter {
+  state?: PaymentState;
+  from?: Date;
+  to?: Date;
+  companyId?: string;
+  settlementState?: SettlementState;
+  /** Código de la reserva del pago, exacto (sin mayúsculas). */
+  bookingCode?: string;
+  sort?: 'transactionDate' | 'amount';
+  direction?: SortDirection;
+}
+
 export interface AdminPaymentQueries {
-  list(filter: { state?: PaymentState; from?: Date; to?: Date }, page: { limit: number; offset: number }): Promise<{ items: AdminPaymentSummary[]; total: number }>;
+  list(filter: AdminPaymentFilter, page: { limit: number; offset: number }): Promise<{ items: AdminPaymentSummary[]; total: number }>;
   detail(paymentId: string): Promise<AdminPaymentDetail | null>;
   pendingRefunds(page: { limit: number; offset: number }): Promise<{ items: PendingRefund[]; total: number }>;
   /** Pagos cobrados (aprobados o reembolsados) con fecha de transacción en ese día de la zona del negocio. */

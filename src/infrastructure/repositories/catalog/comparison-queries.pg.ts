@@ -35,7 +35,8 @@ const CANDIDATES = `
            (select min(c.fecha_hora_inicio) from public.cupo c
              where c.id_empresa = e.id_empresa and c.cupos_ocupados < c.capacidad and c.fecha_hora_inicio > now()) as next_slot
       from public.empresa e
-      join public.servicio_empresa se on se.id_empresa = e.id_empresa and se.id_categoria = $3
+      join public.servicio_empresa se on se.id_empresa = e.id_empresa and se.id_categoria = $3 and se.activo
+      join public.categoria_servicio cat on cat.id_categoria = se.id_categoria and cat.activa
      where e.estado_operativo = 'certificada'
        and exists (select 1 from public.zona_empresa z, addr a
                     where z.id_empresa = e.id_empresa and ${norm('z.zona')} in (a.sector, a.ciudad))
@@ -63,11 +64,12 @@ export class ComparisonQueriesPg extends PgRepository implements ComparisonQueri
   }
 
   async categories(): Promise<CategoryView[]> {
-    const r = await this.query<{ id_categoria: string; nombre: string; descripcion: string | null; precio_referencial: string | null; duracion_referencial: number | null }>(
+    const r = await this.query<{ id_categoria: string; nombre: string; descripcion: string | null; codigo: string; precio_referencial: string | null; duracion_referencial: number | null }>(
       undefined,
-      'select id_categoria, nombre, descripcion, precio_referencial, duracion_referencial from public.categoria_servicio order by nombre, id_categoria');
+      `select id_categoria, nombre, descripcion, codigo, precio_referencial, duracion_referencial
+         from public.categoria_servicio where activa order by orden, nombre, id_categoria`);
     return r.rows.map((c) => ({
-      categoryId: c.id_categoria, name: c.nombre, description: c.descripcion,
+      categoryId: c.id_categoria, name: c.nombre, description: c.descripcion, code: c.codigo,
       referencePriceCents: numericToCents(c.precio_referencial), referenceDurationMinutes: c.duracion_referencial,
     }));
   }
@@ -84,10 +86,12 @@ export class ComparisonQueriesPg extends PgRepository implements ComparisonQueri
       calificacion_promedio: string; total_resenas: number; precio_desde: string;
     }>(undefined,
       `select e.id_empresa, e.nombre_comercial, e.descripcion, e.logo_url, e.calificacion_promedio, e.total_resenas,
-              (select min(se.precio) from public.servicio_empresa se where se.id_empresa = e.id_empresa) as precio_desde
+              (select min(se.precio) from public.servicio_empresa se join public.categoria_servicio c using (id_categoria)
+                where se.id_empresa = e.id_empresa and se.activo and c.activa) as precio_desde
          from public.empresa e
         where e.estado_operativo = 'certificada'
-          and exists (select 1 from public.servicio_empresa se where se.id_empresa = e.id_empresa)
+          and exists (select 1 from public.servicio_empresa se join public.categoria_servicio c using (id_categoria)
+                       where se.id_empresa = e.id_empresa and se.activo and c.activa)
         order by e.calificacion_promedio desc, e.total_resenas desc, e.nombre_comercial asc, e.id_empresa asc
         limit $1`, [limit]);
     return r.rows.map((c) => ({
@@ -140,20 +144,20 @@ export class ComparisonQueriesPg extends PgRepository implements ComparisonQueri
   async companyProfile(companyId: string): Promise<CompanyProfile | null> {
     const company = (await this.query<{
       id_empresa: string; nombre_comercial: string; descripcion: string | null; logo_url: string | null; calificacion_promedio: string; total_resenas: number;
-      servicios: { id_categoria: string; nombre: string; precio: string; duracion_estimada: number }[];
+      servicios: { id_categoria: string; nombre: string; descripcion: string | null; precio: string; duracion_estimada: number }[];
       adicionales: { id_servicio_adicional: string; nombre: string; precio: string }[];
       zonas: { zona: string; provincia: string }[];
       distribucion: Record<string, number>;
     }>(undefined,
       `select e.id_empresa, e.nombre_comercial, e.descripcion, e.logo_url, e.calificacion_promedio, e.total_resenas,
-              coalesce((select json_agg(json_build_object('id_categoria', se.id_categoria, 'nombre', c.nombre, 'precio', se.precio::text,
-                                                          'duracion_estimada', se.duracion_estimada) order by c.nombre, se.id_categoria)
+              coalesce((select json_agg(json_build_object('id_categoria', se.id_categoria, 'nombre', c.nombre, 'descripcion', se.descripcion, 'precio', se.precio::text,
+                                                          'duracion_estimada', se.duracion_estimada) order by c.orden, c.nombre, se.id_categoria)
                           from public.servicio_empresa se join public.categoria_servicio c using (id_categoria)
-                         where se.id_empresa = e.id_empresa), '[]'::json) as servicios,
+                         where se.id_empresa = e.id_empresa and se.activo and c.activa), '[]'::json) as servicios,
               coalesce((select json_agg(json_build_object('id_servicio_adicional', a.id_servicio_adicional, 'nombre', a.nombre, 'precio', esa.precio::text)
                                         order by a.nombre, a.id_servicio_adicional)
                           from public.empresa_servicio_adicional esa join public.servicio_adicional a using (id_servicio_adicional)
-                         where esa.id_empresa = e.id_empresa), '[]'::json) as adicionales,
+                         where esa.id_empresa = e.id_empresa and esa.activo), '[]'::json) as adicionales,
               coalesce((select json_agg(json_build_object('zona', z.zona, 'provincia', z.provincia) order by z.provincia, z.zona, z.id_zona_empresa)
                           from public.zona_empresa z where z.id_empresa = e.id_empresa), '[]'::json) as zonas,
               coalesce((select json_object_agg(d.calificacion, d.n)
@@ -172,7 +176,7 @@ export class ComparisonQueriesPg extends PgRepository implements ComparisonQueri
     return {
       companyId: company.id_empresa, tradeName: company.nombre_comercial, description: company.descripcion, logoUrl: company.logo_url,
       rating: Number(company.calificacion_promedio), reviewCount: company.total_resenas,
-      services: company.servicios.map((s) => ({ categoryId: s.id_categoria, categoryName: s.nombre, priceCents: numericToCents(s.precio), durationMinutes: s.duracion_estimada })),
+      services: company.servicios.map((s) => ({ categoryId: s.id_categoria, categoryName: s.nombre, description: s.descripcion, priceCents: numericToCents(s.precio), durationMinutes: s.duracion_estimada })),
       addons: company.adicionales.map((a) => ({ addonId: a.id_servicio_adicional, name: a.nombre, priceCents: numericToCents(a.precio) })),
       zones: company.zonas.map((z) => ({ zone: z.zona, province: z.provincia })),
       ratingDistribution,
@@ -207,7 +211,8 @@ export class ComparisonQueriesPg extends PgRepository implements ComparisonQueri
 
   async freeSlots(companyId: string, categoryId: string, from: Date, to: Date): Promise<SlotView[] | null> {
     const offers = await this.query(undefined,
-      `select 1 from public.empresa e join public.servicio_empresa se on se.id_empresa = e.id_empresa and se.id_categoria = $2
+      `select 1 from public.empresa e join public.servicio_empresa se on se.id_empresa = e.id_empresa and se.id_categoria = $2 and se.activo
+        join public.categoria_servicio c on c.id_categoria = se.id_categoria and c.activa
         where e.id_empresa = $1 and e.estado_operativo = 'certificada'`, [companyId, categoryId]);
     if ((offers.rowCount ?? 0) === 0) return null;
     const r = await this.query<{ id_cupo: string; fecha_hora_inicio: Date; fecha_hora_fin: Date; libres: number }>(undefined,

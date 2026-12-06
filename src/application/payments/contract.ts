@@ -3,7 +3,7 @@ import type { ActorContext } from '../../domain/identity/actor.js';
 import type { HouseholdPayment } from '../../domain/payments/repositories/payment-history.js';
 import type { CardBrand, PaymentMethod, PaymentMethodType } from '../../domain/payments/repositories/payment-methods.js';
 import type { AttemptResult, PaymentView } from '../../domain/payments/repositories/payments.js';
-import type { AdminPaymentDetail, AdminPaymentSummary, PaymentState, PendingRefund } from '../../domain/payments/repositories/admin-payments.js';
+import type { AdminPaymentDetail, AdminPaymentFilter, AdminPaymentSummary, PendingRefund } from '../../domain/payments/repositories/admin-payments.js';
 export type { PaymentMethod, PaymentMethodType };
 export { CARD_BRANDS, PAYMENT_METHOD_TYPES, type CardBrand } from '../../domain/payments/repositories/payment-methods.js';
 
@@ -105,7 +105,7 @@ export interface ReconciliationReport {
  * la comisión (superadmin y finanzas). Todo cambio queda en la bitácora; un pago nunca se borra (RN-17).
  */
 export interface AdminPaymentsService {
-  list(actor: ActorContext, q: { state?: PaymentState; from?: Date; to?: Date; page?: number; limit?: number }): Promise<{ items: AdminPaymentSummary[]; page: number; limit: number; total: number }>;
+  list(actor: ActorContext, q: AdminPaymentFilter & { page?: number; limit?: number }): Promise<{ items: AdminPaymentSummary[]; page: number; limit: number; total: number }>;
   get(actor: ActorContext, paymentId: string): Promise<AdminPaymentDetail>;
   /** Reembolso parcial o total contra la pasarela; el acumulado nunca supera lo cobrado (409). */
   refund(actor: ActorContext, paymentId: string, input: { amountCents: number; reason: string }): Promise<AdminPaymentDetail>;

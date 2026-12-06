@@ -4,11 +4,11 @@ import { createNotify } from '../../../src/application/notifications/notify.js';
 import type { ActorContext } from '../../../src/domain/identity/actor.js';
 import type { DeliveryStatus, PushMessage } from '../../../src/domain/notifications/ports.js';
 import type { NotificationRecord, Recipient } from '../../../src/domain/notifications/repositories/notifications.js';
-import type { NotificationEvent } from '../../../src/domain/notifications/repositories/preferences.js';
+import type { NotificationEvent, NotificationKind } from '../../../src/domain/notifications/repositories/preferences.js';
 import { nullLogger } from '../../../src/shared/log.js';
 
 /** `notificar` y las notificaciones propias (CP7.1) con dobles en memoria. */
-interface Row { id: string; recipient: Recipient; event: NotificationEvent; message: string; state: string | null; read: boolean }
+interface Row { id: string; recipient: Recipient; event: NotificationKind; message: string; state: string | null; read: boolean }
 
 let rows: Row[];
 let pushes: PushMessage[];
@@ -29,7 +29,7 @@ function notify() {
     recipients: {
       booking: async (id) => (id === 'r-1' ? BOOKING : null),
       adminsByLevels: async (levels) => levels.flatMap((l) => (l === 'operaciones' ? ['a-ops'] : l === 'soporte' ? ['a-sop'] : [])),
-      ticket: async (id) => (id === 't-1' ? { code: 'TK-AAAAAA', householdId: 'h-1', managerId: null, bookingManagerIds: ['m-1'] } : null),
+      ticket: async (id) => (id === 't-1' ? { code: 'TK-AAAAAA', type: 'otro', householdId: 'h-1', managerId: null, bookingManagerIds: ['m-1'] } : null),
       review: async () => ({ bookingCode: BOOKING.code, managerIds: ['m-1'] }),
       incident: async () => ({ bookingCode: BOOKING.code, managerIds: ['m-1'] }),
     },
@@ -63,6 +63,9 @@ describe('notificar', () => {
       ['reembolso_procesado', 'reserva', 'r-1', ['usuario:h-1']],
       ['ticket_abierto', 'ticket', 't-1', ['administrador:a-sop', 'responsable:m-1']],
       ['verificacion_pendiente', 'personal', 'p-1', ['administrador:a-ops']],
+      // B4: reserva atrasada (responsables de la empresa y operaciones) y ticket por vencer (operaciones y soporte).
+      ['reserva_requiere_revision', 'reserva', 'r-1', ['administrador:a-ops', 'responsable:m-1', 'responsable:m-2']],
+      ['ticket_sla_por_vencer', 'ticket', 't-1', ['administrador:a-ops', 'administrador:a-sop']],
     ];
     for (const [eventType, aggregate, aggregateId, expected] of cases) {
       rows = [];
@@ -71,6 +74,21 @@ describe('notificar', () => {
       expect(r.notified, eventType).toBe(expected.length);
       expect(rows.every((x) => x.event === eventType && x.state === 'enviado'), eventType).toBe(true);
     }
+  });
+
+  it('PB-14 · al reasignar, el personal anterior también recibe el aviso; sin personal anterior o si es el mismo, solo el nuevo y el hogar [DEC-03]', async () => {
+    await notify()({ eventType: 'personal_asignado', aggregate: 'reserva', aggregateId: 'r-1', payload: { idPersonal: 's-1', idPersonalAnterior: 's-viejo', reasignacion: true } });
+    expect(who()).toEqual(['personal:s-1', 'personal:s-viejo', 'usuario:h-1']);
+    expect(rows.find((r) => r.recipient.id === 's-viejo')?.message).toContain(BOOKING.code);
+    rows = [];
+    await notify()({ eventType: 'personal_asignado', aggregate: 'reserva', aggregateId: 'r-1', payload: { idPersonal: 's-1', idPersonalAnterior: 's-1' } });
+    expect(who()).toEqual(['personal:s-1', 'usuario:h-1']);
+  });
+
+  it('PB-17 · el aviso de revisión dice el motivo en palabras y nunca la dirección ni montos [DEC-06, RS-17]', async () => {
+    await notify()({ eventType: 'reserva_requiere_revision', aggregate: 'reserva', aggregateId: 'r-1', payload: { motivo: 'sin_personal_24h' } });
+    expect(rows[0]?.message).toBe('La reserva PP-ABC123 requiere revisión: sigue sin personal asignado a menos de 24 horas del servicio.');
+    expect(pushes[0]?.data).toMatchObject({ tipo: 'reserva_requiere_revision', idReserva: 'r-1' });
   });
 
   it('PR-71-002 · con el tipo silenciado por el hogar la notificación existe con estado silenciado y sin push; los responsables reciben igual; los otros tipos siguen activos [RF-09, CP7.1]', async () => {

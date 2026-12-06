@@ -1,6 +1,8 @@
 ﻿import type { BookingDetail, BookingState, BookingSummary } from '../../domain/bookings/repositories/bookings.js';
-import type { AdminBookingDetail, AdminBookingSummary } from '../../domain/bookings/repositories/admin-booking-queries.js';
+import type { AdminBookingDetail, AdminBookingFilter, AdminBookingSummary } from '../../domain/bookings/repositories/admin-booking-queries.js';
 import type { StaffAssignmentDetail, StaffAssignmentSummary, StaffBookings } from '../../domain/bookings/repositories/staff-bookings.js';
+import type { ActiveBooking } from '../../domain/bookings/repositories/booking-lifecycle.js';
+import type { Transaction } from '../../domain/common/unit-of-work.js';
 import type { ActorContext } from '../../domain/identity/actor.js';
 import type { Incident, IncidentState, IncidentType } from '../support/contract.js';
 export type { BookingDetail, BookingState, BookingSummary, StaffAssignmentSummary };
@@ -96,7 +98,7 @@ export interface AdminBookingView extends Omit<AdminBookingDetail, 'address'> {
 
 /** CO-4: consulta de reservas del administrador (todos los niveles); el detalle queda en la bitácora. */
 export interface AdminBookingQueryService {
-  list(actor: ActorContext, q: { state?: BookingState; companyId?: string; from?: Date; to?: Date; code?: string; page?: number; limit?: number }):
+  list(actor: ActorContext, q: AdminBookingFilter & { page?: number; limit?: number }):
     Promise<{ items: AdminBookingSummary[]; page: number; limit: number; total: number }>;
   get(actor: ActorContext, bookingId: string): Promise<AdminBookingView>;
 }
@@ -114,3 +116,22 @@ export type { CompanyBookingLock, CompanyBookingTransitions } from '../../domain
 
 /** Contrato de bookings para el pago (CP3.4): leer la reserva pagable y sus transiciones por pago (§7.1). */
 export type { BookingTransitions as BookingPaymentTransitions, PayableBooking } from '../../domain/bookings/repositories/bookings.js';
+
+/** B4 (DEC-04, DEC-05, DEC-06): reservas vivas de una empresa o de un personal, y su marca de revisión. */
+export type { ActiveBooking, ReviewReason } from '../../domain/bookings/repositories/booking-lifecycle.js';
+export { REVIEW_REASONS } from '../../domain/bookings/repositories/booking-lifecycle.js';
+
+export interface BookingLifecycleService {
+  /** `confirmada`, `en_camino` y `en_ejecucion` de la empresa, bloqueadas hasta el fin de la transacción. */
+  activeOfCompany(companyId: string, tx: Transaction): Promise<ActiveBooking[]>;
+  /** Política `cancelar`: cancela las `confirmada` de la empresa con reembolso total (la misma vía que la intervención) y avisa a cada hogar. */
+  cancelConfirmedOfCompany(companyId: string, reason: string, tx: Transaction): Promise<{ bookingId: string; code: string }[]>;
+  activeOfStaff(staffId: string, tx?: Transaction): Promise<ActiveBooking[]>;
+  /** `forzar` del administrador: las `confirmada` del personal quedan con `requiere_revision` (`personal_forzado`) y se avisa. */
+  flagStaffBookings(staffId: string, tx: Transaction): Promise<ActiveBooking[]>;
+}
+
+/** Tarea del worker (DEC-06): marca las reservas atrasadas sin cambiar su estado. */
+export interface OverdueBookingsReview {
+  run(): Promise<{ reviewed: number; marked: number }>;
+}
