@@ -406,6 +406,7 @@ export function createContainer(config: Config): Container {
           skills: new StaffSkillsPg(pool),
           workload: new StaffBookingsPg(pool, cipher),
           openVerification: (staffId, documents, tx) => staffVerifications.open(staffId, documents, tx),
+          replacePendingDocuments: (staffId, documents, tx) => staffVerifications.replacePendingDocuments(staffId, documents, tx),
           verificationHistory: (staffId, tx) => staffVerifications.history(staffId, tx),
           storage: adapters.storage,
           fileInspector,

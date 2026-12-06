@@ -1,15 +1,9 @@
 -- =====================================================================
---  M-018 · Exclusión de cupos solapados (DB-006, BE-012; ORDEN-CC-BACKEND-2 B5.3)
+--  Exclusión de cupos solapados
 --
 --  Una empresa no puede tener dos cupos que se solapan: `exclude using gist (id_empresa with =, tstzrange(inicio, fin) with &&)`.
 --  El rango es semiabierto: un cupo que termina a las 13:00 y otro que empieza a las 13:00 no se solapan. Requiere la
 --  extensión `btree_gist` (en el esquema `extensions` de Supabase).
---
---  ANTES comprueba que los cupos actuales no se solapan; si hay solapes, se detiene con el listado y NO cambia nada: consultar
---  a Randy (la orden pide medirlo antes de aplicar). La API traduce la violación a 409 `slot_overlap`.
---
---  Cómo aplicarla: pegar completa en el SQL Editor (rol postgres), solo con la orden expresa de Randy. Es idempotente.
---  Reversa: db/migrations/reverse/M-018_slot_overlap_exclusion.reverse.sql
 -- =====================================================================
 
 begin;

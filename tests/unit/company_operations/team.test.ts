@@ -88,6 +88,13 @@ function service() {
       },
       setSchedule: async (id, s) => { schedules.set(id, [...s]); },
     },
+    replacePendingDocuments: async (staffId, documents) => {
+      const current = verifications.find((v) => v.staffId === staffId);
+      if (!current) return null;
+      const old = current.documents.map((d) => d.storagePath);
+      current.documents = documents;
+      return old;
+    },
     openVerification: async (staffId, documents) => { verifications.push({ staffId, documents }); return `v-${verifications.length}`; },
     verificationHistory: async (id) => verifications.filter((v) => v.staffId === id).map((v, i) => ({
       verificationId: `v-${i}`, state: 'pendiente' as const, observations: null, submittedAt: new Date(), decidedAt: null, documentTypes: v.documents.map((d) => d.type),
@@ -170,6 +177,21 @@ describe('equipo de la empresa', () => {
     expect(result.verificationStatus).toBe('pendiente');
     expect(verifications.map((v) => v.staffId)).toEqual(['s-rechazado']);
     expect(events.map((e) => e.eventType)).toEqual(['verificacion_pendiente']);
+  });
+
+  it('PB-23 · PR-42-006b · con una verificación pendiente el reenvío reemplaza los documentos de esa verificación: no abre otra, no avisa de nuevo y borra los archivos anteriores [D-31, RF-12]', async () => {
+    const svc = service();
+    const created = await svc.createStaff(actor, { ...newStaff }, await docs());
+    const firstFiles = [...storage.files.keys()];
+    expect(firstFiles).toHaveLength(2);
+    events.length = 0;
+    const result = await svc.resubmitStaffDocuments(actor, created.staffId, await docs());
+    expect(result.verificationStatus).toBe('pendiente');
+    expect(verifications).toHaveLength(1);
+    expect(events).toEqual([]);
+    const current = [...storage.files.keys()];
+    expect(current).toHaveLength(2);
+    expect(current.some((k) => firstFiles.includes(k))).toBe(false);
   });
 
   it('PR-102-003 · el personal cambia su propia disponibilidad (la empresa lo ve); con una reserva en camino o en ejecución no pasa a no_disponible ni a vacaciones (409) pero sí a disponible; otros roles → 404 [CO-2]', async () => {

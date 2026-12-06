@@ -30,6 +30,24 @@ export class StaffVerificationsPg extends PgRepository implements StaffVerificat
     return verificationId;
   }
 
+  async replacePendingDocuments(staffId: string, documents: readonly StaffVerificationDocument[], tx: Transaction): Promise<string[] | null> {
+    const pending = (await this.query<{ id: string }>(tx,
+      `select id_verificacion_personal as id from public.verificacion_personal
+        where id_personal = $1 and estado_verificacion = 'pendiente' for update`, [staffId])).rows[0];
+    if (!pending) return null;
+    const old = await this.query<{ archivo_url: string }>(tx,
+      'delete from public.documento_verificacion_personal where id_verificacion_personal = $1 returning archivo_url', [pending.id]);
+    for (const d of documents) {
+      await this.query(tx,
+        `insert into public.documento_verificacion_personal (id_verificacion_personal, tipo, archivo_url)
+         values ($1, $2::public.tipo_documento_verificacion, $3)`,
+        [pending.id, d.type, this.cipher.encrypt(d.storagePath, STAFF_DOCUMENT_PATH_CONTEXT)]);
+    }
+    // Un envío nuevo reinicia la fecha: la lista de pendientes la ordena por ella.
+    await this.query(tx, 'update public.verificacion_personal set fecha_envio = now() where id_verificacion_personal = $1', [pending.id]);
+    return old.rows.map((r) => this.cipher.decrypt(r.archivo_url, STAFF_DOCUMENT_PATH_CONTEXT));
+  }
+
   async history(staffId: string, tx?: Transaction): Promise<VerificationRecord[]> {
     // Solo el tipo de cada documento: la ruta (cifrada) nunca sale de aquí (RS-15).
     const r = await this.query<{

@@ -1,15 +1,11 @@
 -- =====================================================================
---  M-020 · Índices recomendados (DB-014; ORDEN-CC-BACKEND-2 B5.12)
---  (nombre en la orden: M-020_indices.sql)
+--  Índices recomendados
 --
 --    · bitacora_auditoria (entidad_afectada, id_entidad_afectada, fecha_creacion desc)   historial de un registro (WEB-013)
 --    · interno.parametro (id_administrador)                                                asesor de Supabase (llave foránea)
 --    · pago (estado_liquidacion) where estado = 'aprobado'                                 liquidaciones y "por liquidar"
 --    · ticket_soporte (estado_ticket, sla_vencimiento)                                     filtro y aviso de SLA
 --    · reserva (id_personal, estado_reserva) where id_personal is not null                 asignaciones activas del personal
---
---  Cómo aplicarla: pegar completa en el SQL Editor (rol postgres), solo con la orden expresa de Randy. Es idempotente.
---  Reversa: db/migrations/reverse/M-020_indexes.reverse.sql
 -- =====================================================================
 
 begin;
