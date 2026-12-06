@@ -168,7 +168,7 @@ describe('equipo de la empresa contra Supabase real', () => {
     expect(await status()).toMatchObject({ estado_cuenta: 'suspendida', id_auth: null });
   }, 120_000);
 
-  it('PR-42-015 · documentos: un personal verificado no los reemplaza (409); uno rechazado reenvía y abre una verificación nueva y vuelve a pendiente [D-31, RF-12]', async () => {
+  it('PB-23 · PR-42-015 · documentos: un personal verificado no los reemplaza (409); con una verificación pendiente un segundo envío es 409 y no crea otra; uno rechazado reenvía y abre una verificación nueva y vuelve a pendiente [D-31, RF-12]', async () => {
     const company = await run.factory.certifiedCompany();
     const h = await auth(company);
     const verified = await run.factory.verifiedStaff(company);
@@ -180,6 +180,11 @@ describe('equipo de la empresa contra Supabase real', () => {
 
     const { res } = await createStaff(company);
     const staffId: string = res.body.idPersonal;
+    // PB-23: ya hay una verificación pendiente; un segundo envío no abre otra (M-019).
+    const second = await attach(staffId);
+    expect(second.status).toBe(409);
+    expect(second.body.error.codigo).toBe('verification_pending');
+    expect((await run.pool.query<{ n: number }>('select count(*)::int as n from public.verificacion_personal where id_personal = $1', [staffId])).rows[0]!.n).toBe(1);
     await run.pool.query("update public.personal set estado_verificacion = 'rechazada' where id_personal = $1", [staffId]);
     // M-019: solo una verificación pendiente por personal; la anterior se decide antes de reenviar.
     const admin = await run.factory.admin('operaciones');

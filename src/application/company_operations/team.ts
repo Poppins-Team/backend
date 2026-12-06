@@ -232,6 +232,10 @@ export function createTeamService(deps: TeamDeps): TeamService {
     if (member.verificationStatus === 'aprobada') {
       throw new Conflict('El personal ya está verificado: sus documentos no se reemplazan', 'staff_verified');
     }
+    // PB-23 (M-019): una sola verificación pendiente por personal; el reenvío no abre otra ni sube archivos.
+    if (member.verificationStatus === 'pendiente') {
+      throw new Conflict('El personal ya tiene una verificación pendiente de decisión', 'verification_pending');
+    }
     const inspected = await inspectDocuments(documents);
     const uploaded: string[] = [];
     try {

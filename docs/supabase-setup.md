@@ -236,3 +236,4 @@ Lo que queda por hacer fuera del código. Ninguno bloquea la entrega de la OC-1.
 - **Leaked password protection** (Auth → Passwords): es un ajuste del panel de Supabase, no de la base. Actívelo ahí; el backend no lo cambia.
 - **`pg_net`**: no se mueve de esquema; el aviso del asesor de seguridad es conocido y se acepta.
 - **Base local de pruebas**: `npx supabase start -x studio,mailpit,imgproxy,edge-runtime,logflare,vector,postgres-meta,supavisor`, luego `npm run test:base-local` (aplica el esquema y las migraciones M-000b a M-020 en orden) y `npx vitest run` con `.env.test`. Al terminar, `npx supabase stop`.
+- **Realtime local**: al arrancar la pila, Realtime resiembra `private_only = false` y guarda el valor en caché unos minutos aunque `npm run test:base-local` lo ponga en `true`; la prueba `PR-73-001` puede fallar justo después de arrancar. Espere unos minutos y vuelva a correrla.

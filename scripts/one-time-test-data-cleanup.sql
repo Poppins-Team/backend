@@ -5,7 +5,8 @@
 --  QUÉ HACE (todo dentro de una transacción):
 --    1. borra la bitácora de los administradores `@pruebas.poppins.invalid`;
 --    2. borra esos administradores (solo los que ninguna otra tabla referencia: verificaciones y tickets);
---    3. borra los consentimientos de prueba (`version_politica` = 'prueba-…') y los de los usuarios de Auth de ese dominio;
+--    3. borra los consentimientos de prueba (`version_politica` = 'prueba-…'), los de los usuarios de Auth de ese dominio y
+--       los que quedaron sin `id_auth` con canal `app` (los que dejan las pruebas de la política de privacidad, PB-28);
 --    4. borra los usuarios de Auth de ese dominio que ningún perfil usa.
 --  NO TOCA: cuentas `@demo.poppins.invalid` ni cuentas reales (el dominio `.invalid` está reservado y no existe en la vida
 --  real). Los conteos antes y después se muestran al final: van al PR.
@@ -18,6 +19,11 @@
 --    3. Pegarlo COMPLETO en el SQL Editor con el rol propietario (postgres). Para ensayarlo sin cambiar nada, cambie la
 --       última línea `commit;` por `rollback;`: los conteos de "despues" se calculan igual dentro de la transacción.
 --    4. Guardar el resultado de la consulta final (conteos antes y después) en el PR.
+--
+--  ATENCIÓN, SOLO VALE ANTES DEL LANZAMIENTO: el borrado de consentimientos con `id_auth` nulo y canal `app` supone que todos
+--  son de pruebas. Después del lanzamiento un consentimiento sin `id_auth` puede ser la prueba legal de un usuario real que
+--  borró su cuenta (la FK es `on delete set null` justamente para conservarlo): este criterio NO debe volver a usarse.
+--  Es una limpieza solo del propietario; nunca va en el script que corre como `poppins_api` (`clean-test-data.ts`).
 --
 --  `poppins_api` no puede borrar la bitácora ni los consentimientos (solo agregado): por eso esto corre con el propietario,
 --  fuera de la API. Ninguna prueba automática vuelve a escribir en "Database" (B1.1).
@@ -43,7 +49,8 @@ insert into _limpieza_pruebas (concepto, antes) values
   ('bitácora de administradores de pruebas',(select count(*) from public.bitacora_auditoria b join _admins_prueba a using (id_administrador))),
   ('consentimientos (todos)',               (select count(*) from interno.consentimiento)),
   ('consentimientos de pruebas',            (select count(*) from interno.consentimiento
-                                              where version_politica like 'prueba-%' or id_auth in (select id from _auth_prueba))),
+                                              where version_politica like 'prueba-%' or id_auth in (select id from _auth_prueba)
+                                                 or (id_auth is null and canal = 'app'))),
   ('usuarios de Auth (todos)',              (select count(*) from auth.users)),
   ('usuarios de Auth de pruebas',           (select count(*) from _auth_prueba));
 
@@ -63,7 +70,8 @@ delete from public.administrador ad
 
 -- 3. Consentimientos de pruebas ---------------------------------------------------------------------------------------
 delete from interno.consentimiento
- where version_politica like 'prueba-%' or id_auth in (select id from _auth_prueba);
+ where version_politica like 'prueba-%' or id_auth in (select id from _auth_prueba)
+    or (id_auth is null and canal = 'app'); -- solo antes del lanzamiento (ver la advertencia del encabezado)
 
 -- 4. Usuarios de Auth de pruebas que ningún perfil usa ------------------------------------------------------------------
 delete from auth.users u
@@ -84,7 +92,7 @@ update _limpieza_pruebas set despues = case concepto
                                                        join public.administrador a using (id_administrador)
                                                       where lower(a.correo) like '%@pruebas.poppins.invalid')
   when 'consentimientos (todos)'                then (select count(*) from interno.consentimiento)
-  when 'consentimientos de pruebas'             then (select count(*) from interno.consentimiento where version_politica like 'prueba-%')
+  when 'consentimientos de pruebas'             then (select count(*) from interno.consentimiento where version_politica like 'prueba-%' or (id_auth is null and canal = 'app'))
   when 'usuarios de Auth (todos)'               then (select count(*) from auth.users)
   when 'usuarios de Auth de pruebas'            then (select count(*) from auth.users where lower(email) like '%@pruebas.poppins.invalid')
 end;
