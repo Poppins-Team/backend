@@ -45,6 +45,8 @@ export { STAFF_DOCUMENT_TYPES, type StaffDocumentType, type StaffVerificationDoc
 
 /** Abre una verificación `pendiente` del personal con sus documentos (D-31: cada envío es una fila nueva). */
 export type OpenStaffVerification = (staffId: string, documents: readonly StaffVerificationDocument[], tx: Transaction) => Promise<string>;
+/** Cambia los documentos de la verificación pendiente del personal; devuelve las rutas reemplazadas, o null si no hay pendiente. */
+export type ReplaceStaffVerificationDocuments = (staffId: string, documents: readonly StaffVerificationDocument[], tx: Transaction) => Promise<string[] | null>;
 /** Historial de verificación del personal, sin las rutas de los documentos. */
 export type StaffVerificationHistory = (staffId: string, tx?: Transaction) => Promise<VerificationRecord[]>;
 

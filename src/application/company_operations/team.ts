@@ -5,7 +5,7 @@ import type { UnitOfWork } from '../../domain/common/unit-of-work.js';
 import type { ActorContext } from '../../domain/identity/actor.js';
 import { Conflict, ValidationError, NotFound } from '../../shared/errors.js';
 import {
-  STAFF_DOCUMENT_TYPES, type OpenStaffVerification, type StaffDocumentType, type StaffVerificationDocument, type StaffVerificationHistory,
+  STAFF_DOCUMENT_TYPES, type OpenStaffVerification, type ReplaceStaffVerificationDocuments, type StaffDocumentType, type StaffVerificationDocument, type StaffVerificationHistory,
 } from '../administration/contract.js';
 import type { EnqueueEvent } from '../audit/contract.js';
 import type { StaffWorkload } from '../bookings/contract.js';
@@ -19,6 +19,7 @@ export interface TeamDeps {
   skills: CatalogStaffSkills;
   workload: StaffWorkload;
   openVerification: OpenStaffVerification;
+  replacePendingDocuments: ReplaceStaffVerificationDocuments;
   verificationHistory: StaffVerificationHistory;
   storage: Pick<FileStorage, 'upload' | 'delete' | 'signedUrl'>;
   fileInspector: FileInspector;
@@ -232,15 +233,19 @@ export function createTeamService(deps: TeamDeps): TeamService {
     if (member.verificationStatus === 'aprobada') {
       throw new Conflict('El personal ya está verificado: sus documentos no se reemplazan', 'staff_verified');
     }
-    // PB-23 (M-019): una sola verificación pendiente por personal; el reenvío no abre otra ni sube archivos.
-    if (member.verificationStatus === 'pendiente') {
-      throw new Conflict('El personal ya tiene una verificación pendiente de decisión', 'verification_pending');
-    }
     const inspected = await inspectDocuments(documents);
     const uploaded: string[] = [];
+    let replaced: string[] = [];
     try {
       const docs = await uploadDocuments(companyId, inspected, uploaded);
       await deps.unitOfWork.run(async (tx) => {
+        // PB-23 (M-019): una sola verificación pendiente por personal. Con una pendiente, el reenvío cambia sus documentos
+        // (no abre otra ni vuelve a avisar); si no hay, abre una nueva.
+        const previous = member.verificationStatus === 'pendiente' ? await deps.replacePendingDocuments(staffId, docs, tx) : null;
+        if (previous) {
+          replaced = previous;
+          return;
+        }
         await deps.openVerification(staffId, docs, tx);
         await deps.people.markVerificationPending(companyId, staffId, tx);
         await deps.enqueue({ eventType: 'verificacion_pendiente', aggregate: 'personal', aggregateId: staffId }, tx);
@@ -249,6 +254,8 @@ export function createTeamService(deps: TeamDeps): TeamService {
       await compensateFiles(uploaded);
       throw e;
     }
+    // Los archivos reemplazados ya no los referencia nadie; si no se pueden borrar quedan huérfanos pero inaccesibles (bucket privado).
+    if (replaced.length > 0) await deps.storage.delete(DOCUMENTS_BUCKET, replaced).catch(() => undefined);
     return detail(companyId, staffId);
   }
 }

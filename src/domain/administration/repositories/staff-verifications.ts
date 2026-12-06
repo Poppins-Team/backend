@@ -14,6 +14,11 @@ export interface StaffVerificationDocument {
 /** Verificaciones del personal (módulo administration, mandato **LE**). Cada envío es una fila nueva (D-31). */
 export interface StaffVerifications {
   open(staffId: string, documents: readonly StaffVerificationDocument[], tx: Transaction): Promise<string>;
+  /**
+   * B5.4 (M-019): con una verificación pendiente, el reenvío no abre otra: cambia los documentos de esa misma. Devuelve las
+   * rutas descifradas de los documentos reemplazados (para borrarlas del almacén) o null si no hay verificación pendiente.
+   */
+  replacePendingDocuments(staffId: string, documents: readonly StaffVerificationDocument[], tx: Transaction): Promise<string[] | null>;
   history(staffId: string, tx?: Transaction): Promise<VerificationRecord[]>;
   /** Bloquea un envío para decidirlo. `latest`: si es el envío más reciente de ese personal. Null si no existe. */
   lockForDecision(verificationId: string, tx: Transaction): Promise<{ staffId: string; state: VerificationRecord['state']; latest: boolean } | null>;
