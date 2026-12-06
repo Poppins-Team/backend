@@ -22,10 +22,8 @@ export function createAdminBookingQueryService(deps: AdminBookingQueryDeps): Adm
       const { page, limit, offset } = normalizePagination({
         ...(q.page !== undefined ? { page: q.page } : {}), ...(q.limit !== undefined ? { limit: q.limit } : {}),
       });
-      const r = await deps.queries.list({
-        ...(q.state ? { state: q.state } : {}), ...(q.companyId ? { companyId: q.companyId } : {}),
-        ...(q.from ? { from: q.from } : {}), ...(q.to ? { to: q.to } : {}), ...(q.code ? { code: q.code } : {}),
-      }, { limit, offset });
+      const { page: _page, limit: _limit, ...filter } = q;
+      const r = await deps.queries.list(filter, { limit, offset });
       return { items: r.items, page, limit, total: r.total };
     },
 

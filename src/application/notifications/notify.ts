@@ -1,6 +1,6 @@
 import type { PushRecipient, DeliveryStatus, PushService } from '../../domain/notifications/ports.js';
 import type { NotificationRecipients, Notifications, Recipient } from '../../domain/notifications/repositories/notifications.js';
-import type { NotificationEvent, NotificationPreferences } from '../../domain/notifications/repositories/preferences.js';
+import type { NotificationEvent, NotificationKind, NotificationPreferences } from '../../domain/notifications/repositories/preferences.js';
 import type { Logger } from '../../shared/log.js';
 import type { DomainEvent, Notify } from './contract.js';
 
@@ -22,8 +22,17 @@ interface Message {
 /** Eventos cuyo agregado es una reserva: su aviso lleva `idReserva` para que la app abra la pantalla correcta (DC-13). */
 const BOOKING_EVENTS: ReadonlySet<string> = new Set([
   'reserva_confirmada', 'pago_procesado', 'personal_asignado', 'personal_en_camino', 'servicio_iniciado',
-  'servicio_completado', 'reserva_cancelada', 'reembolso_procesado',
+  'servicio_completado', 'reserva_cancelada', 'reembolso_procesado', 'reserva_requiere_revision',
 ]);
+
+/** Motivos de la marca de revisión (M-016), en palabras para el aviso. */
+const REVIEW_REASON_TEXT: Readonly<Record<string, string>> = {
+  sin_personal_24h: 'sigue sin personal asignado a menos de 24 horas del servicio',
+  sin_recepcion_12h: 'el personal no ha confirmado la recepción a menos de 12 horas del servicio',
+  sin_salida_30min: 'nadie salió hacia el servicio pasada la hora acordada',
+  excede_duracion: 'el servicio se pasó de la duración estimada',
+  personal_forzado: 'el personal asignado fue suspendido o eliminado por un administrador',
+};
 
 const household = (id: string): Recipient => ({ type: 'usuario', id });
 const managers = (ids: readonly string[]): Recipient[] => ids.map((id) => ({ type: 'responsable', id }));
@@ -38,7 +47,7 @@ const PUSH_TYPE: Readonly<Record<Recipient['type'], PushRecipient['type']>> = {
  * `estado_envio = silenciado` (los demás roles siempre reciben el push).
  */
 export function createNotify(deps: NotifyDeps): Notify {
-  async function messagesFor(e: DomainEvent): Promise<{ event: NotificationEvent; messages: Message[] } | null> {
+  async function messagesFor(e: DomainEvent): Promise<{ event: NotificationKind; messages: Message[] } | null> {
     const id = e.aggregateId;
     switch (e.eventType) {
       case 'reserva_confirmada': {
@@ -56,8 +65,11 @@ export function createNotify(deps: NotifyDeps): Notify {
       case 'personal_asignado': {
         const b = await deps.recipients.booking(id);
         if (!b) return null;
+        // DEC-03: al reasignar se avisa también a quien dejó de tener la reserva.
+        const previous = typeof e.payload.idPersonalAnterior === 'string' ? e.payload.idPersonalAnterior : null;
         return { event: e.eventType, messages: [
           ...(b.staffId ? [{ to: { type: 'personal' as const, id: b.staffId }, title: 'Nueva asignación', body: `Te asignaron la reserva ${b.code}. Confirma la recepción.` }] : []),
+          ...(previous && previous !== b.staffId ? [{ to: { type: 'personal' as const, id: previous }, title: 'Reserva reasignada', body: `La reserva ${b.code} pasó a otra persona del equipo.` }] : []),
           { to: household(b.householdId), title: 'Personal asignado', body: `Ya hay personal asignado a tu reserva ${b.code}.` },
         ] };
       }
@@ -107,10 +119,27 @@ export function createNotify(deps: NotifyDeps): Notify {
       case 'ticket_abierto': {
         const t = await deps.recipients.ticket(id);
         if (!t) return null;
-        const support = await deps.recipients.adminsByLevels(['soporte']);
+        // Una solicitud de categoría nueva es del catálogo: también la ve operaciones (DEC-17).
+        const support = await deps.recipients.adminsByLevels(t.type === 'solicitud_categoria' ? ['soporte', 'operaciones'] : ['soporte']);
         // Los responsables solo si el ticket es de una de sus reservas (y no lo abrió uno de ellos mismos).
         const owners = t.bookingManagerIds.filter((m) => m !== t.managerId);
         return { event: e.eventType, messages: [...admins(support), ...managers(owners)].map((to) => ({ to, title: 'Ticket abierto', body: `Se abrió el ticket ${t.code}.` })) };
+      }
+      case 'reserva_requiere_revision': {
+        // DEC-06: avisa al responsable de la empresa y a operaciones; no cambia el estado de la reserva.
+        const b = await deps.recipients.booking(id);
+        if (!b) return null;
+        const reason = typeof e.payload.motivo === 'string' ? REVIEW_REASON_TEXT[e.payload.motivo] : undefined;
+        const body = `La reserva ${b.code} requiere revisión${reason ? `: ${reason}` : ''}.`;
+        const ops = await deps.recipients.adminsByLevels(['operaciones']);
+        return { event: e.eventType, messages: [...managers(b.managerIds), ...admins(ops)].map((to) => ({ to, title: 'Reserva por revisar', body })) };
+      }
+      case 'ticket_sla_por_vencer': {
+        // DEC-07: un solo aviso por ticket, a operaciones y soporte.
+        const t = await deps.recipients.ticket(id);
+        if (!t) return null;
+        const staff = await deps.recipients.adminsByLevels(['operaciones', 'soporte']);
+        return { event: e.eventType, messages: admins(staff).map((to) => ({ to, title: 'Ticket por vencer', body: `El ticket ${t.code} vence en menos de 4 horas.` })) };
       }
       case 'verificacion_pendiente': {
         const ops = await deps.recipients.adminsByLevels(['operaciones']);
@@ -129,7 +158,7 @@ export function createNotify(deps: NotifyDeps): Notify {
     // Preferencias del hogar: una lectura por hogar destinatario (sin fila = activo).
     const muted = new Set<string>();
     for (const m of plan.messages) {
-      if (m.to.type === 'usuario' && (await deps.preferences.stored(m.to.id))[plan.event] === false) muted.add(m.to.id);
+      if (m.to.type === 'usuario' && (await deps.preferences.stored(m.to.id))[plan.event as NotificationEvent] === false) muted.add(m.to.id);
     }
     for (const m of plan.messages) {
       const id = await deps.notifications.insert({ recipient: m.to, event: plan.event, message: m.body });

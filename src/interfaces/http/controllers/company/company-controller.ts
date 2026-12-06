@@ -13,15 +13,24 @@ import {
 import { DOCUMENT_FIELDS } from '../../schemas/identity/registration.schema.js';
 import { parseBody } from '../../validation.js';
 
+/** DEC-11: solo se devuelven los últimos 4 dígitos (`•••• 1234`); el número completo no sale de la base. */
+export const maskAccount = (n: string | null): string | null => {
+  if (n === null) return null;
+  const digits = n.replace(/\D/g, '');
+  return digits.length === 0 ? null : `•••• ${digits.slice(-4)}`;
+};
+
 const toProfile = (p: CompanyProfileView) => ({
   idEmpresa: p.companyId, razonSocial: p.legalName, rnc: p.rnc, correoEmpresarial: p.businessEmail, direccionFiscal: p.fiscalAddress,
   nombreComercial: p.tradeName, descripcion: p.description, telefonoContacto: p.phone, logoUrl: p.logoUrl,
-  banco: p.bank, numeroCuenta: p.accountNumber, estado: p.status, fechaCertificacion: p.certifiedAt?.toISOString() ?? null,
+  banco: p.bank, numeroCuentaEnmascarado: maskAccount(p.accountNumber), estado: p.status, fechaCertificacion: p.certifiedAt?.toISOString() ?? null,
   tasaComision: p.commissionRate, calificacionPromedio: p.rating, totalResenas: p.totalReviews,
 });
 const toZone = (z: CompanyZone) => ({ idZona: z.zoneId, zona: z.zone, provincia: z.province, personal: z.staffCount });
-const toService = (s: OfferedService) => ({ idCategoria: s.categoryId, nombre: s.categoryName, precioCentavos: s.priceCents, duracionMinutos: s.durationMinutes });
-const toAddon = (a: OfferedAddon) => ({ idServicioAdicional: a.addonId, nombre: a.name, precioCentavos: a.priceCents });
+const toService = (s: OfferedService) => ({
+  idCategoria: s.categoryId, nombre: s.categoryName, descripcion: s.description, precioCentavos: s.priceCents, duracionMinutos: s.durationMinutes, activo: s.active,
+});
+const toAddon = (a: OfferedAddon) => ({ idServicioAdicional: a.addonId, nombre: a.name, precioCentavos: a.priceCents, activo: a.active });
 const toVerification = (v: { status: CompanyOperationalStatus; history: VerificationRecord[] }) => ({
   estado: v.status,
   historial: v.history.map((h) => ({
@@ -82,7 +91,12 @@ export const listServicesController: Handler = (svc) => async (_req, res) => {
 export const putServiceController: Handler = (svc) => async (req, res) => {
   const id = resourceId(req);
   const b = parseBody(servicePriceSchema, req);
-  res.json(toService(await svc.putService(getActor(res), id, { priceCents: b.precioCentavos, durationMinutes: b.duracionMinutos })));
+  res.json(toService(await svc.putService(getActor(res), id, {
+    ...(b.precioCentavos !== undefined ? { priceCents: b.precioCentavos } : {}),
+    ...(b.duracionMinutos !== undefined ? { durationMinutes: b.duracionMinutos } : {}),
+    ...(b.descripcion !== undefined ? { description: b.descripcion } : {}),
+    ...(b.activo !== undefined ? { active: b.activo } : {}),
+  })));
 };
 
 export const deleteServiceController: Handler = (svc) => async (req, res) => {
@@ -97,7 +111,10 @@ export const listAddonsController: Handler = (svc) => async (_req, res) => {
 export const putAddonController: Handler = (svc) => async (req, res) => {
   const id = resourceId(req);
   const b = parseBody(addonPriceSchema, req);
-  res.json(toAddon(await svc.putAddon(getActor(res), id, b.precioCentavos)));
+  res.json(toAddon(await svc.putAddon(getActor(res), id, {
+    ...(b.precioCentavos !== undefined ? { priceCents: b.precioCentavos } : {}),
+    ...(b.activo !== undefined ? { active: b.activo } : {}),
+  })));
 };
 
 export const deleteAddonController: Handler = (svc) => async (req, res) => {

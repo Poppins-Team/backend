@@ -12,7 +12,7 @@ const NOW = new Date('2026-12-01T10:00:00Z');
 const actor: ActorContext = { authId: 'auth-1', role: 'hogar', profileId: 'hogar-1', aal: 'aal1', accountStatus: 'active' };
 const input: BookingInput = { companyId: 'emp', categoryId: 'cat', slotId: 'cupo', addressId: 'dir', addonIds: ['ad-2', 'ad-1'] };
 
-function setup(options: { codes?: string[]; occupy?: boolean; slotFree?: boolean; quote?: 'ok' | 'none' | 'missing'; itbis?: number } = {}) {
+function setup(options: { codes?: string[]; occupy?: boolean; slotFree?: boolean; quote?: 'ok' | 'none' | 'missing' | 'inactive' | 'paused' | 'paused-addon'; itbis?: number } = {}) {
   const inserted: NewBooking[] = [];
   const stored = new Map<string, IdempotentRecord>();
   const codes = [...(options.codes ?? [])];
@@ -44,8 +44,10 @@ function setup(options: { codes?: string[]; occupy?: boolean; slotFree?: boolean
   };
   const supply: BookingSupply = {
     quote: async () => (options.quote === 'none' ? null : {
+      categoryName: 'Limpieza Profunda', categoryActive: options.quote !== 'inactive', servicePaused: options.quote === 'paused',
       categoryPriceCents: 150_000, durationMinutes: 120,
       addons: [{ addonId: 'ad-1', name: 'Nevera', priceCents: 25_050 }, { addonId: 'ad-2', name: 'Horno', priceCents: 30_000 }],
+      pausedAddonIds: options.quote === 'paused-addon' ? ['ad-2'] : [],
       missingAddonIds: options.quote === 'missing' ? ['ad-9'] : [],
     }),
     slotStart: async () => (options.slotFree === false ? null : new Date('2026-12-05T13:00:00Z')),
@@ -106,6 +108,7 @@ describe('agendar', () => {
   it('PR-33-003 · sin cupo → 409 cupo_no_disponible; empresa sin el servicio → 409; adicional no ofrecido → 400; dirección ajena → 404; nada se guarda [RN-10, RS-07, S9]', async () => {
     for (const [options, code, status] of [
       [{ occupy: false }, 'slot_unavailable', 409], [{ slotFree: false }, 'slot_unavailable', 409], [{ quote: 'none' as const }, 'service_unavailable', 409], [{ quote: 'missing' as const }, 'addon_not_offered', 400],
+      [{ quote: 'inactive' as const }, 'category_inactive', 409], [{ quote: 'paused' as const }, 'service_paused', 409], [{ quote: 'paused-addon' as const }, 'service_paused', 409],
     ] as const) {
       const { service, inserted, stored } = setup(options);
       await expect(service.book(actor, input, 'clave-0003')).rejects.toMatchObject({ httpStatus: status, code: code });

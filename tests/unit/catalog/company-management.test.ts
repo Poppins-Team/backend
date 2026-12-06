@@ -44,10 +44,10 @@ function companies(): CompanyAdmin {
       return 'deleted';
     },
     zoneBelongs: async (id, zoneId) => zones.get(zoneId)?.companyId === id,
-    services: async () => [{ categoryId: 'cat-1', categoryName: 'General', priceCents: 100_000, durationMinutes: 120 }],
+    services: async () => [{ categoryId: 'cat-1', categoryName: 'General', description: null, priceCents: 100_000, durationMinutes: 120, active: true }],
     upsertService: async (_id, categoryId) => (categoryId === 'cat-1' ? 'ok' : 'no_category'),
     deleteService: async (_id, categoryId) => categoryId === 'cat-1',
-    addons: async () => [{ addonId: 'ad-1', name: 'Nevera', priceCents: 30_000 }],
+    addons: async () => [{ addonId: 'ad-1', name: 'Nevera', priceCents: 30_000, active: true }],
     upsertAddon: async (_id, addonId) => (addonId === 'ad-1' ? 'ok' : 'no_addon'),
     deleteAddon: async (_id, addonId) => addonId === 'ad-1',
   };
@@ -118,7 +118,7 @@ describe('gestión de la empresa', () => {
     expect(await svc.putService(actor, 'cat-1', { priceCents: 100_000, durationMinutes: 120 })).toMatchObject({ categoryId: 'cat-1' });
     await expect(svc.putService(actor, 'cat-9', { priceCents: 1, durationMinutes: 60 })).rejects.toMatchObject({ httpStatus: 404, code: 'category_not_found' });
     await expect(svc.deleteService(actor, 'cat-9')).rejects.toMatchObject({ httpStatus: 404, code: 'service_not_found' });
-    await expect(svc.putAddon(actor, 'ad-9', 1)).rejects.toMatchObject({ httpStatus: 404, code: 'addon_not_found' });
+    await expect(svc.putAddon(actor, 'ad-9', { priceCents: 1 })).rejects.toMatchObject({ httpStatus: 404, code: 'addon_not_found' });
     await expect(svc.deleteAddon(actor, 'ad-9')).rejects.toMatchObject({ httpStatus: 404 });
   });
 

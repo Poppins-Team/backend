@@ -64,6 +64,7 @@ export function paymentHistoryController(history: PaymentHistoryService): Reques
         idPago: p.paymentId, idReserva: p.bookingId, codigoReserva: p.bookingCode, estado: p.state,
         montoCobradoCentavos: p.chargedCents, montoReembolsadoCentavos: p.refundedCents, metodoPago: p.methodType,
         ultimosDigitos: p.lastDigits, marca: p.brand, fechaTransaccion: p.transactionDate?.toISOString() ?? null, fechaCreacion: p.createdAt.toISOString(),
+        ...(p.company ? { empresa: { idEmpresa: p.company.companyId, nombreComercial: p.company.tradeName } } : {}),
       })),
       pagina: page.page, limite: page.limit, total: page.total,
     });

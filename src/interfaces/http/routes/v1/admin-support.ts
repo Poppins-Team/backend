@@ -22,7 +22,11 @@ export function adminSupportRoutes(cases: UseCases): RouteDefinition[] {
     r('post', '/admin/tickets/:id/asignar', assignTicketController(support)),
     r('post', '/admin/tickets/:id/mensajes', replyTicketAdminController(support)),
     r('post', '/admin/tickets/:id/resolver', resolveTicketController(support)),
-    r('post', '/admin/reservas/:id/cancelar', cancelBookingAdminController(cases.admin.bookings), true),
+    // B3: cancelar con reembolso total es de superadmin y operaciones (`manage_bookings`); soporte y finanzas solo consultan.
+    route({
+      method: 'post', path: '/admin/reservas/:id/cancelar', roles, levels: levelsFor('manage_bookings'), aal2: true, sensitive: true,
+      handler: cancelBookingAdminController(cases.admin.bookings),
+    }),
     r('get', '/admin/resenas', listReviewsAdminController(cases.admin.moderation)),
     r('post', '/admin/resenas/:id/moderar', moderateReviewController(cases.admin.moderation)),
     r('get', '/admin/incidencias', listIncidentsAdminController(support)),

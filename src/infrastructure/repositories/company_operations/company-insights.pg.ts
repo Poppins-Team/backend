@@ -21,10 +21,10 @@ export class CompanyInsightsPg extends PgRepository implements CompanyInsightsQu
     const inRange = 'r.id_empresa = $1 and r.fecha_hora >= $2 and r.fecha_hora < $3';
     const [byCategory, money, trend, punctuality, repurchase] = await Promise.all([
       this.query<{ id_categoria: string; nombre: string; n: number }>(undefined,
-        `select r.id_categoria, c.nombre, count(*)::int as n
-           from public.reserva r join public.categoria_servicio c using (id_categoria)
+        `select r.id_categoria, r.categoria_nombre as nombre, count(*)::int as n
+           from public.reserva r
           where ${inRange} and r.estado_reserva = 'completada'
-          group by r.id_categoria, c.nombre order by n desc, c.nombre`, params),
+          group by r.id_categoria, r.categoria_nombre order by n desc, r.categoria_nombre`, params),
       this.query<{ bruto: string; neto: string; comision: string; reembolsado: string; pagadas: number }>(undefined,
         `select coalesce(sum(p.monto_cobrado - p.monto_reembolsado), 0) as bruto, coalesce(sum(p.monto_neto), 0) as neto,
                 coalesce(sum(p.comision_poppins), 0) as comision, coalesce(sum(p.monto_reembolsado), 0) as reembolsado,

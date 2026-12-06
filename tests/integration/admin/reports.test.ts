@@ -24,6 +24,8 @@ afterAll(async () => {
 }, 180_000);
 
 const api = (path: string) => `/api/v1${path}`;
+/** Un código de categoría válido (minúsculas, dígitos y guion bajo) y único por corrida. */
+const categoryCode = (suffix: string) => `t_${run.runId}_${suffix}`.toLowerCase().replace(/[^a-z0-9_]/g, '_').slice(-40);
 const bearer = async (a: TestAccount) => ({ Authorization: `Bearer ${(await run.factory.session(a)).accessToken}` });
 
 describe('reportes, catálogo y bitácora contra Supabase real', () => {
@@ -31,7 +33,7 @@ describe('reportes, catálogo y bitácora contra Supabase real', () => {
     const operations = await run.factory.admin('operaciones');
     const h = await bearer(operations);
     const name = `=HIPERVINCULO("x"), señal ${run.runId}`;
-    const created = await request(app).post(api('/admin/categorias')).set(h).send({ nombre: name });
+    const created = await request(app).post(api('/admin/categorias')).set(h).send({ nombre: name, codigo: categoryCode('formula') });
     expect(created.status).toBe(201);
     run.registry.addRow('public.categoria_servicio', created.body.idCategoria);
 
@@ -40,7 +42,7 @@ describe('reportes, catálogo y bitácora contra Supabase real', () => {
     const a = await run.factory.booking('completada', { company, priceCents: 150_000 });
     const b = await run.factory.booking('completada', { company, priceCents: 90_000 });
     for (const x of [a, b]) {
-      await run.pool.query('update public.reserva set id_categoria = $2 where id_reserva = $1', [x.bookingId, created.body.idCategoria]);
+      await run.pool.query('update public.reserva set id_categoria = $2, categoria_nombre = $3 where id_reserva = $1', [x.bookingId, created.body.idCategoria, name]);
     }
     await run.pool.query('update public.pago set comision_poppins = 225.00, monto_neto = 1275.00 where id_pago = $1', [a.paymentId]);
     await run.pool.query('update public.pago set monto_reembolsado = 100.00 where id_pago = $1', [b.paymentId]);
@@ -70,7 +72,7 @@ describe('reportes, catálogo y bitácora contra Supabase real', () => {
     expect(busy.status).toBe(409);
     expect(busy.body.error.codigo).toBe('in_use');
 
-    const free = await request(app).post(api('/admin/categorias')).set(h).send({ nombre: `[PRUEBA ${run.runId}] Libre`, precioReferencialCentavos: 120_000 });
+    const free = await request(app).post(api('/admin/categorias')).set(h).send({ nombre: `[PRUEBA ${run.runId}] Libre`, codigo: categoryCode('libre'), precioReferencialCentavos: 120_000 });
     run.registry.addRow('public.categoria_servicio', free.body.idCategoria);
     expect((await request(app).patch(api(`/admin/categorias/${free.body.idCategoria}`)).set(h).send({ descripcion: 'Editada' })).body.descripcion).toBe('Editada');
     expect((await request(app).delete(api(`/admin/categorias/${free.body.idCategoria}`)).set(h)).status).toBe(204);
@@ -83,7 +85,7 @@ describe('reportes, catálogo y bitácora contra Supabase real', () => {
     expect((await request(app).delete(api(`/admin/servicios-adicionales/${extra.body.idServicioAdicional}`)).set(h)).status).toBe(204);
 
     const support = await run.factory.admin('soporte');
-    expect((await request(app).post(api('/admin/categorias')).set(await bearer(support)).send({ nombre: 'No' })).status).toBe(403);
+    expect((await request(app).post(api('/admin/categorias')).set(await bearer(support)).send({ nombre: 'No', codigo: 'no_permitida' })).status).toBe(403);
     const actions = (await run.pool.query<{ accion: string }>(
       'select accion from public.bitacora_auditoria where id_administrador = $1 order by fecha_creacion', [operations.profileId])).rows.map((r) => r.accion);
     expect(actions).toEqual(['crear_categoria', 'editar_categoria', 'eliminar_categoria', 'crear_servicio_adicional', 'eliminar_servicio_adicional']);

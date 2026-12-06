@@ -11,6 +11,7 @@ const iso = (d: Date | null) => d?.toISOString() ?? null;
 const toSummary = (b: AdminBookingSummary) => ({
   idReserva: b.bookingId, codigo: b.code, estado: b.state, fechaHora: b.startsAt.toISOString(), fechaCreacion: b.createdAt.toISOString(),
   idEmpresa: b.companyId, empresa: b.companyName, categoria: b.categoryName, sector: b.sector, totalCentavos: b.totalCents,
+  requiereRevision: b.requiresReview, motivoRevision: b.reviewReason,
 });
 
 /** `GET /admin/reservas` (todos los niveles, CO-4). */
@@ -19,6 +20,10 @@ export const listBookingsAdminController = (svc: AdminBookingQueryService): Requ
   const page = await svc.list(getActor(res), {
     ...(q.estado ? { state: q.estado } : {}), ...(q.idEmpresa ? { companyId: q.idEmpresa } : {}),
     ...(q.desde ? { from: q.desde } : {}), ...(q.hasta ? { to: q.hasta } : {}), ...(q.codigo ? { code: q.codigo } : {}),
+    ...(q.idCategoria ? { categoryId: q.idCategoria } : {}), ...(q.idPersonal ? { staffId: q.idPersonal } : {}), ...(q.idUsuario ? { householdId: q.idUsuario } : {}),
+    ...(q.requiereRevision ? { requiresReview: q.requiereRevision === 'true' } : {}),
+    ...(q.orden ? { sort: ({ fechaHora: 'startsAt', fechaCreacion: 'createdAt', total: 'total' } as const)[q.orden] } : {}),
+    ...(q.direccion ? { direction: q.direccion } : {}),
     ...(q.pagina !== undefined ? { page: q.pagina } : {}), ...(q.limite !== undefined ? { limit: q.limite } : {}),
   });
   res.json({ elementos: page.items.map(toSummary), pagina: page.page, limite: page.limit, total: page.total });

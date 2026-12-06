@@ -1,8 +1,9 @@
 import type { Pool } from 'pg';
 import type {
-  AccountIncident, AccountTicket, AdminAccountDetail, AdminAccountQueries, AdminAccountState, AdminAccountSummary,
+  AccountIncident, AccountTicket, AdminAccountDetail, AdminAccountFilter, AdminAccountQueries, AdminAccountState, AdminAccountSummary,
 } from '../../../domain/identity/repositories/account-queries.js';
 import type { AdminLevel, Role } from '../../../domain/identity/roles.js';
+import { orderClause } from '../../../shared/list-query.js';
 import type { Mandate } from '../../../shared/mandate.js';
 import { PgRepository } from '../pg-repository.js';
 
@@ -44,14 +45,20 @@ export class AdminAccountQueriesPg extends PgRepository implements AdminAccountQ
     super(pool);
   }
 
-  async list(filter: { role?: Role; state?: AdminAccountState; q?: string }, page: { limit: number; offset: number }): Promise<{ items: AdminAccountSummary[]; total: number }> {
+  async list(filter: AdminAccountFilter, page: { limit: number; offset: number }): Promise<{ items: AdminAccountSummary[]; total: number }> {
     // `q` se busca como texto literal (strpos), no como patrón: un % o un _ del cliente no cambian la búsqueda (RS-09).
     const where = `where ($1::text is null or c.rol = $1::text)
                      and ($2::text is null or c.estado = $2::text)
-                     and ($3::text is null or strpos(lower(c.nombres || ' ' || c.apellidos || ' ' || c.correo), lower($3::text)) > 0)`;
-    const params = [filter.role ?? null, filter.state ?? null, filter.q ?? null];
+                     and ($3::text is null or strpos(lower(c.nombres || ' ' || c.apellidos || ' ' || c.correo), lower($3::text)) > 0)
+                     and ($4::uuid is null or c.id_empresa = $4::uuid)
+                     and ($5::text is null or c.nivel = $5::text)
+                     and ($6::timestamptz is null or c.fecha_creacion >= $6::timestamptz)
+                     and ($7::timestamptz is null or c.fecha_creacion < $7::timestamptz)`;
+    const params = [filter.role ?? null, filter.state ?? null, filter.q ?? null, filter.companyId ?? null, filter.level ?? null, filter.from ?? null, filter.to ?? null];
+    const order = orderClause({ createdAt: 'c.fecha_creacion', name: "lower(c.nombres || ' ' || c.apellidos)" }, filter.sort, filter.direction,
+      'c.fecha_creacion desc, c.id', 'c.id');
     const [rows, count] = await Promise.all([
-      this.query<Row>(undefined, `select c.* from (${ACCOUNTS}) c ${where} order by c.fecha_creacion desc, c.id limit $4 offset $5`,
+      this.query<Row>(undefined, `select c.* from (${ACCOUNTS}) c ${where} order by ${order} limit $8 offset $9`,
         [...params, page.limit, page.offset]),
       this.query<{ n: number }>(undefined, `select count(*)::int as n from (${ACCOUNTS}) c ${where}`, params),
     ]);

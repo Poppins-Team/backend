@@ -1,3 +1,4 @@
+import type { DateRange, SortDirection } from '../../../shared/list-query.js';
 import type { AdminLevel, Role } from '../roles.js';
 
 /**
@@ -47,8 +48,18 @@ export interface AdminAccountDetail extends AdminAccountSummary {
   incidents: AccountIncident[];
 }
 
+export interface AdminAccountFilter extends DateRange {
+  role?: Role;
+  state?: AdminAccountState;
+  q?: string;
+  companyId?: string;
+  level?: AdminLevel;
+  sort?: 'createdAt' | 'name';
+  direction?: SortDirection;
+}
+
 /** Cuentas vistas por el administrador (módulo identity, mandato **L**, CP6.2). */
 export interface AdminAccountQueries {
-  list(filter: { role?: Role; state?: AdminAccountState; q?: string }, page: { limit: number; offset: number }): Promise<{ items: AdminAccountSummary[]; total: number }>;
+  list(filter: AdminAccountFilter, page: { limit: number; offset: number }): Promise<{ items: AdminAccountSummary[]; total: number }>;
   detail(role: Role, profileId: string): Promise<AdminAccountDetail | null>;
 }

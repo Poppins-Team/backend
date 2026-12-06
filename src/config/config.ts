@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isLoopbackDatabaseUrl } from '../shared/database-url.js';
 
 /**
  * Configuración validada al iniciar (CP1.2). Si falta una variable o es inválida, la API no arranca y el error
@@ -26,6 +27,8 @@ export interface Config {
     enRouteCancellationPenalty: number;
     punctualityToleranceMinutes: number;
   };
+  /** B5.11: versión vigente de la política de privacidad; quien aceptó una anterior debe volver a aceptar. */
+  privacyPolicyVersion: string;
   /** Llaves = valores del enum prioridad_ticket de la base. */
   slaHours: { alta?: number; media?: number; baja?: number };
   auth: { confirmEmailOnCreate: boolean };
@@ -115,6 +118,7 @@ const schema = z
     CONFIRMED_CANCELLATION_PENALTY: percentage(15),
     EN_ROUTE_CANCELLATION_PENALTY: percentage(30),
     /** CP4.5: minutos de gracia tras la hora agendada para contar una llegada como puntual. */
+    PRIVACY_POLICY_VERSION: z.string().trim().min(1).max(50).default('1.0'),
     PUNCTUALITY_TOLERANCE_MINUTES: z.coerce.number({ error: 'debe ser un número' }).int().min(0).max(240).default(15),
 
     SLA_HOURS_HIGH: optionalHours,
@@ -146,7 +150,9 @@ const schema = z
     if (!v.JWT_JWKS_URL && !v.JWT_SECRET) {
       ctx.addIssue({ code: 'custom', path: ['JWT_JWKS_URL'], message: 'falta: se necesita JWT_JWKS_URL o JWT_SECRET' });
     }
-    if (!v.DATABASE_CA_PATH && !v.DATABASE_CA) {
+    // Una base en este mismo equipo (base local de pruebas) no necesita certificado, salvo en producción.
+    const localDatabase = v.NODE_ENV !== 'production' && isLoopbackDatabaseUrl(v.DATABASE_URL);
+    if (!v.DATABASE_CA_PATH && !v.DATABASE_CA && !localDatabase) {
       ctx.addIssue({ code: 'custom', path: ['DATABASE_CA_PATH'], message: 'falta: se necesita DATABASE_CA_PATH o DATABASE_CA' });
     }
     if (v.DATABASE_CA !== undefined && !/-----BEGIN CERTIFICATE-----[\s\S]+-----END CERTIFICATE-----/.test(unescapePem(v.DATABASE_CA))) {
@@ -223,6 +229,7 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     },
     encryptionKey: Buffer.from(v.ENCRYPTION_KEY, 'base64'),
     http: { corsOrigins: v.CORS_ORIGINS, globalRateLimitPerMinute: v.GLOBAL_RATE_LIMIT_PER_MINUTE, trustProxy: v.TRUST_PROXY },
+    privacyPolicyVersion: v.PRIVACY_POLICY_VERSION,
     business: {
       defaultCommission: v.DEFAULT_COMMISSION,
       itbisRate: v.ITBIS_RATE,

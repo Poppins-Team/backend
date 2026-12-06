@@ -33,8 +33,8 @@ const iso = z.string().describe('Fecha ISO 8601');
 export const categoriesSchema = z
   .object({
     elementos: z.array(z.object({
-      idCategoria: z.uuid(), nombre: z.string(), descripcion: z.string().nullable(),
-      precioReferencialCentavos: z.number().int().nullable(), duracionReferencialMinutos: z.number().int().nullable(),
+      idCategoria: z.uuid(), nombre: z.string(), descripcion: z.string().nullable(), codigo: z.string().optional(),
+      precioReferencialCentavos: z.number().int().nullable().optional(), duracionReferencialMinutos: z.number().int().nullable().optional(),
     })),
   })
   .meta({ id: 'Categorias' });
@@ -66,7 +66,7 @@ export const companyDetailSchema = z
   .object({
     idEmpresa: z.uuid(), nombreComercial: z.string(), descripcion: z.string().nullable(), logoUrl: z.string().nullable(),
     calificacion: z.number(), totalResenas: z.number().int(),
-    servicios: z.array(z.object({ idCategoria: z.uuid(), categoria: z.string(), precioCentavos: z.number().int(), duracionMinutos: z.number().int() })),
+    servicios: z.array(z.object({ idCategoria: z.uuid(), categoria: z.string(), descripcion: z.string().nullable().optional(), precioCentavos: z.number().int(), duracionMinutos: z.number().int() })),
     adicionales: z.array(z.object({ idServicioAdicional: z.uuid(), nombre: z.string(), precioCentavos: z.number().int() })),
     zonas: z.array(z.object({ zona: z.string(), provincia: z.string() })),
     distribucionCalificaciones: z.object({ 1: z.number().int(), 2: z.number().int(), 3: z.number().int(), 4: z.number().int(), 5: z.number().int() }),

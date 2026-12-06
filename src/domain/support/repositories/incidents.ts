@@ -1,3 +1,4 @@
+import type { DateRange, SortDirection } from '../../../shared/list-query.js';
 import type { Transaction } from '../../common/unit-of-work.js';
 
 /** Enum `tipo_incidencia`. */
@@ -27,10 +28,18 @@ export interface Incidents {
   getForStaff(staffId: string, incidentId: string, tx?: Transaction): Promise<Incident | null>;
 }
 
+export interface AdminIncidentFilter extends DateRange {
+  state?: IncidentState;
+  companyId?: string;
+  type?: IncidentType;
+  sort?: 'createdAt';
+  direction?: SortDirection;
+}
+
 /** Incidencias atendidas por soporte (módulo support, mandato **LE**, CP6.4). */
 export interface AdminIncidents {
   /** Soporte (CP6.4): todas, por estado, con el personal y la empresa. */
-  listForAdmin(filter: { state?: IncidentState }, page: { limit: number; offset: number }): Promise<{ items: AdminIncident[]; total: number }>;
+  listForAdmin(filter: AdminIncidentFilter, page: { limit: number; offset: number }): Promise<{ items: AdminIncident[]; total: number }>;
   getForAdmin(incidentId: string, tx?: Transaction): Promise<AdminIncident | null>;
   /** Cambia el estado; `resuelta` fija `fecha_resolucion` y otro estado la borra. False si no existe. */
   setState(incidentId: string, state: IncidentState, tx: Transaction): Promise<boolean>;

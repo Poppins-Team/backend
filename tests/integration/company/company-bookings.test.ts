@@ -129,7 +129,7 @@ describe('reservas de la empresa contra Supabase real', () => {
     expect(again.body.error.codigo).toBe('booking_already_assigned');
   }, 120_000);
 
-  it('PR-44-013 · reasignar (D-29): antes de que el personal confirme la recepción → 409; después cambia el personal, reinicia la recepción y registra el hito del nuevo; desde en_camino → 409 [D-29, S9]', async () => {
+  it('PB-14 · reasignar (DEC-03): confirmada sin recepción confirmada → 200 y aviso a las dos trabajadoras; con la recepción confirmada también, y la confirmación anterior se borra; desde en_camino → 409 [DEC-03, S9]', async () => {
     const company = await run.factory.certifiedCompany();
     const h = await auth(company);
     const slot = await slotAt(company, 7);
@@ -138,19 +138,25 @@ describe('reservas de la empresa contra Supabase real', () => {
     const second = await qualifiedStaff(company, booking);
     await request(app).post(api(`/empresa/reservas/${booking.bookingId}/asignar`)).set(h).send({ idPersonal: first.profileId });
 
+    // Sin que la primera trabajadora haya confirmado la recepción: reasigna igual.
     const early = await request(app).post(api(`/empresa/reservas/${booking.bookingId}/reasignar`)).set(h).send({ idPersonal: second.profileId, motivo: 'Se enfermó' });
-    expect(early.status).toBe(409);
-    expect(early.body.error.codigo).toBe('reassignment_not_allowed');
+    expect(early.status).toBe(200);
+    expect(await row(booking)).toMatchObject({ id_personal: second.profileId, fecha_confirmacion_recepcion: null });
+    const event = (await run.pool.query<{ payload: { idPersonalAnterior?: string; reasignacion?: boolean } }>(
+      "select payload from interno.outbox where id_agregado = $1 and tipo_evento = 'personal_asignado' order by fecha_creacion desc limit 1", [booking.bookingId])).rows[0];
+    expect(event?.payload).toMatchObject({ idPersonalAnterior: first.profileId, reasignacion: true });
 
+    // Con la recepción ya confirmada, también; la confirmación se borra y el hito es el del nuevo personal.
     await run.pool.query('update public.reserva set fecha_confirmacion_recepcion = now() where id_reserva = $1', [booking.bookingId]);
-    const moved = await request(app).post(api(`/empresa/reservas/${booking.bookingId}/reasignar`)).set(h).send({ idPersonal: second.profileId, motivo: 'Se enfermó' });
+    const moved = await request(app).post(api(`/empresa/reservas/${booking.bookingId}/reasignar`)).set(h).send({ idPersonal: first.profileId, motivo: 'Cambio de ruta' });
     expect(moved.status).toBe(200);
-    expect(await row(booking)).toMatchObject({ id_personal: second.profileId, fecha_confirmacion_recepcion: null, id_responsable: company.manager.profileId });
-    expect((await milestones(booking)).map((m) => m.id_personal)).toEqual([first.profileId, second.profileId]);
+    expect(await row(booking)).toMatchObject({ id_personal: first.profileId, fecha_confirmacion_recepcion: null, id_responsable: company.manager.profileId });
+    expect((await milestones(booking)).map((m) => m.id_personal)).toEqual([first.profileId, second.profileId, first.profileId]);
 
     await run.pool.query("update public.reserva set estado_reserva = 'en_camino', fecha_confirmacion_recepcion = now() where id_reserva = $1", [booking.bookingId]);
-    const late = await request(app).post(api(`/empresa/reservas/${booking.bookingId}/reasignar`)).set(h).send({ idPersonal: first.profileId, motivo: 'Otro cambio' });
+    const late = await request(app).post(api(`/empresa/reservas/${booking.bookingId}/reasignar`)).set(h).send({ idPersonal: second.profileId, motivo: 'Otro cambio' });
     expect(late.status).toBe(409);
+    expect(late.body.error.codigo).toBe('reassignment_not_allowed');
   }, 120_000);
 
   it('PR-44-014 · cancelar: desde en_camino → 409; desde confirmada libera el cupo, reembolsa el 100 % (pago reembolsado) y encola reserva_cancelada y reembolso_requerido [§7.4, D-28, S14]', async () => {

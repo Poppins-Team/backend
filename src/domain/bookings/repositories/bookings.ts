@@ -10,6 +10,8 @@ export interface NewBooking {
   householdId: string;
   companyId: string;
   categoryId: string;
+  /** Nombre de la categoría al reservar: se congela como el precio, aunque la categoría se renombre después (M-014). */
+  categoryName: string;
   slotId: string;
   /** Dirección congelada (ER §2.2). */
   address: { alias: string | null; street: string; sector: string; city: string; latitude: number | null; longitude: number | null };
@@ -18,7 +20,7 @@ export interface NewBooking {
   startsAt: Date;
   /** Precios congelados en centavos (RN-07, D-18). */
   categoryPriceCents: number;
-  addons: readonly { addonId: string; priceCents: number }[];
+  addons: readonly { addonId: string; name: string; priceCents: number }[];
   addonsSubtotalCents: number;
   subtotalCents: number;
   itbisCents: number;

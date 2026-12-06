@@ -13,7 +13,12 @@ export interface OwnProfileView {
   phone: string | null;
   company?: { companyId: string; tradeName: string; status: CompanyStatus };
   verificationStatus?: StaffVerificationStatus;
+  /** Solo personal (B5.9, B5.13): disponibilidad y motivo de la última decisión de verificación. */
+  availability?: 'disponible' | 'no_disponible' | 'vacaciones';
+  verificationNotes?: string;
   level?: AdminLevel;
+  /** B5.11: la versión vigente de la política y la que aceptó (si hay constancia). Lo arma el servicio, no la base de perfiles. */
+  policy?: { current: string; accepted?: string };
 }
 
 /** Campos que el propio usuario puede cambiar (lista blanca por rol en la capa HTTP). */

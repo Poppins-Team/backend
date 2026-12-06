@@ -119,6 +119,15 @@ class Analyzer {
       if (separator && !this.isFixed(separator, trusted)) return false;
       return !!fn && (ts.isArrowFunction(fn) || ts.isFunctionExpression(fn)) && this.functionReturnsFixed(fn, trusted);
     }
+    // `orderClause(lista blanca, campo, dirección, orden por defecto, desempate)` (D-1): el campo y la dirección pueden venir
+    // de fuera porque solo eligen una entrada de la lista blanca; la lista, el orden por defecto y el desempate son fijos.
+    if (ts.isIdentifier(callee) && callee.text === 'orderClause') {
+      const [whitelist, , , fallback, tieBreaker] = node.arguments;
+      const fixedMap = !!whitelist && (ts.isObjectLiteralExpression(whitelist)
+        ? whitelist.properties.every((p) => ts.isPropertyAssignment(p) && this.isFixed(p.initializer, trusted))
+        : this.isFixed(whitelist, trusted));
+      return fixedMap && !!fallback && this.isFixed(fallback, trusted) && !!tieBreaker && this.isFixed(tieBreaker, trusted);
+    }
     // Una función del código: devuelve texto fijo si sus argumentos lo son.
     if (ts.isIdentifier(callee)) {
       const decl = this.declarationOf(callee);

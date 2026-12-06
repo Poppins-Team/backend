@@ -1,9 +1,10 @@
 import type { Pool } from 'pg';
 import type {
-  CompanyAdmin, CompanyOperationalStatus, CompanyProfileAdmin, CompanyProfileChanges, CompanyZone, OfferedAddon, OfferedService,
+  CompanyAdmin, CompanyOperationalStatus, CompanyProfileAdmin, CompanyProfileChanges, CompanyZone, OfferedAddon, OfferedService, ServiceChanges,
 } from '../../../domain/catalog/repositories/company-admin.js';
 import type { Transaction } from '../../../domain/common/unit-of-work.js';
 import type { Mandate } from '../../../shared/mandate.js';
+import type { FieldCipher } from '../../db/field-cipher.js';
 import { centsToNumeric, numericToCents } from '../../db/money-pg.js';
 import { PgRepository } from '../pg-repository.js';
 
@@ -28,8 +29,11 @@ const toZone = (r: { id_zona_empresa: string; zona: string; provincia: string; p
   zoneId: r.id_zona_empresa, zone: r.zona, province: r.provincia, staffCount: r.personal,
 });
 
+/** DEC-11: el número de cuenta se guarda cifrado (contexto propio); las filas anteriores en claro se leen tal cual hasta correr el script. */
+export const ACCOUNT_NUMBER_CONTEXT = 'empresa.numero_cuenta';
+
 export class CompanyAdminPg extends PgRepository implements CompanyAdmin {
-  constructor(pool: Pool) {
+  constructor(pool: Pool, private readonly cipher: FieldCipher) {
     super(pool);
   }
 
@@ -46,7 +50,7 @@ export class CompanyAdminPg extends PgRepository implements CompanyAdmin {
     return r ? {
       companyId, legalName: r.razon_social, rnc: r.rnc, businessEmail: r.correo_empresarial, fiscalAddress: r.direccion_fiscal,
       tradeName: r.nombre_comercial, description: r.descripcion, phone: r.telefono_contacto, logoPath: r.logo_url,
-      bank: r.banco, accountNumber: r.numero_cuenta, status: r.estado_operativo, certifiedAt: r.fecha_certificacion,
+      bank: r.banco, accountNumber: r.numero_cuenta === null ? null : (r.numero_cuenta.startsWith('v1:') ? this.cipher.decrypt(r.numero_cuenta, ACCOUNT_NUMBER_CONTEXT) : r.numero_cuenta), status: r.estado_operativo, certifiedAt: r.fecha_certificacion,
       commissionRate: r.tasa_comision === null ? null : Number(r.tasa_comision),
       rating: Number(r.calificacion_promedio), totalReviews: r.total_resenas,
     } : null;
@@ -56,7 +60,7 @@ export class CompanyAdminPg extends PgRepository implements CompanyAdmin {
     const entries = (Object.keys(PROFILE_COLUMNS) as (keyof CompanyProfileChanges)[]).filter((k) => changes[k] !== undefined);
     if (entries.length === 0) return;
     const sets = entries.map((k, i) => `${PROFILE_COLUMNS[k]} = $${i + 2}`).join(', ');
-    await this.query(tx, `update public.empresa set ${sets} where id_empresa = $1`, [companyId, ...entries.map((k) => changes[k])]);
+    await this.query(tx, `update public.empresa set ${sets} where id_empresa = $1`, [companyId, ...entries.map((k) => (k === 'accountNumber' && typeof changes[k] === 'string' ? this.cipher.encrypt(changes[k], ACCOUNT_NUMBER_CONTEXT) : changes[k]))]);
   }
 
   async setLogo(companyId: string, logoPath: string, tx: Transaction): Promise<{ previous: string | null }> {
@@ -101,20 +105,34 @@ export class CompanyAdminPg extends PgRepository implements CompanyAdmin {
   }
 
   async services(companyId: string): Promise<OfferedService[]> {
-    const r = await this.query<{ id_categoria: string; nombre: string; precio: string; duracion_estimada: number }>(undefined,
-      `select se.id_categoria, c.nombre, se.precio, se.duracion_estimada
+    const r = await this.query<{ id_categoria: string; nombre: string; descripcion: string | null; precio: string; duracion_estimada: number; activo: boolean }>(undefined,
+      `select se.id_categoria, c.nombre, se.descripcion, se.precio, se.duracion_estimada, se.activo
          from public.servicio_empresa se join public.categoria_servicio c using (id_categoria)
-        where se.id_empresa = $1 order by c.nombre, se.id_categoria`, [companyId]);
-    return r.rows.map((x) => ({ categoryId: x.id_categoria, categoryName: x.nombre, priceCents: numericToCents(x.precio), durationMinutes: x.duracion_estimada }));
+        where se.id_empresa = $1 order by c.orden, c.nombre, se.id_categoria`, [companyId]);
+    return r.rows.map((x) => ({
+      categoryId: x.id_categoria, categoryName: x.nombre, description: x.descripcion, priceCents: numericToCents(x.precio),
+      durationMinutes: x.duracion_estimada, active: x.activo,
+    }));
   }
 
-  async upsertService(companyId: string, categoryId: string, s: { priceCents: number; durationMinutes: number }, tx: Transaction): Promise<'ok' | 'no_category'> {
+  async upsertService(companyId: string, categoryId: string, s: ServiceChanges, tx: Transaction): Promise<'ok' | 'no_category'> {
     const exists = await this.query(tx, 'select 1 from public.categoria_servicio where id_categoria = $1', [categoryId]);
     if ((exists.rowCount ?? 0) === 0) return 'no_category';
+    // Primero se edita la oferta que ya existe (lo que no viene se conserva). PostgreSQL revisa los NOT NULL antes de buscar el
+    // conflicto, así que un INSERT … ON CONFLICT no sirve para una edición parcial.
+    const price = s.priceCents === undefined ? null : centsToNumeric(s.priceCents);
+    const edited = await this.query(tx,
+      `update public.servicio_empresa
+          set precio = coalesce($3::numeric, precio), duracion_estimada = coalesce($4::integer, duracion_estimada),
+              descripcion = case when $5::boolean then $6::text else descripcion end, activo = coalesce($7::boolean, activo)
+        where id_empresa = $1 and id_categoria = $2`,
+      [companyId, categoryId, price, s.durationMinutes ?? null, s.description !== undefined, s.description ?? null, s.active ?? null]);
+    if ((edited.rowCount ?? 0) > 0) return 'ok';
+    // Al crearla, el precio y la duración son obligatorios (NOT NULL → 400).
     await this.query(tx,
-      `insert into public.servicio_empresa (id_empresa, id_categoria, precio, duracion_estimada) values ($1, $2, $3, $4)
-       on conflict (id_empresa, id_categoria) do update set precio = excluded.precio, duracion_estimada = excluded.duracion_estimada`,
-      [companyId, categoryId, centsToNumeric(s.priceCents), s.durationMinutes]);
+      `insert into public.servicio_empresa (id_empresa, id_categoria, precio, duracion_estimada, descripcion, activo)
+       values ($1, $2, $3::numeric, $4::integer, $5::text, coalesce($6::boolean, true))`,
+      [companyId, categoryId, price, s.durationMinutes ?? null, s.description ?? null, s.active ?? null]);
     return 'ok';
   }
 
@@ -124,20 +142,26 @@ export class CompanyAdminPg extends PgRepository implements CompanyAdmin {
   }
 
   async addons(companyId: string): Promise<OfferedAddon[]> {
-    const r = await this.query<{ id_servicio_adicional: string; nombre: string; precio: string }>(undefined,
-      `select esa.id_servicio_adicional, sa.nombre, esa.precio
+    const r = await this.query<{ id_servicio_adicional: string; nombre: string; precio: string; activo: boolean }>(undefined,
+      `select esa.id_servicio_adicional, sa.nombre, esa.precio, esa.activo
          from public.empresa_servicio_adicional esa join public.servicio_adicional sa using (id_servicio_adicional)
         where esa.id_empresa = $1 order by sa.nombre, esa.id_servicio_adicional`, [companyId]);
-    return r.rows.map((x) => ({ addonId: x.id_servicio_adicional, name: x.nombre, priceCents: numericToCents(x.precio) }));
+    return r.rows.map((x) => ({ addonId: x.id_servicio_adicional, name: x.nombre, priceCents: numericToCents(x.precio), active: x.activo }));
   }
 
-  async upsertAddon(companyId: string, addonId: string, priceCents: number, tx: Transaction): Promise<'ok' | 'no_addon'> {
+  async upsertAddon(companyId: string, addonId: string, a: { priceCents?: number; active?: boolean }, tx: Transaction): Promise<'ok' | 'no_addon'> {
     const exists = await this.query(tx, 'select 1 from public.servicio_adicional where id_servicio_adicional = $1', [addonId]);
     if ((exists.rowCount ?? 0) === 0) return 'no_addon';
+    const price = a.priceCents === undefined ? null : centsToNumeric(a.priceCents);
+    const edited = await this.query(tx,
+      `update public.empresa_servicio_adicional set precio = coalesce($3::numeric, precio), activo = coalesce($4::boolean, activo)
+        where id_empresa = $1 and id_servicio_adicional = $2`,
+      [companyId, addonId, price, a.active ?? null]);
+    if ((edited.rowCount ?? 0) > 0) return 'ok';
     await this.query(tx,
-      `insert into public.empresa_servicio_adicional (id_empresa, id_servicio_adicional, precio) values ($1, $2, $3)
-       on conflict (id_empresa, id_servicio_adicional) do update set precio = excluded.precio`,
-      [companyId, addonId, centsToNumeric(priceCents)]);
+      `insert into public.empresa_servicio_adicional (id_empresa, id_servicio_adicional, precio, activo)
+       values ($1, $2, $3::numeric, coalesce($4::boolean, true))`,
+      [companyId, addonId, price, a.active ?? null]);
     return 'ok';
   }
 

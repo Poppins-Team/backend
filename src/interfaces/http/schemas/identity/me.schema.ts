@@ -12,7 +12,12 @@ export const ownProfileSchema = z
     estadoCuenta: z.enum(['activa', 'suspendida', 'invitado', 'activo', 'suspendido']).describe('hogar, personal y administrador: activa o suspendida; responsable: invitado, activo o suspendido'),
     empresa: z.object({ idEmpresa: z.uuid(), nombreComercial: z.string(), estado: z.enum(['pendiente', 'certificada', 'suspendida']) }).optional(),
     estadoVerificacion: z.enum(['pendiente', 'aprobada', 'rechazada']).optional(),
+    estadoDisponibilidad: z.enum(['disponible', 'no_disponible', 'vacaciones']).optional().describe('Solo personal'),
+    observacionesVerificacion: z.string().optional().describe('Solo personal rechazado: el motivo que dejó el administrador'),
+    versionPoliticaVigente: z.string().optional().describe('Versión vigente de la política de privacidad (no para administradores)'),
+    versionPoliticaAceptada: z.string().optional().describe('La última versión que aceptó esta cuenta; si es anterior a la vigente, las escrituras dan 409 consent_required'),
     nivel: z.enum(['superadmin', 'operaciones', 'soporte', 'finanzas']).optional(),
+    capacidades: z.array(z.string()).optional().describe('Solo administradores: lo que su nivel puede hacer (por ejemplo view_companies, manage_bookings)'),
   })
   .meta({ id: 'PerfilPropio' });
 

@@ -46,6 +46,8 @@ export interface CompanyPeople {
   getStaff(companyId: string, staffId: string, tx?: Transaction): Promise<StaffMember | null>;
   /** `zone_not_in_company` si la zona nueva no es de la empresa (la FK solo garantiza que existe). */
   updateStaff(companyId: string, staffId: string, changes: StaffChanges, tx: Transaction): Promise<'ok' | 'not_found' | 'zone_not_in_company'>;
+  /** Guarda la ruta de la foto nueva y devuelve la anterior; null si el personal no es de la empresa. */
+  setPhoto(companyId: string, staffId: string, photoPath: string, tx: Transaction): Promise<{ previous: string | null } | null>;
   listManagers(companyId: string): Promise<Manager[]>;
   /** D-31: un reenvío de documentos tras un rechazo vuelve a dejar al personal `pendiente` de verificación. */
   markVerificationPending(companyId: string, staffId: string, tx: Transaction): Promise<void>;

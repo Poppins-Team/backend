@@ -24,15 +24,20 @@ export function createAdminAccountsService(deps: AdminAccountsDeps): AdminAccoun
     async list(_actor, q) {
       const page = normalizePagination({ ...(q.page !== undefined ? { page: q.page } : {}), ...(q.limit !== undefined ? { limit: q.limit } : {}) });
       const r = await deps.queries.list(
-        { ...(q.role ? { role: q.role } : {}), ...(q.state ? { state: q.state } : {}), ...(q.q ? { q: q.q } : {}) },
+        {
+          ...(q.role ? { role: q.role } : {}), ...(q.state ? { state: q.state } : {}), ...(q.q ? { q: q.q } : {}),
+          ...(q.companyId ? { companyId: q.companyId } : {}), ...(q.level ? { level: q.level } : {}),
+          ...(q.from ? { from: q.from } : {}), ...(q.to ? { to: q.to } : {}),
+          ...(q.sort ? { sort: q.sort } : {}), ...(q.direction ? { direction: q.direction } : {}),
+        },
         { limit: page.limit, offset: page.offset });
       return { ...r, page: page.page, limit: page.limit };
     },
 
     get: (_actor, role, profileId) => detail(role, profileId),
 
-    async suspend(actor, role, profileId) {
-      await deps.accounts.suspend(actor, { role, profileId });
+    async suspend(actor, role, profileId, options) {
+      await deps.accounts.suspend(actor, { role, profileId }, options);
       return detail(role, profileId);
     },
 
@@ -43,7 +48,7 @@ export function createAdminAccountsService(deps: AdminAccountsDeps): AdminAccoun
 
     editCredentials: (actor, role, profileId, changes) => deps.accounts.editCredentials(actor, { role, profileId }, changes),
 
-    remove: (actor, role, profileId) => deps.accounts.remove(actor, { role, profileId }),
+    remove: (actor, role, profileId, options) => deps.accounts.remove(actor, { role, profileId }, options),
 
     async createAdmin(actor, input) {
       const { profileId } = await deps.accounts.create(actor, { ...input, role: 'administrador' });

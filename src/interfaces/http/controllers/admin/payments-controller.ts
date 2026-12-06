@@ -28,7 +28,11 @@ type Handler = (svc: AdminPaymentsService) => RequestHandler;
 export const listPaymentsAdminController: Handler = (svc) => async (req, res) => {
   const q = parseQuery(adminPaymentsQuerySchema, req);
   const p = await svc.list(getActor(res), {
-    ...(q.estado ? { state: q.estado } : {}), ...(q.desde ? { from: q.desde } : {}), ...(q.hasta ? { to: q.hasta } : {}), ...paging(q),
+    ...(q.estado ? { state: q.estado } : {}), ...(q.desde ? { from: q.desde } : {}), ...(q.hasta ? { to: q.hasta } : {}),
+    ...(q.idEmpresa ? { companyId: q.idEmpresa } : {}), ...(q.estadoLiquidacion ? { settlementState: q.estadoLiquidacion } : {}),
+    ...(q.codigo ? { bookingCode: q.codigo } : {}),
+    ...(q.orden ? { sort: q.orden === 'monto' ? 'amount' as const : 'transactionDate' as const } : {}), ...(q.direccion ? { direction: q.direccion } : {}),
+    ...paging(q),
   });
   res.json({ elementos: p.items.map(toSummary), pagina: p.page, limite: p.limit, total: p.total });
 };

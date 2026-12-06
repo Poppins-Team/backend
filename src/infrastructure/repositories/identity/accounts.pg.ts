@@ -215,6 +215,12 @@ export class AccountsPg extends PgRepository implements Accounts {
       [c.authId, c.role, c.policyVersion, c.channel, c.ip ?? null]);
   }
 
+  async latestConsentVersion(authId: string): Promise<string | null> {
+    const r = await this.query<{ version_politica: string }>(undefined,
+      'select version_politica from interno.consentimiento where id_auth = $1 order by fecha_aceptacion desc, id limit 1', [authId]);
+    return r.rows[0]?.version_politica ?? null;
+  }
+
   async setAdminLevel(adminId: string, level: AdminLevel, tx: Transaction): Promise<void> {
     await this.query(tx,
       'update public.administrador set nivel_permiso = $2::public.nivel_permiso_admin where id_administrador = $1', [adminId, level]);

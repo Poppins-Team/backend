@@ -1,6 +1,7 @@
+import type { SortDirection } from '../../../shared/list-query.js';
 import type { Transaction } from '../../common/unit-of-work.js';
 
-export type TicketType = 'problema_servicio' | 'cobro_incorrecto' | 'cancelacion' | 'calidad' | 'otro';
+export type TicketType = 'problema_servicio' | 'cobro_incorrecto' | 'cancelacion' | 'calidad' | 'otro' | 'solicitud_categoria';
 export type TicketPriority = 'alta' | 'media' | 'baja';
 
 /** D-38 (provisional): la prioridad la fija el servidor según el tipo. */
@@ -10,6 +11,8 @@ export const TICKET_PRIORITY: Readonly<Record<TicketType, TicketPriority>> = {
   cancelacion: 'media',
   calidad: 'media',
   otro: 'baja',
+  /** Una empresa pide una categoría que el catálogo no tiene (DEC-17): lo atiende operaciones. */
+  solicitud_categoria: 'baja',
 };
 
 export type TicketState = 'abierto' | 'en_proceso' | 'respondido' | 'resuelto';
@@ -67,9 +70,26 @@ export interface Tickets {
 }
 
 /** Tickets vistos y atendidos por soporte (módulo support, mandato **LE**, CP6.4). */
+export interface AdminTicketFilter {
+  state?: TicketState;
+  priority?: TicketPriority;
+  sla?: 'vencido' | 'por_vencer';
+  /** Los que abrió un responsable de esa empresa o son de una reserva de esa empresa. */
+  companyId?: string;
+  type?: TicketType;
+  openedBy?: 'hogar' | 'empresa';
+  /** Código del ticket, exacto (sin mayúsculas). */
+  code?: string;
+  assignedAdminId?: string;
+  from?: Date;
+  to?: Date;
+  sort?: 'createdAt' | 'slaDue' | 'priority';
+  direction?: SortDirection;
+}
+
 export interface AdminTickets {
   /** Soporte (CP6.4): todos los tickets, por estado, prioridad y SLA (`vencido` o que vence antes de `warnUntil`). */
-  listForAdmin(filter: { state?: TicketState; priority?: TicketPriority; sla?: 'vencido' | 'por_vencer' }, now: Date, warnUntil: Date, page: { limit: number; offset: number }): Promise<{ items: AdminTicketSummary[]; total: number }>;
+  listForAdmin(filter: AdminTicketFilter, now: Date, warnUntil: Date, page: { limit: number; offset: number }): Promise<{ items: AdminTicketSummary[]; total: number }>;
   getForAdmin(ticketId: string, tx?: Transaction): Promise<AdminTicketDetail | null>;
   /** Bloquea el ticket para una acción de soporte. */
   lockForAdmin(ticketId: string, tx: Transaction): Promise<{ state: TicketState; householdId: string | null; managerId: string | null } | null>;
@@ -91,4 +111,20 @@ export interface AdminTicketDetail extends TicketDetail {
   householdId: string | null;
   managerId: string | null;
   assignedAdminId: string | null;
+}
+
+/**
+ * SLA de los tickets (módulo support, mandato **LE**, DEC-07): se recalcula cuando el administrador cambia las horas y se
+ * avisa una sola vez cuando está por vencer.
+ */
+export interface TicketSla {
+  /**
+   * Fija `sla_vencimiento = fecha_creacion + horas` en los tickets no resueltos de esa prioridad (null: sin SLA) y borra su
+   * aviso, porque el plazo cambió. Devuelve cuántos tickets cambió.
+   */
+  recalculate(priority: TicketPriority, hours: number | null, tx: Transaction): Promise<number>;
+  /** No resueltos, sin aviso, que vencen entre `from` (incluido) y `until` (excluido); los que vencen antes, primero. */
+  dueSoon(from: Date, until: Date, limit: number): Promise<{ ticketId: string; code: string }[]>;
+  /** Guarda que ya se avisó; false si ya estaba avisado o el ticket se resolvió (un aviso por ticket). */
+  markWarned(ticketId: string, at: Date, tx: Transaction): Promise<boolean>;
 }

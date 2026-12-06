@@ -1,4 +1,4 @@
-import type { NotificationEvent } from './preferences.js';
+import type { NotificationKind } from './preferences.js';
 
 /** A quién va una notificación: exactamente una de las cuatro FK de `notificacion` (CHECK del ER). */
 export type RecipientType = 'usuario' | 'responsable' | 'personal' | 'administrador';
@@ -10,7 +10,7 @@ export interface Recipient {
 
 export interface NotificationRecord {
   notificationId: string;
-  event: NotificationEvent;
+  event: NotificationKind;
   message: string;
   read: boolean;
   deliveryState: string | null;
@@ -19,7 +19,7 @@ export interface NotificationRecord {
 
 /** Notificaciones persistidas (módulo notifications, mandato **LE**, CP7.1). Toda lectura y escritura lleva su destinatario (RS-07). */
 export interface Notifications {
-  insert(n: { recipient: Recipient; event: NotificationEvent; message: string }): Promise<string>;
+  insert(n: { recipient: Recipient; event: NotificationKind; message: string }): Promise<string>;
   setDeliveryState(notificationId: string, state: string): Promise<void>;
   /** Las del destinatario, las no leídas primero y después las más recientes. */
   listFor(recipient: Recipient, page: { limit: number; offset: number }): Promise<{ items: NotificationRecord[]; total: number; unread: number }>;
@@ -42,7 +42,7 @@ export interface NotificationRecipients {
   booking(bookingId: string): Promise<BookingParties | null>;
   /** Administradores con credencial de esos niveles. */
   adminsByLevels(levels: readonly string[]): Promise<string[]>;
-  ticket(ticketId: string): Promise<{ code: string; householdId: string | null; managerId: string | null; bookingManagerIds: string[] } | null>;
+  ticket(ticketId: string): Promise<{ code: string; type: string; householdId: string | null; managerId: string | null; bookingManagerIds: string[] } | null>;
   review(reviewId: string): Promise<{ bookingCode: string; managerIds: string[] } | null>;
   incident(incidentId: string): Promise<{ bookingCode: string; managerIds: string[] } | null>;
 }

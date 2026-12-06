@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createAuthorize } from '../../../src/application/identity/authorize.js';
 import type { ActorContext, CompanyStatus, StaffVerificationStatus } from '../../../src/domain/identity/actor.js';
 import {
-  ACCESS_DENIAL_MESSAGES, ADMIN_CAPABILITIES, evaluateAccess, levelsFor, type AccessMethod, type AccessRequirement, type AdminCapability,
+  ACCESS_DENIAL_MESSAGES, ADMIN_CAPABILITIES, capabilitiesOf, evaluateAccess, levelsFor, type AccessMethod, type AccessRequirement, type AdminCapability,
 } from '../../../src/domain/identity/authorization.js';
 import { ADMIN_LEVELS, ROLES, type AdminLevel, type Role } from '../../../src/domain/identity/roles.js';
 
@@ -44,6 +44,8 @@ describe('política de acceso', () => {
       certify_companies: ['superadmin', 'operaciones'],
       view_verification_documents: ['superadmin', 'operaciones'],
       manage_accounts: ['superadmin', 'operaciones'],
+      view_companies: ['superadmin', 'operaciones', 'soporte', 'finanzas'],
+      manage_bookings: ['superadmin', 'operaciones'],
       view_accounts: ['superadmin', 'operaciones', 'soporte'],
       support_operations: ['superadmin', 'operaciones', 'soporte'],
       view_payments: ['superadmin', 'operaciones', 'soporte', 'finanzas'],
@@ -65,6 +67,18 @@ describe('política de acceso', () => {
     }
     // Sin `levels`, cualquier nivel.
     for (const level of ADMIN_LEVELS) expect(decision(actor('administrador', { level }), req(['administrador']))).toBe('allow');
+  });
+
+  it('PB-09 · capabilitiesOf devuelve exactamente las capacidades de cada nivel (lo que el portal lee en GET /yo) [B3]', () => {
+    for (const level of ADMIN_LEVELS) {
+      const own = capabilitiesOf(level);
+      for (const capability of Object.keys(ADMIN_CAPABILITIES) as AdminCapability[]) {
+        expect(own.includes(capability), `${level} → ${capability}`).toBe(levelsFor(capability).includes(level));
+      }
+    }
+    expect(capabilitiesOf('soporte')).toContain('view_companies');
+    expect(capabilitiesOf('soporte')).not.toContain('manage_bookings');
+    expect(capabilitiesOf('finanzas')).not.toContain('support_operations');
   });
 
   it('PR-22-003 · una ruta aal2 niega aal1 a cualquier rol, también al superadmin [S4, RS-05, D-34]', () => {

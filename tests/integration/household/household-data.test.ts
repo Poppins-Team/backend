@@ -70,6 +70,15 @@ describe('datos del hogar contra Supabase real', () => {
     run.registry.addRow('public.telefono_usuario', second.body.idTelefono);
     const phones = (await me.get('/hogar/telefonos')).body.elementos as { idTelefono: string; principal: boolean }[];
     expect(phones.filter((p) => p.principal).map((p) => p.idTelefono)).toEqual([second.body.idTelefono]);
+    // PB-26 · DEC-12: máximo 5 teléfonos.
+    for (const n of ['03', '04', '05']) {
+      const added = await me.post('/hogar/telefonos', { numero: `809-555-01${n}`, tipo: 'movil' });
+      expect(added.status).toBe(201);
+      run.registry.addRow('public.telefono_usuario', added.body.idTelefono);
+    }
+    const sixth = await me.post('/hogar/telefonos', { numero: '809-555-0106', tipo: 'movil' });
+    expect(sixth.status).toBe(409);
+    expect(sixth.body.error.codigo).toBe('phone_limit');
     expect((await other.get(`/hogar/telefonos/${phone.body.idTelefono}`)).status).toBe(404);
   }, 120_000);
 

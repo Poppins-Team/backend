@@ -22,4 +22,6 @@ export interface ScheduleSlot {
 /** Agenda de la empresa (módulo company_operations, mandato **L**): cupos del rango con sus reservas en curso. */
 export interface ScheduleQueries {
   schedule(companyId: string, range: { from: Date; to: Date }): Promise<ScheduleSlot[]>;
+  /** DEC-16: personal verificado, activo y disponible cuyo horario semanal cubre la franja (hora local, mismo día). */
+  assignableStaff(companyId: string, startsAt: Date, endsAt: Date): Promise<number>;
 }

@@ -76,4 +76,6 @@ export const deletionResultSchema = z
   .meta({ id: 'ResultadoEliminacion' });
 
 /** Campos de archivo de los documentos del personal (D-31). */
+/** B5.2: campo multipart de la foto del personal. */
+export const STAFF_PHOTO_FIELD = 'foto';
 export const STAFF_DOCUMENT_FIELDS = ['cedula', 'antecedentes_penales'] as const;

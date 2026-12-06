@@ -1,6 +1,6 @@
 import type { ActorContext } from '../../domain/identity/actor.js';
 import type { OutboxEvent } from '../../domain/audit/repositories/outbox.js';
-import type { AuditLogEntry } from '../../domain/audit/repositories/audit-log-queries.js';
+import type { AuditLogEntry, AuditLogFilter } from '../../domain/audit/repositories/audit-log-queries.js';
 import type { Transaction } from '../../domain/common/unit-of-work.js';
 export type { OutboxEvent };
 
@@ -30,7 +30,7 @@ export type { AuditLogEntry } from '../../domain/audit/repositories/audit-log-qu
 
 /** Consulta de la bitácora (CP6.5, solo superadmin), paginada y filtrada. */
 export interface AuditLogService {
-  list(actor: ActorContext, q: { from?: Date; to?: Date; adminId?: string; action?: string; page?: number; limit?: number }): Promise<{ items: AuditLogEntry[]; page: number; limit: number; total: number }>;
+  list(actor: ActorContext, q: AuditLogFilter & { page?: number; limit?: number }): Promise<{ items: AuditLogEntry[]; page: number; limit: number; total: number }>;
 }
 
 /** Un evento de la outbox tal como lo reciben los manejadores del worker (CP7.2). */

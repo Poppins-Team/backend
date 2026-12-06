@@ -64,6 +64,15 @@ export class CompanyPeoplePg extends PgRepository implements CompanyPeople {
           and p.estado_verificacion = 'rechazada'`, [companyId, staffId]);
   }
 
+  async setPhoto(companyId: string, staffId: string, photoPath: string, tx: Transaction): Promise<{ previous: string | null } | null> {
+    const current = (await this.query<{ foto_url: string | null }>(tx,
+      `select p.foto_url from public.personal p join public.zona_empresa z on z.id_zona_empresa = p.id_zona_empresa
+        where p.id_personal = $2 and z.id_empresa = $1 for update of p`, [companyId, staffId])).rows[0];
+    if (!current) return null;
+    await this.query(tx, 'update public.personal set foto_url = $2 where id_personal = $1', [staffId, photoPath]);
+    return { previous: current.foto_url };
+  }
+
   async listManagers(companyId: string): Promise<Manager[]> {
     const r = await this.query<{
       id_responsable: string; nombres: string; apellidos: string; correo: string; telefono: string | null;

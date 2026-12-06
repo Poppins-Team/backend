@@ -11,7 +11,7 @@ const ADDRESS = '00000000-0000-4000-8000-0000000000d1';
 function app() {
   const compareCalls: { householdId: string; input: CompareInput }[] = [];
   const catalog: CatalogService = {
-    categories: async () => [{ categoryId: CATEGORY, name: 'Limpieza Express', description: null, referencePriceCents: null, referenceDurationMinutes: null }],
+    categories: async () => [{ categoryId: CATEGORY, name: 'Limpieza Express', description: null, code: 'express', referencePriceCents: null, referenceDurationMinutes: null }],
     addons: async () => [],
     featured: async () => [],
     compare: async (householdId, input) => {
@@ -51,7 +51,7 @@ describe('catálogo por HTTP', () => {
     const { express, compareCalls } = app();
     const categories = await request(express).get('/api/v1/catalogo/categorias');
     expect(categories.status).toBe(200);
-    expect(categories.body.elementos[0]).toEqual({ idCategoria: CATEGORY, nombre: 'Limpieza Express', descripcion: null, precioReferencialCentavos: null, duracionReferencialMinutos: null });
+    expect(categories.body.elementos[0]).toEqual({ idCategoria: CATEGORY, nombre: 'Limpieza Express', descripcion: null, codigo: 'express' });
     expect((await request(express).get('/api/v1/hogar/empresas').query({ categoria: CATEGORY, id_direccion: ADDRESS })).status).toBe(401);
 
     const res = await compare(express, { orden: 'precio', precio_max: '150000', calificacion_min: '4.5', solo_disponibles: 'true', pagina: '2', limite: '10' });

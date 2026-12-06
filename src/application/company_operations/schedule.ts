@@ -23,6 +23,12 @@ const MAX_SLOT_MS = DAY_MS;
 
 /** Agenda y cupos de la empresa (CP4.3). */
 export function createScheduleService(deps: ScheduleDeps): ScheduleService {
+  /** DEC-16: la capacidad que supera al personal asignable de la franja se avisa; no se bloquea. */
+  async function withWarning<T extends { startsAt: Date; endsAt: Date; capacity: number }>(companyId: string, slot: T): Promise<T & { warning?: 'capacity_exceeds_staff' }> {
+    const staff = await deps.schedule.assignableStaff(companyId, slot.startsAt, slot.endsAt);
+    return slot.capacity > staff ? { ...slot, warning: 'capacity_exceeds_staff' } : slot;
+  }
+
   const slotNotFound = () => new NotFound('Cupo no encontrado', 'slot_not_found');
 
   function companyOf(actor: ActorContext): string {
@@ -59,7 +65,7 @@ export function createScheduleService(deps: ScheduleDeps): ScheduleService {
       validateTimes(slot.startsAt, slot.endsAt);
       const created = await deps.unitOfWork.run((tx) => deps.slots.create(companyId, slot, tx));
       if (created === 'duplicate') throw new Conflict('Ya hay un cupo en esa misma franja', 'duplicate_slot');
-      return created;
+      return withWarning(companyId, created);
     },
 
     async updateSlot(actor, slotId, changes) {
@@ -76,7 +82,7 @@ export function createScheduleService(deps: ScheduleDeps): ScheduleService {
         case 'below_occupied': throw new Conflict('La capacidad no puede ser menor que los lugares ya ocupados', 'capacity_below_occupied');
         case 'has_bookings': throw new Conflict('El cupo tiene reservas: no se puede cambiar su horario', 'slot_has_bookings');
         case 'duplicate': throw new Conflict('Ya hay un cupo en esa misma franja', 'duplicate_slot');
-        default: return result;
+        default: return withWarning(companyId, result);
       }
     },
 

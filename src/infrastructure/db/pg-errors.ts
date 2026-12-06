@@ -62,6 +62,10 @@ export function translatePgError(e: unknown, translations: PgTranslations = {}):
   switch (code) {
     case '23505':
       return withCause(new Conflict('Ya existe un registro con esos datos', 'duplicate'), e);
+    case '23P01':
+      return withCause(pg.constraint === 'ex_cupo_sin_solape'
+        ? new Conflict('El cupo se solapa con otro de la empresa', 'slot_overlap')
+        : new Conflict('El registro choca con otro existente', 'duplicate'), e);
     case '23503':
       return /still referenced/i.test(pg.detail ?? '')
         ? withCause(new Conflict('El registro está en uso y no se puede eliminar', 'in_use'), e)

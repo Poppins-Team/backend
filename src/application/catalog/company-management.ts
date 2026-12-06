@@ -121,9 +121,9 @@ export function createCompanyManagementService(deps: CompanyManagementDeps): Com
 
     listAddons: (actor) => deps.companies.addons(companyOf(actor)),
 
-    async putAddon(actor, addonId, priceCents) {
+    async putAddon(actor, addonId, changes) {
       const companyId = companyOf(actor);
-      const result = await deps.unitOfWork.run((tx) => deps.companies.upsertAddon(companyId, addonId, priceCents, tx));
+      const result = await deps.unitOfWork.run((tx) => deps.companies.upsertAddon(companyId, addonId, changes, tx));
       if (result === 'no_addon') throw new NotFound('Servicio adicional no encontrado', 'addon_not_found');
       const saved = (await deps.companies.addons(companyId)).find((x) => x.addonId === addonId);
       if (!saved) throw new NotFound('Servicio adicional no encontrado', 'addon_not_found');

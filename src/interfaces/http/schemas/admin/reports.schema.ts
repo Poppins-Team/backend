@@ -34,12 +34,15 @@ export const reportSchema = z
 const name = z.string().trim().min(1).max(100);
 export const newCategorySchema = z
   .strictObject({
-    nombre: name, descripcion: z.string().trim().max(1000).nullable().optional(),
+    nombre: name,
+    codigo: z.string().trim().regex(/^[a-z0-9_]{2,40}$/, 'Use de 2 a 40 caracteres: minúsculas, dígitos y guion bajo')
+      .describe('Identificador estable de la categoría; no se puede cambiar después'),
+    activa: z.boolean().optional(), orden: z.number().int().min(0).max(100_000).optional(), descripcion: z.string().trim().max(1000).nullable().optional(),
     precioReferencialCentavos: z.number().int().min(0).max(100_000_000).nullable().optional(),
     duracionReferencialMinutos: z.number().int().min(1).max(24 * 60).nullable().optional(),
   })
   .meta({ id: 'NuevaCategoria' });
-export const categoryChangeSchema = newCategorySchema.partial()
+export const categoryChangeSchema = newCategorySchema.omit({ codigo: true }).partial()
   .refine((b) => Object.keys(b).length > 0, { message: 'Indique al menos un campo' })
   .meta({ id: 'CambioCategoria' });
 
@@ -47,6 +50,7 @@ export const adminCategorySchema = z
   .object({
     idCategoria: z.uuid(), nombre: z.string(), descripcion: z.string().nullable(), precioReferencialCentavos: z.number().int().nullable(),
     duracionReferencialMinutos: z.number().int().nullable(), fechaCreacion: iso,
+    codigo: z.string().optional(), activa: z.boolean().optional(), orden: z.number().int().optional(),
   })
   .meta({ id: 'CategoriaAdmin' });
 export const adminCategoriesListSchema = z.array(adminCategorySchema).meta({ id: 'ListaCategoriasAdmin' });
@@ -58,7 +62,10 @@ export const adminAddonsListSchema = z.array(adminAddonSchema).meta({ id: 'Lista
 export const auditLogQuerySchema = z
   .strictObject({
     desde: z.coerce.date().optional(), hasta: z.coerce.date().optional(), idAdministrador: z.uuid().optional(),
-    accion: z.string().trim().min(1).max(100).optional(), ...page,
+    accion: z.string().trim().min(1).max(100).optional(),
+    entidad: z.string().trim().min(1).max(100).optional().describe('La entidad afectada, por ejemplo categoria_servicio'),
+    idEntidad: z.uuid().optional().describe('El registro afectado: con `entidad`, su historial'),
+    orden: z.enum(['fechaCreacion']).optional(), direccion: z.enum(['asc', 'desc']).optional(), ...page,
   })
   .meta({ id: 'ConsultaBitacora' });
 

@@ -170,7 +170,7 @@ describe('operación en campo del personal contra Supabase real', () => {
     expect(await milestones(booking)).toEqual([]);
   }, 180_000);
 
-  it('PR-51-019 · un personal no verificado recibe 403 en las asignaciones, pero sí reenvía sus documentos (D-31) y queda pendiente [CP5.1, D-31, S2]', async () => {
+  it('PB-29 · un personal no verificado recibe 403 en las asignaciones; POST /personal/documentos ya no existe (404) y GET /yo trae las observaciones del rechazo [CP5.1, D-31, S2]', async () => {
     const company = await run.factory.certifiedCompany();
     const staff = await run.factory.verifiedStaff(company);
     await run.pool.query("update public.personal set estado_verificacion = 'rechazada' where id_personal = $1", [staff.profileId]);
@@ -179,11 +179,12 @@ describe('operación en campo del personal contra Supabase real', () => {
     expect(denied.status).toBe(403);
     expect(denied.body.error.codigo).toBe('staff_not_verified');
 
-    const resent = await request(app).post(api('/personal/documentos')).set(h)
-      .attach('cedula', await pngImage(), 'cedula.png').attach('antecedentes_penales', minimalPdf(), 'antecedentes.pdf');
-    expect(resent.status).toBe(201);
-    expect(resent.body).toMatchObject({ idPersonal: staff.profileId, estadoVerificacion: 'pendiente' });
-    expect(await outbox(staff.profileId)).toEqual(['verificacion_pendiente']);
+    // DEC-10: la ruta propia se retiró; la empresa reenvía. El personal ve por qué lo rechazaron en GET /yo (PB-29).
+    expect((await request(app).post(api('/personal/documentos')).set(h)).status).toBe(404);
+    const admin = await run.factory.admin('operaciones');
+    await run.pool.query("insert into public.verificacion_personal (id_personal, id_administrador, estado_verificacion, observaciones, fecha_decision) values ($1, $2, 'rechazada', 'Cédula ilegible', now())", [staff.profileId, admin.profileId]);
+    const me = await request(app).get(api('/yo')).set(h);
+    expect(me.body).toMatchObject({ estadoVerificacion: 'rechazada', estadoDisponibilidad: expect.any(String), observacionesVerificacion: 'Cédula ilegible' });
   }, 180_000);
 
   it('PR-51-020 · incidencias: en confirmada → 409; en camino se registra con su personal, encola incidencia_reportada y aparece en su lista [RF-11, CP5.1, S9]', async () => {

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { booleanFlag, pagination, sortDirection } from './list-filters.js';
 
 /** Consulta de reservas del administrador (CO-4). Nunca trae el token de la pasarela ni datos de tarjeta (RS-15). */
 const iso = z.string().describe('Fecha ISO 8601');
@@ -8,14 +9,17 @@ export const adminBookingsQuerySchema = z
   .strictObject({
     estado: states.optional(), idEmpresa: z.uuid().optional(), desde: z.coerce.date().optional(), hasta: z.coerce.date().optional(),
     codigo: z.string().trim().min(3).max(50).optional().describe('Código de la reserva (exacto, sin importar mayúsculas)'),
-    pagina: z.coerce.number().int().min(1).max(10_000).optional(),
-    limite: z.coerce.number().int().min(1).max(50).optional(),
+    idCategoria: z.uuid().optional(), idPersonal: z.uuid().optional(), idUsuario: z.uuid().optional().describe('El hogar que reservó'),
+    requiereRevision: booleanFlag.optional().describe('true: solo las marcadas para revisión (atrasadas); false: solo las que no'),
+    orden: z.enum(['fechaHora', 'fechaCreacion', 'total']).optional(), direccion: sortDirection.optional(), ...pagination,
   })
   .meta({ id: 'ConsultaReservasAdmin' });
 
 const summary = {
   idReserva: z.uuid(), codigo: z.string(), estado: states, fechaHora: iso, fechaCreacion: iso, idEmpresa: z.uuid(), empresa: z.string(),
   categoria: z.string(), sector: z.string(), totalCentavos: z.number().int(),
+  requiereRevision: z.boolean().optional().describe('DEC-06: marcada por estar atrasada; el estado no cambia'),
+  motivoRevision: z.string().nullable().optional().describe('sin_personal_24h, sin_recepcion_12h, sin_salida_30min, excede_duracion o personal_forzado'),
 };
 
 export const adminBookingsPageSchema = z

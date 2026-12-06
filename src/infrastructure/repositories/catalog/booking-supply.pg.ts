@@ -14,22 +14,26 @@ export class BookingSupplyPg extends PgRepository implements BookingSupply {
   }
 
   async quote(companyId: string, categoryId: string, addonIds: readonly string[], tx?: Transaction): Promise<BookingQuote | null> {
-    const service = (await this.query<{ precio: string; duracion_estimada: number }>(tx,
-      `select se.precio, se.duracion_estimada
+    const service = (await this.query<{ precio: string; duracion_estimada: number; activo: boolean; nombre: string; activa: boolean }>(tx,
+      `select se.precio, se.duracion_estimada, se.activo, c.nombre, c.activa
          from public.servicio_empresa se join public.empresa e on e.id_empresa = se.id_empresa
+         join public.categoria_servicio c on c.id_categoria = se.id_categoria
         where se.id_empresa = $1 and se.id_categoria = $2 and e.estado_operativo = 'certificada'`, [companyId, categoryId])).rows[0];
     if (!service) return null;
     const unique = [...new Set(addonIds)];
-    const offered = unique.length === 0 ? [] : (await this.query<{ id_servicio_adicional: string; nombre: string; precio: string }>(tx,
-      `select esa.id_servicio_adicional, a.nombre, esa.precio
+    const all = unique.length === 0 ? [] : (await this.query<{ id_servicio_adicional: string; nombre: string; precio: string; activo: boolean }>(tx,
+      `select esa.id_servicio_adicional, a.nombre, esa.precio, esa.activo
          from public.empresa_servicio_adicional esa join public.servicio_adicional a using (id_servicio_adicional)
         where esa.id_empresa = $1 and esa.id_servicio_adicional = any($2::uuid[])
         order by a.nombre, esa.id_servicio_adicional`, [companyId, unique])).rows;
-    const found = new Set(offered.map((a) => a.id_servicio_adicional));
+    const offered = all.filter((a) => a.activo);
+    const found = new Set(all.map((a) => a.id_servicio_adicional));
     return {
+      categoryName: service.nombre, categoryActive: service.activa, servicePaused: !service.activo,
       categoryPriceCents: numericToCents(service.precio),
       durationMinutes: service.duracion_estimada,
       addons: offered.map((a) => ({ addonId: a.id_servicio_adicional, name: a.nombre, priceCents: numericToCents(a.precio) })),
+      pausedAddonIds: all.filter((a) => !a.activo).map((a) => a.id_servicio_adicional),
       missingAddonIds: unique.filter((id) => !found.has(id)),
     };
   }

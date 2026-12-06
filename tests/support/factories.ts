@@ -146,8 +146,8 @@ export class TestDataFactory {
   async category(): Promise<string> {
     const n = this.next();
     return this.insert('public.categoria_servicio', 'id_categoria',
-      `insert into public.categoria_servicio (nombre, descripcion) values ($1, 'Categoría de prueba') returning id_categoria`,
-      [`${this.mark} Limpieza ${n}`]);
+      `insert into public.categoria_servicio (nombre, descripcion, codigo) values ($1, 'Categoría de prueba', $2) returning id_categoria`,
+      [`${this.mark} Limpieza ${n}`, `t${this.mark.replace(/[^a-z0-9]/gi, '').toLowerCase().slice(-12)}${n}`]);
   }
 
   async slot(company: TestCompany, options: { capacity?: number; startsAt?: Date } = {}): Promise<TestSlot> {

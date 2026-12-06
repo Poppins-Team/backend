@@ -13,6 +13,7 @@ export const MANDATE: Mandate = 'L';
 interface Row {
   id_pago: string; id_reserva: string; codigo_reserva: string; estado: HouseholdPayment['state']; monto_cobrado: string;
   monto_reembolsado: string; metodo_pago: PaymentMethodType; ultimos_digitos: string | null; marca: HouseholdPayment['brand']; fecha_transaccion: Date | null; fecha_creacion: Date;
+  id_empresa: string; nombre_comercial: string;
 }
 
 export class PaymentHistoryPg extends PgRepository implements PaymentHistoryQueries {
@@ -24,9 +25,10 @@ export class PaymentHistoryPg extends PgRepository implements PaymentHistoryQuer
     const [rows, count] = await Promise.all([
       this.query<Row>(undefined,
         `select p.id_pago, p.id_reserva, r.codigo_reserva, p.estado, p.monto_cobrado, p.monto_reembolsado, p.metodo_pago,
-                m.ultimos_digitos, m.marca, p.fecha_transaccion, p.fecha_creacion
+                m.ultimos_digitos, m.marca, p.fecha_transaccion, p.fecha_creacion, r.id_empresa, e.nombre_comercial
            from public.pago p
            join public.reserva r on r.id_reserva = p.id_reserva
+           join public.empresa e on e.id_empresa = r.id_empresa
            left join public.metodo_pago m on m.id_metodo_pago = p.id_metodo_pago
           where r.id_usuario = $1
           order by p.fecha_creacion desc, p.id_pago
@@ -41,6 +43,7 @@ export class PaymentHistoryPg extends PgRepository implements PaymentHistoryQuer
         chargedCents: numericToCents(r.monto_cobrado), refundedCents: numericToCents(r.monto_reembolsado), methodType: r.metodo_pago,
         lastDigits: r.ultimos_digitos === null ? null : this.cipher.decrypt(r.ultimos_digitos, LAST_DIGITS_CONTEXT), brand: r.marca,
         transactionDate: r.fecha_transaccion, createdAt: r.fecha_creacion,
+        company: { companyId: r.id_empresa, tradeName: r.nombre_comercial },
       })),
     };
   }

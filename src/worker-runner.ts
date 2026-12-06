@@ -1,10 +1,14 @@
 import type { Logger } from './shared/log.js';
 
-/** Las tareas periódicas del worker (CP7.2). */
+/** Las tareas periódicas del worker (CP7.2 y B4). */
 export interface WorkerTasks {
   processOutbox(): Promise<{ published: number; retried: number; failed: number }>;
   expireHolds(): Promise<{ confirmed: number; cancelled: number }>;
   purgeIdempotency(): Promise<number>;
+  /** B4 (DEC-06): marca las reservas atrasadas. Opcional: cada tarea se salta a sí misma si corrió hace menos de 10 minutos. */
+  reviewOverdueBookings?(): Promise<unknown>;
+  /** B4 (DEC-07): avisa de los tickets por vencer. */
+  notifySlaExpiry?(): Promise<unknown>;
 }
 
 export interface WorkerOptions {
@@ -15,12 +19,14 @@ export interface WorkerOptions {
   holdsEveryMs?: number;
   /** Limpieza de `interno.idempotencia` vencida. */
   purgeEveryMs?: number;
+  /** Reservas atrasadas y avisos de SLA (B4): cada 10 minutos. */
+  lifecycleEveryMs?: number;
 }
 
 export interface WorkerTickResult {
   ok: boolean;
   /** Resultado de cada tarea; `null` si falló (el detalle va al log). */
-  tasks: { outbox: unknown; holds: unknown; idempotency: unknown };
+  tasks: { outbox: unknown; holds: unknown; idempotency: unknown; overdueBookings?: unknown; slaNotices?: unknown };
 }
 
 /**
@@ -41,7 +47,15 @@ export async function runWorkerTick(tasks: WorkerTasks, options: Pick<WorkerOpti
   const outbox = await attempt('outbox', () => tasks.processOutbox());
   const holds = await attempt('retenciones', () => tasks.expireHolds());
   const idempotency = await attempt('idempotencia', () => tasks.purgeIdempotency());
-  return { ok, tasks: { outbox, holds, idempotency } };
+  const overdueBookings = tasks.reviewOverdueBookings ? await attempt('reservas_atrasadas', () => tasks.reviewOverdueBookings!()) : undefined;
+  const slaNotices = tasks.notifySlaExpiry ? await attempt('aviso_sla', () => tasks.notifySlaExpiry!()) : undefined;
+  return {
+    ok,
+    tasks: {
+      outbox, holds, idempotency,
+      ...(overdueBookings !== undefined ? { overdueBookings } : {}), ...(slaNotices !== undefined ? { slaNotices } : {}),
+    },
+  };
 }
 
 export interface RunningWorker {
@@ -83,6 +97,8 @@ export function startWorker(tasks: WorkerTasks, options: WorkerOptions): Running
   loop('outbox', options.outboxEveryMs ?? 1_000, () => tasks.processOutbox());
   loop('retenciones', options.holdsEveryMs ?? 60_000, () => tasks.expireHolds());
   loop('idempotencia', options.purgeEveryMs ?? 3_600_000, () => tasks.purgeIdempotency());
+  if (tasks.reviewOverdueBookings) loop('reservas_atrasadas', options.lifecycleEveryMs ?? 600_000, () => tasks.reviewOverdueBookings!());
+  if (tasks.notifySlaExpiry) loop('aviso_sla', options.lifecycleEveryMs ?? 600_000, () => tasks.notifySlaExpiry!());
 
   return {
     async stop() {

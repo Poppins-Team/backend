@@ -2,9 +2,16 @@ import type { Transaction } from '../../common/unit-of-work.js';
 
 /** Precios vigentes para agendar (RN-07): salen de `servicio_empresa` y `empresa_servicio_adicional`. */
 export interface BookingQuote {
+  categoryName: string;
+  /** La categoría se desactivó (M-013): no se puede reservar. */
+  categoryActive: boolean;
+  /** La empresa pausó esta oferta (M-015). */
+  servicePaused: boolean;
   categoryPriceCents: number;
   durationMinutes: number;
   addons: { addonId: string; name: string; priceCents: number }[];
+  /** Adicionales pedidos que la empresa ofrece pero tiene pausados. */
+  pausedAddonIds: string[];
   /** Adicionales pedidos que la empresa no ofrece. */
   missingAddonIds: string[];
 }

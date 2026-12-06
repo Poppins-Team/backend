@@ -32,8 +32,8 @@ function notifier(email: EmailService = { send: async (m) => { if (answer === 'l
     email, contacts, logger,
     recipients: {
       booking: async (id) => (id === 'r-1' ? { code: 'PP-ABC123', householdId: 'h-1', staffId: 's-1', managerIds: ['m-1'] } : id === 'r-anon' ? { code: 'PP-ANON01', householdId: 'h-anonimo', staffId: null, managerIds: [] } : null),
-      ticket: async (id) => (id === 't-1' ? { code: 'TK-AAAAAA', householdId: 'h-1', managerId: null, bookingManagerIds: [] }
-        : id === 't-2' ? { code: 'TK-BBBBBB', householdId: null, managerId: 'm-1', bookingManagerIds: [] } : null),
+      ticket: async (id) => (id === 't-1' ? { code: 'TK-AAAAAA', type: 'otro', householdId: 'h-1', managerId: null, bookingManagerIds: [] }
+        : id === 't-2' ? { code: 'TK-BBBBBB', type: 'otro', householdId: null, managerId: 'm-1', bookingManagerIds: [] } : null),
     },
     preferences: { stored: async () => muted },
   });
