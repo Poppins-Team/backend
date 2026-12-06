@@ -3177,7 +3177,7 @@ paths:
                 $ref: "#/components/schemas/Error"
   /admin/reservas/{id}/cancelar:
     post:
-      summary: "Cancelar por intervención desde confirmada o en camino: libera el cupo y reembolsa el 100 % (§7.4) (superadmin, operaciones y soporte; aal2)"
+      summary: "Cancelar por intervención desde confirmada o en camino: libera el cupo y reembolsa el 100 % (§7.4) (superadmin y operaciones; aal2)"
       tags:
         - admin
       requestBody:
@@ -14392,6 +14392,43 @@ components:
         - totalPersonal
         - verificaciones
       additionalProperties: false
+    EmpresaDestacada:
+      type: object
+      properties:
+        idEmpresa:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        nombreComercial:
+          type: string
+        descripcion:
+          type:
+            - string
+            - "null"
+        logoUrl:
+          type:
+            - string
+            - "null"
+        calificacion:
+          type: number
+        totalResenas:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        precioDesdeCentavos:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+          description: El precio más bajo entre sus servicios
+      required:
+        - idEmpresa
+        - nombreComercial
+        - descripcion
+        - logoUrl
+        - calificacion
+        - totalResenas
+        - precioDesdeCentavos
+      additionalProperties: false
     EmpresaRegistrada:
       type: object
       properties:
@@ -14413,7 +14450,7 @@ components:
         elementos:
           type: array
           items:
-            $ref: "#/$defs/EmpresaDestacada"
+            $ref: "#/components/schemas/EmpresaDestacada"
           description: Hasta 6, por calificación y total de reseñas
       required:
         - elementos
@@ -14934,22 +14971,22 @@ components:
     ListaAdicionalesAdmin:
       type: array
       items:
-        $ref: "#/$defs/AdicionalAdmin"
+        $ref: "#/components/schemas/AdicionalAdmin"
     ListaAdicionalesEmpresa:
       type: array
       items:
-        $ref: "#/$defs/AdicionalEmpresa"
+        $ref: "#/components/schemas/AdicionalEmpresa"
     ListaCategoriasAdmin:
       type: array
       items:
-        $ref: "#/$defs/CategoriaAdmin"
+        $ref: "#/components/schemas/CategoriaAdmin"
     ListaDirecciones:
       type: object
       properties:
         elementos:
           type: array
           items:
-            $ref: "#/$defs/Direccion"
+            $ref: "#/components/schemas/Direccion"
       required:
         - elementos
       additionalProperties: false
@@ -14959,36 +14996,36 @@ components:
         elementos:
           type: array
           items:
-            $ref: "#/$defs/MetodoPago"
+            $ref: "#/components/schemas/MetodoPago"
       required:
         - elementos
       additionalProperties: false
     ListaPersonal:
       type: array
       items:
-        $ref: "#/$defs/Personal"
+        $ref: "#/components/schemas/Personal"
     ListaResponsables:
       type: array
       items:
-        $ref: "#/$defs/Responsable"
+        $ref: "#/components/schemas/Responsable"
     ListaServiciosEmpresa:
       type: array
       items:
-        $ref: "#/$defs/ServicioEmpresa"
+        $ref: "#/components/schemas/ServicioEmpresa"
     ListaTelefonos:
       type: object
       properties:
         elementos:
           type: array
           items:
-            $ref: "#/$defs/Telefono"
+            $ref: "#/components/schemas/Telefono"
       required:
         - elementos
       additionalProperties: false
     ListaZonas:
       type: array
       items:
-        $ref: "#/$defs/ZonaEmpresa"
+        $ref: "#/components/schemas/ZonaEmpresa"
     MensajeTicket:
       type: object
       properties:
@@ -15874,7 +15911,7 @@ components:
         elementos:
           type: array
           items:
-            $ref: "#/$defs/CupoEmpresa"
+            $ref: "#/components/schemas/CupoEmpresa"
         pagina:
           type: integer
           minimum: -9007199254740991
@@ -15907,7 +15944,7 @@ components:
         elementos:
           type: array
           items:
-            $ref: "#/$defs/TarjetaEmpresa"
+            $ref: "#/components/schemas/TarjetaEmpresa"
         pagina:
           type: integer
           minimum: -9007199254740991
@@ -16002,7 +16039,7 @@ components:
         elementos:
           type: array
           items:
-            $ref: "#/$defs/PagoDelHistorial"
+            $ref: "#/components/schemas/PagoDelHistorial"
         pagina:
           type: integer
           minimum: -9007199254740991
@@ -16027,7 +16064,7 @@ components:
         elementos:
           type: array
           items:
-            $ref: "#/$defs/Incidencia"
+            $ref: "#/components/schemas/Incidencia"
         pagina:
           type: integer
           minimum: -9007199254740991
@@ -16476,7 +16513,7 @@ components:
         elementos:
           type: array
           items:
-            $ref: "#/$defs/Resena"
+            $ref: "#/components/schemas/Resena"
         pagina:
           type: integer
           minimum: -9007199254740991
@@ -16647,7 +16684,7 @@ components:
         elementos:
           type: array
           items:
-            $ref: "#/$defs/ResenaPublica"
+            $ref: "#/components/schemas/ResenaPublica"
         pagina:
           type: integer
           minimum: -9007199254740991
@@ -16927,7 +16964,7 @@ components:
         elementos:
           type: array
           items:
-            $ref: "#/$defs/TicketResumen"
+            $ref: "#/components/schemas/TicketResumen"
         pagina:
           type: integer
           minimum: -9007199254740991
@@ -17226,6 +17263,88 @@ components:
         - fechaLiquidacion
         - intentos
       additionalProperties: false
+    PagoDelHistorial:
+      type: object
+      properties:
+        idPago:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        idReserva:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        codigoReserva:
+          type: string
+        estado:
+          type: string
+          enum:
+            - pendiente
+            - aprobado
+            - rechazado
+            - reembolsado
+        montoCobradoCentavos:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        montoReembolsadoCentavos:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        metodoPago:
+          type: string
+          enum:
+            - tarjeta_credito
+            - tarjeta_debito
+            - transferencia
+        marca:
+          anyOf:
+            - type: string
+              enum:
+                - visa
+                - mastercard
+                - american_express
+                - otra
+            - type: "null"
+          description: Marca de la tarjeta; nula en transferencias, en métodos anteriores o si el método ya no existe
+        ultimosDigitos:
+          description: Últimos 4 dígitos del método guardado; nulo si ya no existe
+          type:
+            - string
+            - "null"
+        fechaTransaccion:
+          type:
+            - string
+            - "null"
+        fechaCreacion:
+          type: string
+        empresa:
+          description: La empresa de la reserva
+          type: object
+          properties:
+            idEmpresa:
+              type: string
+              format: uuid
+              pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+            nombreComercial:
+              type: string
+          required:
+            - idEmpresa
+            - nombreComercial
+          additionalProperties: false
+      required:
+        - idPago
+        - idReserva
+        - codigoReserva
+        - estado
+        - montoCobradoCentavos
+        - montoReembolsadoCentavos
+        - metodoPago
+        - marca
+        - ultimosDigitos
+        - fechaTransaccion
+        - fechaCreacion
+      additionalProperties: false
     ParametrosGenerales:
       type: object
       properties:
@@ -17482,6 +17601,73 @@ components:
         - correo
         - telefono
         - estadoCuenta
+      additionalProperties: false
+    Personal:
+      type: object
+      properties:
+        idPersonal:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        nombres:
+          type: string
+        apellidos:
+          type: string
+        correo:
+          type: string
+        fotoUrl:
+          description: URL firmada de 5 minutos
+          type:
+            - string
+            - "null"
+        zona:
+          type: object
+          properties:
+            idZona:
+              type: string
+              format: uuid
+              pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+            nombre:
+              type: string
+          required:
+            - idZona
+            - nombre
+          additionalProperties: false
+        estadoCuenta:
+          type: string
+          enum:
+            - activa
+            - suspendida
+        estadoVerificacion:
+          type: string
+          enum:
+            - pendiente
+            - aprobada
+            - rechazada
+        estadoDisponibilidad:
+          type: string
+          enum:
+            - disponible
+            - no_disponible
+            - vacaciones
+        asignable:
+          type: boolean
+          description: Verificado, activo y disponible
+        fechaCreacion:
+          type: string
+          description: Fecha ISO 8601
+      required:
+        - idPersonal
+        - nombres
+        - apellidos
+        - correo
+        - fotoUrl
+        - zona
+        - estadoCuenta
+        - estadoVerificacion
+        - estadoDisponibilidad
+        - asignable
+        - fechaCreacion
       additionalProperties: false
     PrecioAdicional:
       type: object
@@ -18012,6 +18198,45 @@ components:
         - etiquetas
         - estadoModeracion
         - fechaCreacion
+      additionalProperties: false
+    ResenaPublica:
+      type: object
+      properties:
+        idResena:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        calificacion:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        comentario:
+          type:
+            - string
+            - "null"
+        etiquetas:
+          type: array
+          items:
+            type: string
+            enum:
+              - puntual
+              - detallista
+              - amable
+              - eficiente
+        estadoModeracion:
+          type: string
+          enum:
+            - visible
+            - reportada
+        fecha:
+          type: string
+      required:
+        - idResena
+        - calificacion
+        - comentario
+        - etiquetas
+        - estadoModeracion
+        - fecha
       additionalProperties: false
     Reserva:
       type: object
@@ -19063,6 +19288,56 @@ components:
           description: "Solo para personal con reservas confirmadas, en camino o en ejecución: suspende de todos modos, deja las confirmadas marcadas para revisión y avisa al responsable (DEC-05)"
           type: boolean
       additionalProperties: false
+    TarjetaEmpresa:
+      type: object
+      properties:
+        idEmpresa:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        nombreComercial:
+          type: string
+        descripcion:
+          type:
+            - string
+            - "null"
+        logoUrl:
+          type:
+            - string
+            - "null"
+        precioCentavos:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        duracionMinutos:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        calificacion:
+          type: number
+        totalResenas:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        tieneCupos:
+          type: boolean
+        proximoCupo:
+          anyOf:
+            - type: string
+              description: Fecha ISO 8601
+            - type: "null"
+      required:
+        - idEmpresa
+        - nombreComercial
+        - descripcion
+        - logoUrl
+        - precioCentavos
+        - duracionMinutos
+        - calificacion
+        - totalResenas
+        - tieneCupos
+        - proximoCupo
+      additionalProperties: false
     Telefono:
       type: object
       properties:
@@ -19145,7 +19420,7 @@ components:
         mensajes:
           type: array
           items:
-            $ref: "#/$defs/MensajeTicket"
+            $ref: "#/components/schemas/MensajeTicket"
       required:
         - idTicket
         - codigo
@@ -19243,7 +19518,7 @@ components:
         mensajes:
           type: array
           items:
-            $ref: "#/$defs/MensajeTicket"
+            $ref: "#/components/schemas/MensajeTicket"
       required:
         - idTicket
         - codigo
@@ -19269,6 +19544,64 @@ components:
           type: string
       required:
         - codigoTicket
+      additionalProperties: false
+    TicketResumen:
+      type: object
+      properties:
+        idTicket:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        codigo:
+          type: string
+        tipo:
+          type: string
+          enum:
+            - problema_servicio
+            - cobro_incorrecto
+            - cancelacion
+            - calidad
+            - otro
+            - solicitud_categoria
+        prioridad:
+          type: string
+          enum:
+            - alta
+            - media
+            - baja
+        estado:
+          type: string
+          enum:
+            - abierto
+            - en_proceso
+            - respondido
+            - resuelto
+        idReserva:
+          anyOf:
+            - type: string
+              format: uuid
+              pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+            - type: "null"
+        slaVencimiento:
+          type:
+            - string
+            - "null"
+        fechaCreacion:
+          type: string
+          description: Fecha ISO 8601
+        fechaActualizacion:
+          type: string
+          description: Fecha ISO 8601
+      required:
+        - idTicket
+        - codigo
+        - tipo
+        - prioridad
+        - estado
+        - idReserva
+        - slaVencimiento
+        - fechaCreacion
+        - fechaActualizacion
       additionalProperties: false
     TokenSimulado:
       type: object

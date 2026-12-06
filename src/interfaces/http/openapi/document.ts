@@ -601,6 +601,8 @@ const ADMIN_SETTINGS_ROUTES: readonly DocumentedRoute[] = [
 ];
 
 const SUPPORT = 'superadmin, operaciones y soporte';
+/** Cancelar una reserva (B3): soporte y finanzas la consultan pero no la cancelan (`manage_bookings`). */
+const OPERATIONS = 'superadmin y operaciones';
 const ticketNotFound = { 404: { description: 'Ticket no encontrado', schema: errorSchema } };
 
 /** Administración: soporte, disputas, moderación e incidencias (CP6.4, RF-13). */
@@ -620,7 +622,7 @@ const ADMIN_SUPPORT_ROUTES: readonly DocumentedRoute[] = [
     body: resolveTicketSchema, example: { resolucion: 'Se reembolsó la diferencia' },
     responses: { ...ticketNotFound, ...conflict('El ticket ya está resuelto') },
   }),
-  adminRoute('post', '/admin/reservas/{id}/cancelar', 'Cancelar por intervención desde confirmada o en camino: libera el cupo y reembolsa el 100 % (§7.4)', SUPPORT, [200, 'Reserva cancelada', adminCancelledBookingSchema], {
+  adminRoute('post', '/admin/reservas/{id}/cancelar', 'Cancelar por intervención desde confirmada o en camino: libera el cupo y reembolsa el 100 % (§7.4)', OPERATIONS, [200, 'Reserva cancelada', adminCancelledBookingSchema], {
     body: adminCancelBookingSchema, example: { motivo: 'La empresa no se presentó' },
     responses: { 404: { description: 'Reserva no encontrada', schema: errorSchema }, ...conflict('En ejecución, completada o cancelada: la vía es el ticket') },
   }),
@@ -953,14 +955,29 @@ const COMMON_ERRORS: Record<number, string> = {
   500: 'Error interno',
 };
 
+/** Reescribe en todo el árbol los `#/$defs/<id>` de zod hacia `#/components/schemas/<id>`. */
+function rewriteRefs<T>(node: T): T {
+  if (Array.isArray(node)) return node.map(rewriteRefs) as T;
+  if (node !== null && typeof node === 'object') {
+    return Object.fromEntries(Object.entries(node).map(([key, value]) => [
+      key, key === '$ref' && typeof value === 'string' ? value.replace('#/$defs/', '#/components/schemas/') : rewriteRefs(value),
+    ])) as T;
+  }
+  return node;
+}
+
 function reference(schema: z.ZodType, components: Record<string, unknown>): Record<string, unknown> {
   const id = z.globalRegistry.get(schema)?.id;
   const json = z.toJSONSchema(schema, { target: 'draft-2020-12', unrepresentable: 'any' }) as Record<string, unknown>;
   delete json.$schema;
-  if (!id) return json;
+  // Los esquemas con `id` anidados (elementos de una lista, por ejemplo) llegan en `$defs`: todos pasan a
+  // `components.schemas` y sus `$ref` se reescriben, para que ninguna referencia apunte a algo que no existe (PB-52).
+  const definitions = (json.$defs ?? {}) as Record<string, unknown>;
+  delete json.$defs;
+  for (const [name, definition] of Object.entries(definitions)) components[name] = rewriteRefs(definition);
   // Con `id` en el esquema raíz, zod devuelve `{ $ref: '#/$defs/<id>', $defs: { <id>: … } }`: se toma la definición.
-  const definitions = json.$defs as Record<string, unknown> | undefined;
-  components[id] = definitions?.[id] ?? json;
+  if (!id) return rewriteRefs(json);
+  components[id] = components[id] ?? rewriteRefs(json);
   return { $ref: `#/components/schemas/${id}` };
 }
 
