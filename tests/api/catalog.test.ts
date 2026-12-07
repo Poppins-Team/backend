@@ -8,10 +8,10 @@ const HOUSEHOLD_ID = '00000000-0000-4000-8000-000000000001';
 const CATEGORY = '00000000-0000-4000-8000-0000000000ca';
 const ADDRESS = '00000000-0000-4000-8000-0000000000d1';
 
-function app() {
+function app(categories: Awaited<ReturnType<CatalogService['categories']>> = [{ categoryId: CATEGORY, name: 'Limpieza Express', description: null, code: 'express', referencePriceCents: null, referenceDurationMinutes: null }]) {
   const compareCalls: { householdId: string; input: CompareInput }[] = [];
   const catalog: CatalogService = {
-    categories: async () => [{ categoryId: CATEGORY, name: 'Limpieza Express', description: null, code: 'express', referencePriceCents: null, referenceDurationMinutes: null }],
+    categories: async () => categories,
     addons: async () => [],
     featured: async () => [],
     compare: async (householdId, input) => {
@@ -47,11 +47,26 @@ describe('catálogo por HTTP', () => {
     expect(compareCalls).toEqual([]);
   });
 
+  it('PR-31-011 · GET /catalogo/categorias siempre trae precioReferencialCentavos y duracionReferencialMinutos en cada elemento: el valor, o null si no hay (la app móvil los lee sin comprobar) [RF-02]', async () => {
+    const { express } = app([
+      { categoryId: CATEGORY, name: 'Limpieza Express', description: null, code: 'express', referencePriceCents: 250_000, referenceDurationMinutes: 120 },
+      { categoryId: '00000000-0000-4000-8000-0000000000cb', name: 'Profunda', description: 'Todo', code: 'profunda', referencePriceCents: null, referenceDurationMinutes: null },
+    ]);
+    const res = await request(express).get('/api/v1/catalogo/categorias');
+    expect(res.status).toBe(200);
+    expect(res.body.elementos).toHaveLength(2);
+    for (const item of res.body.elementos) {
+      expect(Object.keys(item)).toEqual(expect.arrayContaining(['codigo', 'precioReferencialCentavos', 'duracionReferencialMinutos']));
+    }
+    expect(res.body.elementos[0]).toMatchObject({ precioReferencialCentavos: 250_000, duracionReferencialMinutos: 120 });
+    expect(res.body.elementos[1]).toMatchObject({ precioReferencialCentavos: null, duracionReferencialMinutos: null });
+  });
+
   it('PR-31-010 · el catálogo público responde sin token y la comparación pasa los parámetros normalizados al caso de uso [RF-02, P6]', async () => {
     const { express, compareCalls } = app();
     const categories = await request(express).get('/api/v1/catalogo/categorias');
     expect(categories.status).toBe(200);
-    expect(categories.body.elementos[0]).toEqual({ idCategoria: CATEGORY, nombre: 'Limpieza Express', descripcion: null, codigo: 'express' });
+    expect(categories.body.elementos[0]).toEqual({ idCategoria: CATEGORY, nombre: 'Limpieza Express', descripcion: null, codigo: 'express', precioReferencialCentavos: null, duracionReferencialMinutos: null });
     expect((await request(express).get('/api/v1/hogar/empresas').query({ categoria: CATEGORY, id_direccion: ADDRESS })).status).toBe(401);
 
     const res = await compare(express, { orden: 'precio', precio_max: '150000', calificacion_min: '4.5', solo_disponibles: 'true', pagina: '2', limite: '10' });

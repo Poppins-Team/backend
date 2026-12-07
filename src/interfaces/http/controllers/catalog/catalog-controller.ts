@@ -12,6 +12,8 @@ export function categoriesController(catalog: CatalogService): RequestHandler {
     res.json({
       elementos: items.map((c) => ({
         idCategoria: c.categoryId, nombre: c.name, descripcion: c.description, codigo: c.code,
+        // La app móvil lee estos dos campos siempre: son número o null, nunca ausentes.
+        precioReferencialCentavos: c.referencePriceCents, duracionReferencialMinutos: c.referenceDurationMinutes,
       })),
     });
   };
