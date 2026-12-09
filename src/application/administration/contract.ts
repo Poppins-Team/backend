@@ -4,6 +4,7 @@ import type {
   AdminCompanyDetail, AdminCompanyFilter, AdminCompanySummary, AdminStaffVerificationDetail, AdminVerificationFilter, AdminVerificationSummary, CompanyOperationalState, VerificationSubject,
 } from '../../domain/administration/repositories/review-queries.js';
 import type { Settings, SettingsProvider } from '../../domain/administration/repositories/settings.js';
+import type { DeletableEntity } from '../../domain/administration/deletion-policy.js';
 import type { Transaction } from '../../domain/common/unit-of-work.js';
 import type { ActorContext } from '../../domain/identity/actor.js';
 /** Qué pasa con las reservas vivas al suspender una empresa (DEC-04); es el mismo texto que guarda el catálogo. */
@@ -15,6 +16,13 @@ export { COMPANY_DOCUMENT_TYPES, type CompanyDocumentType, type VerificationStat
 export type OpenCompanyVerification = (companyId: string, documents: readonly VerificationDocument[], tx: Transaction) => Promise<string>;
 
 export type { Settings, SettingsProvider } from '../../domain/administration/repositories/settings.js';
+export type { DeletableEntity };
+
+/**
+ * Contrato del módulo administration (BACKEND-3 §3.6): lanza 409 `has_history` si el registro tiene historial (los
+ * detalles dicen qué tablas y si se desactiva o se suspende). Sin historial no hace nada: el llamador borra.
+ */
+export type AssertDeletable = (entity: DeletableEntity, id: string, tx?: Transaction) => Promise<void>;
 
 /** CO-5: lo que el backoffice ve de los parámetros generales. */
 export interface SettingsView extends Omit<Settings, 'slaHours'> {

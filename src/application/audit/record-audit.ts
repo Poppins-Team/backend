@@ -10,6 +10,7 @@ export function createRecordAudit(deps: { auditLog: AuditLog; logger: Logger }):
         adminId: event.actor.profileId, action: event.action, entity: event.entity, entityId: event.entityId ?? null,
         ...(event.previousValue !== undefined ? { previousValue: event.previousValue } : {}),
         ...(event.newValue !== undefined ? { newValue: event.newValue } : {}),
+        ...(event.reason !== undefined ? { reason: event.reason } : {}),
       }, tx);
       // La bitácora no tiene columna para el detalle (por ejemplo, el motivo de una suspensión): va al log (D-24).
       if (event.detail) {

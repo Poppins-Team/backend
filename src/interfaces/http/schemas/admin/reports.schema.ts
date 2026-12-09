@@ -76,6 +76,7 @@ export const auditLogPageSchema = z
       idEntidad: z.uuid().nullable(), fecha: iso,
       valorAnterior: z.string().nullable().describe('Valor de configuración antes del cambio (nulo si la acción no cambia un valor)'),
       valorNuevo: z.string().nullable().describe('Valor de configuración después del cambio'),
+      motivo: z.string().nullable().optional().describe('BACKEND-3: el motivo que escribió el administrador (nulo en las acciones que no lo piden)'),
     })),
     pagina: z.number().int(), limite: z.number().int(), total: z.number().int(),
   })

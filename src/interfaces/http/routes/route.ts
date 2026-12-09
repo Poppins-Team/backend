@@ -22,6 +22,8 @@ export interface RouteDefinition {
   gate: RouteGate;
   /** B5.11: sigue abierta con una política nueva sin aceptar. */
   skipConsent?: boolean;
+  /** BACKEND-3 §3.4: escritura del administrador que exige `motivo` (5 a 500 caracteres) y lo lleva a la bitácora. */
+  reason?: boolean;
   /** Middlewares propios de la ruta que corren primero (límite de uso, subida multipart). */
   before: readonly RequestHandler[];
   handler: RequestHandler;
@@ -36,6 +38,7 @@ export interface RouteInput {
   aal2?: boolean;
   gate?: RouteGate;
   skipConsent?: boolean;
+  reason?: boolean;
   before?: readonly RequestHandler[];
   handler: RequestHandler;
 }
@@ -55,6 +58,9 @@ export function route(input: RouteInput): RouteDefinition {
   if (anonymous && (input.sensitive || input.aal2 || input.levels)) fail('una ruta anónima no puede ser sensible, aal2 ni tener niveles');
   if (input.levels && !input.roles.includes('administrador')) fail('levels solo aplica a rutas de administrador');
   if (/^\/admin(\/|$)/.test(input.path) && input.aal2 !== true) fail('todo /admin/* exige aal2 (D-34)');
+  if (input.reason && (input.aal2 !== true || input.roles.join() !== 'administrador' || input.method === 'get')) {
+    fail('el motivo solo aplica a escrituras del administrador con aal2 (BACKEND-3 §3.4)');
+  }
 
   return {
     method: input.method,
@@ -67,6 +73,7 @@ export function route(input: RouteInput): RouteDefinition {
     aal2: input.aal2 ?? false,
     gate: input.gate ?? 'standard',
     ...(input.skipConsent ? { skipConsent: true } : {}),
+    ...(input.reason ? { reason: true } : {}),
     before: [...(input.before ?? [])],
     handler: input.handler,
   };

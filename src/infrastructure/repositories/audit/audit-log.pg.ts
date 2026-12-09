@@ -13,6 +13,14 @@ export class AuditLogPg extends PgRepository implements AuditLog {
   }
 
   async insert(entry: AuditLogEntry, tx?: Transaction): Promise<void> {
+    // Con motivo (M-021, BACKEND-3) se guardan también los valores; las acciones sin motivo no usan la columna nueva.
+    if (entry.reason !== undefined) {
+      await this.query(tx,
+        `insert into public.bitacora_auditoria (id_administrador, accion, entidad_afectada, id_entidad_afectada, valor_anterior, valor_nuevo, motivo)
+         values ($1, $2, $3, $4, $5, $6, $7)`,
+        [entry.adminId, entry.action, entry.entity, entry.entityId ?? null, entry.previousValue ?? null, entry.newValue ?? null, entry.reason]);
+      return;
+    }
     // Con valores (M-010) se usa la sentencia que los guarda; sin ellos, la de siempre.
     if (entry.previousValue !== undefined || entry.newValue !== undefined) {
       await this.query(tx,

@@ -9,6 +9,8 @@ export interface AuditLogEntry {
   /** M-010: valor de configuración antes y después del cambio. Nunca datos personales ni secretos. */
   previousValue?: string | null;
   newValue?: string | null;
+  /** M-021: el motivo del administrador (5 a 500 caracteres). */
+  reason?: string;
 }
 
 /** Bitácora (módulo audit), mandato **I**: solo inserción. */

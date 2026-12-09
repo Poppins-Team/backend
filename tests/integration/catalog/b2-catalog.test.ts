@@ -84,7 +84,9 @@ describe('B2 · catálogo con código, estado y orden', () => {
     expect(await compare()).toContain(company.companyId);
     const publicItem = (await request(app).get(api('/catalogo/categorias'))).body.elementos.find((c: { idCategoria: string }) => c.idCategoria === id);
     expect(publicItem).toMatchObject({ codigo: code('estacional') });
-    expect(publicItem).not.toHaveProperty('precioReferencialCentavos');
+    // PR #29: la app móvil lee los dos referenciales siempre; sin valor llegan como null, nunca ausentes.
+    expect(publicItem).toHaveProperty('precioReferencialCentavos', null);
+    expect(publicItem).toHaveProperty('duracionReferencialMinutos', null);
 
     const off = await request(app).patch(api(`/admin/categorias/${id}`)).set(h).send({ activa: false });
     expect(off.status).toBe(200);

@@ -110,6 +110,19 @@ export const ADMIN_CAPABILITIES = {
   view_bookings: ['superadmin', 'operaciones', 'soporte', 'finanzas'],
   view_settings: ['superadmin', 'operaciones', 'soporte', 'finanzas'],
   edit_settings: ['superadmin'],
+  // ORDEN-CC-BACKEND-3 (Anexo B, DEC-09 y DEC-13): gestión total desde el portal, siempre con motivo y bitácora.
+  /** G3: alta y edición de hogares, sus direcciones, teléfonos y métodos de pago. */
+  manage_households: ['superadmin', 'operaciones'],
+  /** G4: alta asistida y edición de empresas, zonas, servicios, cupos y responsables. */
+  manage_companies: ['superadmin', 'operaciones'],
+  /** G5: alta y edición del personal de una empresa. */
+  manage_staff: ['superadmin', 'operaciones'],
+  /** G2 (DEC-08): el catálogo global de sectores; empresas y hogares solo escogen de la lista. */
+  manage_sectors: ['superadmin', 'operaciones'],
+  /** G7: avisos manuales a un usuario, a una empresa o a un rol. */
+  send_notifications: ['superadmin', 'operaciones', 'soporte'],
+  /** G8: cargos y abonos a una empresa fuera de una reserva. */
+  finance_adjustments: ['superadmin', 'finanzas'],
 } as const satisfies Record<string, readonly AdminLevel[]>;
 
 export type AdminCapability = keyof typeof ADMIN_CAPABILITIES;

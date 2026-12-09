@@ -15790,6 +15790,11 @@ components:
                 type:
                   - string
                   - "null"
+              motivo:
+                description: "BACKEND-3: el motivo que escribió el administrador (nulo en las acciones que no lo piden)"
+                type:
+                  - string
+                  - "null"
             required:
               - idBitacora
               - idAdministrador
