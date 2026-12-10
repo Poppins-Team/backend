@@ -8,3 +8,12 @@ export const adminReasonSchema = z.string().trim().min(ADMIN_REASON_MIN).max(ADM
 
 /** Cuerpo de una escritura del administrador que no lleva otros datos (borrar, activar…). */
 export const adminReasonBodySchema = z.strictObject({ motivo: adminReasonSchema }).meta({ id: 'MotivoAdministrador' });
+
+/**
+ * El cuerpo que documenta OpenAPI para una escritura del administrador que reutiliza el esquema de otro rol (§3.1):
+ * el mismo cuerpo, con sus reglas, más `motivo`. El controlador valida con el esquema original, porque el middleware
+ * ya quitó el motivo.
+ */
+export function withAdminReason<S extends z.ZodObject>(schema: S, id: string) {
+  return schema.safeExtend({ motivo: adminReasonSchema }).meta({ id });
+}

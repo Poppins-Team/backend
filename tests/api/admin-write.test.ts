@@ -34,6 +34,8 @@ const superadmin = token('administrador-superadmin');
 /** Prefijos de las rutas del Anexo B; toda escritura bajo ellos debe declararse con `adminWrite`. Se amplía en cada gate. */
 const ANNEX_B_WRITES: readonly RegExp[] = [
   /^\/admin\/sectores(\/|$)/,
+  // G3: alta, edición, direcciones, teléfonos y métodos de pago del hogar.
+  /^\/admin\/cuentas\/hogar(\/|$)/,
 ];
 
 describe('PB-31 · escrituras del administrador con motivo', () => {

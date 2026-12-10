@@ -63,6 +63,7 @@ import { AdminReviewQueriesPg } from '../infrastructure/repositories/administrat
 import { CompanyStatusPg } from '../infrastructure/repositories/catalog/company-status.pg.js';
 import { AdminIdentityPg } from '../infrastructure/repositories/identity/admin-identity.pg.js';
 import { createAdminAccountsService } from '../application/identity/admin-accounts.js';
+import { createAdminHouseholdsService } from '../application/identity/admin-households.js';
 import { AdminAccountQueriesPg } from '../infrastructure/repositories/identity/account-queries.pg.js';
 import { createAdminPaymentsService } from '../application/payments/admin-payments.js';
 import { AdminPaymentQueriesPg } from '../infrastructure/repositories/payments/admin-payment-queries.pg.js';
@@ -178,7 +179,8 @@ export function createContainer(config: Config): Container {
   const resolveSector = createResolveSector({ sectors: sectorsRepo });
   const accounts = new AccountsPg(pool);
   const cipher = new FieldCipher(config.encryptionKey);
-  const householdData = createHouseholdDataService({ data: new HouseholdDataPg(pool), unitOfWork, geocoding: adapters.geocoding, resolveSector });
+  const householdDataRepo = new HouseholdDataPg(pool);
+  const householdData = createHouseholdDataService({ data: householdDataRepo, unitOfWork, geocoding: adapters.geocoding, resolveSector, audit: recordAudit });
   const bookingsRepo = new BookingsPg(pool);
   const bookingSupply = new BookingSupplyPg(pool);
   const paymentMethodsRepo = new PaymentMethodsPg(pool, cipher);
@@ -292,6 +294,18 @@ export function createContainer(config: Config): Container {
   };
   const tickSecret = config.workerTickSecret;
 
+  // BACKEND-3 G3: el administrador usa los mismos servicios del hogar (perfil, datos, métodos de pago) con `onBehalf`.
+  const profileService = createProfileService({
+    profiles: new OwnProfilesPg(pool),
+    accounts,
+    policyVersion: config.privacyPolicyVersion,
+    unitOfWork,
+    openTicket,
+    audit: recordAudit,
+  });
+  const paymentMethodService = createPaymentMethodService({ methods: paymentMethodsRepo, gateway: adapters.gateway, unitOfWork, audit: recordAudit });
+  const adminAccountsService = createAdminAccountsService({ queries: new AdminAccountQueriesPg(pool), accounts: accountService, households: householdDataRepo });
+
   return {
     logger,
     adapters,
@@ -331,14 +345,7 @@ export function createContainer(config: Config): Container {
           enqueueEvent,
           confirmEmailOnCreate: config.auth.confirmEmailOnCreate,
         }),
-        profile: createProfileService({
-          profiles: new OwnProfilesPg(pool),
-          accounts,
-          policyVersion: config.privacyPolicyVersion,
-          unitOfWork,
-          openTicket,
-          audit: recordAudit,
-        }),
+        profile: profileService,
         householdData,
         reverseGeocoding: createReverseGeocodingService({ geocoding: adapters.geocoding, clock }),
       },
@@ -353,7 +360,7 @@ export function createContainer(config: Config): Container {
         settings,
       }),
       payments: {
-        methods: createPaymentMethodService({ methods: paymentMethodsRepo, gateway: adapters.gateway, unitOfWork }),
+        methods: paymentMethodService,
         checkout,
         history: createPaymentHistoryService({ queries: new PaymentHistoryPg(pool, cipher) }),
         // Las páginas del simulador existen solo con el simulador activo y fuera de producción (D-13).
@@ -449,7 +456,11 @@ export function createContainer(config: Config): Container {
           enqueue: enqueueEvent,
           unitOfWork,
         }),
-        accounts: createAdminAccountsService({ queries: new AdminAccountQueriesPg(pool), accounts: accountService }),
+        accounts: adminAccountsService,
+        households: createAdminHouseholdsService({
+          accounts: accountService, accountRecords: accounts, profile: profileService, householdData,
+          paymentMethods: paymentMethodService, adminAccounts: adminAccountsService,
+        }),
         payments: createAdminPaymentsService({
           queries: new AdminPaymentQueriesPg(pool),
           changes: new AdminPaymentsPg(pool),

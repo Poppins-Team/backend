@@ -50,7 +50,10 @@ import {
   adminAddonsListSchema, adminCategoriesListSchema, newCategorySchema, auditLogPageSchema, reportSchema,
 } from '../schemas/admin/reports.schema.js';
 import { notificationsQuerySchema, readAllSchema, notificationsPageSchema } from '../schemas/notifications/notifications.schema.js';
-import { adminReasonBodySchema } from '../schemas/admin/admin-reason.schema.js';
+import { adminReasonBodySchema, withAdminReason } from '../schemas/admin/admin-reason.schema.js';
+import {
+  adminPaymentMethodsSchema, createdHouseholdSchema, householdChangeBodySchema, newHouseholdBodySchema,
+} from '../schemas/admin/households.schema.js';
 import {
   adminSectorsQuerySchema, newSectorBodySchema, publicSectorsQuerySchema, publicSectorsSchema, sectorChangeBodySchema, sectorSchema, sectorsPageSchema,
 } from '../schemas/admin/sectors.schema.js';
@@ -703,6 +706,57 @@ const ADMIN_SECTOR_ROUTES: readonly DocumentedRoute[] = [
   }),
 ];
 
+const householdNotFound = { 404: { description: 'Hogar no encontrado (account_not_found) o dato ajeno al hogar', schema: errorSchema } };
+const HOUSEHOLDS = 'superadmin y operaciones';
+const VIEW_ACCOUNTS = 'superadmin, operaciones y soporte';
+
+/**
+ * Administración: hogares (BACKEND-3 G3, DEC-12, D-1). Los cuerpos son los del hogar más `motivo`; cada escritura deja
+ * la bitácora con el valor anterior, el nuevo y el motivo.
+ */
+const ADMIN_HOUSEHOLD_ROUTES: readonly DocumentedRoute[] = [
+  adminRoute('post', '/admin/cuentas/hogar', 'Alta de un hogar sin contraseña: Auth le envía el correo para fijarla (el mismo de la recuperación, D-1); queda con creado_por_administrador', HOUSEHOLDS, [201, 'Hogar creado', createdHouseholdSchema], {
+    body: newHouseholdBodySchema,
+    example: { nombres: 'Ana', apellidos: 'Pérez', correo: 'ana.perez@example.com', telefono: '809-555-0101', versionPolitica: '1.0', motivo: 'Alta pedida por teléfono' },
+    responses: { ...withReason, ...conflict('No se pudo crear la cuenta con esos datos (account_not_created)') },
+  }),
+  adminRoute('patch', '/admin/cuentas/hogar/{id}', 'Cambiar nombres, apellidos, teléfono principal o correo (el correo por el cambio de credenciales)', HOUSEHOLDS, [200, 'Cuenta', accountSchema], {
+    body: householdChangeBodySchema, example: { telefono: '809-555-0102', motivo: 'El cliente cambió de número' },
+    responses: { ...withReason, ...householdNotFound, ...conflict('El correo no se pudo cambiar (email_not_changed)') },
+  }),
+  adminRoute('get', '/admin/cuentas/hogar/{id}/direcciones', 'Direcciones del hogar', VIEW_ACCOUNTS, [200, 'Direcciones', addressesList], { responses: householdNotFound }),
+  adminRoute('post', '/admin/cuentas/hogar/{id}/direcciones', 'Agregar una dirección al hogar (con idSector o texto)', HOUSEHOLDS, [201, 'Dirección creada', addressSchema], {
+    body: withAdminReason(newAddressSchema, 'NuevaDireccionAdmin'),
+    example: { calle: 'Calle 1 #2', sector: 'Piantini', ciudad: 'Santo Domingo', motivo: 'Dirección dictada por el cliente' },
+    responses: { ...withReason, ...householdNotFound },
+  }),
+  adminRoute('patch', '/admin/cuentas/hogar/{id}/direcciones/{idDireccion}', 'Cambiar una dirección del hogar o marcarla principal', HOUSEHOLDS, [200, 'Dirección', addressSchema], {
+    body: withAdminReason(addressChangeSchema, 'CambioDireccionAdmin'), example: { alias: 'Casa', motivo: 'Corrección pedida por el cliente' },
+    responses: { ...withReason, ...householdNotFound },
+  }),
+  adminRoute('delete', '/admin/cuentas/hogar/{id}/direcciones/{idDireccion}', 'Borrar una dirección del hogar (las reservas guardan su propia copia de la dirección)', HOUSEHOLDS, [204, 'Borrada'], {
+    body: adminReasonBodySchema, example: { motivo: 'El cliente se mudó' }, responses: { ...withReason, ...householdNotFound },
+  }),
+  adminRoute('get', '/admin/cuentas/hogar/{id}/telefonos', 'Teléfonos del hogar (DEC-12)', VIEW_ACCOUNTS, [200, 'Teléfonos', phonesList], { responses: householdNotFound }),
+  adminRoute('post', '/admin/cuentas/hogar/{id}/telefonos', 'Agregar un teléfono al hogar (máximo 5)', HOUSEHOLDS, [201, 'Teléfono creado', phoneSchema], {
+    body: withAdminReason(newPhoneSchema, 'NuevoTelefonoAdmin'), example: { numero: '809-555-0103', tipo: 'casa', motivo: 'Teléfono adicional del cliente' },
+    responses: { ...withReason, ...householdNotFound, ...conflict('El hogar ya tiene 5 teléfonos (phone_limit)') },
+  }),
+  adminRoute('patch', '/admin/cuentas/hogar/{id}/telefonos/{idTelefono}', 'Cambiar un teléfono del hogar o marcarlo principal', HOUSEHOLDS, [200, 'Teléfono', phoneSchema], {
+    body: withAdminReason(phoneChangeSchema, 'CambioTelefonoAdmin'), example: { principal: true, motivo: 'El cliente prefiere este número' },
+    responses: { ...withReason, ...householdNotFound },
+  }),
+  adminRoute('delete', '/admin/cuentas/hogar/{id}/telefonos/{idTelefono}', 'Borrar un teléfono del hogar', HOUSEHOLDS, [204, 'Borrado'], {
+    body: adminReasonBodySchema, example: { motivo: 'Número dado de baja' }, responses: { ...withReason, ...householdNotFound },
+  }),
+  adminRoute('get', '/admin/cuentas/hogar/{id}/metodos-pago', 'Métodos de pago guardados: tipo, marca, últimos 4 dígitos y vencimiento; nunca el token (sesión sensible)', VIEW_ACCOUNTS, [200, 'Métodos de pago', adminPaymentMethodsSchema], {
+    responses: householdNotFound,
+  }),
+  adminRoute('delete', '/admin/cuentas/hogar/{id}/metodos-pago/{idMetodoPago}', 'Borrar un método de pago del hogar (no se crean desde el administrador)', HOUSEHOLDS, [204, 'Borrado'], {
+    body: adminReasonBodySchema, example: { motivo: 'Tarjeta reportada como perdida' }, responses: { ...withReason, ...householdNotFound },
+  }),
+];
+
 /** Ruta de cuenta para todos los roles (401; 403 por cuenta inactiva o personal sin verificar). */
 function accountRoute(method: Method, path: string, summary: string, ok: [number, string, z.ZodType?], extra: Partial<DocumentedRoute> = {}): DocumentedRoute {
   const [code, description, schema] = ok;
@@ -754,6 +808,7 @@ export const DOCUMENTED_ROUTES: readonly DocumentedRoute[] = [
   ...ADMIN_SETTINGS_ROUTES,
   ...ADMIN_REPORT_ROUTES,
   ...ADMIN_SECTOR_ROUTES,
+  ...ADMIN_HOUSEHOLD_ROUTES,
   ...NOTIFICATION_ROUTES,
   {
     method: 'get', path: '/catalogo/sectores', summary: 'Sectores activos del catálogo, por nombre (público; BACKEND-3, DEC-08)', tag: 'catalogo', public: true,

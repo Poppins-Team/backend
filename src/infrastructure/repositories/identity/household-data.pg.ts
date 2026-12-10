@@ -28,8 +28,8 @@ export class HouseholdDataPg extends PgRepository implements HouseholdData {
     return r.rows.map(toAddress);
   }
 
-  async getAddress(userId: string, addressId: string): Promise<Address | null> {
-    const r = await this.query<AddressRow>(undefined,
+  async getAddress(userId: string, addressId: string, tx?: Transaction): Promise<Address | null> {
+    const r = await this.query<AddressRow>(tx,
       `select ${ADDRESS_COLUMNS} from public.direccion where id_usuario = $1 and id_direccion = $2`, [userId, addressId]);
     return r.rows[0] ? toAddress(r.rows[0]) : null;
   }
@@ -77,8 +77,8 @@ export class HouseholdDataPg extends PgRepository implements HouseholdData {
     return r.rows.map(toPhone);
   }
 
-  async getPhone(userId: string, phoneId: string): Promise<Phone | null> {
-    const r = await this.query<PhoneRow>(undefined,
+  async getPhone(userId: string, phoneId: string, tx?: Transaction): Promise<Phone | null> {
+    const r = await this.query<PhoneRow>(tx,
       `select ${PHONE_COLUMNS} from public.telefono_usuario where id_usuario = $1 and id_telefono_usuario = $2`, [userId, phoneId]);
     return r.rows[0] ? toPhone(r.rows[0]) : null;
   }

@@ -4,6 +4,7 @@ import type { AccountRef, AdminAccountDetail, AdminAccountSummary, AdminAccounts
 type Role = AccountRef['role'];
 import { NotFound } from '../../../../shared/errors.js';
 import { resourceId } from '../../params.js';
+import { toAddress, toPhone } from '../household/household-controller.js';
 import { getActor } from '../../request-context.js';
 import {
   accountsQuerySchema, accountCredentialsSchema, adminLevelSchema, newAdminSchema, removeAccountQuerySchema, suspendAccountSchema,
@@ -25,13 +26,16 @@ const toSummary = (a: AdminAccountSummary) => ({
   idEmpresa: a.companyId, empresa: a.companyName, fechaCreacion: a.createdAt.toISOString(),
 });
 
-const toDetail = (a: AdminAccountDetail) => ({
+export const toDetail = (a: AdminAccountDetail) => ({
   ...toSummary(a),
   telefono: a.phone, totalReservas: a.bookingCount,
   tickets: a.tickets.map((t) => ({
     idTicket: t.ticketId, codigo: t.code, tipo: t.type, prioridad: t.priority, estado: t.state, idReserva: t.bookingId, fechaCreacion: t.createdAt.toISOString(),
   })),
   incidencias: a.incidents.map((i) => ({ idIncidencia: i.incidentId, idReserva: i.bookingId, tipo: i.type, estado: i.state, fechaCreacion: i.createdAt.toISOString() })),
+  // BACKEND-3 G3.6: solo hogar.
+  ...(a.addresses ? { direcciones: a.addresses.map(toAddress) } : {}),
+  ...(a.phones ? { telefonos: a.phones.map(toPhone) } : {}),
 });
 
 type Handler = (svc: AdminAccountsService) => RequestHandler;

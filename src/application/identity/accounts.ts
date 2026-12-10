@@ -123,8 +123,11 @@ export function createAccountService(deps: AccountServiceDeps): AccountService {
 
   return {
     async create(actor: ActorContext, input: CreateAccountInput) {
-      if (!passwordMeetsPolicy(input.password)) throw weakPassword();
-      const companyId = input.role === 'responsable' || input.role === 'personal' ? actor.companyId : undefined;
+      // D-1: solo el administrador crea una cuenta sin contraseña; la persona la fija con el correo de recuperación.
+      const withoutPassword = input.password === undefined;
+      if (withoutPassword ? actor.role !== 'administrador' : !passwordMeetsPolicy(input.password!)) throw weakPassword();
+      const byAdmin = actor.role === 'administrador' && input.role !== 'administrador';
+      const companyId = input.role === 'responsable' || input.role === 'personal' ? (byAdmin ? input.companyId : actor.companyId) : undefined;
       const target = { role: input.role, ...(input.level ? { level: input.level } : {}), ...(companyId ? { companyId } : {}) };
       if (!canManageAccount(actor, 'create', target)) throw new Forbidden('No puede crear este tipo de cuenta', 'hierarchy_violation');
       if (input.role === 'personal' && !input.zoneId) {
@@ -136,7 +139,9 @@ export function createAccountService(deps: AccountServiceDeps): AccountService {
       let authId: string;
       try {
         ({ idAuth: authId } = await deps.auth.create({
-          email: email, password: input.password, confirmedEmail: deps.confirmEmailOnCreate,
+          email: email, ...(input.password !== undefined ? { password: input.password } : {}),
+          // Sin contraseña el correo nace confirmado: el enlace para fijarla ya prueba que es suyo.
+          confirmedEmail: withoutPassword || deps.confirmEmailOnCreate,
           appMetadata: { rol: input.role, id_perfil: profileId },
         }));
       } catch (e) {
@@ -150,12 +155,20 @@ export function createAccountService(deps: AccountServiceDeps): AccountService {
             ...(input.level ? { level: input.level } : {}),
             ...(companyId ? { companyId } : {}),
             ...(input.zoneId ? { zoneId: input.zoneId } : {}),
+            ...(input.phone ? { phone: input.phone.trim() } : {}),
+            ...(byAdmin ? { createdByAdmin: actor.profileId } : {}),
           }, tx);
           await deps.accounts.recordConsent({
             authId, role: input.role, policyVersion: input.policyVersion,
             channel: actor.role === 'administrador' ? 'alta_por_administrador' : 'alta_por_empresa',
           }, tx);
-          await deps.audit({ actor, action: 'crear_cuenta', entity: entityOf(input.role), entityId: profileId }, tx);
+          await deps.audit({
+            actor, action: 'crear_cuenta', entity: entityOf(input.role), entityId: profileId,
+            ...(input.reason !== undefined ? {
+              reason: input.reason,
+              newValue: JSON.stringify({ nombres: input.firstNames.trim(), apellidos: input.lastNames.trim(), correo: email, ...(companyId ? { idEmpresa: companyId } : {}) }),
+            } : {}),
+          }, tx);
           if (input.withinTransaction) await input.withinTransaction(tx, profileId);
         });
       } catch (e) {
@@ -163,7 +176,14 @@ export function createAccountService(deps: AccountServiceDeps): AccountService {
         await deps.auth.delete(authId);
         throw isEmailConflict(e) ? accountNotCreated() : e;
       }
-      return { authId, profileId };
+      if (!withoutPassword) return { authId, profileId };
+      // La cuenta ya existe: si el correo no sale, la persona puede pedirlo con "olvidé mi contraseña" (mismo correo).
+      try {
+        await deps.auth.sendPasswordSetup(email);
+        return { authId, profileId, passwordSetupSent: true };
+      } catch {
+        return { authId, profileId, passwordSetupSent: false };
+      }
     },
 
     async updateOwnCredentials(actor: ActorContext, accessToken: string, changes: CredentialChanges) {
@@ -177,12 +197,18 @@ export function createAccountService(deps: AccountServiceDeps): AccountService {
         deps.audit({ actor, action: 'actualizar_credenciales_propias', entity: entityOf(actor.role), entityId: actor.profileId }, tx));
     },
 
-    async editCredentials(actor: ActorContext, ref: AccountRef, changes: CredentialChanges) {
+    async editCredentials(actor: ActorContext, ref: AccountRef, changes: CredentialChanges, reason?: string) {
       validateChanges(changes);
       const target = await authorizedTarget(actor, 'edit_credentials', ref);
       const authId = requireCredential(target);
+      const email = changes.email?.trim().toLowerCase();
       await changeCredentials(target, authId, changes, (tx) =>
-        deps.audit({ actor, action: 'editar_credenciales', entity: entityOf(target.role), entityId: target.profileId }, tx));
+        deps.audit({
+          actor, action: 'editar_credenciales', entity: entityOf(target.role), entityId: target.profileId,
+          // §3.4: el motivo y, si cambió, el correo anterior y el nuevo. La contraseña nunca va a la bitácora.
+          ...(reason !== undefined ? { reason } : {}),
+          ...(reason !== undefined && email !== undefined ? { previousValue: JSON.stringify({ correo: target.email }), newValue: JSON.stringify({ correo: email }) } : {}),
+        }, tx));
     },
 
     async suspend(actor: ActorContext, ref: AccountRef, options?: { force?: boolean }) {

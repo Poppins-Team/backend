@@ -77,8 +77,8 @@ export class AccountsPg extends PgRepository implements Accounts {
     switch (p.role) {
       case 'hogar':
         await this.query(tx,
-          `insert into public.usuario (id_usuario, id_auth, nombres, apellidos, correo) values ($1, $2, $3, $4, $5)`,
-          [p.profileId, p.authId, p.firstNames, p.lastNames, p.email]);
+          `insert into public.usuario (id_usuario, id_auth, nombres, apellidos, correo, creado_por_administrador) values ($1, $2, $3, $4, $5, $6)`,
+          [p.profileId, p.authId, p.firstNames, p.lastNames, p.email, p.createdByAdmin ?? null]);
         if (p.phone) {
           await this.query(tx,
             `insert into public.telefono_usuario (id_usuario, numero, tipo_telefono, es_principal) values ($1, $2, 'movil', true)`,
@@ -88,18 +88,18 @@ export class AccountsPg extends PgRepository implements Accounts {
       case 'responsable':
         // Todo responsable nace invitado (D-30): el de una empresa autoregistrada y el que invita otro responsable.
         await this.query(tx,
-          `insert into public.responsable_empresa (id_responsable, id_empresa, id_auth, nombres, apellidos, correo, telefono, estado_cuenta)
-           values ($1, $2, $3, $4, $5, $6, $7, 'invitado')`,
-          [p.profileId, p.companyId, p.authId, p.firstNames, p.lastNames, p.email, p.phone ?? null]);
+          `insert into public.responsable_empresa (id_responsable, id_empresa, id_auth, nombres, apellidos, correo, telefono, estado_cuenta, creado_por_administrador)
+           values ($1, $2, $3, $4, $5, $6, $7, 'invitado', $8)`,
+          [p.profileId, p.companyId, p.authId, p.firstNames, p.lastNames, p.email, p.phone ?? null, p.createdByAdmin ?? null]);
         return;
       case 'personal': {
         // La zona debe ser de la empresa del responsable que lo crea; el personal nace pendiente de verificación.
         const r = await this.query(tx,
-          `insert into public.personal (id_personal, id_zona_empresa, id_auth, nombres, apellidos, correo)
-           select $1, z.id_zona_empresa, $3, $4, $5, $6
+          `insert into public.personal (id_personal, id_zona_empresa, id_auth, nombres, apellidos, correo, creado_por_administrador)
+           select $1, z.id_zona_empresa, $3, $4, $5, $6, $8
              from public.zona_empresa z
             where z.id_zona_empresa = $2 and z.id_empresa = $7`,
-          [p.profileId, p.zoneId, p.authId, p.firstNames, p.lastNames, p.email, p.companyId]);
+          [p.profileId, p.zoneId, p.authId, p.firstNames, p.lastNames, p.email, p.companyId, p.createdByAdmin ?? null]);
         if ((r.rowCount ?? 0) === 0) throw new ValidationError('La zona no pertenece a la empresa', undefined, 'invalid_zone');
         return;
       }

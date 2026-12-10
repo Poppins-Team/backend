@@ -76,7 +76,7 @@ export class SupabaseAuthAdmin implements AuthAdmin {
     const { data, error } = await this.wrap(() =>
       this.client.auth.admin.createUser({
         email: input.email,
-        password: input.password,
+        ...(input.password !== undefined ? { password: input.password } : {}),
         email_confirm: input.confirmedEmail,
         app_metadata: { ...input.appMetadata },
       }),
@@ -111,6 +111,12 @@ export class SupabaseAuthAdmin implements AuthAdmin {
   async delete(idAuth: string): Promise<void> {
     const { error } = await this.wrap(() => this.client.auth.admin.deleteUser(idAuth));
     if (error && error.status !== 404 && error.code !== 'user_not_found') throw translateAuthError(error);
+  }
+
+  async sendPasswordSetup(email: string): Promise<void> {
+    // Mismo camino que "olvidé mi contraseña" (D-1): Supabase envía su correo de recuperación con la Site URL.
+    const { error } = await this.wrap(() => this.client.auth.resetPasswordForEmail(email));
+    if (error) throw translateAuthError(error);
   }
 
   async suspend(idAuth: string): Promise<void> {

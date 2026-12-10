@@ -8,7 +8,7 @@ import type { AuditLogService } from './audit/contract.js';
 import type { CompanyBookingService, CompanyInsightsService, ScheduleService, TeamService } from './company_operations/contract.js';
 import type { ReadinessQuery, HealthQuery } from './health/contract.js';
 import type {
-  AccountService, AdminAccountsService, Authenticate, Authorize, CheckActiveSession, HouseholdDataService, ReverseGeocodingService, ProfileService, RegistrationService,
+  AccountService, AdminAccountsService, AdminHouseholdsService, Authenticate, Authorize, CheckActiveSession, HouseholdDataService, ReverseGeocodingService, ProfileService, RegistrationService,
 } from './identity/contract.js';
 import type { AdminSupportService, CompanyTicketService, HouseholdTicketService } from './support/contract.js';
 import type { DeviceService, NotificationService, PreferencesService } from './notifications/contract.js';
@@ -40,6 +40,8 @@ export interface UseCases {
     certification: CertificationService; accounts: AdminAccountsService; payments: AdminPaymentsService;
     support: AdminSupportService; moderation: ReviewModerationService; bookings: AdminBookingService; bookingQueries: AdminBookingQueryService; settings: SettingsService;
     reports: ReportsService; catalog: CatalogAdminService; auditLog: AuditLogService;
+    /** BACKEND-3 G3. */
+    households: AdminHouseholdsService;
   };
   payments: { methods: PaymentMethodService; checkout: CheckoutService; history: PaymentHistoryService; simulator: GatewaySimulator };
   notifications: { preferences: PreferencesService; inbox: NotificationService; devices: DeviceService };
