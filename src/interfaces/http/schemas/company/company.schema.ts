@@ -26,17 +26,28 @@ export const companyProfileSchema = z
   })
   .meta({ id: 'PerfilEmpresa' });
 
+/** BACKEND-3 G2 (D-4): el sector del catálogo; con él, la zona y la provincia salen del catálogo. */
+const sectorId = z.uuid().describe('Sector del catálogo (GET /catalogo/sectores); con él, zona y provincia toman sus valores');
+const zoneText = z.string().trim().min(2).max(100);
+
 export const newZoneSchema = z
-  .strictObject({ zona: z.string().trim().min(2).max(100), provincia: z.string().trim().min(2).max(100) })
+  .strictObject({
+    zona: zoneText.optional().describe('Obligatoria si no llega idSector (texto libre mientras los clientes pasan a la lista, D-4)'),
+    provincia: zoneText.optional().describe('Obligatoria si no llega idSector'), idSector: sectorId.optional(),
+  })
+  .refine((b) => b.idSector !== undefined || (b.zona !== undefined && b.provincia !== undefined), { message: 'Indique la zona y la provincia, o idSector', path: ['zona'] })
   .meta({ id: 'NuevaZona' });
 
 export const zoneChangeSchema = z
-  .strictObject({ zona: z.string().trim().min(2).max(100).optional(), provincia: z.string().trim().min(2).max(100).optional() })
-  .refine((b) => b.zona !== undefined || b.provincia !== undefined, { message: 'Indique la zona o la provincia' })
+  .strictObject({ zona: zoneText.optional(), provincia: zoneText.optional(), idSector: sectorId.optional() })
+  .refine((b) => b.zona !== undefined || b.provincia !== undefined || b.idSector !== undefined, { message: 'Indique la zona, la provincia o idSector' })
   .meta({ id: 'CambioZona' });
 
 export const zoneSchema = z
-  .object({ idZona: z.uuid(), zona: z.string(), provincia: z.string(), personal: z.number().int().describe('Personal en la zona: si hay, no se borra') })
+  .object({
+    idZona: z.uuid(), zona: z.string(), provincia: z.string(), personal: z.number().int().describe('Personal en la zona: si hay, no se borra'),
+    idSector: z.uuid().nullable().optional().describe('Sector del catálogo; nulo si la zona es solo texto (D-4)'),
+  })
   .meta({ id: 'ZonaEmpresa' });
 
 export const servicePriceSchema = z

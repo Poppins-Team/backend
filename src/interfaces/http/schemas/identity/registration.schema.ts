@@ -30,7 +30,11 @@ export const companyRegistrationSchema = z
       direccionFiscal: z.string().trim().min(1).max(300),
       descripcion: z.string().trim().max(2000).optional(),
     }),
-    zonas: z.array(z.strictObject({ zona: z.string().trim().min(1).max(100), provincia: z.string().trim().min(1).max(100) }))
+    zonas: z.array(z.strictObject({
+      zona: z.string().trim().min(1).max(100).optional().describe('Obligatoria si no llega idSector (D-4)'),
+      provincia: z.string().trim().min(1).max(100).optional().describe('Obligatoria si no llega idSector'),
+      idSector: z.uuid().optional().describe('BACKEND-3: sector del catálogo (GET /catalogo/sectores); con él, zona y provincia salen del catálogo'),
+    }).refine((x) => x.idSector !== undefined || (x.zona !== undefined && x.provincia !== undefined), { message: 'Indique la zona y la provincia, o idSector', path: ['zona'] }))
       .min(1, 'Indique al menos una zona').max(50),
     responsable: z.strictObject({ nombres: name, apellidos: name, correo: email, telefono: phone.optional(), contrasena: password }),
     versionPolitica: policyVersion,

@@ -56,7 +56,9 @@ export function registerCompanyController(registration: RegistrationService): Re
         businessEmail: b.empresa.correoEmpresarial, phone: b.empresa.telefono, fiscalAddress: b.empresa.direccionFiscal,
         ...(b.empresa.descripcion ? { description: b.empresa.descripcion } : {}),
       },
-      zones: b.zonas.map((z) => ({ zone: z.zona, province: z.provincia })),
+      zones: b.zonas.map((z) => ({
+        ...(z.zona !== undefined ? { zone: z.zona } : {}), ...(z.provincia !== undefined ? { province: z.provincia } : {}), ...(z.idSector !== undefined ? { sectorId: z.idSector } : {}),
+      })),
       manager: {
         firstNames: b.responsable.nombres, lastNames: b.responsable.apellidos, email: b.responsable.correo,
         password: b.responsable.contrasena, ...(b.responsable.telefono ? { phone: b.responsable.telefono } : {}),

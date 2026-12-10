@@ -24,7 +24,7 @@ export class CompaniesPg extends PgRepository implements Companies {
       { perConstraint: { empresa_rnc_key: duplicated, empresa_correo_empresarial_key: duplicated } });
     for (const z of c.zones) {
       await this.query(tx,
-        'insert into public.zona_empresa (id_empresa, zona, provincia) values ($1, $2, $3)', [c.companyId, z.zone, z.province]);
+        'insert into public.zona_empresa (id_empresa, zona, provincia, id_sector) values ($1, $2, $3, $4)', [c.companyId, z.zone, z.province, z.sectorId ?? null]);
     }
   }
 }

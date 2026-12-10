@@ -39,6 +39,8 @@ export interface CompanyZone {
   province: string;
   /** Personal asignado a la zona: una zona con personal no se borra. */
   staffCount: number;
+  /** BACKEND-3 G2 (D-4): sector del catálogo; nulo si la zona es solo texto. */
+  sectorId?: string | null;
 }
 
 export interface OfferedService {
@@ -78,8 +80,9 @@ export interface CompanyAdmin {
   setLogo(companyId: string, logoPath: string, tx: Transaction): Promise<{ previous: string | null }>;
 
   zones(companyId: string): Promise<CompanyZone[]>;
-  addZone(companyId: string, zone: { zone: string; province: string }, tx: Transaction): Promise<CompanyZone>;
-  updateZone(companyId: string, zoneId: string, changes: { zone?: string; province?: string }, tx: Transaction): Promise<CompanyZone | null>;
+  addZone(companyId: string, zone: { zone: string; province: string; sectorId?: string | null }, tx: Transaction): Promise<CompanyZone>;
+  /** `sectorId: null` quita la referencia al catálogo. */
+  updateZone(companyId: string, zoneId: string, changes: { zone?: string; province?: string; sectorId?: string | null }, tx: Transaction): Promise<CompanyZone | null>;
   /** `has_staff` si la zona tiene personal (no se borra). */
   deleteZone(companyId: string, zoneId: string, tx: Transaction): Promise<'deleted' | 'not_found' | 'has_staff'>;
   /** ¿La zona es de esta empresa? (la FK solo garantiza que existe). */

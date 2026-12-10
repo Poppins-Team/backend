@@ -18,6 +18,8 @@ export interface AuditEvent {
   /** M-010: el valor antes y después de un cambio de configuración; va a la bitácora. Nunca datos sensibles. */
   previousValue?: string | null;
   newValue?: string | null;
+  /** M-021 (BACKEND-3, §3.4): el motivo que escribió el administrador; va a la columna `motivo` de la bitácora. */
+  reason?: string;
 }
 
 /**

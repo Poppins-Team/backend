@@ -11,6 +11,8 @@ export interface Address {
   /** Pin del hogar o geocodificación del servidor (DC-7); nulos si no hay. Son datos de la dirección (RS-18). */
   latitude: number | null;
   longitude: number | null;
+  /** BACKEND-3 G2 (D-4): sector del catálogo; nulo si la dirección es solo texto. */
+  sectorId: string | null;
 }
 
 export interface AddressInput {
@@ -22,6 +24,8 @@ export interface AddressInput {
   /** Ambas o ninguna. `null` borra las coordenadas guardadas. */
   latitude?: number | null;
   longitude?: number | null;
+  /** D-4: sector del catálogo; `null` quita la referencia (el texto cambió sin sector). */
+  sectorId?: string | null;
 }
 
 export type PhoneType = 'movil' | 'casa' | 'trabajo';

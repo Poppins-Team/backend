@@ -40,6 +40,10 @@ import { TrackingQueriesPg } from '../infrastructure/repositories/tracking/track
 import { createReviewService } from '../application/reviews/review-service.js';
 import { ReviewsPg } from '../infrastructure/repositories/reviews/reviews.pg.js';
 import { createCompanyManagementService } from '../application/catalog/company-management.js';
+import { createResolveSector, createSectorService } from '../application/catalog/sectors.js';
+import { SectorsPg } from '../infrastructure/repositories/catalog/sectors.pg.js';
+import { createAssertDeletable } from '../application/administration/deletion-guard.js';
+import { DeletionHistoryPg } from '../infrastructure/repositories/administration/deletion-history.pg.js';
 import { CompanyAdminPg } from '../infrastructure/repositories/catalog/company-admin.pg.js';
 import { createTeamService } from '../application/company_operations/team.js';
 import { CompanyPeoplePg } from '../infrastructure/repositories/identity/company-people.pg.js';
@@ -168,9 +172,13 @@ export function createContainer(config: Config): Container {
   const actorProfiles = new ActorProfilesPg(pool);
   const unitOfWork = new PgUnitOfWork(pool);
   const recordAudit = createRecordAudit({ auditLog: new AuditLogPg(pool), logger });
+  // BACKEND-3: regla de borrado (§3.6) y catálogo de sectores (G2, DEC-08).
+  const assertDeletable = createAssertDeletable({ history: new DeletionHistoryPg(pool) });
+  const sectorsRepo = new SectorsPg(pool);
+  const resolveSector = createResolveSector({ sectors: sectorsRepo });
   const accounts = new AccountsPg(pool);
   const cipher = new FieldCipher(config.encryptionKey);
-  const householdData = createHouseholdDataService({ data: new HouseholdDataPg(pool), unitOfWork, geocoding: adapters.geocoding });
+  const householdData = createHouseholdDataService({ data: new HouseholdDataPg(pool), unitOfWork, geocoding: adapters.geocoding, resolveSector });
   const bookingsRepo = new BookingsPg(pool);
   const bookingSupply = new BookingSupplyPg(pool);
   const paymentMethodsRepo = new PaymentMethodsPg(pool, cipher);
@@ -298,6 +306,7 @@ export function createContainer(config: Config): Container {
       ...(tickSecret ? { workerTick: { secret: tickSecret, run: () => runWorkerTick(worker, { logger }) } } : {}),
     },
     cases: {
+      sectors: createSectorService({ sectors: sectorsRepo, audit: recordAudit, unitOfWork, assertDeletable }),
       health: {
         query: createHealthQuery({ probes: [new ProcessProbe()], clock }),
         queryReadiness: createHealthQuery({ probes: readinessProbes, clock, timeoutMs: 3000 }),
@@ -311,6 +320,7 @@ export function createContainer(config: Config): Container {
         checkActiveSession: createCheckActiveSession({ authAdmin: adapters.authAdmin }),
         accounts: accountService,
         registration: createRegistrationService({
+          resolveSector,
           auth: adapters.authAdmin,
           accounts,
           unitOfWork,
@@ -365,6 +375,7 @@ export function createContainer(config: Config): Container {
       company: {
         management: createCompanyManagementService({
           companies: new CompanyAdminPg(pool, cipher),
+          resolveSector,
           verificationHistory: (companyId, tx) => companyVerifications.history(companyId, tx),
           openVerification: openCompanyVerification,
           storage: adapters.storage,

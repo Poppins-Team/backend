@@ -56,6 +56,12 @@ describe('política de acceso', () => {
       view_bookings: ['superadmin', 'operaciones', 'soporte', 'finanzas'],
       view_settings: ['superadmin', 'operaciones', 'soporte', 'finanzas'],
       edit_settings: ['superadmin'],
+      manage_households: ['superadmin', 'operaciones'],
+      manage_companies: ['superadmin', 'operaciones'],
+      manage_staff: ['superadmin', 'operaciones'],
+      manage_sectors: ['superadmin', 'operaciones'],
+      send_notifications: ['superadmin', 'operaciones', 'soporte'],
+      finance_adjustments: ['superadmin', 'finanzas'],
     };
     expect(ADMIN_CAPABILITIES).toEqual(expected);
     for (const capability of Object.keys(expected) as AdminCapability[]) {

@@ -3250,6 +3250,398 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+  /admin/sectores:
+    get:
+      summary: Sectores, activos y desactivados, con filtros y paginado (superadmin y operaciones; aal2)
+      tags:
+        - admin
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+        - name: provincia
+          in: query
+          required: false
+          schema:
+            type: string
+            minLength: 2
+            maxLength: 100
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 100
+        - name: activo
+          in: query
+          required: false
+          schema:
+            description: "true: solo activos; false: solo desactivados; sin valor: todos"
+            type: string
+            enum:
+              - "true"
+              - "false"
+        - name: pagina
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 10000
+        - name: limite
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+      responses:
+        "200":
+          description: Página de sectores
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaginaSectores"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Nivel no permitido o sesión sin aal2
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    post:
+      summary: Crear un sector (con motivo; queda en la bitácora) (superadmin y operaciones; aal2)
+      tags:
+        - admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NuevoSector"
+            example:
+              nombre: Naco
+              provincia: Distrito Nacional
+              motivo: Lo piden las empresas de la zona
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "201":
+          description: Sector creado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SectorAdmin"
+        "400":
+          description: Datos inválidos o sin motivo (5 a 500 caracteres)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Nivel no permitido o sesión sin aal2
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Ya existe un sector con ese nombre en esa provincia (sector_name_taken)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /admin/sectores/{id}:
+    delete:
+      summary: "Borrar un sector que no usa ninguna zona ni dirección (con motivo); en uso: 409 has_history, se desactiva (superadmin y operaciones; aal2)"
+      tags:
+        - admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MotivoAdministrador"
+            example:
+              motivo: Creado por error
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "204":
+          description: Sector borrado
+        "400":
+          description: Datos inválidos o sin motivo (5 a 500 caracteres)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Nivel no permitido o sesión sin aal2
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Sector no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: "El sector está en uso: desactívelo (has_history)"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    get:
+      summary: Un sector (superadmin y operaciones; aal2)
+      tags:
+        - admin
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "200":
+          description: Sector
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SectorAdmin"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Nivel no permitido o sesión sin aal2
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Sector no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    patch:
+      summary: Editar, activar o desactivar un sector (con motivo; un sector desactivado sale de la lista pública) (superadmin y operaciones; aal2)
+      tags:
+        - admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CambioSector"
+            example:
+              activo: false
+              motivo: "Sector duplicado: se usa Naco"
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "200":
+          description: Sector
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SectorAdmin"
+        "400":
+          description: Datos inválidos o sin motivo (5 a 500 caracteres)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Nivel no permitido o sesión sin aal2
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Sector no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Nombre repetido en la provincia (sector_name_taken)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /admin/servicios-adicionales:
     get:
       summary: Servicios adicionales (superadmin y operaciones; aal2)
@@ -4434,6 +4826,78 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Categorias"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /catalogo/sectores:
+    get:
+      summary: Sectores activos del catálogo, por nombre (público; BACKEND-3, DEC-08)
+      tags:
+        - catalogo
+      security: []
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+        - name: provincia
+          in: query
+          required: false
+          schema:
+            description: Solo los de esta provincia (sin importar mayúsculas)
+            type: string
+            minLength: 2
+            maxLength: 100
+        - name: q
+          in: query
+          required: false
+          schema:
+            description: Parte del nombre, sin importar mayúsculas, acentos ni el prefijo (Ensanche, Urbanización…)
+            type: string
+            minLength: 1
+            maxLength: 100
+      responses:
+        "200":
+          description: Sectores
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Sectores"
         "400":
           description: Petición inválida
           content:
@@ -13276,6 +13740,11 @@ components:
               maximum: -68.2
               description: Longitud del pin, entre -72.1 y -68.2
             - type: "null"
+        idSector:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+          description: Sector del catálogo (GET /catalogo/sectores); con él, `sector` toma el nombre del catálogo
       additionalProperties: false
     CambioDisponibilidad:
       type: object
@@ -13482,6 +13951,28 @@ components:
       required:
         - preferencias
       additionalProperties: false
+    CambioSector:
+      type: object
+      properties:
+        nombre:
+          type: string
+          minLength: 2
+          maxLength: 100
+        provincia:
+          type: string
+          minLength: 2
+          maxLength: 100
+        activo:
+          description: "false: deja de salir en la lista pública"
+          type: boolean
+        motivo:
+          type: string
+          minLength: 5
+          maxLength: 500
+          description: Por qué el administrador hace el cambio (5 a 500 caracteres); queda en la bitácora
+      required:
+        - motivo
+      additionalProperties: false
     CambioTelefono:
       type: object
       properties:
@@ -13509,6 +14000,11 @@ components:
           type: string
           minLength: 2
           maxLength: 100
+        idSector:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+          description: Sector del catálogo (GET /catalogo/sectores); con él, zona y provincia toman sus valores
       additionalProperties: false
     CancelarReserva:
       type: object
@@ -14194,6 +14690,13 @@ components:
           type:
             - number
             - "null"
+        idSector:
+          description: Sector del catálogo; nulo si la dirección es solo texto (D-4)
+          anyOf:
+            - type: string
+              format: uuid
+              pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+            - type: "null"
       required:
         - idDireccion
         - alias
@@ -15235,6 +15738,17 @@ components:
       required:
         - estado
       additionalProperties: false
+    MotivoAdministrador:
+      type: object
+      properties:
+        motivo:
+          type: string
+          minLength: 5
+          maxLength: 500
+          description: Por qué el administrador hace el cambio (5 a 500 caracteres); queda en la bitácora
+      required:
+        - motivo
+      additionalProperties: false
     MotivoSuspension:
       type: object
       properties:
@@ -15330,6 +15844,7 @@ components:
           minLength: 1
           maxLength: 200
         sector:
+          description: Obligatorio si no llega idSector (texto libre mientras los clientes pasan a la lista, D-4)
           type: string
           minLength: 1
           maxLength: 100
@@ -15349,9 +15864,13 @@ components:
           minimum: -72.1
           maximum: -68.2
           description: Longitud del pin, entre -72.1 y -68.2
+        idSector:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+          description: Sector del catálogo (GET /catalogo/sectores); con él, `sector` toma el nombre del catálogo
       required:
         - calle
-        - sector
         - ciudad
       additionalProperties: false
     NuevaIncidencia:
@@ -15444,16 +15963,20 @@ components:
       type: object
       properties:
         zona:
+          description: Obligatoria si no llega idSector (texto libre mientras los clientes pasan a la lista, D-4)
           type: string
           minLength: 2
           maxLength: 100
         provincia:
+          description: Obligatoria si no llega idSector
           type: string
           minLength: 2
           maxLength: 100
-      required:
-        - zona
-        - provincia
+        idSector:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+          description: Sector del catálogo (GET /catalogo/sectores); con él, zona y provincia toman sus valores
       additionalProperties: false
     NuevoAdministrador:
       type: object
@@ -15619,6 +16142,27 @@ components:
         - idZona
         - categorias
         - horarios
+      additionalProperties: false
+    NuevoSector:
+      type: object
+      properties:
+        nombre:
+          type: string
+          minLength: 2
+          maxLength: 100
+        provincia:
+          type: string
+          minLength: 2
+          maxLength: 100
+        motivo:
+          type: string
+          minLength: 5
+          maxLength: 500
+          description: Por qué el administrador hace el cambio (5 a 500 caracteres); queda en la bitácora
+      required:
+        - nombre
+        - provincia
+        - motivo
       additionalProperties: false
     NuevoTelefono:
       type: object
@@ -15787,6 +16331,11 @@ components:
                   - "null"
               valorNuevo:
                 description: Valor de configuración después del cambio
+                type:
+                  - string
+                  - "null"
+              motivo:
+                description: "BACKEND-3: el motivo que escribió el administrador (nulo en las acciones que no lo piden)"
                 type:
                   - string
                   - "null"
@@ -16958,6 +17507,31 @@ components:
         - limite
         - total
       additionalProperties: false
+    PaginaSectores:
+      type: object
+      properties:
+        elementos:
+          type: array
+          items:
+            $ref: "#/components/schemas/SectorAdmin"
+        pagina:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        limite:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        total:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+      required:
+        - elementos
+        - pagina
+        - limite
+        - total
+      additionalProperties: false
     PaginaTickets:
       type: object
       properties:
@@ -17832,16 +18406,20 @@ components:
             type: object
             properties:
               zona:
+                description: Obligatoria si no llega idSector (D-4)
                 type: string
                 minLength: 1
                 maxLength: 100
               provincia:
+                description: Obligatoria si no llega idSector
                 type: string
                 minLength: 1
                 maxLength: 100
-            required:
-              - zona
-              - provincia
+              idSector:
+                description: "BACKEND-3: sector del catálogo (GET /catalogo/sectores); con él, zona y provincia salen del catálogo"
+                type: string
+                format: uuid
+                pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
             additionalProperties: false
         responsable:
           type: object
@@ -19138,6 +19716,53 @@ components:
       required:
         - liquidados
       additionalProperties: false
+    SectorAdmin:
+      type: object
+      properties:
+        idSector:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        nombre:
+          type: string
+        provincia:
+          type: string
+        activo:
+          type: boolean
+        fechaCreacion:
+          type: string
+          description: Fecha ISO 8601
+      required:
+        - idSector
+        - nombre
+        - provincia
+        - activo
+        - fechaCreacion
+      additionalProperties: false
+    Sectores:
+      type: object
+      properties:
+        elementos:
+          type: array
+          items:
+            type: object
+            properties:
+              idSector:
+                type: string
+                format: uuid
+                pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+              nombre:
+                type: string
+              provincia:
+                type: string
+            required:
+              - idSector
+              - nombre
+              - provincia
+            additionalProperties: false
+      required:
+        - elementos
+      additionalProperties: false
     Seguimiento:
       type: object
       properties:
@@ -19872,6 +20497,13 @@ components:
           minimum: -9007199254740991
           maximum: 9007199254740991
           description: "Personal en la zona: si hay, no se borra"
+        idSector:
+          description: Sector del catálogo; nulo si la zona es solo texto (D-4)
+          anyOf:
+            - type: string
+              format: uuid
+              pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+            - type: "null"
       required:
         - idZona
         - zona

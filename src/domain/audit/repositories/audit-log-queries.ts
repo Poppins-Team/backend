@@ -8,6 +8,8 @@ export interface AuditLogEntry {
   /** M-010: nulos si la acción no cambia un valor. */
   previousValue: string | null;
   newValue: string | null;
+  /** M-021: el motivo del administrador; nulo en las acciones que no lo piden. */
+  reason: string | null;
   createdAt: Date;
 }
 
