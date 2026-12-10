@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { companyOwnerOf } from '../../domain/administration/on-behalf.js';
 import type { FileInspector } from '../../domain/common/file-inspector.js';
 import type { FileStorage } from '../../domain/common/file-storage.js';
 import type { UnitOfWork } from '../../domain/common/unit-of-work.js';
@@ -99,17 +100,19 @@ export function createTeamService(deps: TeamDeps): TeamService {
   const badCategories = (missing: string[]) => new ValidationError('Alguna categoría no existe', { categorias: missing }, 'invalid_category');
 
   return {
-    listManagers: (actor) => deps.people.listManagers(companyOf(actor)),
+    listManagers: async (actor, onBehalf) => deps.people.listManagers(companyOwnerOf(actor, onBehalf)),
 
-    async inviteManager(actor, input) {
-      const companyId = companyOf(actor);
-      const { profileId } = await deps.accounts.create(actor, {
-        role: 'responsable', email: input.email, password: input.password, firstNames: input.firstNames, lastNames: input.lastNames,
-        policyVersion: input.policyVersion,
+    async inviteManager(actor, input, onBehalf) {
+      const companyId = companyOwnerOf(actor, onBehalf);
+      // BACKEND-3 G4: el administrador invita a nombre de la empresa, sin contraseña (D-1) y con su motivo en la bitácora.
+      const created = await deps.accounts.create(actor, {
+        role: 'responsable', email: input.email, ...(input.password !== undefined ? { password: input.password } : {}),
+        firstNames: input.firstNames, lastNames: input.lastNames, policyVersion: input.policyVersion,
+        ...(onBehalf ? { companyId, reason: onBehalf.reason } : {}),
       });
-      const manager = (await deps.people.listManagers(companyId)).find((m) => m.managerId === profileId);
+      const manager = (await deps.people.listManagers(companyId)).find((m) => m.managerId === created.profileId);
       if (!manager) throw new NotFound('Responsable no encontrado', 'manager_not_found');
-      return manager;
+      return created.passwordSetupSent === undefined ? manager : { ...manager, passwordSetupSent: created.passwordSetupSent };
     },
 
     async listStaff(actor) {

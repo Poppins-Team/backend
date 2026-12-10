@@ -50,7 +50,10 @@ import {
   adminAddonsListSchema, adminCategoriesListSchema, newCategorySchema, auditLogPageSchema, reportSchema,
 } from '../schemas/admin/reports.schema.js';
 import { notificationsQuerySchema, readAllSchema, notificationsPageSchema } from '../schemas/notifications/notifications.schema.js';
-import { adminReasonBodySchema, withAdminReason } from '../schemas/admin/admin-reason.schema.js';
+import { adminReasonBodySchema, adminReasonSchema, withAdminReason } from '../schemas/admin/admin-reason.schema.js';
+import {
+  companyChangeBodySchema, createdCompanySchema, inviteManagerAdminBodySchema, invitedManagerSchema, managerChangeBodySchema, newCompanyBodySchema,
+} from '../schemas/admin/companies.schema.js';
 import {
   adminPaymentMethodsSchema, createdHouseholdSchema, householdChangeBodySchema, newHouseholdBodySchema,
 } from '../schemas/admin/households.schema.js';
@@ -101,7 +104,11 @@ export interface DocumentedRoute {
   body?: z.ZodType;
   /** Cabeceras propias de la ruta (además de X-Correlation-Id). */
   headers?: readonly { name: string; required: boolean; description: string }[];
-  /** Cuerpo de ejemplo válido para `cuerpo`: sale en OpenAPI y lo usa la batería de seguridad. Una prueba exige que exista y valide. */
+  /**
+   * Cuerpo de ejemplo válido para `cuerpo`: sale en OpenAPI y lo usa la batería de seguridad. Una prueba exige que exista y
+   * valide. En una subida del administrador (BACKEND-3 G4) son sus campos de texto (`motivo`), para que la batería llegue
+   * al caso de uso.
+   */
   example?: unknown;
   /** Parámetros de consulta (cada clave del objeto es un parámetro `in: query`). */
   query?: z.ZodObject;
@@ -279,6 +286,11 @@ const REVIEW_ROUTES: readonly DocumentedRoute[] = [
 ];
 const list = (schema: z.ZodType, id: string) => z.array(schema).meta({ id });
 const nf = (that: string) => ({ 404: { description: `${that} no encontrado o de otra empresa`, schema: errorSchema } });
+/** Listas que comparten la empresa y el administrador (G4): un solo esquema por id. */
+const zonesList = list(zoneSchema, 'ListaZonas');
+const servicesList = list(companyServiceSchema, 'ListaServiciosEmpresa');
+const addonsList = list(companyAddonSchema, 'ListaAdicionalesEmpresa');
+const managersList = list(managerSchema, 'ListaResponsables');
 /** Empresa: perfil, cobertura, servicios y verificación (CP4.1, RF-08, D-30). */
 const COMPANY_PROFILE_ROUTES: readonly DocumentedRoute[] = [
   companyRoute('get', '/empresa/perfil', 'Perfil de la empresa (también con la empresa pendiente, D-30)', [200, 'Perfil', companyProfileSchema]),
@@ -286,7 +298,7 @@ const COMPANY_PROFILE_ROUTES: readonly DocumentedRoute[] = [
     body: companyProfileChangeSchema, example: { nombreComercial: 'Limpieza Total', telefonoContacto: '809-555-0101' },
   }),
   companyRoute('put', '/empresa/perfil/logo', 'Subir el logo (JPG o PNG, sin metadatos)', [200, 'Perfil con el logo nuevo', companyProfileSchema], { files: [LOGO_FIELD] }),
-  companyRoute('get', '/empresa/zonas', 'Zonas de cobertura', [200, 'Zonas', list(zoneSchema, 'ListaZonas')]),
+  companyRoute('get', '/empresa/zonas', 'Zonas de cobertura', [200, 'Zonas', zonesList]),
   companyRoute('post', '/empresa/zonas', 'Agregar una zona de cobertura', [201, 'Zona creada', zoneSchema], {
     body: newZoneSchema, example: { zona: 'Naco', provincia: 'Distrito Nacional' },
   }),
@@ -296,12 +308,12 @@ const COMPANY_PROFILE_ROUTES: readonly DocumentedRoute[] = [
   companyRoute('delete', '/empresa/zonas/{id}', 'Borrar una zona sin personal', [204, 'Zona borrada'], {
     responses: { ...nf('Zona'), 409: { description: 'La zona tiene personal', schema: errorSchema } },
   }),
-  companyRoute('get', '/empresa/servicios', 'Categorías que ofrece la empresa con su precio y duración', [200, 'Servicios', list(companyServiceSchema, 'ListaServiciosEmpresa')]),
+  companyRoute('get', '/empresa/servicios', 'Categorías que ofrece la empresa con su precio y duración', [200, 'Servicios', servicesList]),
   companyRoute('put', '/empresa/servicios/{id}', 'Ofrecer una categoría o cambiar su precio y duración (no afecta reservas existentes)', [200, 'Servicio', companyServiceSchema], {
     body: servicePriceSchema, example: { precioCentavos: 250_000, duracionMinutos: 180 }, responses: nf('Categoría'),
   }),
   companyRoute('delete', '/empresa/servicios/{id}', 'Dejar de ofrecer una categoría', [204, 'Servicio retirado'], { responses: nf('Servicio') }),
-  companyRoute('get', '/empresa/servicios-adicionales', 'Servicios adicionales que ofrece la empresa', [200, 'Adicionales', list(companyAddonSchema, 'ListaAdicionalesEmpresa')]),
+  companyRoute('get', '/empresa/servicios-adicionales', 'Servicios adicionales que ofrece la empresa', [200, 'Adicionales', addonsList]),
   companyRoute('put', '/empresa/servicios-adicionales/{id}', 'Ofrecer un adicional o cambiar su precio', [200, 'Adicional', companyAddonSchema], {
     body: addonPriceSchema, example: { precioCentavos: 50_000 }, responses: nf('Servicio adicional'),
   }),
@@ -313,7 +325,7 @@ const COMPANY_PROFILE_ROUTES: readonly DocumentedRoute[] = [
 ];
 /** Empresa: equipo (CP4.2, §6.2, D-31). */
 const TEAM_ROUTES: readonly DocumentedRoute[] = [
-  companyRoute('get', '/empresa/responsables', 'Responsables de la empresa', [200, 'Responsables', list(managerSchema, 'ListaResponsables')]),
+  companyRoute('get', '/empresa/responsables', 'Responsables de la empresa', [200, 'Responsables', managersList]),
   companyRoute('post', '/empresa/responsables', 'Invitar a un responsable (queda invitado; se activa en su primer acceso, D-30)', [201, 'Responsable invitado', managerSchema], {
     body: inviteManagerSchema,
     example: { nombres: 'Luis', apellidos: 'Pérez', correo: 'luis@limpia.do', contrasena: 'Ejemplo2026', versionPolitica: '1.0' },
@@ -710,6 +722,93 @@ const householdNotFound = { 404: { description: 'Hogar no encontrado (account_no
 const HOUSEHOLDS = 'superadmin y operaciones';
 const VIEW_ACCOUNTS = 'superadmin, operaciones y soporte';
 
+const COMPANIES_WRITE = 'superadmin y operaciones';
+const VIEW_COMPANIES = 'todos los niveles';
+const adminCompanyNotFound = { 404: { description: 'Empresa no encontrada (company_not_found) o dato ajeno a la empresa', schema: errorSchema } };
+const motivoText = z.object({ motivo: adminReasonSchema });
+
+/**
+ * Administración: empresas y responsables (BACKEND-3 G4, D-1, DEC-11). Zonas, servicios, adicionales, cupos y
+ * responsables usan los cuerpos y las reglas de la empresa más `motivo`; cada escritura deja la bitácora con el valor
+ * anterior, el nuevo y el motivo (razón social y RNC en una fila propia, resaltados).
+ */
+const ADMIN_COMPANY_ROUTES: readonly DocumentedRoute[] = [
+  adminRoute('post', '/admin/empresas', 'Alta asistida de una empresa pendiente con su responsable principal sin contraseña (D-1); los documentos se suben después', COMPANIES_WRITE, [201, 'Empresa creada', createdCompanySchema], {
+    body: newCompanyBodySchema,
+    example: {
+      razonSocial: 'Limpieza Total SRL', nombreComercial: 'Limpieza Total', rnc: '101234567', correoEmpresarial: 'contacto@limpiezatotal.do',
+      telefonoContacto: '809-555-0110', direccionFiscal: 'Av. Abraham Lincoln 100, Santo Domingo', idSectores: ['00000000-0000-4000-8000-000000000001'],
+      responsable: { nombres: 'Luis', apellidos: 'Pérez', correo: 'luis@limpiezatotal.do', versionPolitica: '1.0' }, motivo: 'Alta pedida por la empresa en la oficina',
+    },
+    responses: { ...withReason, 404: { description: 'Sector no encontrado o inactivo', schema: errorSchema }, ...conflict('RNC o correo empresarial ya registrados (duplicate_company), o correo del responsable en uso (account_not_created)') },
+  }),
+  adminRoute('patch', '/admin/empresas/{id}', 'Cambiar todos los datos de la empresa, también razón social, RNC, correo empresarial y dirección fiscal; la cuenta bancaria se escribe completa y se guarda cifrada', COMPANIES_WRITE, [200, 'Perfil', companyProfileSchema], {
+    body: companyChangeBodySchema, example: { rnc: '101234568', motivo: 'Corrección del RNC según la constancia de la DGII' },
+    responses: { ...withReason, ...adminCompanyNotFound, ...conflict('RNC o correo empresarial de otra empresa (duplicate_company)') },
+  }),
+  adminRoute('put', '/admin/empresas/{id}/logo', 'Subir el logo a nombre de la empresa (JPG o PNG, sin metadatos)', COMPANIES_WRITE, [200, 'Perfil con el logo nuevo', companyProfileSchema], {
+    files: [LOGO_FIELD], texts: motivoText, example: { motivo: 'Logo enviado por la empresa' }, responses: { ...withReason, ...adminCompanyNotFound },
+  }),
+  adminRoute('post', '/admin/empresas/{id}/verificacion/documentos', 'Subir los tres documentos a nombre de la empresa pendiente: abre la verificación y avisa a operaciones', COMPANIES_WRITE, [201, 'Envío registrado', companyVerificationSchema], {
+    files: DOCUMENT_FIELDS, texts: motivoText, example: { motivo: 'Documentos entregados en la oficina' },
+    responses: { ...withReason, ...adminCompanyNotFound, ...conflict('La empresa no está pendiente (company_not_pending)') },
+  }),
+  adminRoute('get', '/admin/empresas/{id}/zonas', 'Zonas de cobertura de la empresa', VIEW_COMPANIES, [200, 'Zonas', zonesList], { responses: adminCompanyNotFound }),
+  adminRoute('post', '/admin/empresas/{id}/zonas', 'Agregar una zona a la empresa (con idSector o texto)', COMPANIES_WRITE, [201, 'Zona creada', zoneSchema], {
+    body: withAdminReason(newZoneSchema, 'NuevaZonaAdmin'), example: { idSector: '00000000-0000-4000-8000-000000000001', motivo: 'La empresa amplía su cobertura' },
+    responses: { ...withReason, ...adminCompanyNotFound },
+  }),
+  adminRoute('patch', '/admin/empresas/{id}/zonas/{idZona}', 'Editar una zona de la empresa', COMPANIES_WRITE, [200, 'Zona', zoneSchema], {
+    body: withAdminReason(zoneChangeSchema, 'CambioZonaAdmin'), example: { zona: 'Piantini', motivo: 'Corrección pedida por la empresa' },
+    responses: { ...withReason, ...adminCompanyNotFound },
+  }),
+  adminRoute('delete', '/admin/empresas/{id}/zonas/{idZona}', 'Borrar una zona sin personal', COMPANIES_WRITE, [204, 'Zona borrada'], {
+    body: adminReasonBodySchema, example: { motivo: 'La empresa dejó de cubrir la zona' },
+    responses: { ...withReason, ...adminCompanyNotFound, ...conflict('La zona tiene personal (zone_has_staff)') },
+  }),
+  adminRoute('get', '/admin/empresas/{id}/servicios', 'Categorías que ofrece la empresa con su precio y duración', VIEW_COMPANIES, [200, 'Servicios', servicesList], { responses: adminCompanyNotFound }),
+  adminRoute('put', '/admin/empresas/{id}/servicios/{idCategoria}', 'Ofrecer una categoría o cambiar precio, duración, descripción o activo (las reservas existentes conservan su precio)', COMPANIES_WRITE, [200, 'Servicio', companyServiceSchema], {
+    body: withAdminReason(servicePriceSchema, 'PrecioServicioAdmin'), example: { precioCentavos: 260_000, motivo: 'Nuevo precio acordado con la empresa' },
+    responses: { ...withReason, ...adminCompanyNotFound },
+  }),
+  adminRoute('delete', '/admin/empresas/{id}/servicios/{idCategoria}', 'Dejar de ofrecer una categoría', COMPANIES_WRITE, [204, 'Servicio retirado'], {
+    body: adminReasonBodySchema, example: { motivo: 'La empresa ya no ofrece el servicio' }, responses: { ...withReason, ...adminCompanyNotFound },
+  }),
+  adminRoute('get', '/admin/empresas/{id}/servicios-adicionales', 'Servicios adicionales que ofrece la empresa', VIEW_COMPANIES, [200, 'Adicionales', addonsList], { responses: adminCompanyNotFound }),
+  adminRoute('put', '/admin/empresas/{id}/servicios-adicionales/{idServicioAdicional}', 'Ofrecer un adicional o cambiar su precio o activo', COMPANIES_WRITE, [200, 'Adicional', companyAddonSchema], {
+    body: withAdminReason(addonPriceSchema, 'PrecioAdicionalAdmin'), example: { precioCentavos: 55_000, motivo: 'Nuevo precio acordado con la empresa' },
+    responses: { ...withReason, ...adminCompanyNotFound },
+  }),
+  adminRoute('delete', '/admin/empresas/{id}/servicios-adicionales/{idServicioAdicional}', 'Dejar de ofrecer un adicional', COMPANIES_WRITE, [204, 'Adicional retirado'], {
+    body: adminReasonBodySchema, example: { motivo: 'La empresa ya no ofrece el adicional' }, responses: { ...withReason, ...adminCompanyNotFound },
+  }),
+  adminRoute('get', '/admin/empresas/{id}/cupos', 'Cupos de la empresa en un rango (por defecto, los próximos 31 días)', VIEW_COMPANIES, [200, 'Página de cupos', slotsPageSchema], {
+    query: companySlotsQuerySchema, responses: { ...adminCompanyNotFound, 400: { description: 'Rango inválido (máximo 31 días)', schema: errorSchema } },
+  }),
+  adminRoute('post', '/admin/empresas/{id}/cupos', 'Abrir un cupo futuro a nombre de la empresa (mismas reglas; advertencia si la capacidad supera al personal)', COMPANIES_WRITE, [201, 'Cupo creado', companySlotSchema], {
+    body: withAdminReason(newSlotSchema, 'NuevoCupoAdmin'), example: { inicio: '2030-01-07T13:00:00.000Z', fin: '2030-01-07T16:00:00.000Z', capacidad: 2, motivo: 'Cupo pedido por la empresa' },
+    responses: { ...withReason, ...adminCompanyNotFound, ...conflict('Ya hay un cupo en esa franja (duplicate_slot)') },
+  }),
+  adminRoute('patch', '/admin/empresas/{id}/cupos/{idCupo}', 'Cambiar la capacidad o el horario de un cupo', COMPANIES_WRITE, [200, 'Cupo', companySlotSchema], {
+    body: withAdminReason(slotChangeSchema, 'CambioCupoAdmin'), example: { capacidad: 3, motivo: 'La empresa sumó personal' },
+    responses: { ...withReason, ...adminCompanyNotFound, ...conflict('Capacidad menor que los ocupados, cupo con reservas, pasado o franja repetida') },
+  }),
+  adminRoute('delete', '/admin/empresas/{id}/cupos/{idCupo}', 'Borrar un cupo sin reservas', COMPANIES_WRITE, [204, 'Cupo borrado'], {
+    body: adminReasonBodySchema, example: { motivo: 'Cupo abierto por error' },
+    responses: { ...withReason, ...adminCompanyNotFound, ...conflict('El cupo tiene reservas (slot_has_bookings)') },
+  }),
+  adminRoute('get', '/admin/empresas/{id}/responsables', 'Responsables de la empresa', VIEW_COMPANIES, [200, 'Responsables', managersList], { responses: adminCompanyNotFound }),
+  adminRoute('post', '/admin/empresas/{id}/responsables', 'Invitar a un responsable sin contraseña (D-1): Auth le envía el correo para fijarla', COMPANIES_WRITE, [201, 'Responsable invitado', invitedManagerSchema], {
+    body: inviteManagerAdminBodySchema,
+    example: { nombres: 'Marta', apellidos: 'Díaz', correo: 'marta@limpiezatotal.do', versionPolitica: '1.0', motivo: 'Nueva encargada de la empresa' },
+    responses: { ...withReason, ...adminCompanyNotFound, ...conflict('No se pudo crear la cuenta con esos datos (account_not_created)') },
+  }),
+  adminRoute('patch', '/admin/responsables/{id}', 'Cambiar nombres, apellidos o teléfono de un responsable (suspender, reactivar y borrar siguen por /admin/cuentas/responsable/{id})', COMPANIES_WRITE, [200, 'Cuenta', accountSchema], {
+    body: managerChangeBodySchema, example: { telefono: '809-555-0111', motivo: 'El responsable cambió de número' },
+    responses: { ...withReason, 404: { description: 'Responsable no encontrado (account_not_found)', schema: errorSchema } },
+  }),
+];
+
 /**
  * Administración: hogares (BACKEND-3 G3, DEC-12, D-1). Los cuerpos son los del hogar más `motivo`; cada escritura deja
  * la bitácora con el valor anterior, el nuevo y el motivo.
@@ -809,6 +908,7 @@ export const DOCUMENTED_ROUTES: readonly DocumentedRoute[] = [
   ...ADMIN_REPORT_ROUTES,
   ...ADMIN_SECTOR_ROUTES,
   ...ADMIN_HOUSEHOLD_ROUTES,
+  ...ADMIN_COMPANY_ROUTES,
   ...NOTIFICATION_ROUTES,
   {
     method: 'get', path: '/catalogo/sectores', summary: 'Sectores activos del catálogo, por nombre (público; BACKEND-3, DEC-08)', tag: 'catalogo', public: true,

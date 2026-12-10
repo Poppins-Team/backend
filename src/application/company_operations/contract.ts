@@ -5,8 +5,10 @@ import type { CompanyMetrics, CompanyPayment, CompanyReview } from '../../domain
 import type {
   CompanyBookingDetail, CompanyBookingFilter, CompanyBookingSummary,
 } from '../../domain/company_operations/repositories/company-booking-queries.js';
-import type { CompanySlot, WeeklySlot } from '../catalog/contract.js';
-import type { CredentialChanges, Manager, StaffAvailability, StaffMember } from '../identity/contract.js';
+import type { CompanyProfileView, CompanySlot, OnBehalfOfCompany, WeeklySlot } from '../catalog/contract.js';
+import type {
+  AdminAccountDetail, CredentialChanges, Manager, OwnProfileChanges, StaffAvailability, StaffMember,
+} from '../identity/contract.js';
 export type { Manager, StaffAvailability, VerificationRecord, WeeklySlot };
 
 /** Personal visto por su empresa (CP4.2). `assignable`: verificado, activo y disponible (CP4.4 solo sugiere a estos). */
@@ -25,7 +27,8 @@ export interface PersonInput {
   firstNames: string;
   lastNames: string;
   email: string;
-  password: string;
+  /** D-1: solo el administrador invita sin contraseña; la persona la fija con el correo de recuperación. */
+  password?: string;
   /** Sin consentimiento no hay cuenta (RN-14). */
   policyVersion: string;
 }
@@ -100,11 +103,12 @@ export interface CompanyBookingService {
  * cupos: `capacidad - cupos_ocupados` de los cupos futuros.
  */
 export interface ScheduleService {
-  listSlots(actor: ActorContext, q: { from?: Date; to?: Date; page?: number; limit?: number }): Promise<{ items: CompanySlot[]; total: number; page: number; limit: number; from: Date; to: Date }>;
+  /** BACKEND-3 G4: el administrador usa los mismos casos de uso de cupos con `onBehalf` (bitácora en la misma transacción). */
+  listSlots(actor: ActorContext, q: { from?: Date; to?: Date; page?: number; limit?: number }, onBehalf?: OnBehalfOfCompany): Promise<{ items: CompanySlot[]; total: number; page: number; limit: number; from: Date; to: Date }>;
   /** `warning` (DEC-16): la capacidad supera al personal asignable de esa franja; avisa, no bloquea. */
-  createSlot(actor: ActorContext, slot: { startsAt: Date; endsAt: Date; capacity: number }): Promise<CompanySlot & { warning?: 'capacity_exceeds_staff' }>;
-  updateSlot(actor: ActorContext, slotId: string, changes: { startsAt?: Date; endsAt?: Date; capacity?: number }): Promise<CompanySlot & { warning?: 'capacity_exceeds_staff' }>;
-  deleteSlot(actor: ActorContext, slotId: string): Promise<void>;
+  createSlot(actor: ActorContext, slot: { startsAt: Date; endsAt: Date; capacity: number }, onBehalf?: OnBehalfOfCompany): Promise<CompanySlot & { warning?: 'capacity_exceeds_staff' }>;
+  updateSlot(actor: ActorContext, slotId: string, changes: { startsAt?: Date; endsAt?: Date; capacity?: number }, onBehalf?: OnBehalfOfCompany): Promise<CompanySlot & { warning?: 'capacity_exceeds_staff' }>;
+  deleteSlot(actor: ActorContext, slotId: string, onBehalf?: OnBehalfOfCompany): Promise<void>;
   schedule(actor: ActorContext, q: { from?: Date; to?: Date; view?: ScheduleView }): Promise<{ from: Date; to: Date; view: ScheduleView; slots: ScheduleSlot[]; unassigned: ScheduleBooking[] }>;
 }
 
@@ -113,8 +117,9 @@ export interface ScheduleService {
  * Las cuentas pasan por el servicio de cuentas con la jerarquía de §6.2; lo de otra empresa es 404 (RS-07).
  */
 export interface TeamService {
-  listManagers(actor: ActorContext): Promise<Manager[]>;
-  inviteManager(actor: ActorContext, input: PersonInput): Promise<Manager>;
+  /** BACKEND-3 G4: el administrador lista e invita responsables con `onBehalf`; su invitación va sin contraseña (D-1). */
+  listManagers(actor: ActorContext, onBehalf?: OnBehalfOfCompany): Promise<Manager[]>;
+  inviteManager(actor: ActorContext, input: PersonInput, onBehalf?: OnBehalfOfCompany): Promise<Manager & { passwordSetupSent?: boolean }>;
   listStaff(actor: ActorContext): Promise<StaffView[]>;
   /** D-31: la empresa adjunta la cédula y los antecedentes al crear al personal; queda `pendiente` de verificación. */
   createStaff(actor: ActorContext, input: NewStaffInput, documents: readonly StaffDocumentUpload[]): Promise<StaffDetail>;
@@ -130,4 +135,32 @@ export interface TeamService {
   resubmitStaffDocuments(actor: ActorContext, staffId: string, documents: readonly StaffDocumentUpload[]): Promise<StaffDetail>;
   /** CO-2: el personal cambia su propia disponibilidad; 409 si tiene una reserva en camino o en ejecución. */
   updateOwnAvailability(actor: ActorContext, availability: StaffAvailability): Promise<StaffDetail>;
+}
+
+/** BACKEND-3 G4.1: alta asistida de una empresa con su responsable principal (D-1: sin contraseña). */
+export interface AdminNewCompany {
+  legalName: string;
+  tradeName: string;
+  /** 9 u 11 dígitos. */
+  rnc: string;
+  businessEmail: string;
+  phone: string;
+  fiscalAddress: string;
+  description?: string;
+  /** Zonas de cobertura por sector del catálogo (D-4). */
+  sectorIds: readonly string[];
+  manager: { firstNames: string; lastNames: string; email: string; phone?: string; policyVersion: string };
+}
+
+/**
+ * BACKEND-3 G4: empresas y responsables desde /admin. El alta va por el servicio de cuentas (D-1) con la empresa nueva
+ * en la misma transacción; lo demás usa los casos de uso de la empresa con `onBehalf`, que da `onBehalf` tras comprobar
+ * que la empresa existe (404 `company_not_found`).
+ */
+export interface AdminCompaniesService {
+  create(actor: ActorContext, input: AdminNewCompany, reason: string): Promise<{ profile: CompanyProfileView; managerId: string; passwordSetupSent: boolean }>;
+  /** La empresa a cuyo nombre actúa el administrador; `reason` vacío en una lectura. */
+  onBehalf(companyId: string, reason?: string): Promise<OnBehalfOfCompany>;
+  /** Nombres, apellidos y teléfono de un responsable (G4.8); suspender, reactivar y borrar siguen por /admin/cuentas. */
+  updateManager(actor: ActorContext, managerId: string, changes: OwnProfileChanges, reason: string): Promise<AdminAccountDetail>;
 }

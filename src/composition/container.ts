@@ -50,6 +50,7 @@ import { CompanyPeoplePg } from '../infrastructure/repositories/identity/company
 import { StaffSkillsPg } from '../infrastructure/repositories/catalog/staff-skills.pg.js';
 import { StaffVerificationsPg } from '../infrastructure/repositories/administration/staff-verifications.pg.js';
 import { createScheduleService } from '../application/company_operations/schedule.js';
+import { createAdminCompaniesService } from '../application/company_operations/admin-companies.js';
 import { CompanySlotsPg } from '../infrastructure/repositories/catalog/company-slots.pg.js';
 import { ScheduleQueriesPg } from '../infrastructure/repositories/company_operations/agenda-queries.pg.js';
 import { createCompanyBookingService } from '../application/company_operations/company-bookings.js';
@@ -305,6 +306,19 @@ export function createContainer(config: Config): Container {
   });
   const paymentMethodService = createPaymentMethodService({ methods: paymentMethodsRepo, gateway: adapters.gateway, unitOfWork, audit: recordAudit });
   const adminAccountsService = createAdminAccountsService({ queries: new AdminAccountQueriesPg(pool), accounts: accountService, households: householdDataRepo });
+  const companyAdminRepo = new CompanyAdminPg(pool, cipher);
+  const registerPendingCompany = createRegisterPendingCompany({ companies: new CompaniesPg(pool) });
+  const companyManagement = createCompanyManagementService({
+    companies: companyAdminRepo,
+    resolveSector,
+    verificationHistory: (companyId, tx) => companyVerifications.history(companyId, tx),
+    openVerification: openCompanyVerification,
+    storage: adapters.storage,
+    fileInspector,
+    enqueue: enqueueEvent,
+    unitOfWork,
+    audit: recordAudit,
+  });
 
   return {
     logger,
@@ -340,7 +354,7 @@ export function createContainer(config: Config): Container {
           unitOfWork,
           storage: adapters.storage,
           fileInspector,
-          registerPendingCompany: createRegisterPendingCompany({ companies: new CompaniesPg(pool) }),
+          registerPendingCompany,
           openCompanyVerification,
           enqueueEvent,
           confirmEmailOnCreate: config.auth.confirmEmailOnCreate,
@@ -380,16 +394,7 @@ export function createContainer(config: Config): Container {
       },
       tracking: createTrackingService({ queries: trackingQueries, storage: adapters.storage }),
       company: {
-        management: createCompanyManagementService({
-          companies: new CompanyAdminPg(pool, cipher),
-          resolveSector,
-          verificationHistory: (companyId, tx) => companyVerifications.history(companyId, tx),
-          openVerification: openCompanyVerification,
-          storage: adapters.storage,
-          fileInspector,
-          enqueue: enqueueEvent,
-          unitOfWork,
-        }),
+        management: companyManagement,
         insights: createCompanyInsightsService({
           queries: new CompanyInsightsPg(pool),
           reportReview: (companyId, reviewId, tx, reason) => reviewsRepo.report(companyId, reviewId, tx, reason),
@@ -417,7 +422,7 @@ export function createContainer(config: Config): Container {
           unitOfWork,
           timeZone: BUSINESS_TIME_ZONE,
         }),
-        schedule: createScheduleService({ slots: new CompanySlotsPg(pool), schedule: new ScheduleQueriesPg(pool), unitOfWork, clock: clock }),
+        schedule: createScheduleService({ slots: new CompanySlotsPg(pool), schedule: new ScheduleQueriesPg(pool), unitOfWork, clock: clock, audit: recordAudit }),
         team: createTeamService({
           accounts: accountService,
           people: new CompanyPeoplePg(pool),
@@ -460,6 +465,11 @@ export function createContainer(config: Config): Container {
         households: createAdminHouseholdsService({
           accounts: accountService, accountRecords: accounts, profile: profileService, householdData,
           paymentMethods: paymentMethodService, adminAccounts: adminAccountsService,
+        }),
+        companies: createAdminCompaniesService({
+          accounts: accountService, registerPendingCompany, resolveSector, management: companyManagement, profile: profileService,
+          adminAccounts: adminAccountsService, audit: recordAudit,
+          companyExists: async (companyId) => (await companyAdminRepo.profile(companyId)) !== null,
         }),
         payments: createAdminPaymentsService({
           queries: new AdminPaymentQueriesPg(pool),

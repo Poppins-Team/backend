@@ -63,6 +63,11 @@ export interface CreateAccountInput {
    * horarios y la verificación del personal, CP4.2). Si falla, no queda ni perfil ni credencial (compensación).
    */
   withinTransaction?: (tx: Transaction, profileId: string) => Promise<void>;
+  /**
+   * BACKEND-3 G4: lo que debe existir antes del perfil, en la misma transacción (la empresa nueva de su responsable
+   * principal). Si falla, no queda ni perfil ni credencial.
+   */
+  beforeProfile?: (tx: Transaction) => Promise<void>;
 }
 
 export interface CredentialChanges {

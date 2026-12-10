@@ -33,6 +33,20 @@ export interface CompanyProfileChanges {
   accountNumber?: string | null;
 }
 
+/**
+ * BACKEND-3 G4: lo que solo el administrador cambia del perfil (los datos del registro). Un RNC o correo empresarial
+ * que ya usa otra empresa es 409 `duplicate_company`.
+ */
+export interface CompanyLegalChanges {
+  legalName?: string;
+  rnc?: string;
+  businessEmail?: string;
+  fiscalAddress?: string;
+}
+
+/** Todo lo editable del perfil: lo de la empresa más, solo para el administrador, los datos del registro. */
+export type CompanyAllProfileChanges = CompanyProfileChanges & CompanyLegalChanges;
+
 export interface CompanyZone {
   zoneId: string;
   zone: string;
@@ -75,7 +89,7 @@ export interface ServiceChanges {
  */
 export interface CompanyAdmin {
   profile(companyId: string, tx?: Transaction): Promise<CompanyProfileAdmin | null>;
-  updateProfile(companyId: string, changes: CompanyProfileChanges, tx: Transaction): Promise<void>;
+  updateProfile(companyId: string, changes: CompanyAllProfileChanges, tx: Transaction): Promise<void>;
   /** Cambia la ruta del logo y devuelve la anterior (para borrarla del almacén). */
   setLogo(companyId: string, logoPath: string, tx: Transaction): Promise<{ previous: string | null }>;
 

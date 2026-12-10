@@ -34,7 +34,14 @@ Texto para el PR a `dev`. Claude no hace push ni abre PRs: el trabajo queda en u
   - Direcciones y teléfonos: `GET`, `POST`, `PATCH` y `DELETE` bajo `/admin/cuentas/hogar/{id}`, con `idSector` en las direcciones.
   - Métodos de pago: `GET` (tipo, marca, últimos 4 dígitos y vencimiento) y `DELETE`. No se crean desde el administrador.
   - El detalle `GET /admin/cuentas/hogar/{id}` (la ruta de cuentas que ya existía) agrega `direcciones` y `telefonos`; el conteo de reservas ya venía en `totalReservas`.
-- [ ] **G4 a G9.** Pendientes.
+- [x] **G4.** Empresas y responsables (PB-38, PB-39, PB-40).
+  - `POST /admin/empresas`: alta asistida con razón social, RNC, nombre comercial, contacto, dirección fiscal, zonas por `idSector` y el responsable principal sin contraseña (D-1). Queda pendiente, como en el registro público, y sin verificación hasta que lleguen los documentos.
+  - `POST /admin/empresas/{id}/verificacion/documentos`: los tres documentos a nombre de la empresa; abre la verificación y avisa a operaciones (`verificacion_pendiente`).
+  - `PATCH /admin/empresas/{id}`: todos los datos, también razón social, RNC, correo empresarial y dirección fiscal. La cuenta bancaria se escribe completa y se guarda cifrada (DEC-11).
+  - `PUT /admin/empresas/{id}/logo`.
+  - Zonas (`GET`, `POST`, `PATCH`, `DELETE`), servicios y adicionales (`GET`, `PUT`, `DELETE`), cupos (`GET`, `POST`, `PATCH`, `DELETE`) y responsables (`GET` y `POST`) bajo `/admin/empresas/{id}`, con los mismos casos de uso y reglas que la empresa.
+  - `PATCH /admin/responsables/{id}`: nombres, apellidos y teléfono. Suspender, reactivar y borrar siguen por `/admin/cuentas/responsable/{id}`.
+- [ ] **G5 a G9.** Pendientes.
 
 ## Migraciones, en orden de aplicación
 
@@ -63,6 +70,11 @@ Solo con la orden expresa de Randy. Cada una tiene su reversa en `db/migrations/
 12. **El alta de hogar pide `versionPolitica`**, igual que el alta de administradores: el consentimiento queda con el canal `alta_por_administrador`.
 13. **La bitácora guarda datos personales de contacto en los valores** (nombres, teléfono, calle y correo), porque §3.4 pide el valor anterior y el nuevo, y solo la lee el superadmin. Nunca guarda la contraseña ni los últimos dígitos de la tarjeta: de un método de pago borrado queda el tipo, la marca y si era el predeterminado.
 14. **Borrar una dirección es físico** (ver consulta 3).
+15. **Lo mismo "a nombre de" para la empresa (G4).** Los casos de uso de perfil, logo, zonas, servicios, adicionales, verificación, cupos y responsables reciben un `onBehalf` con la empresa y el motivo, y dejan la bitácora en la misma transacción. En las rutas, los controladores de la empresa son los mismos: solo cambia de dónde sale la empresa (`:id` y la comprobación de que existe, `404 company_not_found`). Primero se valida el cuerpo y después se busca la empresa: un campo no previsto es 400 aunque la empresa no exista.
+16. **El alta asistida va por el servicio de cuentas.** La empresa y sus zonas se crean en la misma transacción que el perfil del responsable, justo antes de él; si algo falla, no queda ni empresa ni credencial. Un RNC o correo empresarial repetido responde `409 duplicate_company` (el administrador no necesita el mensaje neutro del registro público).
+17. **Las zonas del alta asistida van solo por `idSector`**, como dice la orden. Después, las rutas de zonas aceptan también texto, igual que para la empresa.
+18. **Razón social y RNC quedan resaltados con una fila propia en la bitácora** (`editar_datos_legales_empresa`); el resto del perfil va en `editar_empresa`. El número de cuenta nunca se escribe en la bitácora: solo consta `[cifrado]` si hay uno.
+19. **Las subidas del administrador llevan `motivo` como campo de texto del multipart.** En OpenAPI se documenta así y la batería de seguridad lo usa como ejemplo.
 
 ## Contrato (OpenAPI)
 
@@ -76,6 +88,11 @@ Solo con la orden expresa de Randy. Cada una tiene su reversa en `db/migrations/
   - Rutas nuevas: `POST /admin/cuentas/hogar`, `PATCH /admin/cuentas/hogar/{id}`; `GET` y `POST /admin/cuentas/hogar/{id}/direcciones`, `PATCH` y `DELETE .../direcciones/{idDireccion}`; lo mismo para `telefonos` (`{idTelefono}`); `GET .../metodos-pago` y `DELETE .../metodos-pago/{idMetodoPago}`.
   - Esquemas nuevos: `NuevoHogarAdmin`, `CambioHogarAdmin`, `HogarCreado`, `NuevaDireccionAdmin`, `CambioDireccionAdmin`, `NuevoTelefonoAdmin`, `CambioTelefonoAdmin`, `MetodoPagoAdmin` y `ListaMetodosPagoAdmin`.
   - `Cuenta` (detalle de `GET /admin/cuentas/{rol}/{id}`) trae, solo para hogares, `direcciones` y `telefonos` opcionales.
+- **G4 (para Alan, ORDEN-ALAN-WEB-5):**
+  - Rutas nuevas: `POST /admin/empresas`; `PATCH /admin/empresas/{id}`; `PUT .../logo` y `POST .../verificacion/documentos` (multipart con `motivo` como campo de texto); `GET` y `POST .../zonas`, `PATCH` y `DELETE .../zonas/{idZona}`; `GET .../servicios`, `PUT` y `DELETE .../servicios/{idCategoria}`; `GET .../servicios-adicionales`, `PUT` y `DELETE .../servicios-adicionales/{idServicioAdicional}`; `GET` y `POST .../cupos`, `PATCH` y `DELETE .../cupos/{idCupo}`; `GET` y `POST .../responsables`; `PATCH /admin/responsables/{id}`.
+  - Esquemas nuevos: `NuevaEmpresaAdmin`, `EmpresaCreada`, `CambioEmpresaAdmin`, `NuevaZonaAdmin`, `CambioZonaAdmin`, `PrecioServicioAdmin`, `PrecioAdicionalAdmin`, `NuevoCupoAdmin`, `CambioCupoAdmin`, `InvitarResponsableAdmin`, `ResponsableInvitado` y `CambioResponsableAdmin`.
+  - Las respuestas son las de la empresa (`PerfilEmpresa`, `ZonaEmpresa`, `ServicioEmpresa`, `AdicionalEmpresa`, `CupoEmpresa`, `PaginaCupos`, `Responsable`, `ListaResponsables`); `PATCH /admin/responsables/{id}` devuelve `Cuenta`.
+  - Lecturas: todos los niveles (`view_companies`). Escrituras: superadmin y operaciones (`manage_companies`).
 
 ## Pruebas (base local, Supabase CLI)
 
@@ -85,6 +102,7 @@ Solo con la orden expresa de Randy. Cada una tiene su reversa en `db/migrations/
 | G1 | limpio | limpio | 327 | 27 | 14 | 16 | 3 | 198 + 1 omitida | 585 pasan, 1 omitida, 0 fallan (122 archivos) |
 | G2 | limpio | limpio | 331 | 27 | 14 | 16 | 3 | 200 + 1 omitida | 591 pasan, 1 omitida, 0 fallan (124 archivos) |
 | G3 | limpio | limpio | 328 | 30 | 14 | 16 | 3 | 202 + 1 omitida | 593 pasan, 1 omitida, 0 fallan (125 archivos) |
+| G4 | limpio | limpio | 328 | 30 | 14 | 16 | 3 | 205 + 1 omitida | 596 pasan, 1 omitida, 0 fallan (126 archivos) |
 
 En G2 la batería se corrió por partes (unitarias, API, arquitectura, seguridad y concurrencia; después la integración en tres tandas), porque las corridas largas en segundo plano se cortaban. Las cuentas por carpeta salen de los reportes JSON de cada parte.
 
@@ -94,5 +112,5 @@ En G2 la batería se corrió por partes (unitarias, API, arquitectura, seguridad
 
 1. Confirmar que las migraciones de BACKEND-2 (M-000b, M-012 a M-020) están aplicadas en "Database".
 2. **G2.3, lista de sectores:** resuelta (ver Checkpoints).
-3. **G3.3, borrar una dirección usada en reservas.** La orden pide que se desactive, pero `direccion` no tiene columna de estado y `reserva` no la referencia: guarda su propia copia (`direccion_calle`, `direccion_sector`, `direccion_ciudad`). Borrarla no cambia ninguna reserva. Por eso se borra físicamente, como cuando la borra el hogar. Si se quiere desactivar, hace falta una migración con `direccion.activa`: ¿se agrega?
-4. **G3.1, correo que no sale.** Si Auth no puede enviar el correo para fijar la contraseña, la cuenta queda creada y la respuesta lo dice (`correoEnviado: false`). No hay ruta para reenviarlo: la persona usa "olvidé mi contraseña". ¿Hace falta una ruta de reenvío?
+3. **G3.3, borrar una dirección usada en reservas.** `direccion` no tiene columna de estado y `reserva` no la referencia: guarda su propia copia (`direccion_calle`, `direccion_sector`, `direccion_ciudad`), así que borrarla no cambia ninguna reserva. **Decisión de Randy (10-dic):** se queda el borrado físico, sin migración.
+4. **G3.1, correo que no sale.** Si Auth no puede enviar el correo para fijar la contraseña, la cuenta queda creada y la respuesta trae `correoEnviado: false`; la persona usa "olvidé mi contraseña". **Decisión de Randy (10-dic):** no se agrega ruta de reenvío.
