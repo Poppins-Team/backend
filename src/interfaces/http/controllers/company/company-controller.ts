@@ -26,7 +26,7 @@ const toProfile = (p: CompanyProfileView) => ({
   banco: p.bank, numeroCuentaEnmascarado: maskAccount(p.accountNumber), estado: p.status, fechaCertificacion: p.certifiedAt?.toISOString() ?? null,
   tasaComision: p.commissionRate, calificacionPromedio: p.rating, totalResenas: p.totalReviews,
 });
-const toZone = (z: CompanyZone) => ({ idZona: z.zoneId, zona: z.zone, provincia: z.province, personal: z.staffCount });
+const toZone = (z: CompanyZone) => ({ idZona: z.zoneId, zona: z.zone, provincia: z.province, personal: z.staffCount, idSector: z.sectorId ?? null });
 const toService = (s: OfferedService) => ({
   idCategoria: s.categoryId, nombre: s.categoryName, descripcion: s.description, precioCentavos: s.priceCents, duracionMinutos: s.durationMinutes, activo: s.active,
 });
@@ -68,7 +68,9 @@ export const listZonesController: Handler = (svc) => async (_req, res) => {
 
 export const addZoneController: Handler = (svc) => async (req, res) => {
   const b = parseBody(newZoneSchema, req);
-  res.status(201).json(toZone(await svc.addZone(getActor(res), { zone: b.zona, province: b.provincia })));
+  res.status(201).json(toZone(await svc.addZone(getActor(res), {
+    ...(b.zona !== undefined ? { zone: b.zona } : {}), ...(b.provincia !== undefined ? { province: b.provincia } : {}), ...(b.idSector !== undefined ? { sectorId: b.idSector } : {}),
+  })));
 };
 
 export const updateZoneController: Handler = (svc) => async (req, res) => {
@@ -76,6 +78,7 @@ export const updateZoneController: Handler = (svc) => async (req, res) => {
   const b = parseBody(zoneChangeSchema, req);
   res.json(toZone(await svc.updateZone(getActor(res), id, {
     ...(b.zona !== undefined ? { zone: b.zona } : {}), ...(b.provincia !== undefined ? { province: b.provincia } : {}),
+    ...(b.idSector !== undefined ? { sectorId: b.idSector } : {}),
   })));
 };
 

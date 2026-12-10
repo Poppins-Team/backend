@@ -107,7 +107,8 @@ export interface CompanyRegistration {
     fiscalAddress: string;
     description?: string;
   };
-  zones: readonly { zone: string; province: string }[];
+  /** BACKEND-3 G2 (D-4): texto libre (zona y provincia) o `sectorId` del catálogo. */
+  zones: readonly { zone?: string; province?: string; sectorId?: string }[];
   manager: HouseholdRegistration;
 }
 
@@ -143,6 +144,8 @@ export interface ProfileService {
 }
 
 export type { Address, AddressInput, Phone, PhoneInput, PhoneType } from '../../domain/identity/repositories/household-data.js';
+/** Una dirección nueva (BACKEND-3 G2, D-4): `sector` puede faltar si llega `sectorId`. */
+export type NewAddress = Omit<AddressInput, 'sector'> & { sector?: string };
 
 export type {
   AccountIncident, AccountTicket, AdminAccountDetail, AdminAccountState, AdminAccountSummary,
@@ -182,7 +185,8 @@ export interface ReverseGeocodingService {
 export interface HouseholdDataService {
   listAddresses(actor: ActorContext): Promise<Address[]>;
   getAddress(actor: ActorContext, addressId: string): Promise<Address>;
-  addAddress(actor: ActorContext, input: AddressInput): Promise<Address>;
+  /** D-4: con `sectorId` el texto del sector sale del catálogo; sin él, `sector` es obligatorio. */
+  addAddress(actor: ActorContext, input: NewAddress): Promise<Address>;
   updateAddress(actor: ActorContext, addressId: string, changes: Partial<AddressInput>): Promise<Address>;
   deleteAddress(actor: ActorContext, addressId: string): Promise<void>;
   listPhones(actor: ActorContext): Promise<Phone[]>;

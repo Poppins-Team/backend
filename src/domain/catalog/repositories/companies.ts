@@ -10,7 +10,7 @@ export interface NewCompany {
   phone: string;
   fiscalAddress: string;
   description?: string;
-  zones: readonly { zone: string; province: string }[];
+  zones: readonly { zone: string; province: string; sectorId?: string | null }[];
 }
 
 /** Empresas y zonas (módulo catalog, mandato **LE**). */

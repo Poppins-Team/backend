@@ -12,7 +12,7 @@ import {
 import { parseBody, parseQuery } from '../../validation.js';
 
 /** Datos del hogar (CP3.2). Respuestas con claves en español; nunca el token de la pasarela (RS-15). */
-const toAddress = (a: Address) => ({ idDireccion: a.addressId, alias: a.alias, calle: a.street, sector: a.sector, ciudad: a.city, principal: a.isPrimary, latitud: a.latitude, longitud: a.longitude });
+const toAddress = (a: Address) => ({ idDireccion: a.addressId, alias: a.alias, calle: a.street, sector: a.sector, ciudad: a.city, principal: a.isPrimary, latitud: a.latitude, longitud: a.longitude, idSector: a.sectorId });
 const toPhone = (p: Phone) => ({ idTelefono: p.phoneId, numero: p.number, tipo: p.type, principal: p.isPrimary });
 const toMethod = (m: PaymentMethod) => ({
   idMetodoPago: m.paymentMethodId, tipo: m.type, ultimosDigitos: m.lastDigits, marca: m.brand, vencimiento: m.expiry, predeterminado: m.isDefault,
@@ -25,7 +25,7 @@ export function addressesController(data: HouseholdDataService) {
   const create: RequestHandler = async (req, res) => {
     const b = parseBody(newAddressSchema, req);
     const created = await data.addAddress(getActor(res), {
-      street: b.calle, sector: b.sector, city: b.ciudad,
+      street: b.calle, city: b.ciudad, ...(b.sector !== undefined ? { sector: b.sector } : {}), ...(b.idSector !== undefined ? { sectorId: b.idSector } : {}),
       ...(b.alias !== undefined ? { alias: b.alias } : {}), ...(b.principal !== undefined ? { isPrimary: b.principal } : {}),
       ...(b.latitud !== undefined && b.longitud !== undefined ? { latitude: b.latitud, longitude: b.longitud } : {}),
     });
@@ -37,6 +37,7 @@ export function addressesController(data: HouseholdDataService) {
     res.json(toAddress(await data.updateAddress(getActor(res), id, {
       ...(b.alias !== undefined ? { alias: b.alias } : {}), ...(b.calle !== undefined ? { street: b.calle } : {}),
       ...(b.sector !== undefined ? { sector: b.sector } : {}), ...(b.ciudad !== undefined ? { city: b.ciudad } : {}),
+      ...(b.idSector !== undefined ? { sectorId: b.idSector } : {}),
       ...(b.principal ? { isPrimary: true } : {}),
       ...(b.latitud !== undefined && b.longitud !== undefined ? { latitude: b.latitud, longitude: b.longitud } : {}),
     })));

@@ -85,6 +85,7 @@ npm run start:worker        # worker compilado
 | `npm run test:base-local` | Prepara la base local de pruebas que levanta `npx supabase start` (esquema, migraciones, rol de la API, buckets, semilla) y muestra la huella de columnas |
 | `npm run clean-tests [-- <ID_CORRIDA>]` | Lista o borra lo que dejó una corrida de pruebas cortada |
 | `npm run create-superadmin` | Crea el primer superadmin (interactivo) |
+| `npm run sectors-from-text -- --propose [--out <csv>]` | Propone el catálogo de sectores a partir del texto de zonas y direcciones (solo lectura); `-- --apply <csv> --confirm` aplica la lista aprobada (G2.3) |
 | `npm run encrypt-bank-accounts` | Cifra los números de cuenta bancaria que sigan en claro (DEC-11; `-- --dry-run` solo cuenta) |
 | `npm run openapi` | Regenera `docs/openapi.yaml` desde las rutas y los esquemas |
 | `npm run depcruise` | Reglas de capas (A1–A6) con dependency-cruiser |

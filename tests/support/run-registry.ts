@@ -42,6 +42,7 @@ export const CLEANUP_ORDER = [
   ['public.empresa', 'id_empresa'],
   ['public.categoria_servicio', 'id_categoria'],
   ['public.servicio_adicional', 'id_servicio_adicional'],
+  ['public.sector', 'id_sector'],
 ] as const;
 
 export type RegisteredTable = (typeof CLEANUP_ORDER)[number][0] | 'public.administrador';

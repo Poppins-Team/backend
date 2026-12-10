@@ -8,7 +8,7 @@ import type { Accounts } from '../../domain/identity/repositories/accounts.js';
 import { Conflict, ValidationError, isAppError, Unauthenticated, Forbidden } from '../../shared/errors.js';
 import { COMPANY_DOCUMENT_TYPES, type OpenCompanyVerification, type VerificationDocument } from '../administration/contract.js';
 import type { EnqueueEvent } from '../audit/contract.js';
-import type { RegisterPendingCompany } from '../catalog/contract.js';
+import type { RegisterPendingCompany, ResolveSector } from '../catalog/contract.js';
 import type { RegistrationService } from './contract.js';
 
 /**
@@ -27,6 +27,8 @@ export interface RegistrationDeps {
   enqueueEvent: EnqueueEvent;
   confirmEmailOnCreate: boolean;
   newId?: () => string;
+  /** BACKEND-3 G2 (D-4): el sector del catálogo de un `idSector` en las zonas. */
+  resolveSector?: ResolveSector;
 }
 
 const DOCUMENTS_BUCKET = 'documentos-verificacion' as const;
@@ -109,6 +111,18 @@ export function createRegistrationService(deps: RegistrationDeps): RegistrationS
       if (types.join() !== [...COMPANY_DOCUMENT_TYPES].sort().join()) {
         throw new ValidationError('Adjunte un documento de cada tipo: rnc, poliza y representante_legal', undefined, 'incomplete_documents');
       }
+      // D-4: zonas por sector del catálogo o por texto; un sector inexistente o inactivo es 404 antes de crear nada.
+      const zones = await Promise.all(input.zones.map(async (z) => {
+        if (z.sectorId !== undefined) {
+          if (!deps.resolveSector) throw new Error('resolveSector no configurado');
+          const s = await deps.resolveSector(z.sectorId);
+          return { zone: s.name, province: s.province, sectorId: s.sectorId };
+        }
+        if (z.zone === undefined || z.province === undefined) {
+          throw new ValidationError('Indique la zona y la provincia, o idSector', { campos: [{ campo: 'zonas', problema: 'Obligatorio' }] }, 'validation_error');
+        }
+        return { zone: z.zone.trim(), province: z.province.trim(), sectorId: null };
+      }));
       // Tipo real y sin metadatos, antes de crear nada (RS-16).
       const inspected = await Promise.all(documents.map(async (d) => ({ type: d.type, file: await deps.fileInspector.inspectDocument(d.content) })));
 
@@ -142,7 +156,7 @@ export function createRegistrationService(deps: RegistrationDeps): RegistrationS
             phone: input.company.phone.trim(),
             fiscalAddress: input.company.fiscalAddress.trim(),
             ...(input.company.description ? { description: input.company.description.trim() } : {}),
-            zones: input.zones.map((z) => ({ zone: z.zone.trim(), province: z.province.trim() })),
+            zones,
           }, tx);
           await deps.accounts.insertProfile({
             role: 'responsable', profileId: managerId, authId, email, companyId,

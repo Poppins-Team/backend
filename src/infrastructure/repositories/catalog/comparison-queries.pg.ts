@@ -4,13 +4,11 @@ import type {
 } from '../../../domain/catalog/repositories/comparison-queries.js';
 import type { Mandate } from '../../../shared/mandate.js';
 import { centsToNumeric, numericToCents } from '../../db/money-pg.js';
+import { normalizedSectorSql } from '../../db/sector-sql.js';
 import { PgRepository } from '../pg-repository.js';
 
 /** Solo lectura (§5.3): consultas que cruzan catálogo, reservas y reseñas. */
 export const MANDATE: Mandate = 'L';
-
-/** D-36: la cobertura se compara sin mayúsculas ni acentos (sin depender de la extensión unaccent). */
-const norm = (column: string) => `btrim(regexp_replace(regexp_replace(translate(lower(${column}), 'áéíóúüñ', 'aeiouun'), '\\s+', ' ', 'g'), '^\\s*(ensanche|urbanizacion|urb\\.?|sector|residencial|reparto)\\s+', ''))`;
 
 /**
  * D-37: órdenes permitidos. El texto del ORDER BY sale de este mapa constante, nunca de la petición (RS-09). El
@@ -24,7 +22,7 @@ const ORDER_BY: Readonly<Record<CompanySort, string>> = {
 
 const CANDIDATES = `
   with addr as (
-    select ${norm('d.sector')} as sector, ${norm('d.ciudad')} as ciudad
+    select ${normalizedSectorSql('d.sector')} as sector, ${normalizedSectorSql('d.ciudad')} as ciudad, d.id_sector
       from public.direccion d where d.id_direccion = $1 and d.id_usuario = $2
   ), candidates as (
     select e.id_empresa, e.nombre_comercial, e.descripcion, e.logo_url, e.calificacion_promedio, e.total_resenas,
@@ -38,8 +36,12 @@ const CANDIDATES = `
       join public.servicio_empresa se on se.id_empresa = e.id_empresa and se.id_categoria = $3 and se.activo
       join public.categoria_servicio cat on cat.id_categoria = se.id_categoria and cat.activa
      where e.estado_operativo = 'certificada'
+       -- BACKEND-3 G2.4 (D-4): por id_sector cuando la zona y la dirección lo tienen; si no, por el texto normalizado
+       -- sin mayúsculas, acentos ni prefijo (D-36, sin depender de la extensión unaccent).
        and exists (select 1 from public.zona_empresa z, addr a
-                    where z.id_empresa = e.id_empresa and ${norm('z.zona')} in (a.sector, a.ciudad))
+                    where z.id_empresa = e.id_empresa
+                      and case when z.id_sector is not null and a.id_sector is not null then z.id_sector = a.id_sector
+                               else ${normalizedSectorSql('z.zona')} in (a.sector, a.ciudad) end)
        and ($6::numeric is null or se.precio <= $6::numeric)
        and ($7::numeric is null or e.calificacion_promedio >= $7::numeric)
   )`;

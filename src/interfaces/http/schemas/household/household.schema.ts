@@ -11,12 +11,18 @@ const longitude = z.number().min(DR_BOUNDS.lngMin).max(DR_BOUNDS.lngMax).describ
 const bothOrNone = (b: { latitud?: unknown; longitud?: unknown }) => (b.latitud === undefined) === (b.longitud === undefined);
 const bothOrNoneMessage = { message: 'latitud y longitud van juntas' };
 
+/** BACKEND-3 G2 (D-4): el sector del catálogo (`GET /catalogo/sectores`); con él, el texto del sector sale del catálogo. */
+const sectorId = z.uuid().describe('Sector del catálogo (GET /catalogo/sectores); con él, `sector` toma el nombre del catálogo');
+
 export const newAddressSchema = z
   .strictObject({
-    alias: z.string().trim().max(60).nullable().optional(), calle: text(200), sector: text(100), ciudad: text(100), principal: z.boolean().optional(),
-    latitud: latitude.optional(), longitud: longitude.optional(),
+    alias: z.string().trim().max(60).nullable().optional(), calle: text(200),
+    sector: text(100).optional().describe('Obligatorio si no llega idSector (texto libre mientras los clientes pasan a la lista, D-4)'),
+    ciudad: text(100), principal: z.boolean().optional(),
+    latitud: latitude.optional(), longitud: longitude.optional(), idSector: sectorId.optional(),
   })
   .refine(bothOrNone, bothOrNoneMessage)
+  .refine((b) => b.sector !== undefined || b.idSector !== undefined, { message: 'Indique el sector o idSector', path: ['sector'] })
   .meta({ id: 'NuevaDireccion' });
 
 /** Para dejar de ser principal se marca otra: `principal` solo admite `true`. */
@@ -24,6 +30,7 @@ export const addressChangeSchema = z
   .strictObject({
     alias: z.string().trim().max(60).nullable().optional(), calle: text(200).optional(), sector: text(100).optional(), ciudad: text(100).optional(), principal: z.literal(true).optional(),
     latitud: latitude.nullable().optional().describe('null borra las coordenadas (va junto con longitud: null)'), longitud: longitude.nullable().optional(),
+    idSector: sectorId.optional(),
   })
   .refine(atLeastOne, { message: 'No hay cambios' })
   .refine((b) => (b.latitud === undefined) === (b.longitud === undefined) && (b.latitud === null) === (b.longitud === null), bothOrNoneMessage)
@@ -33,6 +40,7 @@ export const addressSchema = z
   .object({
     idDireccion: z.uuid(), alias: z.string().nullable(), calle: z.string(), sector: z.string(), ciudad: z.string(), principal: z.boolean(),
     latitud: z.number().nullable().describe('Pin del hogar o geocodificación del servidor; nulo si no hay'), longitud: z.number().nullable(),
+    idSector: z.uuid().nullable().optional().describe('Sector del catálogo; nulo si la dirección es solo texto (D-4)'),
   })
   .meta({ id: 'Direccion' });
 

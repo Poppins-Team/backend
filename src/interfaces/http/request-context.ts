@@ -9,6 +9,8 @@ interface PoppinsLocals {
   logger?: Logger;
   authentication?: AuthenticationResult;
   accessToken?: string;
+  /** BACKEND-3 §3.4: el motivo de una escritura del administrador, ya validado. */
+  adminReason?: string;
 }
 
 function local(res: Response): PoppinsLocals {
@@ -50,6 +52,17 @@ export function getActor(res: Response): ActorContext {
   const result = getAuthentication(res);
   if (result.kind !== 'actor') throw new InternalError(undefined, undefined, new Error('La petición no tiene un actor con perfil'));
   return result.actor;
+}
+
+export function setAdminReason(res: Response, reason: string): void {
+  local(res).adminReason = reason;
+}
+
+/** El motivo de la escritura del administrador. Error de programación si la ruta no se declaró con `adminWrite`. */
+export function getAdminReason(res: Response): string {
+  const reason = local(res).adminReason;
+  if (reason === undefined) throw new InternalError(undefined, undefined, new Error('Ruta sin motivo de administrador'));
+  return reason;
 }
 
 export function getAccessToken(res: Response): string {
