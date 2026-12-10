@@ -23,6 +23,7 @@ export function fakeCases(mode: 'unused' | 'notFound' = 'unused'): UseCases {
       householdData: service('HouseholdDataService'),
     },
     catalog: service('CatalogService'),
+    sectors: service('SectorService'),
     bookings: service('BookingService'),
     bookingCancellation: service('BookingCancellationService'),
     tracking: service('TrackingService'),

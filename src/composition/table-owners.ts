@@ -27,6 +27,8 @@ export const TABLE_OWNERS: Readonly<Record<string, TableOwner>> = {
   'empresa_servicio_adicional': { module: 'catalog', mandate: 'LE' },
   'cupo': { module: 'catalog', mandate: 'LE' },
   'personal_categoria': { module: 'catalog', mandate: 'LE' },
+  // BACKEND-3 G2 (M-022): catálogo global de sectores.
+  'sector': { module: 'catalog', mandate: 'LE' },
   'horario_personal': { module: 'catalog', mandate: 'LE' },
   // reservas
   'reserva': { module: 'bookings', mandate: 'LE' },

@@ -1,13 +1,7 @@
 import type { RequestHandler } from 'express';
-import { z } from 'zod';
 import { ValidationError } from '../../../shared/errors.js';
 import { setAdminReason } from '../request-context.js';
-
-/** BACKEND-3 §3.4: el motivo de toda escritura del administrador, de 5 a 500 caracteres (sin contar los espacios de los extremos). */
-export const ADMIN_REASON_MIN = 5;
-export const ADMIN_REASON_MAX = 500;
-export const adminReasonSchema = z.string().trim().min(ADMIN_REASON_MIN).max(ADMIN_REASON_MAX)
-  .describe('Por qué el administrador hace el cambio (5 a 500 caracteres); queda en la bitácora');
+import { ADMIN_REASON_MAX, ADMIN_REASON_MIN, adminReasonSchema } from '../schemas/admin/admin-reason.schema.js';
 
 /**
  * Exige `motivo` en el cuerpo (JSON o campo de texto de un multipart), lo guarda para el controlador y lo quita del

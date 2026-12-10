@@ -58,7 +58,7 @@ function setup(options: { codes?: string[]; occupy?: boolean; slotFree?: boolean
   let n = 0;
   const service = createBookingService({
     bookings, idempotency, supply,
-    addresses: { getAddress: async (_a, id) => { if (id !== 'dir') throw new NotFound('Dirección no encontrada', 'not_found'); return { addressId: 'dir', alias: 'Casa', street: 'Calle 1', sector: 'Piantini', city: 'SD', isPrimary: true, latitude: 18.4861, longitude: -69.9312 }; } },
+    addresses: { getAddress: async (_a, id) => { if (id !== 'dir') throw new NotFound('Dirección no encontrada', 'not_found'); return { addressId: 'dir', alias: 'Casa', street: 'Calle 1', sector: 'Piantini', city: 'SD', isPrimary: true, latitude: 18.4861, longitude: -69.9312, sectorId: null }; } },
     // Como la base: si la unidad de trabajo lanza, se deshace lo que escribió.
     unitOfWork: {
       run: async (work) => {

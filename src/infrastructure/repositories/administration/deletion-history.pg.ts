@@ -18,6 +18,10 @@ const DEPENDENTS_SQL: Record<DeletableEntity, string> = {
               case when exists (select 1 from public.cupo where id_empresa = $1) then 'cupo' end,
               case when exists (select 1 from public.verificacion_empresa where id_empresa = $1) then 'verificacion_empresa' end
             ], null) as tablas`,
+  sector: `select array_remove(array[
+             case when exists (select 1 from public.zona_empresa where id_sector = $1) then 'zona_empresa' end,
+             case when exists (select 1 from public.direccion where id_sector = $1) then 'direccion' end
+           ], null) as tablas`,
 };
 
 export class DeletionHistoryPg extends PgRepository implements DeletionHistory {

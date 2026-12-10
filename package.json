@@ -30,6 +30,7 @@
     "clean-tests": "tsx scripts/clean-test-data.ts",
     "create-superadmin": "tsx scripts/create-superadmin.ts",
     "encrypt-bank-accounts": "tsx scripts/encrypt-bank-accounts.ts",
+    "sectors-from-text": "tsx scripts/sectors-from-text.ts",
     "openapi": "tsx scripts/generate-openapi.ts",
     "depcruise": "depcruise src --config .dependency-cruiser.cjs"
   },

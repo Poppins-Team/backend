@@ -21,12 +21,12 @@ const PROFILE_COLUMNS: Readonly<Record<keyof CompanyProfileChanges, string>> = {
 };
 
 const ZONE_SELECT = `
-  select z.id_zona_empresa, z.zona, z.provincia,
+  select z.id_zona_empresa, z.zona, z.provincia, z.id_sector,
          (select count(*)::int from public.personal p where p.id_zona_empresa = z.id_zona_empresa) as personal
     from public.zona_empresa z`;
 
-const toZone = (r: { id_zona_empresa: string; zona: string; provincia: string; personal: number }): CompanyZone => ({
-  zoneId: r.id_zona_empresa, zone: r.zona, province: r.provincia, staffCount: r.personal,
+const toZone = (r: { id_zona_empresa: string; zona: string; provincia: string; personal: number; id_sector: string | null }): CompanyZone => ({
+  zoneId: r.id_zona_empresa, zone: r.zona, province: r.provincia, staffCount: r.personal, sectorId: r.id_sector,
 });
 
 /** DEC-11: el número de cuenta se guarda cifrado (contexto propio); las filas anteriores en claro se leen tal cual hasta correr el script. */
@@ -75,16 +75,19 @@ export class CompanyAdminPg extends PgRepository implements CompanyAdmin {
     return r.rows.map(toZone);
   }
 
-  async addZone(companyId: string, zone: { zone: string; province: string }, tx: Transaction): Promise<CompanyZone> {
+  async addZone(companyId: string, zone: { zone: string; province: string; sectorId?: string | null }, tx: Transaction): Promise<CompanyZone> {
     const r = await this.query<{ id: string }>(tx,
-      'insert into public.zona_empresa (id_empresa, zona, provincia) values ($1, $2, $3) returning id_zona_empresa as id', [companyId, zone.zone, zone.province]);
-    return { zoneId: r.rows[0]!.id, zone: zone.zone, province: zone.province, staffCount: 0 };
+      'insert into public.zona_empresa (id_empresa, zona, provincia, id_sector) values ($1, $2, $3, $4) returning id_zona_empresa as id',
+      [companyId, zone.zone, zone.province, zone.sectorId ?? null]);
+    return { zoneId: r.rows[0]!.id, zone: zone.zone, province: zone.province, staffCount: 0, sectorId: zone.sectorId ?? null };
   }
 
-  async updateZone(companyId: string, zoneId: string, changes: { zone?: string; province?: string }, tx: Transaction): Promise<CompanyZone | null> {
+  async updateZone(companyId: string, zoneId: string, changes: { zone?: string; province?: string; sectorId?: string | null }, tx: Transaction): Promise<CompanyZone | null> {
     await this.query(tx,
-      `update public.zona_empresa set zona = coalesce($3, zona), provincia = coalesce($4, provincia)
-        where id_zona_empresa = $2 and id_empresa = $1`, [companyId, zoneId, changes.zone ?? null, changes.province ?? null]);
+      `update public.zona_empresa set zona = coalesce($3, zona), provincia = coalesce($4, provincia),
+              id_sector = case when $5 then $6::uuid else id_sector end
+        where id_zona_empresa = $2 and id_empresa = $1`,
+      [companyId, zoneId, changes.zone ?? null, changes.province ?? null, changes.sectorId !== undefined, changes.sectorId ?? null]);
     const r = await this.query<Parameters<typeof toZone>[0]>(tx, `${ZONE_SELECT} where z.id_zona_empresa = $2 and z.id_empresa = $1`, [companyId, zoneId]);
     return r.rows[0] ? toZone(r.rows[0]) : null;
   }

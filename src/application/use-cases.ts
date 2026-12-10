@@ -2,7 +2,7 @@ import type { AdminBookingQueryService, AdminBookingService, BookingCancellation
 import type { TrackingService } from './tracking/contract.js';
 import type { CertificationService, SettingsService } from './administration/contract.js';
 import type { ReviewModerationService, ReviewService } from './reviews/contract.js';
-import type { CatalogAdminService, CatalogService, CompanyManagementService } from './catalog/contract.js';
+import type { CatalogAdminService, CatalogService, CompanyManagementService, SectorService } from './catalog/contract.js';
 import type { ReportsService } from './reports/contract.js';
 import type { AuditLogService } from './audit/contract.js';
 import type { CompanyBookingService, CompanyInsightsService, ScheduleService, TeamService } from './company_operations/contract.js';
@@ -23,6 +23,8 @@ export interface UseCases {
     reverseGeocoding: ReverseGeocodingService;
   };
   catalog: CatalogService;
+  /** BACKEND-3 G2: catálogo de sectores (lista pública y gestión del administrador). */
+  sectors: SectorService;
   bookings: BookingService;
   bookingCancellation: BookingCancellationService;
   tracking: TrackingService;

@@ -9,7 +9,7 @@ import {
   COMPANY_DOCUMENT_TYPES, type CompanyDocumentType, type CompanyVerificationHistory, type OpenCompanyVerification, type VerificationDocument,
 } from '../administration/contract.js';
 import type { EnqueueEvent } from '../audit/contract.js';
-import type { CompanyManagementService, CompanyProfileView } from './contract.js';
+import type { CompanyManagementService, CompanyProfileView, ResolveSector, ZoneInput } from './contract.js';
 
 export interface CompanyManagementDeps {
   companies: CompanyAdmin;
@@ -20,6 +20,8 @@ export interface CompanyManagementDeps {
   enqueue: EnqueueEvent;
   unitOfWork: UnitOfWork;
   newId?: () => string;
+  /** BACKEND-3 G2 (D-4): el sector del catálogo de un `idSector`. */
+  resolveSector?: ResolveSector;
 }
 
 const LOGO_BUCKET = 'perfiles' as const;
@@ -32,6 +34,19 @@ const DOCUMENTS_BUCKET = 'documentos-verificacion' as const;
 export function createCompanyManagementService(deps: CompanyManagementDeps): CompanyManagementService {
   const newId = deps.newId ?? randomUUID;
   const notFound = (what: string, code: string) => new NotFound(`${what} no encontrado`, code);
+
+  /**
+   * D-4: con `sectorId`, la zona y la provincia son las del catálogo; si cambia el texto sin `sectorId`, la zona deja de
+   * apuntar al catálogo.
+   */
+  async function zoneFields(input: ZoneInput): Promise<{ zone?: string; province?: string; sectorId?: string | null }> {
+    if (input.sectorId !== undefined) {
+      if (!deps.resolveSector) throw new Error('resolveSector no configurado');
+      const s = await deps.resolveSector(input.sectorId);
+      return { zone: s.name, province: s.province, sectorId: s.sectorId };
+    }
+    return { ...input, ...(input.zone !== undefined || input.province !== undefined ? { sectorId: null } : {}) };
+  }
 
   /** La empresa del responsable. Sin empresa en el contexto (no debería pasar tras autorizar) es 404. */
   function companyOf(actor: ActorContext): string {
@@ -82,13 +97,19 @@ export function createCompanyManagementService(deps: CompanyManagementDeps): Com
 
     listZones: (actor) => deps.companies.zones(companyOf(actor)),
 
-    async addZone(actor, zone) {
+    async addZone(actor, input) {
       const companyId = companyOf(actor);
-      return deps.unitOfWork.run((tx) => deps.companies.addZone(companyId, zone, tx));
+      const zone = await zoneFields(input);
+      if (zone.zone === undefined || zone.province === undefined) {
+        throw new ValidationError('Indique la zona y la provincia, o idSector', { campos: [{ campo: 'zona', problema: 'Obligatorio' }] }, 'validation_error');
+      }
+      const complete = { zone: zone.zone, province: zone.province, sectorId: zone.sectorId ?? null };
+      return deps.unitOfWork.run((tx) => deps.companies.addZone(companyId, complete, tx));
     },
 
-    async updateZone(actor, zoneId, changes) {
+    async updateZone(actor, zoneId, input) {
       const companyId = companyOf(actor);
+      const changes = await zoneFields(input);
       const zone = await deps.unitOfWork.run((tx) => deps.companies.updateZone(companyId, zoneId, changes, tx));
       if (!zone) throw notFound('Zona', 'zone_not_found');
       return zone;

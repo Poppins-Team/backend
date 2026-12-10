@@ -11,7 +11,7 @@ import type { ActorContext } from '../../../src/domain/identity/actor.js';
 import type { OwnProfileChanges, OwnProfiles } from '../../../src/domain/identity/repositories/own-profiles.js';
 import type { NewTicket } from '../../../src/domain/support/repositories/tickets.js';
 import { FileInspectorSharp } from '../../../src/infrastructure/adapters/file-inspector.js';
-import { Conflict, ExternalServiceUnavailable } from '../../../src/shared/errors.js';
+import { Conflict, ExternalServiceUnavailable, NotFound } from '../../../src/shared/errors.js';
 import { InMemoryAuthAdmin } from '../../support/doubles/in-memory-auth-admin.js';
 import { auditSpy, FakeUnitOfWork, InMemoryAccounts } from '../../support/doubles/in-memory-accounts.js';
 import { InMemoryStorage } from '../../support/doubles/other-doubles.js';
@@ -110,6 +110,30 @@ describe('registro', () => {
     expect(photo.contenido.includes(Buffer.from('CamaraDePrueba'))).toBe(false);
     expect(events).toEqual([{ eventType: 'verificacion_pendiente', aggregate: 'empresa', aggregateId: companyId }]);
     expect(accounts.consents.at(-1)).toMatchObject({ role: 'responsable', channel: 'web', ip: '198.51.100.2' });
+  });
+
+  it('PB-34 · registrar una empresa con zonas por idSector: la zona y la provincia salen del catálogo; un sector inexistente o inactivo es 404 antes de crear la credencial [BACKEND-3 G2, D-4]', async () => {
+    const SECTOR = '00000000-0000-4000-8000-0000000000aa';
+    const withSectors = createRegistrationService({
+      auth, accounts, unitOfWork: new FakeUnitOfWork(accounts), storage, fileInspector: new FileInspectorSharp(),
+      registerPendingCompany: async (c) => { companies.push(c); },
+      openCompanyVerification: async () => 'verificacion-1', enqueueEvent: async () => undefined, confirmEmailOnCreate: true,
+      resolveSector: async (id) => {
+        if (id !== SECTOR) throw new NotFound('Sector no encontrado', 'sector_not_found');
+        return { sectorId: SECTOR, name: 'Naco', province: 'Distrito Nacional' };
+      },
+    });
+    const { input, docs } = await companyInput();
+    await withSectors.registerCompany({ ...input, zones: [{ sectorId: SECTOR }, { zone: ' Gazcue ', province: 'Distrito Nacional' }] }, docs, { ip: null });
+    expect(companies[0]?.zones).toEqual([
+      { zone: 'Naco', province: 'Distrito Nacional', sectorId: SECTOR },
+      { zone: 'Gazcue', province: 'Distrito Nacional', sectorId: null },
+    ]);
+
+    const before = live();
+    const other = { ...input, manager: { ...input.manager, email: 'otra@limpia.invalid' }, zones: [{ sectorId: '00000000-0000-4000-8000-0000000000bb' }] };
+    await expect(withSectors.registerCompany(other, docs, { ip: null })).rejects.toMatchObject({ httpStatus: 404, code: 'sector_not_found' });
+    expect(live()).toBe(before);
   });
 
   it('PR-24-005 · un RNC repetido (o cualquier falla de la base) no deja credencial ni archivos [CP2.4, §6.3]', async () => {

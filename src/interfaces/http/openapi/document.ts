@@ -50,6 +50,10 @@ import {
   adminAddonsListSchema, adminCategoriesListSchema, newCategorySchema, auditLogPageSchema, reportSchema,
 } from '../schemas/admin/reports.schema.js';
 import { notificationsQuerySchema, readAllSchema, notificationsPageSchema } from '../schemas/notifications/notifications.schema.js';
+import { adminReasonBodySchema } from '../schemas/admin/admin-reason.schema.js';
+import {
+  adminSectorsQuerySchema, newSectorBodySchema, publicSectorsQuerySchema, publicSectorsSchema, sectorChangeBodySchema, sectorSchema, sectorsPageSchema,
+} from '../schemas/admin/sectors.schema.js';
 import { registerDeviceSchema } from '../schemas/notifications/devices.schema.js';
 import {
   EVIDENCE_FIELD, EVIDENCE_MAX, assignmentSchema, completeSchema, assignmentsQuerySchema, incidentsQuerySchema, incidentSchema,
@@ -677,6 +681,28 @@ const ADMIN_REPORT_ROUTES: readonly DocumentedRoute[] = [
   }),
 ];
 
+const sectorNotFound = { 404: { description: 'Sector no encontrado', schema: errorSchema } };
+/** BACKEND-3 §3.4: toda escritura del administrador lleva `motivo` (5 a 500 caracteres) y deja bitácora. */
+const withReason = { 400: { description: 'Datos inválidos o sin motivo (5 a 500 caracteres)', schema: errorSchema } };
+
+/** Administración: catálogo de sectores (BACKEND-3 G2, DEC-08). */
+const ADMIN_SECTOR_ROUTES: readonly DocumentedRoute[] = [
+  adminRoute('get', '/admin/sectores', 'Sectores, activos y desactivados, con filtros y paginado', CATALOG, [200, 'Página de sectores', sectorsPageSchema], { query: adminSectorsQuerySchema }),
+  adminRoute('get', '/admin/sectores/{id}', 'Un sector', CATALOG, [200, 'Sector', sectorSchema], { responses: sectorNotFound }),
+  adminRoute('post', '/admin/sectores', 'Crear un sector (con motivo; queda en la bitácora)', CATALOG, [201, 'Sector creado', sectorSchema], {
+    body: newSectorBodySchema, example: { nombre: 'Naco', provincia: 'Distrito Nacional', motivo: 'Lo piden las empresas de la zona' },
+    responses: { ...withReason, ...conflict('Ya existe un sector con ese nombre en esa provincia (sector_name_taken)') },
+  }),
+  adminRoute('patch', '/admin/sectores/{id}', 'Editar, activar o desactivar un sector (con motivo; un sector desactivado sale de la lista pública)', CATALOG, [200, 'Sector', sectorSchema], {
+    body: sectorChangeBodySchema, example: { activo: false, motivo: 'Sector duplicado: se usa Naco' },
+    responses: { ...withReason, ...sectorNotFound, ...conflict('Nombre repetido en la provincia (sector_name_taken)') },
+  }),
+  adminRoute('delete', '/admin/sectores/{id}', 'Borrar un sector que no usa ninguna zona ni dirección (con motivo); en uso: 409 has_history, se desactiva', CATALOG, [204, 'Sector borrado'], {
+    body: adminReasonBodySchema, example: { motivo: 'Creado por error' },
+    responses: { ...withReason, ...sectorNotFound, ...conflict('El sector está en uso: desactívelo (has_history)') },
+  }),
+];
+
 /** Ruta de cuenta para todos los roles (401; 403 por cuenta inactiva o personal sin verificar). */
 function accountRoute(method: Method, path: string, summary: string, ok: [number, string, z.ZodType?], extra: Partial<DocumentedRoute> = {}): DocumentedRoute {
   const [code, description, schema] = ok;
@@ -727,7 +753,12 @@ export const DOCUMENTED_ROUTES: readonly DocumentedRoute[] = [
   ...ADMIN_BOOKING_ROUTES,
   ...ADMIN_SETTINGS_ROUTES,
   ...ADMIN_REPORT_ROUTES,
+  ...ADMIN_SECTOR_ROUTES,
   ...NOTIFICATION_ROUTES,
+  {
+    method: 'get', path: '/catalogo/sectores', summary: 'Sectores activos del catálogo, por nombre (público; BACKEND-3, DEC-08)', tag: 'catalogo', public: true,
+    query: publicSectorsQuerySchema, responses: { 200: { description: 'Sectores', schema: publicSectorsSchema } },
+  },
   {
     method: 'get',
     path: '/catalogo/categorias',

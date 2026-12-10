@@ -6,6 +6,7 @@ import type {
   CompanyOperationalStatus, CompanyProfileAdmin, CompanyProfileChanges, CompanyZone, OfferedAddon, OfferedService, ServiceChanges,
 } from '../../domain/catalog/repositories/company-admin.js';
 import type { AddonRecord, CategoryInput, CategoryRecord } from '../../domain/catalog/repositories/catalog-admin.js';
+import type { SectorFilter, SectorInput, SectorRecord } from '../../domain/catalog/repositories/sectors.js';
 import type { Transaction } from '../../domain/common/unit-of-work.js';
 import type { ActorContext } from '../../domain/identity/actor.js';
 import type { VerificationRecord } from '../administration/contract.js';
@@ -75,8 +76,9 @@ export interface CompanyManagementService {
   updateProfile(actor: ActorContext, changes: CompanyProfileChanges): Promise<CompanyProfileView>;
   setLogo(actor: ActorContext, content: Buffer): Promise<CompanyProfileView>;
   listZones(actor: ActorContext): Promise<CompanyZone[]>;
-  addZone(actor: ActorContext, zone: { zone: string; province: string }): Promise<CompanyZone>;
-  updateZone(actor: ActorContext, zoneId: string, changes: { zone?: string; province?: string }): Promise<CompanyZone>;
+  /** D-4: con `sectorId`, la zona y la provincia salen del catálogo; sin él, las dos son obligatorias. */
+  addZone(actor: ActorContext, zone: ZoneInput): Promise<CompanyZone>;
+  updateZone(actor: ActorContext, zoneId: string, changes: ZoneInput): Promise<CompanyZone>;
   deleteZone(actor: ActorContext, zoneId: string): Promise<void>;
   listServices(actor: ActorContext): Promise<OfferedService[]>;
   putService(actor: ActorContext, categoryId: string, s: ServiceChanges): Promise<OfferedService>;
@@ -123,3 +125,32 @@ export type { BookingPolicy, CompanyOperationalState, CompanyStatusChanges as Ca
 /** Contrato del catálogo para el equipo (CP4.2): categorías y horario semanal del personal. */
 export type { StaffSkills, StaffSkillsRepository as CatalogStaffSkills, WeeklySlot } from '../../domain/catalog/repositories/staff-skills.js';
 export { scheduleProblem } from '../../domain/catalog/repositories/staff-skills.js';
+
+export type { SectorFilter, SectorInput, SectorRecord };
+
+/** Zona de cobertura (BACKEND-3 G2, D-4): texto libre o un sector del catálogo. */
+export interface ZoneInput {
+  zone?: string;
+  province?: string;
+  sectorId?: string;
+}
+
+/**
+ * Catálogo de sectores (BACKEND-3 G2, DEC-08). La lista pública solo trae los activos; el administrador (superadmin y
+ * operaciones) los crea, edita, desactiva y borra, siempre con motivo y bitácora. Un sector en uso no se borra (409
+ * `has_history`): se desactiva. Un nombre repetido en la misma provincia (normalizado) es 409 `sector_name_taken`.
+ */
+export interface SectorService {
+  listActive(filter: Pick<SectorFilter, 'province' | 'q'>): Promise<SectorRecord[]>;
+  list(actor: ActorContext, filter: SectorFilter & { page?: number; limit?: number }): Promise<{ items: SectorRecord[]; page: number; limit: number; total: number }>;
+  get(actor: ActorContext, sectorId: string): Promise<SectorRecord>;
+  create(actor: ActorContext, input: SectorInput, reason: string): Promise<SectorRecord>;
+  update(actor: ActorContext, sectorId: string, changes: Partial<SectorInput> & { active?: boolean }, reason: string): Promise<SectorRecord>;
+  delete(actor: ActorContext, sectorId: string, reason: string): Promise<void>;
+}
+
+/**
+ * Contrato del módulo catalog (D-4): el sector activo de `idSector`, para guardar el texto junto al id en zonas y
+ * direcciones. Un sector que no existe o está inactivo → 404 `sector_not_found`.
+ */
+export type ResolveSector = (sectorId: string, tx?: Transaction) => Promise<{ sectorId: string; name: string; province: string }>;

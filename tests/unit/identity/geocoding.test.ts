@@ -23,7 +23,7 @@ const data: Pick<HouseholdData, 'getAddress' | 'addAddress' | 'updateAddress' | 
   getAddress: async (_u, id) => addresses.get(id) ?? null,
   addAddress: async (_u, input: AddressInput) => {
     const id = `dir-${addresses.size + 1}`;
-    addresses.set(id, { addressId: id, alias: input.alias ?? null, street: input.street, sector: input.sector, city: input.city, isPrimary: input.isPrimary ?? false, latitude: input.latitude ?? null, longitude: input.longitude ?? null });
+    addresses.set(id, { addressId: id, alias: input.alias ?? null, street: input.street, sector: input.sector, city: input.city, isPrimary: input.isPrimary ?? false, latitude: input.latitude ?? null, longitude: input.longitude ?? null, sectorId: input.sectorId ?? null });
     return id;
   },
   updateAddress: async (_u, id, c) => {
