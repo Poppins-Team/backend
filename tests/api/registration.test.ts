@@ -24,6 +24,7 @@ function app() {
   const profile: ProfileService = {
     getOwn: async (a) => ({ role: a.role, profileId: a.profileId, firstNames: 'N', lastNames: 'A', email: 'e@x.invalid', accountStatus: 'active', phone: null }),
     updateOwn: async (a) => { calls.push('patch'); return { role: a.role, profileId: a.profileId, firstNames: 'N', lastNames: 'A', email: 'e@x.invalid', accountStatus: 'active', phone: null }; },
+    updateOnBehalf: async () => { throw new Error('no se usa aquí'); },
     acceptPolicy: async () => undefined,
     requestErasure: async () => ({ ticketCode: 'TCK-1' }),
   };

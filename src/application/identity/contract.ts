@@ -6,6 +6,9 @@ import type { AdminLevel, Role } from '../../domain/identity/roles.js';
 import type { OwnProfileChanges, OwnProfileView } from '../../domain/identity/repositories/own-profiles.js';
 import type { Address, AddressInput, Phone, PhoneInput } from '../../domain/identity/repositories/household-data.js';
 import type { CompanyDocumentType } from '../administration/contract.js';
+import type { OnBehalf } from '../../domain/administration/on-behalf.js';
+import type { PaymentMethod } from '../payments/contract.js';
+export type { OnBehalf };
 import type { AdminAccountDetail, AdminAccountFilter, AdminAccountSummary } from '../../domain/identity/repositories/account-queries.js';
 export type { CompanyDocumentType, OwnProfileChanges, OwnProfileView };
 /** Límite por archivo subido (D-8), para la capa HTTP. */
@@ -39,7 +42,8 @@ export interface AccountRef {
 export interface CreateAccountInput {
   role: Role;
   email: string;
-  password: string;
+  /** BACKEND-3 D-1: sin contraseña (solo un administrador); la persona la fija con el correo de recuperación. */
+  password?: string;
   firstNames: string;
   lastNames: string;
   /** Versión de la política de privacidad aceptada: sin consentimiento no hay cuenta (RN-14). */
@@ -48,6 +52,12 @@ export interface CreateAccountInput {
   level?: AdminLevel;
   /** Personal nuevo: su zona de cobertura en la empresa del responsable. */
   zoneId?: string;
+  /** Hogar: teléfono principal. */
+  phone?: string;
+  /** BACKEND-3 G4 y G5: la empresa del responsable o del personal que crea un administrador. */
+  companyId?: string;
+  /** BACKEND-3 §3.4: el motivo del administrador; con él, la bitácora guarda también los datos de la cuenta nueva. */
+  reason?: string;
   /**
    * Trabajo de otros módulos que debe quedar en la MISMA transacción que el perfil (por ejemplo, las categorías, los
    * horarios y la verificación del personal, CP4.2). Si falla, no queda ni perfil ni credencial (compensación).
@@ -62,10 +72,12 @@ export interface CredentialChanges {
 
 /** Servicio de cuentas (CP2.3): jerarquía de §6.2 y comportamiento de §6.3. */
 export interface AccountService {
-  create(actor: ActorContext, input: CreateAccountInput): Promise<{ authId: string; profileId: string }>;
+  /** `passwordSetupSent` solo en una cuenta sin contraseña (D-1): si Auth envió el correo para fijarla. */
+  create(actor: ActorContext, input: CreateAccountInput): Promise<{ authId: string; profileId: string; passwordSetupSent?: boolean }>;
   /** `PATCH /yo/credenciales`: el propio correo o contraseña, cualquier rol activo. */
   updateOwnCredentials(actor: ActorContext, accessToken: string, changes: CredentialChanges): Promise<void>;
-  editCredentials(actor: ActorContext, target: AccountRef, changes: CredentialChanges): Promise<void>;
+  /** `reason` (BACKEND-3 §3.4): el motivo del administrador; la bitácora guarda el correo anterior y el nuevo, nunca la contraseña. */
+  editCredentials(actor: ActorContext, target: AccountRef, changes: CredentialChanges, reason?: string): Promise<void>;
   /**
    * Un personal con reservas `confirmada`, `en_camino` o `en_ejecucion` no se suspende ni se elimina: 409
    * `staff_has_assignments` con la lista (DEC-05). Solo un administrador puede mandar `force`: las `confirmada` quedan
@@ -137,6 +149,11 @@ export interface RegistrationService {
 export interface ProfileService {
   getOwn(actor: ActorContext): Promise<OwnProfileView>;
   updateOwn(actor: ActorContext, changes: OwnProfileChanges): Promise<OwnProfileView>;
+  /**
+   * BACKEND-3 G3 a G5 (§3.1): el administrador cambia nombres, apellidos y teléfono de un hogar, un responsable o un
+   * personal con el mismo camino que `updateOwn`; deja la bitácora con el valor anterior, el nuevo y el motivo.
+   */
+  updateOnBehalf(actor: ActorContext, role: 'hogar' | 'responsable' | 'personal', onBehalf: OnBehalf, changes: OwnProfileChanges): Promise<OwnProfileView>;
   /** `POST /yo/consentimiento`: acepta una versión nueva de la política. */
   acceptPolicy(actor: ActorContext, policyVersion: string, meta: RequestMeta): Promise<void>;
   /** `POST /yo/solicitud-supresion` (D-39): abre un ticket tipo `otro` para que operaciones ejecute la eliminación. */
@@ -166,6 +183,40 @@ export interface AdminAccountsService {
   changeAdminLevel(actor: ActorContext, adminId: string, level: Exclude<AdminLevel, 'superadmin'>): Promise<AdminAccountDetail>;
 }
 
+/** Datos de un hogar que da de alta el administrador (BACKEND-3 G3, D-1): sin contraseña. */
+export interface AdminNewHousehold {
+  firstNames: string;
+  lastNames: string;
+  email: string;
+  phone?: string;
+  policyVersion: string;
+}
+
+/** Cambios del administrador a un hogar (G3.2). El correo va por el cambio de credenciales. */
+export interface AdminHouseholdChanges extends OwnProfileChanges {
+  email?: string;
+}
+
+/**
+ * BACKEND-3 G3: gestión de hogares desde /admin (`manage_households`). Cada escritura lleva el motivo (§3.4) y usa los
+ * mismos casos de uso que el hogar (§3.1). Un hogar inexistente es 404 `account_not_found`.
+ */
+export interface AdminHouseholdsService {
+  /** `passwordSetupSent`: si Auth envió el correo para fijar la contraseña (si no, la persona lo pide con "olvidé mi contraseña"). */
+  create(actor: ActorContext, input: AdminNewHousehold, reason: string): Promise<{ detail: AdminAccountDetail; passwordSetupSent: boolean }>;
+  update(actor: ActorContext, householdId: string, changes: AdminHouseholdChanges, reason: string): Promise<AdminAccountDetail>;
+  listAddresses(actor: ActorContext, householdId: string): Promise<Address[]>;
+  addAddress(actor: ActorContext, householdId: string, input: NewAddress, reason: string): Promise<Address>;
+  updateAddress(actor: ActorContext, householdId: string, addressId: string, changes: Partial<AddressInput>, reason: string): Promise<Address>;
+  deleteAddress(actor: ActorContext, householdId: string, addressId: string, reason: string): Promise<void>;
+  listPhones(actor: ActorContext, householdId: string): Promise<Phone[]>;
+  addPhone(actor: ActorContext, householdId: string, input: PhoneInput, reason: string): Promise<Phone>;
+  updatePhone(actor: ActorContext, householdId: string, phoneId: string, changes: Partial<PhoneInput>, reason: string): Promise<Phone>;
+  deletePhone(actor: ActorContext, householdId: string, phoneId: string, reason: string): Promise<void>;
+  listPaymentMethods(actor: ActorContext, householdId: string): Promise<PaymentMethod[]>;
+  deletePaymentMethod(actor: ActorContext, householdId: string, paymentMethodId: string, reason: string): Promise<void>;
+}
+
 /** Contrato de identity para la administración (CP6.1): activar responsables invitados y verificar personal. */
 export type { AdminIdentityChanges } from '../../domain/identity/repositories/admin-identity.js';
 
@@ -181,17 +232,22 @@ export interface ReverseGeocodingService {
   reverse(actor: ActorContext, point: GeoPoint): Promise<SuggestedAddress>;
 }
 
-/** Direcciones y teléfonos del hogar (CP3.2). Lo ajeno o inexistente es 404 (RS-07). */
+/**
+ * Direcciones y teléfonos del hogar (CP3.2). Lo ajeno o inexistente es 404 (RS-07).
+ *
+ * BACKEND-3 G3 (§3.1): el administrador llama a los mismos métodos con `onBehalf` (el hogar y el motivo); cada
+ * escritura suya deja la bitácora con el valor anterior, el nuevo y el motivo.
+ */
 export interface HouseholdDataService {
-  listAddresses(actor: ActorContext): Promise<Address[]>;
-  getAddress(actor: ActorContext, addressId: string): Promise<Address>;
+  listAddresses(actor: ActorContext, onBehalf?: OnBehalf): Promise<Address[]>;
+  getAddress(actor: ActorContext, addressId: string, onBehalf?: OnBehalf): Promise<Address>;
   /** D-4: con `sectorId` el texto del sector sale del catálogo; sin él, `sector` es obligatorio. */
-  addAddress(actor: ActorContext, input: NewAddress): Promise<Address>;
-  updateAddress(actor: ActorContext, addressId: string, changes: Partial<AddressInput>): Promise<Address>;
-  deleteAddress(actor: ActorContext, addressId: string): Promise<void>;
-  listPhones(actor: ActorContext): Promise<Phone[]>;
-  getPhone(actor: ActorContext, phoneId: string): Promise<Phone>;
-  addPhone(actor: ActorContext, input: PhoneInput): Promise<Phone>;
-  updatePhone(actor: ActorContext, phoneId: string, changes: Partial<PhoneInput>): Promise<Phone>;
-  deletePhone(actor: ActorContext, phoneId: string): Promise<void>;
+  addAddress(actor: ActorContext, input: NewAddress, onBehalf?: OnBehalf): Promise<Address>;
+  updateAddress(actor: ActorContext, addressId: string, changes: Partial<AddressInput>, onBehalf?: OnBehalf): Promise<Address>;
+  deleteAddress(actor: ActorContext, addressId: string, onBehalf?: OnBehalf): Promise<void>;
+  listPhones(actor: ActorContext, onBehalf?: OnBehalf): Promise<Phone[]>;
+  getPhone(actor: ActorContext, phoneId: string, onBehalf?: OnBehalf): Promise<Phone>;
+  addPhone(actor: ActorContext, input: PhoneInput, onBehalf?: OnBehalf): Promise<Phone>;
+  updatePhone(actor: ActorContext, phoneId: string, changes: Partial<PhoneInput>, onBehalf?: OnBehalf): Promise<Phone>;
+  deletePhone(actor: ActorContext, phoneId: string, onBehalf?: OnBehalf): Promise<void>;
 }

@@ -31,6 +31,8 @@ export interface NewProfile {
   zoneId?: string;
   /** Hogar: teléfono principal (`telefono_usuario`). Responsable: `responsable_empresa.telefono`. */
   phone?: string;
+  /** M-021 (BACKEND-3 §3.4): el administrador que creó la cuenta a nombre de otro (hogar, responsable o personal). */
+  createdByAdmin?: string;
 }
 
 export interface ConsentRecord {

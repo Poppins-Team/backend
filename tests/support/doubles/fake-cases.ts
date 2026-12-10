@@ -35,6 +35,7 @@ export function fakeCases(mode: 'unused' | 'notFound' = 'unused'): UseCases {
     admin: { certification: service('CertificationService'), accounts: service('AdminAccountsService'), payments: service('AdminPaymentsService'),
       support: service('AdminSupportService'), moderation: service('ReviewModerationService'), bookings: service('AdminBookingService'), bookingQueries: service('AdminBookingQueryService'), settings: service('SettingsService'),
       reports: service('ReportsService'), catalog: service('CatalogAdminService'), auditLog: service('AuditLogService'),
+      households: service('AdminHouseholdsService'),
     },
     payments: {
       methods: service('PaymentMethodService'),

@@ -6,8 +6,8 @@ import type { AdminLevel, Role } from './roles.js';
  *
  * | Actor                       | Crear                                   | Editar credenciales                 | Suspender / reactivar / eliminar           |
  * |-----------------------------|-----------------------------------------|-------------------------------------|--------------------------------------------|
- * | superadmin                  | administradores no superadmin           | cualquier cuenta (incluido superadmin) | administradores no superadmin y no administrativas |
- * | operaciones                 | —                                       | responsables, personal y hogares    | responsables, personal y hogares           |
+ * | superadmin                  | administradores no superadmin; hogares, responsables y personal (BACKEND-3) | cualquier cuenta (incluido superadmin) | administradores no superadmin y no administrativas |
+ * | operaciones                 | hogares, responsables y personal (BACKEND-3) | responsables, personal y hogares    | responsables, personal y hogares           |
  * | soporte, finanzas           | —                                       | —                                   | —                                          |
  * | responsable (activo, empresa certificada) | personal y responsables de su empresa | personal de su empresa      | personal de su empresa                     |
  * | personal, hogar             | —                                       | —                                   | —                                          |
@@ -32,6 +32,8 @@ export function canManageAccount(actor: ActorContext, action: AccountAction, tar
   if (target.role === 'administrador' && !target.level) return false;
 
   if (actor.role === 'administrador') {
+    // BACKEND-3 D-1 (G3 a G5): superadmin y operaciones dan de alta hogares, responsables y personal a nombre de otro.
+    if (action === 'create' && target.role !== 'administrador') return actor.level === 'superadmin' || actor.level === 'operaciones';
     if (actor.level === 'superadmin') {
       if (action === 'create') return target.role === 'administrador' && target.level !== 'superadmin';
       if (action === 'edit_credentials') return true;

@@ -41,14 +41,15 @@ const NONE: Record<AccountAction, string[]> = { create: [], edit_credentials: []
 
 /** Objetivos permitidos por actor y acción (§6.2). Todo lo que no está aquí se niega. */
 const EXPECTED: Record<string, Record<AccountAction, string[]>> = {
+  // BACKEND-3 D-1 (G3 a G5): superadmin y operaciones dan de alta hogares, responsables y personal de cualquier empresa.
   superadmin: {
-    create: ADMINS_NOT_SUPER,
+    create: [...NON_ADMIN, ...ADMINS_NOT_SUPER],
     edit_credentials: [...NON_ADMIN, 'admin_superadmin', ...ADMINS_NOT_SUPER],
     suspend: [...NON_ADMIN, ...ADMINS_NOT_SUPER],
     reactivate: [...NON_ADMIN, ...ADMINS_NOT_SUPER],
     delete: [...NON_ADMIN, ...ADMINS_NOT_SUPER],
   },
-  operaciones: { create: [], edit_credentials: NON_ADMIN, suspend: NON_ADMIN, reactivate: NON_ADMIN, delete: NON_ADMIN },
+  operaciones: { create: NON_ADMIN, edit_credentials: NON_ADMIN, suspend: NON_ADMIN, reactivate: NON_ADMIN, delete: NON_ADMIN },
   soporte: NONE,
   finanzas: NONE,
   responsable: {

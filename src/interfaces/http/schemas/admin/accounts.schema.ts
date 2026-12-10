@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { addressSchema, phoneSchema } from '../household/household.schema.js';
 import { dateRange, pagination, searchText, sortDirection } from './list-filters.js';
 
 /** Cuentas y administradores (CP6.2). Ningún esquema permite el nivel superadmin (§6.2). */
@@ -57,6 +58,8 @@ export const accountSchema = z
       idReserva: z.uuid().nullable(), fechaCreacion: iso,
     })),
     incidencias: z.array(z.object({ idIncidencia: z.uuid(), idReserva: z.uuid(), tipo: z.string(), estado: z.string(), fechaCreacion: iso })),
+    direcciones: z.array(addressSchema).optional().describe('Solo hogar (BACKEND-3 G3.6)'),
+    telefonos: z.array(phoneSchema).optional().describe('Solo hogar (BACKEND-3 G3.6)'),
   })
   .meta({ id: 'Cuenta' });
 

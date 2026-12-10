@@ -2,9 +2,12 @@
 
 Texto para el PR a `dev`. Claude no hace push ni abre PRs: el trabajo queda en una rama local, con un commit por gate, para que Randy lo suba.
 
-## Rama (desde `main` con #26 a #30)
+## Ramas
 
-`feature/parte2`, con los commits de G0 y G1, de G2, y la limpieza de las cabeceras de M-021 y M-022.
+| Rama | Desde | Gates | Estado |
+|---|---|---|---|
+| `feature/parte2` | `main` con #26 a #30 | G0, G1, G2 | Publicada: PR #31 a `dev`, en `main` con 665f222 |
+| `feature/parte3` | `dev` (a14b18f) | G3 a G9 | Local, un commit por gate |
 
 ## Checkpoints
 
@@ -24,8 +27,14 @@ Texto para el PR a `dev`. Claude no hace push ni abre PRs: el trabajo queda en u
   - `idSector` opcional en las direcciones del hogar, en las zonas de la empresa y en el registro de empresa.
   - La comparación une la zona y la dirección por `id_sector` cuando ambas lo tienen; si no, sigue con el texto normalizado.
   - El script `npm run sectors-from-text`: `--propose` (solo lectura) y `--apply <csv> --confirm` (transaccional).
-- [ ] **G2.3.** Detenido: falta que Randy apruebe la lista de sectores (ver "Consultas para Randy").
-- [ ] **G3 a G9.** Pendientes.
+- [x] **G2.3.** Randy aprobó la lista y la aplicó en "Database": 20 sectores, 78 zonas y 108 direcciones enlazadas. Dos direcciones de "Los Frailes" quedaron sin sector a propósito, porque su ciudad apuntaba a otra provincia. Con los datos reales el script propuso 21 sectores (19 con los de demostración).
+- [x] **G3.** Hogares (PB-36, PB-37).
+  - `POST /admin/cuentas/hogar`: alta sin contraseña; Auth envía el correo para fijarla, el mismo de la recuperación (D-1).
+  - `PATCH /admin/cuentas/hogar/{id}`: nombres, apellidos, teléfono principal y correo (el correo por el cambio de credenciales).
+  - Direcciones y teléfonos: `GET`, `POST`, `PATCH` y `DELETE` bajo `/admin/cuentas/hogar/{id}`, con `idSector` en las direcciones.
+  - Métodos de pago: `GET` (tipo, marca, últimos 4 dígitos y vencimiento) y `DELETE`. No se crean desde el administrador.
+  - El detalle `GET /admin/cuentas/hogar/{id}` (la ruta de cuentas que ya existía) agrega `direcciones` y `telefonos`; el conteo de reservas ya venía en `totalReservas`.
+- [ ] **G4 a G9.** Pendientes.
 
 ## Migraciones, en orden de aplicación
 
@@ -49,6 +58,11 @@ Solo con la orden expresa de Randy. Cada una tiene su reversa en `db/migrations/
 7. **`GET /admin/sectores` pide `manage_sectors`** (superadmin y operaciones), igual que las escrituras. La lista pública `GET /catalogo/sectores` solo trae los activos.
 8. **Borrar un sector con zonas o direcciones vinculadas responde `409 has_history`**; la alternativa es desactivarlo (`PATCH` con `activo: false`).
 9. **La propuesta de G2.3 descarta los textos que no son sectores**: provincias y ciudades enteras (por ejemplo "Santo Domingo" o "Santiago"). Al agrupar se quitan prefijos como "Ensanche" o "Reparto"; el nombre propuesto es la forma más usada del texto original.
+10. **El administrador actúa "a nombre de" con los mismos casos de uso (G3, §3.1).** Los servicios de direcciones, teléfonos, métodos de pago y perfil reciben un `onBehalf` opcional con el hogar y el motivo. Con él, el dueño del dato es ese hogar y la bitácora se escribe en la misma transacción, con el valor anterior, el nuevo y el motivo. Sin él, todo sigue igual para el hogar. G4 y G5 usarán lo mismo para empresas, responsables y personal.
+11. **Alta sin contraseña (D-1).** La credencial se crea sin contraseña y con el correo confirmado; después se llama a `resetPasswordForEmail` de Supabase Auth, que envía la plantilla *Reset Password* hacia `/cuenta/restablecer` del portal. Si ese envío falla, la cuenta queda creada y la respuesta trae `correoEnviado: false`; la persona puede pedir el mismo correo con "olvidé mi contraseña". La política de cuentas permite ahora que superadmin y operaciones creen hogares, responsables y personal; la ruta exige además `manage_households` (o la capacidad de G4 y G5).
+12. **El alta de hogar pide `versionPolitica`**, igual que el alta de administradores: el consentimiento queda con el canal `alta_por_administrador`.
+13. **La bitácora guarda datos personales de contacto en los valores** (nombres, teléfono, calle y correo), porque §3.4 pide el valor anterior y el nuevo, y solo la lee el superadmin. Nunca guarda la contraseña ni los últimos dígitos de la tarjeta: de un método de pago borrado queda el tipo, la marca y si era el predeterminado.
+14. **Borrar una dirección es físico** (ver consulta 3).
 
 ## Contrato (OpenAPI)
 
@@ -58,6 +72,10 @@ Solo con la orden expresa de Randy. Cada una tiene su reversa en `db/migrations/
   - Esquemas nuevos: `NuevoSector`, `CambioSector`, `MotivoAdministrador`, `SectorAdmin`, `PaginaSectores` y `Sectores`.
   - Respuestas: `Direccion` y `ZonaEmpresa` traen `idSector` (nulo si no hay vínculo).
   - Peticiones: `NuevaDireccion`, `NuevaZona` y las zonas del registro de empresa aceptan `idSector`. Con él, `sector` (dirección) y `zona` y `provincia` (zona) dejan de ser obligatorios. Sin él, siguen siéndolo.
+- **G3 (para Alan, ORDEN-ALAN-WEB-5):**
+  - Rutas nuevas: `POST /admin/cuentas/hogar`, `PATCH /admin/cuentas/hogar/{id}`; `GET` y `POST /admin/cuentas/hogar/{id}/direcciones`, `PATCH` y `DELETE .../direcciones/{idDireccion}`; lo mismo para `telefonos` (`{idTelefono}`); `GET .../metodos-pago` y `DELETE .../metodos-pago/{idMetodoPago}`.
+  - Esquemas nuevos: `NuevoHogarAdmin`, `CambioHogarAdmin`, `HogarCreado`, `NuevaDireccionAdmin`, `CambioDireccionAdmin`, `NuevoTelefonoAdmin`, `CambioTelefonoAdmin`, `MetodoPagoAdmin` y `ListaMetodosPagoAdmin`.
+  - `Cuenta` (detalle de `GET /admin/cuentas/{rol}/{id}`) trae, solo para hogares, `direcciones` y `telefonos` opcionales.
 
 ## Pruebas (base local, Supabase CLI)
 
@@ -66,14 +84,15 @@ Solo con la orden expresa de Randy. Cada una tiene su reversa en `db/migrations/
 | G0 (línea base) | limpio | limpio | — | — | — | — | — | — | 578 pasan, 1 omitida, 1 falla (120 archivos) |
 | G1 | limpio | limpio | 327 | 27 | 14 | 16 | 3 | 198 + 1 omitida | 585 pasan, 1 omitida, 0 fallan (122 archivos) |
 | G2 | limpio | limpio | 331 | 27 | 14 | 16 | 3 | 200 + 1 omitida | 591 pasan, 1 omitida, 0 fallan (124 archivos) |
+| G3 | limpio | limpio | 328 | 30 | 14 | 16 | 3 | 202 + 1 omitida | 593 pasan, 1 omitida, 0 fallan (125 archivos) |
 
 En G2 la batería se corrió por partes (unitarias, API, arquitectura, seguridad y concurrencia; después la integración en tres tandas), porque las corridas largas en segundo plano se cortaban. Las cuentas por carpeta salen de los reportes JSON de cada parte.
+
+**Corrección de las unitarias de G1 y G2.** Las cifras de esas dos filas incluyen las 3 pruebas de `tests/unit/db/demo-seed.test.ts`, que está en `.gitignore` y no viene en un clone. En un clone limpio dan 324 (G1) y 328 (G2), y los totales, 582 y 588. Desde G3 las cifras ya no cuentan ese archivo.
 
 ## Consultas para Randy
 
 1. Confirmar que las migraciones de BACKEND-2 (M-000b, M-012 a M-020) están aplicadas en "Database".
-2. **G2.3, lista de sectores.** Después de aplicar M-022:
-   1. `npm run sectors-from-text -- --propose --out tmp/sectores-propuesta.csv` (solo lee). El CSV trae una fila por sector propuesto, con los textos que agrupa y cuántas zonas y direcciones usan cada uno.
-   2. Revisar y corregir el CSV: se pueden cambiar `nombre` y `provincia`, o borrar filas. La columna `normalizado` no se toca, porque con ella se vinculan las zonas y direcciones. La columna `revisar` marca los grupos dudosos.
-   3. `npm run sectors-from-text -- --apply tmp/sectores-propuesta.csv` muestra lo que haría sin cambiar nada; con `--confirm` lo aplica en una transacción.
-   - Con los datos de demostración de la base local salen 19 sectores (12 en Distrito Nacional, 3 en Santo Domingo y 4 en Santiago) y ningún texto sin sector.
+2. **G2.3, lista de sectores:** resuelta (ver Checkpoints).
+3. **G3.3, borrar una dirección usada en reservas.** La orden pide que se desactive, pero `direccion` no tiene columna de estado y `reserva` no la referencia: guarda su propia copia (`direccion_calle`, `direccion_sector`, `direccion_ciudad`). Borrarla no cambia ninguna reserva. Por eso se borra físicamente, como cuando la borra el hogar. Si se quiere desactivar, hace falta una migración con `direccion.activa`: ¿se agrega?
+4. **G3.1, correo que no sale.** Si Auth no puede enviar el correo para fijar la contraseña, la cuenta queda creada y la respuesta lo dice (`correoEnviado: false`). No hay ruta para reenviarlo: la persona usa "olvidé mi contraseña". ¿Hace falta una ruta de reenvío?

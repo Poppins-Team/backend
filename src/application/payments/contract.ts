@@ -1,4 +1,5 @@
 import type { Transaction } from '../../domain/common/unit-of-work.js';
+import type { OnBehalf } from '../../domain/administration/on-behalf.js';
 import type { ActorContext } from '../../domain/identity/actor.js';
 import type { HouseholdPayment } from '../../domain/payments/repositories/payment-history.js';
 import type { CardBrand, PaymentMethod, PaymentMethodType } from '../../domain/payments/repositories/payment-methods.js';
@@ -26,12 +27,16 @@ export interface PaymentHistoryService {
   list(actor: ActorContext, q: { page?: number; limit?: number }): Promise<{ items: HouseholdPayment[]; page: number; limit: number; total: number }>;
 }
 
+/**
+ * BACKEND-3 G3: el administrador consulta y borra los métodos de un hogar con `onBehalf` (§3.1). No los crea ni cambia
+ * el predeterminado: la tokenización la hace el cliente en su dispositivo (§8).
+ */
 export interface PaymentMethodService {
-  list(actor: ActorContext): Promise<PaymentMethod[]>;
-  get(actor: ActorContext, paymentMethodId: string): Promise<PaymentMethod>;
+  list(actor: ActorContext, onBehalf?: OnBehalf): Promise<PaymentMethod[]>;
+  get(actor: ActorContext, paymentMethodId: string, onBehalf?: OnBehalf): Promise<PaymentMethod>;
   add(actor: ActorContext, input: NewPaymentMethodInput): Promise<PaymentMethod>;
   setDefault(actor: ActorContext, paymentMethodId: string): Promise<PaymentMethod>;
-  remove(actor: ActorContext, paymentMethodId: string): Promise<void>;
+  remove(actor: ActorContext, paymentMethodId: string, onBehalf?: OnBehalf): Promise<void>;
 }
 
 /** Controles del simulador de pasarela para sus páginas (solo con el simulador activo y fuera de producción). */

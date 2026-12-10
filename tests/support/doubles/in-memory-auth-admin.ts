@@ -9,7 +9,8 @@ import type {
 
 interface Account {
   credential: AuthCredential;
-  password: string;
+  /** null: cuenta creada sin contraseña (BACKEND-3 D-1) hasta que la persona la fije. */
+  password: string | null;
   sessions: Set<string>;
 }
 
@@ -27,16 +28,24 @@ export class InMemoryAuthAdmin implements AuthAdmin {
     if ([...this.accounts.values()].some((c) => c.credential.email === email)) {
       throw new Conflict('El correo ya está en uso', 'email_in_use');
     }
-    if (data.password.length < 8) throw new ValidationError('La contraseña no cumple la política', undefined, 'weak_password');
+    if (data.password !== undefined && data.password.length < 8) throw new ValidationError('La contraseña no cumple la política', undefined, 'weak_password');
     const idAuth = randomUUID();
     this.accounts.set(idAuth, {
       credential: {
         idAuth, email, confirmedEmail: data.confirmedEmail, appMetadata: { ...data.appMetadata }, suspendedUntil: null, providers: ['email'],
       },
-      password: data.password,
+      password: data.password ?? null,
       sessions: new Set(),
     });
     return { idAuth };
+  }
+
+  /** Correos para fijar la contraseña que "envió" Auth (BACKEND-3 D-1). */
+  readonly passwordSetupEmails: string[] = [];
+
+  async sendPasswordSetup(email: string): Promise<void> {
+    this.record('sendPasswordSetup');
+    this.passwordSetupEmails.push(email.toLowerCase());
   }
 
   async get(idAuth: string): Promise<AuthCredential | null> {
