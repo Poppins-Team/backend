@@ -1,13 +1,10 @@
 # ORDEN-CC-BACKEND-3: gestión total del backoffice, sectores y reprogramación
 
-Texto para el PR a `dev`. Claude no hace push ni abre PRs: cada bloque queda en su rama local, con un commit por gate, para que Randy lo suba.
+Texto para el PR a `dev`. Claude no hace push ni abre PRs: el trabajo queda en una rama local, con un commit por gate, para que Randy lo suba.
 
-## Ramas (desde `main` con #26 a #30)
+## Rama (desde `main` con #26 a #30)
 
-| Rama | Gates |
-|---|---|
-| `feature/backoffice-management-base` | G0, G1 |
-| `feature/backoffice-sectors` (sale de la anterior) | G2 |
+`feature/parte2`, con los commits de G0 y G1, de G2, y la limpieza de las cabeceras de M-021 y M-022.
 
 ## Checkpoints
 
