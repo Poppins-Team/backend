@@ -14,7 +14,8 @@ export interface AuthCredential {
 
 export interface NewCredentialData {
   email: string;
-  password: string;
+  /** Sin contraseña (BACKEND-3 D-1): la persona la fija con el correo de `sendPasswordSetup`. */
+  password?: string;
   confirmedEmail: boolean;
   appMetadata: AppMetadata;
 }
@@ -37,6 +38,11 @@ export interface AuthAdmin {
   get(idAuth: string): Promise<AuthCredential | null>;
   update(idAuth: string, changes: CredentialChanges): Promise<void>;
   delete(idAuth: string): Promise<void>;
+  /**
+   * BACKEND-3 D-1: envía el correo de Supabase Auth para fijar la contraseña. Es el mismo correo y el mismo enlace que
+   * la recuperación (plantilla *Reset Password*, página `/cuenta/restablecer` del portal).
+   */
+  sendPasswordSetup(email: string): Promise<void>;
   /** Suspende la credencial (`ban_duration`): no puede iniciar sesión ni renovar tokens. */
   suspend(idAuth: string): Promise<void>;
   reactivate(idAuth: string): Promise<void>;

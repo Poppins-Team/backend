@@ -45,7 +45,8 @@ export interface PhoneInput {
 
 export interface HouseholdData {
   listAddresses(userId: string): Promise<Address[]>;
-  getAddress(userId: string, addressId: string): Promise<Address | null>;
+  /** `tx`: dentro de la transacción de una escritura (BACKEND-3 G3: el valor nuevo para la bitácora). */
+  getAddress(userId: string, addressId: string, tx?: Transaction): Promise<Address | null>;
   addAddress(userId: string, input: AddressInput, tx: Transaction): Promise<string>;
   /** false si no es del hogar. */
   updateAddress(userId: string, addressId: string, changes: Partial<AddressInput>, tx: Transaction): Promise<boolean>;
@@ -55,7 +56,7 @@ export interface HouseholdData {
   clearPrimaryAddress(userId: string, tx: Transaction): Promise<void>;
 
   listPhones(userId: string): Promise<Phone[]>;
-  getPhone(userId: string, phoneId: string): Promise<Phone | null>;
+  getPhone(userId: string, phoneId: string, tx?: Transaction): Promise<Phone | null>;
   addPhone(userId: string, input: PhoneInput, tx: Transaction): Promise<string>;
   updatePhone(userId: string, phoneId: string, changes: Partial<PhoneInput>, tx: Transaction): Promise<boolean>;
   deletePhone(userId: string, phoneId: string, tx: Transaction): Promise<boolean>;

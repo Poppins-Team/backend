@@ -27,6 +27,7 @@ import { adminReportRoutes } from './admin-reports.js';
 import { adminBookingRoutes } from './admin-bookings.js';
 import { adminSettingsRoutes } from './admin-settings.js';
 import { adminSectorRoutes } from './admin-sectors.js';
+import { adminHouseholdRoutes } from './admin-households.js';
 import { notificationRoutes } from './notifications.js';
 import { deviceRoutes } from './devices.js';
 
@@ -36,7 +37,7 @@ export function v1Routes(cases: UseCases): RouteDefinition[] {
     ...healthRoutes(cases), ...catalogRoutes(cases), ...householdDataRoutes(cases), ...bookingRoutes(cases), ...paymentRoutes(cases),
     ...bookingFollowUpRoutes(cases), ...reviewRoutes(cases), ...registrationRoutes(cases), ...meRoutes(cases), ...ownAccountRoutes(cases),
     ...householdTicketRoutes(cases), ...companyRoutes(cases), ...teamRoutes(cases), ...scheduleRoutes(cases), ...companyBookingRoutes(cases), ...companyInsightRoutes(cases),
-    ...staffRoutes(cases), ...adminCertificationRoutes(cases), ...adminAccountRoutes(cases), ...adminPaymentRoutes(cases), ...adminSupportRoutes(cases), ...adminReportRoutes(cases), ...adminBookingRoutes(cases), ...adminSettingsRoutes(cases), ...adminSectorRoutes(cases), ...notificationRoutes(cases), ...deviceRoutes(cases),
+    ...staffRoutes(cases), ...adminCertificationRoutes(cases), ...adminAccountRoutes(cases), ...adminPaymentRoutes(cases), ...adminSupportRoutes(cases), ...adminReportRoutes(cases), ...adminBookingRoutes(cases), ...adminSettingsRoutes(cases), ...adminSectorRoutes(cases), ...adminHouseholdRoutes(cases), ...notificationRoutes(cases), ...deviceRoutes(cases),
   ];
 }
 

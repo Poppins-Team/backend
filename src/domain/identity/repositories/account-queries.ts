@@ -1,5 +1,6 @@
 import type { DateRange, SortDirection } from '../../../shared/list-query.js';
 import type { AdminLevel, Role } from '../roles.js';
+import type { Address, Phone } from './household-data.js';
 
 /**
  * Estado de la cuenta normalizado para el administrador: `invitada` solo existe para responsables. El administrador no
@@ -46,6 +47,9 @@ export interface AdminAccountDetail extends AdminAccountSummary {
   tickets: AccountTicket[];
   /** Solo personal. */
   incidents: AccountIncident[];
+  /** BACKEND-3 G3.6: solo hogar, las direcciones y los teléfonos (los agrega el servicio). */
+  addresses?: Address[];
+  phones?: Phone[];
 }
 
 export interface AdminAccountFilter extends DateRange {

@@ -1,4 +1,5 @@
 import type { AdminAccountDetail, AdminAccountQueries } from '../../domain/identity/repositories/account-queries.js';
+import type { HouseholdData } from '../../domain/identity/repositories/household-data.js';
 import type { Role } from '../../domain/identity/roles.js';
 import { NotFound } from '../../shared/errors.js';
 import { normalizePagination } from '../../shared/pagination.js';
@@ -7,6 +8,8 @@ import type { AccountService, AdminAccountsService } from './contract.js';
 export interface AdminAccountsDeps {
   queries: AdminAccountQueries;
   accounts: AccountService;
+  /** BACKEND-3 G3.6: direcciones y teléfonos en el detalle de un hogar. */
+  households?: Pick<HouseholdData, 'listAddresses' | 'listPhones'>;
 }
 
 /**
@@ -17,7 +20,9 @@ export function createAdminAccountsService(deps: AdminAccountsDeps): AdminAccoun
   async function detail(role: Role, profileId: string): Promise<AdminAccountDetail> {
     const d = await deps.queries.detail(role, profileId);
     if (!d) throw new NotFound('Cuenta no encontrada', 'account_not_found');
-    return d;
+    if (role !== 'hogar' || !deps.households) return d;
+    const [addresses, phones] = await Promise.all([deps.households.listAddresses(profileId), deps.households.listPhones(profileId)]);
+    return { ...d, addresses, phones };
   }
 
   return {
