@@ -1,5 +1,5 @@
 -- =====================================================================
---  M-022 · Catálogo global de sectores (ORDEN-CC-BACKEND-3, G2; DB-005, TRANS-008, DEC-08)
+--  Catálogo global de sectores
 --
 --  1. `public.sector`: lista que solo crean y editan los administradores (superadmin y operaciones). Un nombre se repite
 --     en otra provincia, no en la misma: índice único sobre `lower(btrim(nombre)), lower(btrim(provincia))`. Un sector
@@ -9,9 +9,6 @@
 --     zona y la dirección lo tienen, y por el texto normalizado si no.
 --
 --  No llena `id_sector`: eso lo hace `scripts/sectors-from-text.ts --apply` con la lista que Randy apruebe (G2.3).
---
---  Cómo aplicarla: pegar completa en el SQL Editor (rol postgres), solo con la orden expresa de Randy. Es idempotente.
---  Reversa: db/migrations/reverse/M-022_sector.reverse.sql
 -- =====================================================================
 
 begin;

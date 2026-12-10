@@ -1,6 +1,5 @@
 -- =====================================================================
---  M-021 · Registros creados por un administrador y motivo en la bitácora (ORDEN-CC-BACKEND-3, G1; BE-003, DEC-13)
---  (nombre en la orden: M-021_creado_por_administrador.sql)
+--  Registros creados por un administrador y motivo en la bitácora
 --
 --  1. `creado_por_administrador uuid null` con referencia a `public.administrador` en las siete tablas donde el
 --     administrador puede crear un registro a nombre de otro: usuario, empresa, responsable_empresa, personal, reserva,
@@ -10,9 +9,6 @@
 --     La bitácora sigue siendo de solo inserción (poppins_api: select, insert).
 --
 --  Solo agrega columnas nulas: no cambia ni borra datos.
---
---  Cómo aplicarla: pegar completa en el SQL Editor (rol postgres), solo con la orden expresa de Randy. Es idempotente.
---  Reversa: db/migrations/reverse/M-021_created_by_admin.reverse.sql
 -- =====================================================================
 
 begin;
