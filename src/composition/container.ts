@@ -435,6 +435,7 @@ export function createContainer(config: Config): Container {
           fileInspector,
           enqueue: enqueueEvent,
           unitOfWork,
+          audit: recordAudit,
         }),
       },
       staff: {
@@ -470,6 +471,7 @@ export function createContainer(config: Config): Container {
           accounts: accountService, registerPendingCompany, resolveSector, management: companyManagement, profile: profileService,
           adminAccounts: adminAccountsService, audit: recordAudit,
           companyExists: async (companyId) => (await companyAdminRepo.profile(companyId)) !== null,
+          staffCompany: async (staffId) => (await accounts.find('personal', staffId))?.companyId ?? null,
         }),
         payments: createAdminPaymentsService({
           queries: new AdminPaymentQueriesPg(pool),

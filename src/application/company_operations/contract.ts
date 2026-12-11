@@ -120,19 +120,24 @@ export interface TeamService {
   /** BACKEND-3 G4: el administrador lista e invita responsables con `onBehalf`; su invitación va sin contraseña (D-1). */
   listManagers(actor: ActorContext, onBehalf?: OnBehalfOfCompany): Promise<Manager[]>;
   inviteManager(actor: ActorContext, input: PersonInput, onBehalf?: OnBehalfOfCompany): Promise<Manager & { passwordSetupSent?: boolean }>;
-  listStaff(actor: ActorContext): Promise<StaffView[]>;
-  /** D-31: la empresa adjunta la cédula y los antecedentes al crear al personal; queda `pendiente` de verificación. */
-  createStaff(actor: ActorContext, input: NewStaffInput, documents: readonly StaffDocumentUpload[]): Promise<StaffDetail>;
-  getStaff(actor: ActorContext, staffId: string): Promise<StaffDetail>;
-  updateStaff(actor: ActorContext, staffId: string, changes: StaffUpdate): Promise<StaffDetail>;
+  /** BACKEND-3 G5: el administrador lista, crea, lee y edita al personal con `onBehalf` (bitácora en la misma transacción). */
+  listStaff(actor: ActorContext, onBehalf?: OnBehalfOfCompany): Promise<StaffView[]>;
+  /**
+   * D-31: la empresa adjunta la cédula y los antecedentes al crear al personal; queda `pendiente` de verificación.
+   * BACKEND-3 G5: el administrador lo crea sin contraseña (D-1) y sin documentos; los sube después con el reenvío.
+   */
+  createStaff(actor: ActorContext, input: NewStaffInput, documents: readonly StaffDocumentUpload[], onBehalf?: OnBehalfOfCompany): Promise<StaffDetail & { passwordSetupSent?: boolean }>;
+  getStaff(actor: ActorContext, staffId: string, onBehalf?: OnBehalfOfCompany): Promise<StaffDetail>;
+  /** BACKEND-3 G5: con `onBehalf`, una zona de otra empresa es 409 `staff_company_change` (no se cambia de empresa). */
+  updateStaff(actor: ActorContext, staffId: string, changes: StaffUpdate, onBehalf?: OnBehalfOfCompany): Promise<StaffDetail>;
   editStaffCredentials(actor: ActorContext, staffId: string, changes: CredentialChanges): Promise<void>;
   suspendStaff(actor: ActorContext, staffId: string): Promise<void>;
   reactivateStaff(actor: ActorContext, staffId: string): Promise<void>;
   removeStaff(actor: ActorContext, staffId: string): Promise<{ outcome: 'deleted' | 'anonymized' }>;
   /** B5.2: reemplaza la foto del personal (JPG o PNG, reducida a 800 px, sin metadatos) y borra la anterior. */
-  setStaffPhoto(actor: ActorContext, staffId: string, content: Buffer | undefined): Promise<StaffDetail>;
+  setStaffPhoto(actor: ActorContext, staffId: string, content: Buffer | undefined, onBehalf?: OnBehalfOfCompany): Promise<StaffDetail>;
   /** D-31: reenvío mientras no esté verificado; cada envío es una verificación nueva. */
-  resubmitStaffDocuments(actor: ActorContext, staffId: string, documents: readonly StaffDocumentUpload[]): Promise<StaffDetail>;
+  resubmitStaffDocuments(actor: ActorContext, staffId: string, documents: readonly StaffDocumentUpload[], onBehalf?: OnBehalfOfCompany): Promise<StaffDetail>;
   /** CO-2: el personal cambia su propia disponibilidad; 409 si tiene una reserva en camino o en ejecución. */
   updateOwnAvailability(actor: ActorContext, availability: StaffAvailability): Promise<StaffDetail>;
 }
@@ -161,6 +166,8 @@ export interface AdminCompaniesService {
   create(actor: ActorContext, input: AdminNewCompany, reason: string): Promise<{ profile: CompanyProfileView; managerId: string; passwordSetupSent: boolean }>;
   /** La empresa a cuyo nombre actúa el administrador; `reason` vacío en una lectura. */
   onBehalf(companyId: string, reason?: string): Promise<OnBehalfOfCompany>;
+  /** BACKEND-3 G5: la empresa del personal (la de su zona), para `/admin/personal/{id}`; 404 `staff_not_found` si no existe. */
+  staffOnBehalf(staffId: string, reason?: string): Promise<OnBehalfOfCompany>;
   /** Nombres, apellidos y teléfono de un responsable (G4.8); suspender, reactivar y borrar siguen por /admin/cuentas. */
   updateManager(actor: ActorContext, managerId: string, changes: OwnProfileChanges, reason: string): Promise<AdminAccountDetail>;
 }

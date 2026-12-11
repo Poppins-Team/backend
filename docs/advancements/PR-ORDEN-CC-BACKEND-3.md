@@ -7,7 +7,8 @@ Texto para el PR a `dev`. Claude no hace push ni abre PRs: el trabajo queda en u
 | Rama | Desde | Gates | Estado |
 |---|---|---|---|
 | `feature/parte2` | `main` con #26 a #30 | G0, G1, G2 | Publicada: PR #31 a `dev`, en `main` con 665f222 |
-| `feature/parte3` | `dev` (a14b18f) | G3 a G9 | Local, un commit por gate |
+| `feature/parte3` | `dev` (a14b18f) | G3, G4 | Publicada: PR #33 y #35 a `dev`, en `main` con los PR #34 y #36 |
+| `feature/newest1` | `main` (caf1bdf) | G5 a G9 | Local, un commit por gate |
 
 ## Checkpoints
 
@@ -41,7 +42,13 @@ Texto para el PR a `dev`. Claude no hace push ni abre PRs: el trabajo queda en u
   - `PUT /admin/empresas/{id}/logo`.
   - Zonas (`GET`, `POST`, `PATCH`, `DELETE`), servicios y adicionales (`GET`, `PUT`, `DELETE`), cupos (`GET`, `POST`, `PATCH`, `DELETE`) y responsables (`GET` y `POST`) bajo `/admin/empresas/{id}`, con los mismos casos de uso y reglas que la empresa.
   - `PATCH /admin/responsables/{id}`: nombres, apellidos y teléfono. Suspender, reactivar y borrar siguen por `/admin/cuentas/responsable/{id}`.
-- [ ] **G5 a G9.** Pendientes.
+- [x] **G5.** Personal (PB-41).
+  - `POST /admin/empresas/{id}/personal`: alta con zona, categorías y horario semanal; la cuenta nace sin contraseña (D-1) y el personal, pendiente de verificación. La zona debe ser de la empresa de `:id` (si no, `400 invalid_zone`).
+  - `PATCH /admin/personal/{id}`: nombres, apellidos, zona, disponibilidad, categorías y horario. Una zona de otra empresa responde `409 staff_company_change`: no se cambia de empresa a una trabajadora; se da de baja en una y de alta en la otra.
+  - `PUT /admin/personal/{id}/foto` y `POST /admin/personal/{id}/documentos`, con `motivo` como campo de texto del multipart (como en G4).
+  - Lecturas: `GET /admin/empresas/{id}/personal` y `GET /admin/personal/{id}` (ver decisión 21).
+  - Suspender, reactivar, borrar y cambiar credenciales siguen por `/admin/cuentas/personal/{id}`.
+- [ ] **G6 a G9.** Pendientes.
 
 ## Migraciones, en orden de aplicación
 
@@ -75,6 +82,10 @@ Solo con la orden expresa de Randy. Cada una tiene su reversa en `db/migrations/
 17. **Las zonas del alta asistida van solo por `idSector`**, como dice la orden. Después, las rutas de zonas aceptan también texto, igual que para la empresa.
 18. **Razón social y RNC quedan resaltados con una fila propia en la bitácora** (`editar_datos_legales_empresa`); el resto del perfil va en `editar_empresa`. El número de cuenta nunca se escribe en la bitácora: solo consta `[cifrado]` si hay uno.
 19. **Las subidas del administrador llevan `motivo` como campo de texto del multipart.** En OpenAPI se documenta así y la batería de seguridad lo usa como ejemplo.
+20. **El alta de personal desde el administrador va sin documentos (G5).** Es JSON, como el alta asistida de empresa: la cédula y los antecedentes se suben después con `POST /admin/personal/{id}/documentos`, que abre la verificación y avisa a operaciones. Mientras tanto el personal está `pendiente` y no es asignable. La empresa sigue adjuntándolos en su propia alta (D-31).
+21. **Se agregan dos lecturas que la orden no lista**: `GET /admin/empresas/{id}/personal` y `GET /admin/personal/{id}` (con categorías, horario y verificaciones). Sin ellas el portal no puede cargar lo que va a editar; `GET /admin/cuentas/personal/{id}` no trae categorías ni horario. Usan `view_companies`, como las demás lecturas de la empresa en G4.
+22. **Cambiar de empresa: 409 solo desde el administrador.** El administrador ve todas las empresas, así que una zona de otra es un intento de cambiar de empresa (`409 staff_company_change`, con el mensaje "dele de baja en esta y de alta en la otra"). Para la empresa sigue siendo `400 invalid_zone`: no debe saber que esa zona existe en otra empresa (RS-07). Una zona inexistente es `400 invalid_zone` para los dos.
+23. **La bitácora del personal** guarda en `crear_cuenta` los nombres, el correo, la empresa y la zona; en `editar_personal`, el antes y el después de los campos cambiados (también categorías y horario); en `subir_documentos_personal`, solo los tipos; y en `cambiar_foto_personal`, nada más que la acción. Nunca rutas de archivos, el documento de identidad ni contraseñas.
 
 ## Contrato (OpenAPI)
 
@@ -93,6 +104,11 @@ Solo con la orden expresa de Randy. Cada una tiene su reversa en `db/migrations/
   - Esquemas nuevos: `NuevaEmpresaAdmin`, `EmpresaCreada`, `CambioEmpresaAdmin`, `NuevaZonaAdmin`, `CambioZonaAdmin`, `PrecioServicioAdmin`, `PrecioAdicionalAdmin`, `NuevoCupoAdmin`, `CambioCupoAdmin`, `InvitarResponsableAdmin`, `ResponsableInvitado` y `CambioResponsableAdmin`.
   - Las respuestas son las de la empresa (`PerfilEmpresa`, `ZonaEmpresa`, `ServicioEmpresa`, `AdicionalEmpresa`, `CupoEmpresa`, `PaginaCupos`, `Responsable`, `ListaResponsables`); `PATCH /admin/responsables/{id}` devuelve `Cuenta`.
   - Lecturas: todos los niveles (`view_companies`). Escrituras: superadmin y operaciones (`manage_companies`).
+- **G5 (para Alan, ORDEN-ALAN-WEB-5):**
+  - Rutas nuevas: `GET` y `POST /admin/empresas/{id}/personal`; `GET` y `PATCH /admin/personal/{id}`; `PUT /admin/personal/{id}/foto` y `POST /admin/personal/{id}/documentos` (multipart con `motivo` como campo de texto).
+  - Esquemas nuevos: `NuevoPersonalAdmin` (el de la empresa sin `contrasena`, más `motivo`), `CambioPersonalAdmin` y `PersonalCreado` (`DetallePersonal` más `correoEnviado`).
+  - Las demás respuestas son las de la empresa (`Personal`, `ListaPersonal`, `DetallePersonal`).
+  - Lecturas: todos los niveles (`view_companies`). Escrituras: superadmin y operaciones (`manage_staff`).
 
 ## Pruebas (base local, Supabase CLI)
 
@@ -103,6 +119,7 @@ Solo con la orden expresa de Randy. Cada una tiene su reversa en `db/migrations/
 | G2 | limpio | limpio | 331 | 27 | 14 | 16 | 3 | 200 + 1 omitida | 591 pasan, 1 omitida, 0 fallan (124 archivos) |
 | G3 | limpio | limpio | 328 | 30 | 14 | 16 | 3 | 202 + 1 omitida | 593 pasan, 1 omitida, 0 fallan (125 archivos) |
 | G4 | limpio | limpio | 328 | 30 | 14 | 16 | 3 | 205 + 1 omitida | 596 pasan, 1 omitida, 0 fallan (126 archivos) |
+| G5 | limpio | limpio | 328 | 30 | 14 | 16 | 3 | 206 + 1 omitida | 597 pasan, 1 omitida, 0 fallan (127 archivos) |
 
 En G2 la batería se corrió por partes (unitarias, API, arquitectura, seguridad y concurrencia; después la integración en tres tandas), porque las corridas largas en segundo plano se cortaban. Las cuentas por carpeta salen de los reportes JSON de cada parte.
 

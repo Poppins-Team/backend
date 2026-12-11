@@ -70,6 +70,9 @@ export interface CreateAccountInput {
   beforeProfile?: (tx: Transaction) => Promise<void>;
 }
 
+/** BACKEND-3 G5: la empresa de un personal (la de su zona), o null si no existe. */
+export type StaffCompany = (staffId: string) => Promise<string | null>;
+
 export interface CredentialChanges {
   email?: string;
   password?: string;

@@ -3137,6 +3137,158 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+  /admin/empresas/{id}/personal:
+    get:
+      summary: Personal de la empresa (todos los niveles; aal2)
+      tags:
+        - admin
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "200":
+          description: Personal
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListaPersonal"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Nivel no permitido o sesión sin aal2
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Empresa no encontrada (company_not_found) o dato ajeno a la empresa
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    post:
+      summary: Alta de personal sin contraseña (D-1) en una zona de la empresa, con categorías y horario; queda pendiente de verificación y los documentos se suben después (superadmin y operaciones; aal2)
+      tags:
+        - admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NuevoPersonalAdmin"
+            example:
+              nombres: Ana
+              apellidos: Gómez
+              correo: ana@limpia.do
+              versionPolitica: "1.0"
+              idZona: 00000000-0000-4000-8000-000000000001
+              categorias:
+                - 00000000-0000-4000-8000-000000000002
+              horarios:
+                - dia: 1
+                  horaInicio: 08:00
+                  horaFin: 17:00
+              motivo: Alta pedida por la empresa
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "201":
+          description: Personal creado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PersonalCreado"
+        "400":
+          description: Datos inválidos o sin motivo (5 a 500 caracteres)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Nivel no permitido o sesión sin aal2
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Empresa no encontrada (company_not_found) o dato ajeno a la empresa
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: No se pudo crear la cuenta con esos datos (account_not_created)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /admin/empresas/{id}/reactivar:
     post:
       summary: Reactivar una empresa suspendida (superadmin y operaciones; aal2)
@@ -4956,6 +5108,320 @@ paths:
                 $ref: "#/components/schemas/Error"
         "503":
           description: La pasarela no responde
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /admin/personal/{id}:
+    get:
+      summary: "Detalle del personal: categorías, horario y verificaciones (todos los niveles; aal2)"
+      tags:
+        - admin
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "200":
+          description: Personal
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DetallePersonal"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Nivel no permitido o sesión sin aal2
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Personal no encontrado (staff_not_found)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    patch:
+      summary: Editar datos, zona, disponibilidad, categorías y horario; una zona de otra empresa es 409 staff_company_change (se da de baja en una y de alta en otra) (superadmin y operaciones; aal2)
+      tags:
+        - admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CambioPersonalAdmin"
+            example:
+              estadoDisponibilidad: vacaciones
+              motivo: Vacaciones avisadas por la empresa
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "200":
+          description: Personal
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DetallePersonal"
+        "400":
+          description: Datos inválidos o sin motivo (5 a 500 caracteres)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Nivel no permitido o sesión sin aal2
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Personal no encontrado (staff_not_found)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: "La zona es de otra empresa: un personal no cambia de empresa (staff_company_change)"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /admin/personal/{id}/documentos:
+    post:
+      summary: Subir la cédula y los antecedentes a nombre de la empresa mientras el personal no esté verificado (D-31) (superadmin y operaciones; aal2)
+      tags:
+        - admin
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - cedula
+                - antecedentes_penales
+              properties:
+                cedula:
+                  type: string
+                  format: binary
+                antecedentes_penales:
+                  type: string
+                  format: binary
+                motivo:
+                  type: string
+                  minLength: 5
+                  maxLength: 500
+                  description: Por qué el administrador hace el cambio (5 a 500 caracteres); queda en la bitácora
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "201":
+          description: Envío registrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DetallePersonal"
+        "400":
+          description: Datos inválidos o sin motivo (5 a 500 caracteres)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Nivel no permitido o sesión sin aal2
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Personal no encontrado (staff_not_found)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: El personal ya está verificado (staff_verified)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /admin/personal/{id}/foto:
+    put:
+      summary: Subir o reemplazar la foto del personal (JPG o PNG; se reduce a 800 px y se borra la anterior) (superadmin y operaciones; aal2)
+      tags:
+        - admin
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - foto
+              properties:
+                foto:
+                  type: string
+                  format: binary
+                motivo:
+                  type: string
+                  minLength: 5
+                  maxLength: 500
+                  description: Por qué el administrador hace el cambio (5 a 500 caracteres); queda en la bitácora
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "200":
+          description: Personal con la foto nueva
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DetallePersonal"
+        "400":
+          description: Datos inválidos o sin motivo (5 a 500 caracteres)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Nivel no permitido o sesión sin aal2
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Personal no encontrado (staff_not_found)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
           content:
             application/json:
               schema:
@@ -16534,6 +17000,65 @@ components:
               - horaFin
             additionalProperties: false
       additionalProperties: false
+    CambioPersonalAdmin:
+      type: object
+      properties:
+        nombres:
+          type: string
+          minLength: 1
+          maxLength: 100
+        apellidos:
+          type: string
+          minLength: 1
+          maxLength: 100
+        idZona:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        estadoDisponibilidad:
+          type: string
+          enum:
+            - disponible
+            - no_disponible
+            - vacaciones
+        categorias:
+          minItems: 1
+          maxItems: 20
+          type: array
+          items:
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        horarios:
+          maxItems: 21
+          type: array
+          items:
+            type: object
+            properties:
+              dia:
+                type: integer
+                minimum: 1
+                maximum: 7
+                description: 1 = lunes … 7 = domingo
+              horaInicio:
+                type: string
+                pattern: ^([01]\d|2[0-3]):[0-5]\d$
+              horaFin:
+                type: string
+                pattern: ^([01]\d|2[0-3]):[0-5]\d$
+            required:
+              - dia
+              - horaInicio
+              - horaFin
+            additionalProperties: false
+        motivo:
+          type: string
+          minLength: 5
+          maxLength: 500
+          description: Por qué el administrador hace el cambio (5 a 500 caracteres); queda en la bitácora
+      required:
+        - motivo
+      additionalProperties: false
     CambioPreferencias:
       type: object
       properties:
@@ -19304,6 +19829,76 @@ components:
         - categorias
         - horarios
       additionalProperties: false
+    NuevoPersonalAdmin:
+      type: object
+      properties:
+        nombres:
+          type: string
+          minLength: 1
+          maxLength: 100
+        apellidos:
+          type: string
+          minLength: 1
+          maxLength: 100
+        correo:
+          type: string
+          maxLength: 254
+          format: email
+          pattern: ^(?:[A-Za-z0-9_'+\-]+\.)*[A-Za-z0-9_'+\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\-]*\.)+[A-Za-z]{2,}$
+        versionPolitica:
+          type: string
+          minLength: 1
+          maxLength: 50
+        idZona:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        categorias:
+          minItems: 1
+          maxItems: 20
+          type: array
+          items:
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        horarios:
+          default: []
+          maxItems: 21
+          type: array
+          items:
+            type: object
+            properties:
+              dia:
+                type: integer
+                minimum: 1
+                maximum: 7
+                description: 1 = lunes … 7 = domingo
+              horaInicio:
+                type: string
+                pattern: ^([01]\d|2[0-3]):[0-5]\d$
+              horaFin:
+                type: string
+                pattern: ^([01]\d|2[0-3]):[0-5]\d$
+            required:
+              - dia
+              - horaInicio
+              - horaFin
+            additionalProperties: false
+        motivo:
+          type: string
+          minLength: 5
+          maxLength: 500
+          description: Por qué el administrador hace el cambio (5 a 500 caracteres); queda en la bitácora
+      required:
+        - nombres
+        - apellidos
+        - correo
+        - versionPolitica
+        - idZona
+        - categorias
+        - horarios
+        - motivo
+      additionalProperties: false
     NuevoSector:
       type: object
       properties:
@@ -21427,6 +22022,143 @@ components:
         - estadoDisponibilidad
         - asignable
         - fechaCreacion
+      additionalProperties: false
+    PersonalCreado:
+      type: object
+      properties:
+        idPersonal:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        nombres:
+          type: string
+        apellidos:
+          type: string
+        correo:
+          type: string
+        fotoUrl:
+          description: URL firmada de 5 minutos
+          type:
+            - string
+            - "null"
+        zona:
+          type: object
+          properties:
+            idZona:
+              type: string
+              format: uuid
+              pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+            nombre:
+              type: string
+          required:
+            - idZona
+            - nombre
+          additionalProperties: false
+        estadoCuenta:
+          type: string
+          enum:
+            - activa
+            - suspendida
+        estadoVerificacion:
+          type: string
+          enum:
+            - pendiente
+            - aprobada
+            - rechazada
+        estadoDisponibilidad:
+          type: string
+          enum:
+            - disponible
+            - no_disponible
+            - vacaciones
+        asignable:
+          type: boolean
+          description: Verificado, activo y disponible
+        fechaCreacion:
+          type: string
+          description: Fecha ISO 8601
+        categorias:
+          type: array
+          items:
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        horarios:
+          type: array
+          items:
+            type: object
+            properties:
+              dia:
+                type: integer
+                minimum: -9007199254740991
+                maximum: 9007199254740991
+              horaInicio:
+                type: string
+              horaFin:
+                type: string
+            required:
+              - dia
+              - horaInicio
+              - horaFin
+            additionalProperties: false
+        verificaciones:
+          type: array
+          items:
+            type: object
+            properties:
+              idVerificacion:
+                type: string
+                format: uuid
+                pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+              estado:
+                type: string
+                enum:
+                  - pendiente
+                  - aprobada
+                  - rechazada
+              observaciones:
+                type:
+                  - string
+                  - "null"
+              fechaEnvio:
+                type: string
+                description: Fecha ISO 8601
+              fechaDecision:
+                anyOf:
+                  - type: string
+                    description: Fecha ISO 8601
+                  - type: "null"
+              documentos:
+                type: array
+                items:
+                  type: string
+            required:
+              - idVerificacion
+              - estado
+              - observaciones
+              - fechaEnvio
+              - fechaDecision
+              - documentos
+            additionalProperties: false
+        correoEnviado:
+          type: boolean
+          description: Si Auth envió el correo para fijar la contraseña; si no, la persona lo pide con "olvidé mi contraseña"
+      required:
+        - idPersonal
+        - nombres
+        - apellidos
+        - correo
+        - fotoUrl
+        - zona
+        - estadoCuenta
+        - estadoVerificacion
+        - estadoDisponibilidad
+        - asignable
+        - fechaCreacion
+        - categorias
+        - horarios
+        - verificaciones
+        - correoEnviado
       additionalProperties: false
     PrecioAdicional:
       type: object

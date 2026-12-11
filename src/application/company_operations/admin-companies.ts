@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { NotFound } from '../../shared/errors.js';
 import type { RecordAudit } from '../audit/contract.js';
 import type { CompanyExists, CompanyManagementService, RegisterPendingCompany, ResolveSector } from '../catalog/contract.js';
-import type { AccountService, AdminAccountsService, ProfileService } from '../identity/contract.js';
+import type { AccountService, AdminAccountsService, ProfileService, StaffCompany } from '../identity/contract.js';
 import type { AdminCompaniesService } from './contract.js';
 
 export interface AdminCompaniesDeps {
@@ -10,6 +10,8 @@ export interface AdminCompaniesDeps {
   registerPendingCompany: RegisterPendingCompany;
   resolveSector: ResolveSector;
   companyExists: CompanyExists;
+  /** BACKEND-3 G5. */
+  staffCompany: StaffCompany;
   management: Pick<CompanyManagementService, 'getProfile'>;
   profile: Pick<ProfileService, 'updateOnBehalf'>;
   adminAccounts: Pick<AdminAccountsService, 'get'>;
@@ -34,6 +36,12 @@ export function createAdminCompaniesService(deps: AdminCompaniesDeps): AdminComp
 
   return {
     onBehalf,
+
+    async staffOnBehalf(staffId, reason = '') {
+      const companyId = await deps.staffCompany(staffId);
+      if (!companyId) throw new NotFound('Personal no encontrado', 'staff_not_found');
+      return { companyId, reason };
+    },
 
     async create(actor, input, reason) {
       // D-4: un sector inexistente o inactivo es 404 antes de crear nada.

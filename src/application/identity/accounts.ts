@@ -167,7 +167,10 @@ export function createAccountService(deps: AccountServiceDeps): AccountService {
             actor, action: 'crear_cuenta', entity: entityOf(input.role), entityId: profileId,
             ...(input.reason !== undefined ? {
               reason: input.reason,
-              newValue: JSON.stringify({ nombres: input.firstNames.trim(), apellidos: input.lastNames.trim(), correo: email, ...(companyId ? { idEmpresa: companyId } : {}) }),
+              newValue: JSON.stringify({
+                nombres: input.firstNames.trim(), apellidos: input.lastNames.trim(), correo: email,
+                ...(companyId ? { idEmpresa: companyId } : {}), ...(input.zoneId ? { idZona: input.zoneId } : {}),
+              }),
             } : {}),
           }, tx);
           if (input.withinTransaction) await input.withinTransaction(tx, profileId);

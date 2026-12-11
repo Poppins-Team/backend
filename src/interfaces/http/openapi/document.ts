@@ -54,6 +54,7 @@ import { adminReasonBodySchema, adminReasonSchema, withAdminReason } from '../sc
 import {
   companyChangeBodySchema, createdCompanySchema, inviteManagerAdminBodySchema, invitedManagerSchema, managerChangeBodySchema, newCompanyBodySchema,
 } from '../schemas/admin/companies.schema.js';
+import { createdStaffSchema, newStaffAdminBodySchema, staffChangeAdminBodySchema } from '../schemas/admin/staff.schema.js';
 import {
   adminPaymentMethodsSchema, createdHouseholdSchema, householdChangeBodySchema, newHouseholdBodySchema,
 } from '../schemas/admin/households.schema.js';
@@ -291,6 +292,7 @@ const zonesList = list(zoneSchema, 'ListaZonas');
 const servicesList = list(companyServiceSchema, 'ListaServiciosEmpresa');
 const addonsList = list(companyAddonSchema, 'ListaAdicionalesEmpresa');
 const managersList = list(managerSchema, 'ListaResponsables');
+const staffList = list(staffSchema, 'ListaPersonal');
 /** Empresa: perfil, cobertura, servicios y verificación (CP4.1, RF-08, D-30). */
 const COMPANY_PROFILE_ROUTES: readonly DocumentedRoute[] = [
   companyRoute('get', '/empresa/perfil', 'Perfil de la empresa (también con la empresa pendiente, D-30)', [200, 'Perfil', companyProfileSchema]),
@@ -331,7 +333,7 @@ const TEAM_ROUTES: readonly DocumentedRoute[] = [
     example: { nombres: 'Luis', apellidos: 'Pérez', correo: 'luis@limpia.do', contrasena: 'Ejemplo2026', versionPolitica: '1.0' },
     responses: { 409: { description: 'No se pudo crear la cuenta con esos datos', schema: errorSchema } },
   }),
-  companyRoute('get', '/empresa/personal', 'Personal de la empresa (asignable: verificado, activo y disponible)', [200, 'Personal', list(staffSchema, 'ListaPersonal')]),
+  companyRoute('get', '/empresa/personal', 'Personal de la empresa (asignable: verificado, activo y disponible)', [200, 'Personal', staffList]),
   companyRoute('post', '/empresa/personal', 'Crear un personal en una zona de la empresa con categorías, horario y documentos (D-31); queda pendiente de verificación', [201, 'Personal creado', staffDetailSchema], {
     body: newStaffSchema,
     example: {
@@ -809,6 +811,37 @@ const ADMIN_COMPANY_ROUTES: readonly DocumentedRoute[] = [
   }),
 ];
 
+const STAFF_WRITE = 'superadmin y operaciones';
+const adminStaffNotFound = { 404: { description: 'Personal no encontrado (staff_not_found)', schema: errorSchema } };
+
+/**
+ * Administración: personal (BACKEND-3 G5, D-1, D-31). Los cuerpos son los de la empresa más `motivo`, sin contraseña;
+ * cada escritura deja la bitácora con el valor anterior, el nuevo y el motivo (nunca rutas de archivos ni documentos).
+ */
+const ADMIN_STAFF_ROUTES: readonly DocumentedRoute[] = [
+  adminRoute('get', '/admin/empresas/{id}/personal', 'Personal de la empresa', VIEW_COMPANIES, [200, 'Personal', staffList], { responses: adminCompanyNotFound }),
+  adminRoute('post', '/admin/empresas/{id}/personal', 'Alta de personal sin contraseña (D-1) en una zona de la empresa, con categorías y horario; queda pendiente de verificación y los documentos se suben después', STAFF_WRITE, [201, 'Personal creado', createdStaffSchema], {
+    body: newStaffAdminBodySchema,
+    example: {
+      nombres: 'Ana', apellidos: 'Gómez', correo: 'ana@limpia.do', versionPolitica: '1.0', idZona: '00000000-0000-4000-8000-000000000001',
+      categorias: ['00000000-0000-4000-8000-000000000002'], horarios: [{ dia: 1, horaInicio: '08:00', horaFin: '17:00' }], motivo: 'Alta pedida por la empresa',
+    },
+    responses: { ...withReason, ...adminCompanyNotFound, ...conflict('No se pudo crear la cuenta con esos datos (account_not_created)') },
+  }),
+  adminRoute('get', '/admin/personal/{id}', 'Detalle del personal: categorías, horario y verificaciones', VIEW_COMPANIES, [200, 'Personal', staffDetailSchema], { responses: adminStaffNotFound }),
+  adminRoute('patch', '/admin/personal/{id}', 'Editar datos, zona, disponibilidad, categorías y horario; una zona de otra empresa es 409 staff_company_change (se da de baja en una y de alta en otra)', STAFF_WRITE, [200, 'Personal', staffDetailSchema], {
+    body: staffChangeAdminBodySchema, example: { estadoDisponibilidad: 'vacaciones', motivo: 'Vacaciones avisadas por la empresa' },
+    responses: { ...withReason, ...adminStaffNotFound, ...conflict('La zona es de otra empresa: un personal no cambia de empresa (staff_company_change)') },
+  }),
+  adminRoute('put', '/admin/personal/{id}/foto', 'Subir o reemplazar la foto del personal (JPG o PNG; se reduce a 800 px y se borra la anterior)', STAFF_WRITE, [200, 'Personal con la foto nueva', staffDetailSchema], {
+    files: [STAFF_PHOTO_FIELD], texts: motivoText, example: { motivo: 'Foto enviada por la empresa' }, responses: { ...withReason, ...adminStaffNotFound },
+  }),
+  adminRoute('post', '/admin/personal/{id}/documentos', 'Subir la cédula y los antecedentes a nombre de la empresa mientras el personal no esté verificado (D-31)', STAFF_WRITE, [201, 'Envío registrado', staffDetailSchema], {
+    files: STAFF_DOCUMENT_FIELDS, texts: motivoText, example: { motivo: 'Documentos entregados en la oficina' },
+    responses: { ...withReason, ...adminStaffNotFound, ...conflict('El personal ya está verificado (staff_verified)') },
+  }),
+];
+
 /**
  * Administración: hogares (BACKEND-3 G3, DEC-12, D-1). Los cuerpos son los del hogar más `motivo`; cada escritura deja
  * la bitácora con el valor anterior, el nuevo y el motivo.
@@ -909,6 +942,7 @@ export const DOCUMENTED_ROUTES: readonly DocumentedRoute[] = [
   ...ADMIN_SECTOR_ROUTES,
   ...ADMIN_HOUSEHOLD_ROUTES,
   ...ADMIN_COMPANY_ROUTES,
+  ...ADMIN_STAFF_ROUTES,
   ...NOTIFICATION_ROUTES,
   {
     method: 'get', path: '/catalogo/sectores', summary: 'Sectores activos del catálogo, por nombre (público; BACKEND-3, DEC-08)', tag: 'catalogo', public: true,

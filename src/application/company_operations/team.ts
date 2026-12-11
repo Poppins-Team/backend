@@ -1,18 +1,18 @@
 import { randomUUID } from 'node:crypto';
-import { companyOwnerOf } from '../../domain/administration/on-behalf.js';
+import { companyOwnerOf, type OnBehalfOfCompany } from '../../domain/administration/on-behalf.js';
 import type { FileInspector } from '../../domain/common/file-inspector.js';
 import type { FileStorage } from '../../domain/common/file-storage.js';
-import type { UnitOfWork } from '../../domain/common/unit-of-work.js';
+import type { Transaction, UnitOfWork } from '../../domain/common/unit-of-work.js';
 import type { ActorContext } from '../../domain/identity/actor.js';
 import { Conflict, ValidationError, NotFound } from '../../shared/errors.js';
 import {
   STAFF_DOCUMENT_TYPES, type OpenStaffVerification, type ReplaceStaffVerificationDocuments, type StaffDocumentType, type StaffVerificationDocument, type StaffVerificationHistory,
 } from '../administration/contract.js';
-import type { EnqueueEvent } from '../audit/contract.js';
+import type { EnqueueEvent, RecordAudit } from '../audit/contract.js';
 import type { StaffWorkload } from '../bookings/contract.js';
 import { scheduleProblem, type CatalogStaffSkills, type WeeklySlot } from '../catalog/contract.js';
 import type { AccountService, CompanyPeople, StaffAvailability, StaffMember } from '../identity/contract.js';
-import type { StaffDetail, StaffDocumentUpload, StaffView, TeamService } from './contract.js';
+import type { StaffDetail, StaffDocumentUpload, StaffUpdate, StaffView, TeamService } from './contract.js';
 
 export interface TeamDeps {
   accounts: AccountService;
@@ -27,12 +27,29 @@ export interface TeamDeps {
   enqueue: EnqueueEvent;
   unitOfWork: UnitOfWork;
   newId?: () => string;
+  /** BACKEND-3 G5: bitácora de las escrituras del administrador. */
+  audit?: RecordAudit;
 }
 
 const DOCUMENTS_BUCKET = 'documentos-verificacion' as const;
 const PHOTO_BUCKET = 'perfiles' as const;
 /** B5.2: lado máximo de la foto del personal, en píxeles. */
 const PHOTO_MAX_SIDE = 800;
+
+/** Lo que guarda la bitácora de los campos cambiados del personal (G5); nunca el documento de identidad ni archivos. */
+function staffValue(
+  m: { firstNames: string; lastNames: string; zoneId: string; availability: StaffAvailability },
+  skills: { categoryIds: readonly string[]; schedule: readonly WeeklySlot[] }, changes: StaffUpdate,
+): string {
+  return JSON.stringify({
+    ...(changes.firstNames !== undefined ? { nombres: m.firstNames } : {}),
+    ...(changes.lastNames !== undefined ? { apellidos: m.lastNames } : {}),
+    ...(changes.zoneId !== undefined ? { idZona: m.zoneId } : {}),
+    ...(changes.availability !== undefined ? { estadoDisponibilidad: m.availability } : {}),
+    ...(changes.categoryIds !== undefined ? { categorias: [...skills.categoryIds].sort() } : {}),
+    ...(changes.schedule !== undefined ? { horarios: skills.schedule.map((h) => ({ dia: h.day, horaInicio: h.start, horaFin: h.end })) } : {}),
+  });
+}
 
 /**
  * Equipo de la empresa (CP4.2). Crear personal es una sola operación: credencial y perfil (identity), categorías y
@@ -43,15 +60,24 @@ export function createTeamService(deps: TeamDeps): TeamService {
   const newId = deps.newId ?? randomUUID;
   const staffNotFound = () => new NotFound('Personal no encontrado', 'staff_not_found');
 
-  function companyOf(actor: ActorContext): string {
-    if (!actor.companyId) throw new NotFound('Recurso no encontrado');
-    return actor.companyId;
-  }
+  /** La empresa del responsable o del personal, o la indicada por el administrador (G5). */
+  const companyOf = (actor: ActorContext, onBehalf?: OnBehalfOfCompany) => companyOwnerOf(actor, onBehalf);
 
-  async function ownStaff(actor: ActorContext, staffId: string): Promise<StaffMember> {
-    const member = await deps.people.getStaff(companyOf(actor), staffId);
+  async function ownStaff(actor: ActorContext, staffId: string, onBehalf?: OnBehalfOfCompany): Promise<StaffMember> {
+    const member = await deps.people.getStaff(companyOf(actor, onBehalf), staffId);
     if (!member) throw staffNotFound();
     return member;
+  }
+
+  /** La fila de bitácora de una escritura del administrador sobre el personal; nada si actúa la empresa (§3.4). */
+  async function auditAdmin(
+    actor: ActorContext, onBehalf: OnBehalfOfCompany | undefined, tx: Transaction,
+    event: { action: string; staffId: string; previousValue?: string | null; newValue?: string | null },
+  ): Promise<void> {
+    if (!onBehalf) return;
+    if (!deps.audit) throw new Error('audit no configurado');
+    const { staffId, ...rest } = event;
+    await deps.audit({ actor, entity: 'personal', entityId: staffId, ...rest, reason: onBehalf.reason, detail: { idEmpresa: onBehalf.companyId } }, tx);
   }
 
   async function view(m: StaffMember): Promise<StaffView> {
@@ -115,44 +141,53 @@ export function createTeamService(deps: TeamDeps): TeamService {
       return created.passwordSetupSent === undefined ? manager : { ...manager, passwordSetupSent: created.passwordSetupSent };
     },
 
-    async listStaff(actor) {
-      return Promise.all((await deps.people.listStaff(companyOf(actor))).map(view));
+    async listStaff(actor, onBehalf) {
+      return Promise.all((await deps.people.listStaff(companyOf(actor, onBehalf))).map(view));
     },
 
-    async createStaff(actor, input, documents) {
-      const companyId = companyOf(actor);
+    async createStaff(actor, input, documents, onBehalf) {
+      const companyId = companyOf(actor, onBehalf);
       validateSchedule(input.schedule);
-      const inspected = await inspectDocuments(documents);
+      // BACKEND-3 G5: el administrador da de alta sin documentos; la verificación se abre cuando los sube (reenvío).
+      const withDocuments = !onBehalf || documents.length > 0;
+      const inspected = withDocuments ? await inspectDocuments(documents) : [];
       const uploaded: string[] = [];
       let staffId: string;
+      let passwordSetupSent: boolean | undefined;
       try {
         const docs = await uploadDocuments(companyId, inspected, uploaded);
-        ({ profileId: staffId } = await deps.accounts.create(actor, {
-          role: 'personal', email: input.email, password: input.password, firstNames: input.firstNames, lastNames: input.lastNames,
-          policyVersion: input.policyVersion, zoneId: input.zoneId,
+        ({ profileId: staffId, passwordSetupSent } = await deps.accounts.create(actor, {
+          role: 'personal', email: input.email, ...(input.password !== undefined ? { password: input.password } : {}),
+          firstNames: input.firstNames, lastNames: input.lastNames, policyVersion: input.policyVersion, zoneId: input.zoneId,
+          ...(onBehalf ? { companyId, reason: onBehalf.reason } : {}),
           withinTransaction: async (tx, id) => {
             const { missing } = await deps.skills.setCategories(id, input.categoryIds, tx);
             if (missing.length > 0) throw badCategories(missing);
             await deps.skills.setSchedule(id, input.schedule, tx);
-            await deps.openVerification(id, docs, tx);
-            await deps.enqueue({ eventType: 'verificacion_pendiente', aggregate: 'personal', aggregateId: id }, tx);
+            if (withDocuments) {
+              await deps.openVerification(id, docs, tx);
+              await deps.enqueue({ eventType: 'verificacion_pendiente', aggregate: 'personal', aggregateId: id }, tx);
+            }
           },
         }));
       } catch (e) {
         await compensateFiles(uploaded);
         throw e;
       }
-      return detail(companyId, staffId);
+      const created = await detail(companyId, staffId);
+      return passwordSetupSent === undefined ? created : { ...created, passwordSetupSent };
     },
 
-    async getStaff(actor, staffId) {
-      return detail(companyOf(actor), staffId);
+    async getStaff(actor, staffId, onBehalf) {
+      return detail(companyOf(actor, onBehalf), staffId);
     },
 
-    async updateStaff(actor, staffId, changes) {
-      const companyId = companyOf(actor);
+    async updateStaff(actor, staffId, changes, onBehalf) {
+      const companyId = companyOf(actor, onBehalf);
       if (changes.schedule) validateSchedule(changes.schedule);
       await deps.unitOfWork.run(async (tx) => {
+        const before = onBehalf ? await deps.people.getStaff(companyId, staffId, tx) : null;
+        const beforeSkills = before ? await deps.skills.get(staffId, tx) : null;
         const result = await deps.people.updateStaff(companyId, staffId, {
           ...(changes.firstNames !== undefined ? { firstNames: changes.firstNames } : {}),
           ...(changes.lastNames !== undefined ? { lastNames: changes.lastNames } : {}),
@@ -160,13 +195,26 @@ export function createTeamService(deps: TeamDeps): TeamService {
           ...(changes.availability !== undefined ? { availability: changes.availability } : {}),
         }, tx);
         if (result === 'not_found') throw staffNotFound();
+        // G5.4: el administrador ve todas las empresas; una zona de otra es un cambio de empresa, que no se permite.
+        // La empresa solo recibe 400: no conoce las zonas de las demás (RS-07).
+        if (result === 'zone_in_other_company' && onBehalf) {
+          throw new Conflict('Un personal no cambia de empresa: dele de baja en esta y de alta en la otra', 'staff_company_change');
+        }
         // La FK solo garantiza que la zona existe; la pertenencia a la empresa la valida la aplicación (CP4.2).
-        if (result === 'zone_not_in_company') throw new ValidationError('La zona no pertenece a su empresa', undefined, 'invalid_zone');
+        if (result !== 'ok') throw new ValidationError('La zona no pertenece a su empresa', undefined, 'invalid_zone');
         if (changes.categoryIds) {
           const { missing } = await deps.skills.setCategories(staffId, changes.categoryIds, tx);
           if (missing.length > 0) throw badCategories(missing);
         }
         if (changes.schedule) await deps.skills.setSchedule(staffId, changes.schedule, tx);
+        if (before && beforeSkills) {
+          const after = { ...before, ...changes };
+          const afterSkills = { categoryIds: changes.categoryIds ?? beforeSkills.categoryIds, schedule: changes.schedule ?? beforeSkills.schedule };
+          await auditAdmin(actor, onBehalf, tx, {
+            action: 'editar_personal', staffId,
+            previousValue: staffValue(before, beforeSkills, changes), newValue: staffValue(after, afterSkills, changes),
+          });
+        }
       });
       return detail(companyId, staffId);
     },
@@ -205,16 +253,20 @@ export function createTeamService(deps: TeamDeps): TeamService {
       return deps.accounts.remove(actor, { role: 'personal', profileId: staffId });
     },
 
-    async setStaffPhoto(actor, staffId, content) {
-      const companyId = companyOf(actor);
-      await ownStaff(actor, staffId);
+    async setStaffPhoto(actor, staffId, content, onBehalf) {
+      const companyId = companyOf(actor, onBehalf);
+      await ownStaff(actor, staffId, onBehalf);
       if (!content) throw new ValidationError('Adjunte la imagen en el campo foto', undefined, 'photo_required');
       const file = await deps.fileInspector.inspectPhoto(content, PHOTO_MAX_SIDE);
       const path = `empresas/${companyId}/personal/${staffId}/foto-${newId()}.${file.extension}`;
       await deps.storage.upload(PHOTO_BUCKET, path, file.content, file.mime);
       let previous: string | null;
       try {
-        const result = await deps.unitOfWork.run((tx) => deps.people.setPhoto(companyId, staffId, path, tx));
+        const result = await deps.unitOfWork.run(async (tx) => {
+          const r = await deps.people.setPhoto(companyId, staffId, path, tx);
+          if (r) await auditAdmin(actor, onBehalf, tx, { action: 'cambiar_foto_personal', staffId });
+          return r;
+        });
         if (!result) throw staffNotFound();
         previous = result.previous;
       } catch (e) {
@@ -225,14 +277,14 @@ export function createTeamService(deps: TeamDeps): TeamService {
       return detail(companyId, staffId);
     },
 
-    resubmitStaffDocuments: (actor, staffId, documents) => resubmit(actor, staffId, documents),
+    resubmitStaffDocuments: (actor, staffId, documents, onBehalf) => resubmit(actor, staffId, documents, onBehalf),
   };
 
   /** D-31: reenvío de la cédula y los antecedentes mientras el personal no esté verificado (por su empresa o él mismo). */
-  async function resubmit(actor: ActorContext, staffId: string, documents: readonly StaffDocumentUpload[]): Promise<StaffDetail> {
-    const companyId = companyOf(actor);
+  async function resubmit(actor: ActorContext, staffId: string, documents: readonly StaffDocumentUpload[], onBehalf?: OnBehalfOfCompany): Promise<StaffDetail> {
+    const companyId = companyOf(actor, onBehalf);
     // Primero la propiedad (404), después los archivos: un id ajeno no revela nada (RS-07).
-    const member = await ownStaff(actor, staffId);
+    const member = await ownStaff(actor, staffId, onBehalf);
     if (member.verificationStatus === 'aprobada') {
       throw new Conflict('El personal ya está verificado: sus documentos no se reemplazan', 'staff_verified');
     }
@@ -242,6 +294,8 @@ export function createTeamService(deps: TeamDeps): TeamService {
     try {
       const docs = await uploadDocuments(companyId, inspected, uploaded);
       await deps.unitOfWork.run(async (tx) => {
+        // Solo los tipos: las rutas de los archivos no van a la bitácora.
+        await auditAdmin(actor, onBehalf, tx, { action: 'subir_documentos_personal', staffId, newValue: JSON.stringify({ documentos: inspected.map((d) => d.type).sort() }) });
         // PB-23 (M-019): una sola verificación pendiente por personal. Con una pendiente, el reenvío cambia sus documentos
         // (no abre otra ni vuelve a avisar); si no hay, abre una nueva.
         const previous = member.verificationStatus === 'pendiente' ? await deps.replacePendingDocuments(staffId, docs, tx) : null;
