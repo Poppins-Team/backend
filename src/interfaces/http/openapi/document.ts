@@ -46,9 +46,12 @@ import {
 } from '../schemas/admin/payments.schema.js';
 import {
   assignTicketSchema, adminCancelBookingSchema, adminIncidentsQuerySchema, adminReviewsQuerySchema, adminTicketsQuerySchema,
-  incidentStatusSchema, adminIncidentSchema, moderateReviewSchema, adminIncidentsPageSchema, adminReviewsPageSchema,
+  incidentStatusSchema, adminIncidentSchema, moderateReviewBodySchema, adminIncidentsPageSchema, adminReviewsPageSchema,
   adminTicketsPageSchema, adminReviewSchema, adminCancelledBookingSchema, resolveTicketSchema, adminTicketSchema,
+  newAdminTicketBodySchema, ticketChangeBodySchema, newAdminIncidentBodySchema,
 } from '../schemas/admin/support.schema.js';
+import { adminNoticeBodySchema, adminNoticeSentSchema } from '../schemas/admin/notices.schema.js';
+import { adjustmentSchema, adjustmentsPageSchema, adjustmentsQuerySchema, newAdjustmentBodySchema } from '../schemas/admin/adjustments.schema.js';
 import {
   addonSchema, adminAddonSchema, categoryChangeSchema, adminCategorySchema, auditLogQuerySchema, reportQuerySchema,
   adminAddonsListSchema, adminCategoriesListSchema, newCategorySchema, auditLogPageSchema, reportSchema,
@@ -581,6 +584,8 @@ const ADMIN_ACCOUNT_ROUTES: readonly DocumentedRoute[] = [
 
 const ALL = 'todos los niveles';
 const FINANCE = 'superadmin y finanzas';
+/** BACKEND-3 G8: `finance_adjustments`. */
+const ADJUSTMENTS = 'superadmin y finanzas';
 const paymentNotFound = { 404: { description: 'Pago no encontrado', schema: errorSchema } };
 
 /** Administración: pagos, reembolsos, liquidaciones, conciliación y comisión (CP6.3, RN-17). */
@@ -600,12 +605,29 @@ const ADMIN_PAYMENT_ROUTES: readonly DocumentedRoute[] = [
   adminRoute('get', '/admin/reembolsos/pendientes', 'Reembolsos que el worker aún no pudo procesar ante la pasarela', FINANCE, [200, 'Página de reembolsos pendientes', pendingRefundsPageSchema], {
     query: pageQuerySchema,
   }),
-  adminRoute('post', '/admin/liquidaciones', 'Liquidar pagos aprobados de reservas completadas (todos o ninguno)', FINANCE, [200, 'Pagos liquidados', settlementResultSchema], {
+  adminRoute('post', '/admin/liquidaciones', 'Liquidar pagos aprobados de reservas completadas (todos o ninguno). Incluye los ajustes pendientes (sin anular) de las empresas de esos pagos y devuelve, por empresa, el neto de los pagos, los cargos, los abonos y el total', FINANCE, [200, 'Pagos liquidados', settlementResultSchema], {
     body: settlementSchema, example: { idsPago: ['00000000-0000-4000-8000-000000000001'] },
     responses: conflict('Algún pago no es liquidable (lista en detalles)'),
   }),
   adminRoute('patch', '/admin/empresas/{id}/comision', 'Comisión propia de la empresa (porcentaje) o null para la general (D-26)', FINANCE, [200, 'Comisión', companyCommissionSchema], {
     body: commissionSchema, example: { tasaComision: 12.5 }, responses: companyNotFound,
+  }),
+  adminRoute('get', '/admin/ajustes', 'Ajustes de dinero (cargos y abonos a empresas), más recientes primero', ADJUSTMENTS, [200, 'Página de ajustes', adjustmentsPageSchema], {
+    query: adjustmentsQuerySchema,
+  }),
+  adminRoute('post', '/admin/ajustes', 'Crear un cargo (descuenta del neto de la empresa) o un abono (lo suma); entra en la siguiente liquidación de la empresa. El motivo queda en el ajuste y en la bitácora', ADJUSTMENTS, [201, 'Ajuste creado', adjustmentSchema], {
+    body: newAdjustmentBodySchema, example: { idEmpresa: '00000000-0000-4000-8000-000000000001', idReserva: '00000000-0000-4000-8000-000000000002', tipo: 'cargo', montoCentavos: 50_000, motivo: 'Daño reportado por el hogar en la reserva' },
+    responses: {
+      400: { description: 'Datos inválidos, sin motivo o reserva de otra empresa (booking_company_mismatch)', schema: errorSchema },
+      404: { description: 'Empresa o reserva no encontradas (company_not_found, booking_not_found)', schema: errorSchema },
+    },
+  }),
+  adminRoute('post', '/admin/ajustes/{id}/anular', 'Anular un ajuste no liquidado; uno liquidado se corrige con otro ajuste', ADJUSTMENTS, [200, 'Ajuste anulado', adjustmentSchema], {
+    body: adminReasonBodySchema, example: { motivo: 'Se creó por error' },
+    responses: {
+      ...withReason, 404: { description: 'Ajuste no encontrado', schema: errorSchema },
+      ...conflict('Ya liquidado (adjustment_settled) o ya anulado (adjustment_voided)'),
+    },
   }),
 ];
 
@@ -683,6 +705,19 @@ const ADMIN_SUPPORT_ROUTES: readonly DocumentedRoute[] = [
   adminRoute('get', '/admin/tickets', 'Tickets por estado, prioridad y SLA (vencido o por vencer en 4 horas)', SUPPORT, [200, 'Página de tickets', adminTicketsPageSchema], {
     query: adminTicketsQuerySchema,
   }),
+  adminRoute('post', '/admin/tickets', 'Abrir un ticket a nombre de un hogar (idUsuario) o de un responsable (idResponsable), con la prioridad que elige el administrador; el SLA sale de sus horas. El asunto abre el primer mensaje. Avisa a soporte (ticket_abierto)', SUPPORT, [201, 'Ticket abierto', adminTicketSchema], {
+    body: newAdminTicketBodySchema,
+    example: { idUsuario: EXAMPLE_ID(1), tipo: 'cobro_incorrecto', prioridad: 'alta', asunto: 'Cobro doble', mensaje: 'El hogar llamó: le cobraron dos veces la reserva', motivo: 'El hogar no puede entrar a la app' },
+    responses: { ...withReason, 404: { description: 'Hogar, responsable o reserva no encontrados', schema: errorSchema } },
+  }),
+  adminRoute('post', '/admin/tickets/{id}/reabrir', 'Reabrir un ticket resuelto: vuelve a abierto (o en_proceso si tiene administrador asignado) y se borra la resolución; el SLA no cambia', SUPPORT, [200, 'Ticket reabierto', adminTicketSchema], {
+    body: adminReasonBodySchema, example: { motivo: 'El hogar dice que el problema sigue' },
+    responses: { ...withReason, ...ticketNotFound, ...conflict('El ticket no está resuelto (ticket_not_resolved)') },
+  }),
+  adminRoute('patch', '/admin/tickets/{id}', 'Cambiar tipo y prioridad; recalcula el vencimiento del SLA desde la creación con las horas de la prioridad', SUPPORT, [200, 'Ticket', adminTicketSchema], {
+    body: ticketChangeBodySchema, example: { prioridad: 'alta', motivo: 'El cobro afecta a varias reservas' },
+    responses: { ...withReason, ...ticketNotFound, ...conflict('El ticket ya está resuelto') },
+  }),
   adminRoute('get', '/admin/tickets/{id}', 'Un ticket con su hilo', SUPPORT, [200, 'Ticket', adminTicketSchema], { responses: ticketNotFound }),
   adminRoute('post', '/admin/tickets/{id}/asignar', 'Asignar el ticket (a quien llama si no se indica otro administrador): pasa a en_proceso', SUPPORT, [200, 'Ticket', adminTicketSchema], {
     body: assignTicketSchema, example: {}, responses: { ...ticketNotFound, ...conflict('El ticket está resuelto') },
@@ -699,10 +734,23 @@ const ADMIN_SUPPORT_ROUTES: readonly DocumentedRoute[] = [
     query: adminReviewsQuerySchema,
   }),
   adminRoute('post', '/admin/resenas/{id}/moderar', 'Moderar: oculta sale de la reputación y del perfil público; visible vuelve (M-004)', SUPPORT, [200, 'Reseña', adminReviewSchema], {
-    body: moderateReviewSchema, example: { estado: 'oculta' }, responses: { 404: { description: 'Reseña no encontrada', schema: errorSchema } },
+    body: moderateReviewBodySchema, example: { estado: 'oculta', motivo: 'Lenguaje ofensivo hacia el personal' },
+    responses: { ...withReason, 404: { description: 'Reseña no encontrada', schema: errorSchema } },
   }),
   adminRoute('get', '/admin/incidencias', 'Incidencias del personal por estado', SUPPORT, [200, 'Página de incidencias', adminIncidentsPageSchema], {
     query: adminIncidentsQuerySchema,
+  }),
+  adminRoute('post', '/admin/incidencias', 'Registrar una incidencia a nombre del personal asignado a la reserva, con sus mismas reglas (en camino o durante el servicio). Avisa a la empresa, a operaciones y a soporte', SUPPORT, [201, 'Incidencia registrada', adminIncidentSchema], {
+    body: newAdminIncidentBodySchema, example: { idReserva: EXAMPLE_ID(1), tipo: 'acceso_denegado', descripcion: 'Nadie abre la puerta del edificio', motivo: 'El personal llamó porque no tiene datos' },
+    responses: {
+      ...withReason, 404: { description: 'Reserva no encontrada', schema: errorSchema },
+      ...conflict('La reserva no tiene personal (staff_not_assigned) o no está en camino ni en ejecución (incident_not_allowed)'),
+    },
+  }),
+  adminRoute('post', '/admin/notificaciones', 'Aviso manual (aviso_administrador) a un hogar, responsable o personal, a los responsables activos de una empresa o a todas las cuentas activas de un rol. Se entrega por la outbox: bandeja y, si hay dispositivo, push', SUPPORT, [202, 'Aviso en cola', adminNoticeSentSchema], {
+    body: adminNoticeBodySchema,
+    example: { titulo: 'Mantenimiento', mensaje: 'La app estará en mantenimiento el domingo de 2 a 4 a. m.', destino: 'rol', rol: 'hogar', motivo: 'Aviso del mantenimiento programado' },
+    responses: { ...withReason, 404: { description: 'Cuenta o empresa no encontrada', schema: errorSchema } },
   }),
   adminRoute('patch', '/admin/incidencias/{id}', 'Cambiar el estado de una incidencia (resuelta fija la fecha de resolución)', SUPPORT, [200, 'Incidencia', adminIncidentSchema], {
     body: incidentStatusSchema, example: { estado: 'en_revision' }, responses: { 404: { description: 'Incidencia no encontrada', schema: errorSchema } },
@@ -865,7 +913,7 @@ const adminStaffNotFound = { 404: { description: 'Personal no encontrado (staff_
  * cada escritura deja la bitácora con el valor anterior, el nuevo y el motivo (nunca rutas de archivos ni documentos).
  */
 const ADMIN_STAFF_ROUTES: readonly DocumentedRoute[] = [
-  adminRoute('get', '/admin/empresas/{id}/personal', 'Personal de la empresa', VIEW_COMPANIES, [200, 'Personal', staffList], { responses: adminCompanyNotFound }),
+  adminRoute('get', '/admin/empresas/{id}/personal', 'Personal de la empresa', VIEW_ACCOUNTS, [200, 'Personal', staffList], { responses: adminCompanyNotFound }),
   adminRoute('post', '/admin/empresas/{id}/personal', 'Alta de personal sin contraseña (D-1) en una zona de la empresa, con categorías y horario; queda pendiente de verificación y los documentos se suben después', STAFF_WRITE, [201, 'Personal creado', createdStaffSchema], {
     body: newStaffAdminBodySchema,
     example: {
@@ -874,7 +922,7 @@ const ADMIN_STAFF_ROUTES: readonly DocumentedRoute[] = [
     },
     responses: { ...withReason, ...adminCompanyNotFound, ...conflict('No se pudo crear la cuenta con esos datos (account_not_created)') },
   }),
-  adminRoute('get', '/admin/personal/{id}', 'Detalle del personal: categorías, horario y verificaciones', VIEW_COMPANIES, [200, 'Personal', staffDetailSchema], { responses: adminStaffNotFound }),
+  adminRoute('get', '/admin/personal/{id}', 'Detalle del personal: categorías, horario y verificaciones', VIEW_ACCOUNTS, [200, 'Personal', staffDetailSchema], { responses: adminStaffNotFound }),
   adminRoute('patch', '/admin/personal/{id}', 'Editar datos, zona, disponibilidad, categorías y horario; una zona de otra empresa es 409 staff_company_change (se da de baja en una y de alta en otra)', STAFF_WRITE, [200, 'Personal', staffDetailSchema], {
     body: staffChangeAdminBodySchema, example: { estadoDisponibilidad: 'vacaciones', motivo: 'Vacaciones avisadas por la empresa' },
     responses: { ...withReason, ...adminStaffNotFound, ...conflict('La zona es de otra empresa: un personal no cambia de empresa (staff_company_change)') },

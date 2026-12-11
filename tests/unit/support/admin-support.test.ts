@@ -120,11 +120,13 @@ describe('soporte para la administración', () => {
       audit: async (e) => { audits.push(e); },
       unitOfWork: uow,
     });
-    const hidden = await svc.moderate(support, 'rs-1', 'oculta');
+    const hidden = await svc.moderate(support, 'rs-1', 'oculta', 'Lenguaje ofensivo');
     expect(hidden).toMatchObject({ moderation: 'oculta', comment });
-    expect((await svc.moderate(support, 'rs-1', 'visible')).moderation).toBe('visible');
+    expect((await svc.moderate(support, 'rs-1', 'visible', 'Revisada otra vez')).moderation).toBe('visible');
     expect(audits.map((a) => a.detail)).toEqual([{ estado: 'oculta' }, { estado: 'visible' }]);
-    expect(await codeOf(svc.moderate(support, 'rs-x', 'oculta'))).toBe('404:review_not_found');
+    // BACKEND-3 G7: el motivo va a la bitácora.
+    expect(audits.map((a) => a.reason)).toEqual(['Lenguaje ofensivo', 'Revisada otra vez']);
+    expect(await codeOf(svc.moderate(support, 'rs-x', 'oculta', 'Lenguaje ofensivo'))).toBe('404:review_not_found');
   });
 
   it('PR-64-006 · cancelar por intervención: desde en_camino libera el cupo, reembolsa el 100 % (nada retenido) y deja la bitácora con el motivo; en ejecución → 409 [§7.1, §7.4, S9, S15]', async () => {

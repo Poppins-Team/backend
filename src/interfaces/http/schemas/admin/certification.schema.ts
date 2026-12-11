@@ -55,6 +55,10 @@ export const adminCompanySchema = z
     responsables: z.array(z.object({ idResponsable: z.uuid(), nombres: z.string(), apellidos: z.string(), correo: z.string(), estado: z.string() })),
     totalPersonal: z.number().int(),
     verificaciones: z.array(verification),
+    // BACKEND-3 G7 (adenda): solo los devuelve GET /admin/empresas/{id}.
+    banco: z.string().nullable().optional(),
+    numeroCuentaEnmascarado: z.string().nullable().optional().describe('Solo los últimos 4 dígitos (DEC-11); el número completo nunca sale de la API'),
+    logoUrl: z.string().nullable().optional().describe('URL firmada y temporal del logo'),
   })
   .meta({ id: 'EmpresaAdmin' });
 

@@ -96,10 +96,13 @@ describe('BACKEND-3 · G5 personal', () => {
     expect(row.creado_por_administrador).toBe(operationsAdmin.profileId);
     expect((await run.pool.query('select canal from interno.consentimiento where id_auth = $1', [row.id_auth])).rows).toEqual([{ canal: 'alta_por_administrador' }]);
 
-    // Lecturas: todos los niveles (view_companies).
+    // Lecturas: view_accounts (adenda de G8): soporte lee; finanzas ya no.
+    const supportReader = await bearer(await run.factory.admin('soporte'));
+    expect((await request(app).get(api(`/admin/personal/${staffId}`)).set(supportReader)).body.idPersonal).toBe(staffId);
+    expect((await request(app).get(base).set(supportReader)).body.map((s: { idPersonal: string }) => s.idPersonal)).toContain(staffId);
     const finance = await bearer(await run.factory.admin('finanzas'));
-    expect((await request(app).get(api(`/admin/personal/${staffId}`)).set(finance)).body.idPersonal).toBe(staffId);
-    expect((await request(app).get(base).set(finance)).body.map((s: { idPersonal: string }) => s.idPersonal)).toContain(staffId);
+    expect((await request(app).get(api(`/admin/personal/${staffId}`)).set(finance)).status).toBe(403);
+    expect((await request(app).get(base).set(finance)).status).toBe(403);
 
     // Edición: datos, disponibilidad, categorías, horario y otra zona de la misma empresa.
     const secondZone = (await run.pool.query<{ id: string }>(

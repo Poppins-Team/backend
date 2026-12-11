@@ -3,12 +3,13 @@ import { randomUUID } from 'node:crypto';
 import type { UnitOfWork } from '../../domain/common/unit-of-work.js';
 import type { PaymentGateway } from '../../domain/payments/payment-gateway.js';
 import type { AdminPaymentChanges, AdminPaymentDetail, AdminPaymentQueries } from '../../domain/payments/repositories/admin-payments.js';
+import type { Adjustment, FinancialAdjustments } from '../../domain/payments/repositories/adjustments.js';
 import { Conflict, isAppError, NotFound } from '../../shared/errors.js';
 import { commissionOf } from '../../shared/money.js';
 import { normalizePagination } from '../../shared/pagination.js';
 import type { EnqueueEvent, RecordAudit } from '../audit/contract.js';
 import type { CatalogCompanyStatus } from '../catalog/contract.js';
-import { RECONCILIATION_MAX, type AdminPaymentsService, type ReconciliationDifference } from './contract.js';
+import { RECONCILIATION_MAX, type AdminPaymentsService, type ReconciliationDifference, type SettlementCompany } from './contract.js';
 
 export interface AdminPaymentsDeps {
   queries: AdminPaymentQueries;
@@ -22,6 +23,11 @@ export interface AdminPaymentsDeps {
   timeZone: string;
   /** D-26: comisión por defecto (porcentaje) si la empresa no tiene una propia. */
   settings: SettingsProvider;
+  /**
+   * BACKEND-3 G8: ajustes de dinero. La liquidación toma los pendientes de las empresas de sus pagos y la conciliación
+   * los muestra aparte. Sin esta dependencia, la liquidación y la conciliación son solo de pagos.
+   */
+  adjustments?: Pick<FinancialAdjustments, 'lockPending' | 'markSettled' | 'createdOn'>;
   newId?: () => string;
 }
 
@@ -94,19 +100,45 @@ export function createAdminPaymentsService(deps: AdminPaymentsDeps): AdminPaymen
 
     async settle(actor, paymentIds) {
       const ids = [...new Set(paymentIds)];
-      await deps.unitOfWork.run(async (tx) => {
+      return deps.unitOfWork.run(async (tx) => {
         const found = await deps.changes.lockForSettlement(ids, tx);
-        const eligible = new Set(found
-          .filter((p) => p.state === 'aprobado' && p.bookingState === 'completada' && p.settlementState === 'por_liquidar')
-          .map((p) => p.paymentId));
-        const rejected = ids.filter((id) => !eligible.has(id));
+        const eligible = found.filter((p) => p.state === 'aprobado' && p.bookingState === 'completada' && p.settlementState === 'por_liquidar');
+        const eligibleIds = new Set(eligible.map((p) => p.paymentId));
+        const rejected = ids.filter((id) => !eligibleIds.has(id));
         if (rejected.length > 0) {
           throw new Conflict('Solo se liquidan pagos aprobados de reservas completadas y por liquidar', 'payments_not_settleable', { idsPago: rejected });
         }
         await deps.changes.markSettled(ids, tx);
         for (const id of ids) await deps.audit({ actor, action: 'liquidar_pago', entity: 'pago', entityId: id }, tx);
+
+        // G8: los ajustes pendientes de cada empresa entran en esta liquidación (bloqueados: no se anulan a la vez).
+        const byCompany = new Map<string, SettlementCompany>();
+        for (const p of eligible) {
+          const c = byCompany.get(p.companyId) ?? { companyId: p.companyId, payments: 0, paymentsNetCents: 0, chargesCents: 0, creditsCents: 0, totalCents: 0 };
+          c.payments += 1;
+          c.paymentsNetCents += p.netCents;
+          byCompany.set(p.companyId, c);
+        }
+        const adjustments: Adjustment[] = deps.adjustments ? await deps.adjustments.lockPending([...byCompany.keys()], tx) : [];
+        for (const a of adjustments) {
+          const c = byCompany.get(a.companyId)!;
+          if (a.kind === 'cargo') c.chargesCents += a.amountCents;
+          else c.creditsCents += a.amountCents;
+        }
+        let settledAt: Date | null = null;
+        if (deps.adjustments && adjustments.length > 0) {
+          settledAt = await deps.adjustments.markSettled(adjustments.map((a) => a.adjustmentId), tx);
+          for (const a of adjustments) {
+            await deps.audit({ actor, action: 'liquidar_ajuste', entity: 'ajuste_financiero', entityId: a.adjustmentId, detail: { idEmpresa: a.companyId } }, tx);
+          }
+        }
+        const companies = [...byCompany.values()].map((c) => ({ ...c, totalCents: c.paymentsNetCents - c.chargesCents + c.creditsCents }));
+        return {
+          settled: ids.length,
+          adjustments: adjustments.map((a) => ({ ...a, settlementState: 'liquidada' as const, settledAt })),
+          companies,
+        };
       });
-      return { settled: ids.length };
     },
 
     async reconcile(actor, day) {
@@ -136,7 +168,12 @@ export function createAdminPaymentsService(deps: AdminPaymentsDeps): AdminPaymen
         else if (remote.amount !== p.chargedCents) differences.push({ ...base, kind: 'monto_distinto', gateway });
       }
       await deps.audit({ actor, action: 'conciliar_pagos', entity: 'pago', entityId: null, detail: { dia: day, diferencias: String(differences.length) } });
-      return { day, reviewed: reviewed.length, matching: reviewed.length - differences.length, truncated: rows.length > RECONCILIATION_MAX, differences };
+      // G8: los ajustes no pasan por la pasarela; se muestran aparte, sin contar en los revisados.
+      const adjustments = deps.adjustments ? await deps.adjustments.createdOn(day, deps.timeZone) : undefined;
+      return {
+        day, reviewed: reviewed.length, matching: reviewed.length - differences.length, truncated: rows.length > RECONCILIATION_MAX, differences,
+        ...(adjustments ? { adjustments } : {}),
+      };
     },
 
     async setCommission(actor, companyId, rate) {

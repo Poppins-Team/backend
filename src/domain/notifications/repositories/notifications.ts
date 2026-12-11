@@ -37,6 +37,14 @@ export interface BookingParties {
   managerIds: string[];
 }
 
+/**
+ * BACKEND-3 G7: a quién va un aviso manual del administrador: una cuenta (hogar, responsable o personal), los
+ * responsables activos de una empresa, o todas las cuentas activas de un rol.
+ */
+export type NoticeTarget =
+  | { type: 'usuario' | 'responsable' | 'personal' | 'empresa'; id: string }
+  | { type: 'rol'; role: 'hogar' | 'responsable' | 'personal' };
+
 /** Lecturas para resolver destinatarios (módulo notifications, mandato **L**). */
 export interface NotificationRecipients {
   booking(bookingId: string): Promise<BookingParties | null>;
@@ -45,4 +53,15 @@ export interface NotificationRecipients {
   ticket(ticketId: string): Promise<{ code: string; type: string; householdId: string | null; managerId: string | null; bookingManagerIds: string[] } | null>;
   review(reviewId: string): Promise<{ bookingCode: string; managerIds: string[] } | null>;
   incident(incidentId: string): Promise<{ bookingCode: string; managerIds: string[] } | null>;
+}
+
+/** BACKEND-3 G7: destinatarios de los avisos manuales (módulo notifications, mandato **L**). */
+export interface NoticeRecipients {
+  /** False si la cuenta o la empresa no existe (un rol siempre existe). */
+  noticeTargetExists(target: NoticeTarget): Promise<boolean>;
+  /**
+   * BACKEND-3 G7: los destinatarios del aviso. Una cuenta indicada recibe el aviso aunque esté suspendida; una empresa,
+   * sus responsables activos; un rol, sus cuentas activas con credencial.
+   */
+  noticeRecipients(target: NoticeTarget): Promise<Recipient[]>;
 }

@@ -26,6 +26,10 @@ export const reportSchema = z
     porCategoria: z.array(incomeRow).optional().describe('ingresos'),
     porMetodoPago: z.array(incomeRow).optional().describe('ingresos'),
     totales: incomeRow.omit({ clave: true }).optional().describe('ingresos'),
+    ajustes: z.object({
+      cargos: z.object({ cantidad: z.number().int(), montoCentavos: z.number().int() }),
+      abonos: z.object({ cantidad: z.number().int(), montoCentavos: z.number().int() }),
+    }).optional().describe('ingresos (BACKEND-3 G8): cargos y abonos sin anular creados en el rango, aparte; no entran en totales'),
     filas: z.array(countRow).optional().describe('reservas (por estado) y empresas (por estado)'),
     tendencia: z.array(z.object({ mes: z.string(), resenas: z.number().int(), promedio: z.number() })).optional().describe('calificaciones'),
   })

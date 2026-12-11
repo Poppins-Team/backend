@@ -23,6 +23,10 @@ function toReport(r: ReportResult) {
         porCategoria: r.income.byCategory.map((x) => ({ clave: x.key, ...toIncome(x) })),
         porMetodoPago: r.income.byMethod.map((x) => ({ clave: x.key, ...toIncome(x) })),
         totales: toIncome(r.income.totals),
+        ajustes: {
+          cargos: { cantidad: r.income.adjustments.charges.count, montoCentavos: r.income.adjustments.charges.amountCents },
+          abonos: { cantidad: r.income.adjustments.credits.count, montoCentavos: r.income.adjustments.credits.amountCents },
+        },
       };
     case 'reservas':
     case 'empresas':

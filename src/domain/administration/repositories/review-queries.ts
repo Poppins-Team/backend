@@ -38,6 +38,10 @@ export interface AdminCompanyDetail extends AdminCompanySummary {
   managers: { managerId: string; firstNames: string; lastNames: string; email: string; accountStatus: string }[];
   staffCount: number;
   verifications: VerificationWithDocuments[];
+  /** BACKEND-3 G7 (adenda): solo en el detalle (`getCompany`); el número de cuenta se enmascara antes de salir de la API. */
+  bank?: string | null;
+  accountNumber?: string | null;
+  logoUrl?: string | null;
 }
 
 export type VerificationSubject = 'empresa' | 'personal';

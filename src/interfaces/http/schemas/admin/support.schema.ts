@@ -43,7 +43,9 @@ export const adminReviewsQuerySchema = z
     orden: z.enum(['fechaCreacion', 'calificacion']).optional(), direccion: sortDirection.optional(), ...page,
   })
   .meta({ id: 'ConsultaResenasAdmin' });
-export const moderateReviewSchema = z.strictObject({ estado: z.enum(['visible', 'oculta']) }).meta({ id: 'ModerarResena' });
+/** BACKEND-3 G7: moderar lleva `motivo` obligatorio (el middleware lo valida y lo quita antes del controlador). */
+export const moderateReviewSchema = z.strictObject({ estado: z.enum(['visible', 'oculta']) });
+export const moderateReviewBodySchema = moderateReviewSchema.safeExtend({ motivo: adminReasonSchema }).meta({ id: 'ModerarResena' });
 export const adminIncidentsQuerySchema = z
   .strictObject({
     estado: z.enum(INCIDENT_STATES).optional(), idEmpresa: z.uuid().optional(), tipo: z.enum(INCIDENT_TYPES).optional(), ...dateRange,
@@ -51,6 +53,39 @@ export const adminIncidentsQuerySchema = z
   })
   .meta({ id: 'ConsultaIncidenciasAdmin' });
 export const incidentStatusSchema = z.strictObject({ estado: z.enum(INCIDENT_STATES) }).meta({ id: 'EstadoIncidencia' });
+
+/**
+ * BACKEND-3 G7: ticket a nombre de un hogar (`idUsuario`) o de un responsable (`idResponsable`), uno solo. El asunto no
+ * tiene columna: abre el primer mensaje, separado del texto por una línea en blanco.
+ */
+const newAdminTicketShape = {
+  idUsuario: z.uuid().optional().describe('El hogar a cuyo nombre se abre'),
+  idResponsable: z.uuid().optional().describe('El responsable de empresa a cuyo nombre se abre'),
+  idReserva: z.uuid().optional().describe('Debe ser del hogar o de la empresa del responsable'),
+  tipo: ticketTypes, prioridad: priorities.describe('La elige el administrador; el SLA sale de sus horas'),
+  asunto: z.string().trim().min(3).max(150), mensaje: z.string().trim().min(1).max(4000),
+};
+const oneOwner = (b: { idUsuario?: string | undefined; idResponsable?: string | undefined }) => (b.idUsuario === undefined) !== (b.idResponsable === undefined);
+const oneOwnerMessage = { message: 'Indique idUsuario o idResponsable, uno solo', path: ['idUsuario'] };
+export const newAdminTicketSchema = z.strictObject(newAdminTicketShape).refine(oneOwner, oneOwnerMessage);
+export const newAdminTicketBodySchema = z.strictObject({ ...newAdminTicketShape, motivo: adminReasonSchema })
+  .refine(oneOwner, oneOwnerMessage).meta({ id: 'NuevoTicketAdmin' });
+
+/** BACKEND-3 G7: reabrir solo lleva el motivo. */
+export const reopenTicketSchema = z.strictObject({});
+
+/** BACKEND-3 G7: tipo y prioridad (al menos uno); el SLA se recalcula. */
+const ticketChangeShape = { tipo: ticketTypes.optional(), prioridad: priorities.optional() };
+const someTicketChange = (b: { tipo?: unknown; prioridad?: unknown }) => b.tipo !== undefined || b.prioridad !== undefined;
+export const ticketChangeSchema = z.strictObject(ticketChangeShape).refine(someTicketChange, { message: 'Indique tipo o prioridad' });
+export const ticketChangeBodySchema = z.strictObject({ ...ticketChangeShape, motivo: adminReasonSchema })
+  .refine(someTicketChange, { message: 'Indique tipo o prioridad' }).meta({ id: 'CambioTicketAdmin' });
+
+/** BACKEND-3 G7: incidencia a nombre del personal asignado a la reserva (las mismas reglas que el personal). */
+export const newAdminIncidentSchema = z.strictObject({
+  idReserva: z.uuid(), tipo: z.enum(INCIDENT_TYPES), descripcion: z.string().trim().min(3).max(1000),
+});
+export const newAdminIncidentBodySchema = newAdminIncidentSchema.safeExtend({ motivo: adminReasonSchema }).meta({ id: 'NuevaIncidenciaAdmin' });
 
 const ticketSummary = {
   idTicket: z.uuid(), codigo: z.string(), tipo: ticketTypes, prioridad: priorities, estado: ticketStates, idReserva: z.uuid().nullable(),

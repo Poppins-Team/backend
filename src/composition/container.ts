@@ -69,7 +69,12 @@ import { AdminAccountQueriesPg } from '../infrastructure/repositories/identity/a
 import { createAdminPaymentsService } from '../application/payments/admin-payments.js';
 import { AdminPaymentQueriesPg } from '../infrastructure/repositories/payments/admin-payment-queries.pg.js';
 import { AdminPaymentsPg } from '../infrastructure/repositories/payments/admin-payments.pg.js';
+import { createAdminAdjustmentsService } from '../application/payments/admin-adjustments.js';
+import { FinancialAdjustmentsPg } from '../infrastructure/repositories/payments/adjustments.pg.js';
 import { createAdminSupportService } from '../application/support/admin-support.js';
+import { createAdminTicketManagementService } from '../application/support/admin-tickets.js';
+import { createAdminIncidentService } from '../application/bookings/admin-incidents.js';
+import { createAdminNoticeService } from '../application/notifications/admin-notices.js';
 import { createReviewModerationService } from '../application/reviews/moderation.js';
 import { createAdminBookingQueryService } from '../application/bookings/admin-booking-queries.js';
 import { AdminBookingQueriesPg } from '../infrastructure/repositories/bookings/admin-booking-queries.pg.js';
@@ -232,12 +237,15 @@ export function createContainer(config: Config): Container {
   const adminBookingQueries = new AdminBookingQueriesPg(pool);
   const trackingEvents = new TrackingEventsPg(pool);
   const companyStatus = new CompanyStatusPg(pool);
+  // BACKEND-3 G8: ajustes de dinero (los usa la liquidación y su propio servicio).
+  const financialAdjustments = new FinancialAdjustmentsPg(pool);
   const incidents = new IncidentsPg(pool);
   const notifications = new NotificationsPg(pool);
   const notificationPreferences = new NotificationPreferencesPg(pool);
   // `notificar` (CP7.1): lo usa el worker con cada evento de la outbox (CP7.2); no es una ruta HTTP.
+  const notificationRecipients = new NotificationRecipientsPg(pool);
   const notify = createNotify({
-    notifications, recipients: new NotificationRecipientsPg(pool), preferences: notificationPreferences, push, logger,
+    notifications, recipients: notificationRecipients, notices: notificationRecipients, preferences: notificationPreferences, push, logger,
   });
   // CO-7 (DC-12): correos del backend por la API de Brevo; sin ella, quedan registrados en el log (`sin_canal`).
   const emailNotifier = createEmailNotifier({
@@ -343,6 +351,35 @@ export function createContainer(config: Config): Container {
     unitOfWork,
     audit: recordAudit,
   });
+  // BACKEND-3 G7: los casos de uso del hogar, del responsable y del personal también los usa el administrador (§3.1).
+  const householdTicketService = createHouseholdTicketService({
+    tickets,
+    openTicket,
+    enqueue: enqueueEvent,
+    unitOfWork,
+    ownsBooking: async (householdId, bookingId) => (await bookingsRepo.getForHousehold(householdId, bookingId)) !== null,
+    audit: recordAudit,
+    householdExists: async (householdId) => (await accounts.find('hogar', householdId)) !== null,
+  });
+  const companyTicketService = createCompanyTicketService({
+    tickets,
+    openTicket,
+    enqueue: enqueueEvent,
+    unitOfWork,
+    companyOwnsBooking: (companyId, bookingId) => companyBookingQueries.belongs(companyId, bookingId),
+    audit: recordAudit,
+    managerCompany: async (managerId) => (await accounts.find('responsable', managerId))?.companyId ?? null,
+  });
+  const fieldOperations = createFieldOperationsService({
+    bookings: new StaffBookingsPg(pool, cipher),
+    tracking: trackingEvents,
+    incidents,
+    storage: adapters.storage,
+    fileInspector,
+    enqueue: enqueueEvent,
+    unitOfWork,
+    audit: recordAudit,
+  });
 
   return {
     logger,
@@ -419,13 +456,7 @@ export function createContainer(config: Config): Container {
           clock: clock,
           settings,
         }),
-        tickets: createCompanyTicketService({
-          tickets,
-          openTicket,
-          enqueue: enqueueEvent,
-          unitOfWork,
-          companyOwnsBooking: (companyId, bookingId) => companyBookingQueries.belongs(companyId, bookingId),
-        }),
+        tickets: companyTicketService,
         bookings: companyBookingService,
         schedule: createScheduleService({ slots: new CompanySlotsPg(pool), schedule: new ScheduleQueriesPg(pool), unitOfWork, clock: clock, audit: recordAudit }),
         team: createTeamService({
@@ -444,15 +475,7 @@ export function createContainer(config: Config): Container {
         }),
       },
       staff: {
-        assignments: createFieldOperationsService({
-          bookings: new StaffBookingsPg(pool, cipher),
-          tracking: trackingEvents,
-          incidents,
-          storage: adapters.storage,
-          fileInspector,
-          enqueue: enqueueEvent,
-          unitOfWork,
-        }),
+        assignments: fieldOperations,
       },
       admin: {
         certification: createCertificationService({
@@ -466,6 +489,11 @@ export function createContainer(config: Config): Container {
           audit: recordAudit,
           enqueue: enqueueEvent,
           unitOfWork,
+          // BACKEND-3 G7 (adenda): con el caso de uso de la empresa, a su nombre y sin motivo (es una lectura).
+          companyPayout: async (actor, companyId) => {
+            const p = await companyManagement.getProfile(actor, { companyId, reason: '' });
+            return { bank: p.bank, accountNumber: p.accountNumber, logoUrl: p.logoUrl };
+          },
         }),
         accounts: adminAccountsService,
         households: createAdminHouseholdsService({
@@ -488,8 +516,21 @@ export function createContainer(config: Config): Container {
           unitOfWork,
           timeZone: BUSINESS_TIME_ZONE,
           settings,
+          adjustments: financialAdjustments,
         }),
-        support: createAdminSupportService({ tickets, incidents, enqueue: enqueueEvent, audit: recordAudit, unitOfWork, clock: clock }),
+        adjustments: createAdminAdjustmentsService({ adjustments: financialAdjustments, companyStatus, audit: recordAudit, unitOfWork }),
+        support: {
+          ...createAdminSupportService({ tickets, incidents, enqueue: enqueueEvent, audit: recordAudit, unitOfWork, clock: clock }),
+          // BACKEND-3 G7: crear a nombre de otro, reabrir y cambiar tipo y prioridad.
+          ...createAdminTicketManagementService({
+            householdTickets: householdTicketService, companyTickets: companyTicketService, tickets, changes: tickets, settings, audit: recordAudit, unitOfWork,
+          }),
+        },
+        // BACKEND-3 G7: incidencias a nombre del personal y avisos manuales.
+        incidents: createAdminIncidentService({
+          queries: adminBookingQueries, fieldOperations, incidentView: (incidentId) => incidents.getForAdmin(incidentId),
+        }),
+        notices: createAdminNoticeService({ recipients: notificationRecipients, enqueue: enqueueEvent, audit: recordAudit, unitOfWork }),
         moderation: createReviewModerationService({ reviews: reviewsRepo, audit: recordAudit, unitOfWork }),
         // BACKEND-3 G6: cancelar por intervención y la gestión del administrador (crear, asignar, reprogramar, revisión, editar).
         bookings: {
@@ -534,13 +575,7 @@ export function createContainer(config: Config): Container {
         settings,
       }),
       support: {
-        householdTickets: createHouseholdTicketService({
-          tickets,
-          openTicket,
-          enqueue: enqueueEvent,
-          unitOfWork,
-          ownsBooking: async (householdId, bookingId) => (await bookingsRepo.getForHousehold(householdId, bookingId)) !== null,
-        }),
+        householdTickets: householdTicketService,
       },
     },
   };

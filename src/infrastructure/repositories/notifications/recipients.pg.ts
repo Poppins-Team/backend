@@ -1,5 +1,5 @@
 import type { Pool } from 'pg';
-import type { BookingParties, NotificationRecipients } from '../../../domain/notifications/repositories/notifications.js';
+import type { BookingParties, NoticeRecipients, NoticeTarget, NotificationRecipients, Recipient } from '../../../domain/notifications/repositories/notifications.js';
 import type { Mandate } from '../../../shared/mandate.js';
 import { PgRepository } from '../pg-repository.js';
 
@@ -10,7 +10,24 @@ export const MANDATE: Mandate = 'L';
 const ACTIVE_MANAGERS = `array(select re.id_responsable from public.responsable_empresa re
   where re.id_empresa = r.id_empresa and re.estado_cuenta = 'activo' order by re.id_responsable)`;
 
-export class NotificationRecipientsPg extends PgRepository implements NotificationRecipients {
+/**
+ * BACKEND-3 G7: una cuenta por su id, y las cuentas activas con credencial de cada rol. Mapas fijos: en el SQL solo se
+ * interpola texto del código (S6).
+ */
+const ACCOUNT_BY_ID = {
+  usuario: 'select id_usuario as id from public.usuario where id_usuario = $1',
+  responsable: 'select id_responsable as id from public.responsable_empresa where id_responsable = $1',
+  personal: 'select id_personal as id from public.personal where id_personal = $1',
+  empresa: 'select id_empresa as id from public.empresa where id_empresa = $1',
+} as const;
+const ROLE_MEMBERS = {
+  hogar: "select id_usuario as id from public.usuario where estado_cuenta = 'activa' and id_auth is not null order by id_usuario",
+  responsable: "select id_responsable as id from public.responsable_empresa where estado_cuenta = 'activo' and id_auth is not null order by id_responsable",
+  personal: "select id_personal as id from public.personal where estado_cuenta = 'activa' and id_auth is not null order by id_personal",
+} as const;
+const ROLE_RECIPIENT = { hogar: 'usuario', responsable: 'responsable', personal: 'personal' } as const;
+
+export class NotificationRecipientsPg extends PgRepository implements NotificationRecipients, NoticeRecipients {
   constructor(pool: Pool) {
     super(pool);
   }
@@ -42,6 +59,25 @@ export class NotificationRecipientsPg extends PgRepository implements Notificati
       `select r.codigo_reserva, ${ACTIVE_MANAGERS} as responsables
          from public.resena rs join public.reserva r on r.id_reserva = rs.id_reserva where rs.id_resena = $1`, [reviewId])).rows[0];
     return r ? { bookingCode: r.codigo_reserva, managerIds: r.responsables } : null;
+  }
+
+  async noticeTargetExists(target: NoticeTarget): Promise<boolean> {
+    if (target.type === 'rol') return true;
+    return (await this.query(undefined, ACCOUNT_BY_ID[target.type], [target.id])).rows.length > 0;
+  }
+
+  async noticeRecipients(target: NoticeTarget): Promise<Recipient[]> {
+    if (target.type === 'rol') {
+      const type = ROLE_RECIPIENT[target.role];
+      return (await this.query<{ id: string }>(undefined, ROLE_MEMBERS[target.role])).rows.map((x) => ({ type, id: x.id }));
+    }
+    if (target.type === 'empresa') {
+      const r = await this.query<{ id: string }>(undefined,
+        `select id_responsable as id from public.responsable_empresa
+          where id_empresa = $1 and estado_cuenta = 'activo' order by id_responsable`, [target.id]);
+      return r.rows.map((x) => ({ type: 'responsable' as const, id: x.id }));
+    }
+    return (await this.noticeTargetExists(target)) ? [{ type: target.type, id: target.id }] : [];
   }
 
   async incident(incidentId: string): Promise<{ bookingCode: string; managerIds: string[] } | null> {

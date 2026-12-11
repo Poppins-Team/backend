@@ -16,7 +16,8 @@ export type ReportReview = (companyId: string, reviewId: string, tx: Transaction
  */
 export interface ReviewModerationService {
   list(actor: ActorContext, q: AdminReviewFilter & { page?: number; limit?: number }): Promise<{ items: ReviewView[]; total: number; page: number; limit: number }>;
-  moderate(actor: ActorContext, reviewId: string, state: 'visible' | 'oculta'): Promise<ReviewView>;
+  /** BACKEND-3 G7: con `motivo` obligatorio, que va a la bitácora junto con el estado anterior y el nuevo. */
+  moderate(actor: ActorContext, reviewId: string, state: 'visible' | 'oculta', reason: string): Promise<ReviewView>;
 }
 
 /** Reseñas del hogar (CP3.6, RF-07, RN-02). */

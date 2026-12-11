@@ -229,10 +229,12 @@ describe('BACKEND-3 · G6 reservas', () => {
     const [event] = await events(b.bookingId, 'reserva_reprogramada');
     expect(event).toBeDefined();
     await container.internal.notify({ eventType: 'reserva_reprogramada', aggregate: 'reserva', aggregateId: b.bookingId, payload: event!.payload });
-    const notices = await run.pool.query<{ id_usuario: string | null; id_responsable: string | null; id_personal: string | null }>(
-      'select id_usuario, id_responsable, id_personal from public.notificacion where mensaje like $1', [`%${b.code}%cambió de fecha%`]);
+    const notices = await run.pool.query<{ id_usuario: string | null; id_responsable: string | null; id_personal: string | null; tipo: string }>(
+      'select id_usuario, id_responsable, id_personal, tipo_evento::text as tipo from public.notificacion where mensaje like $1', [`%${b.code}%cambió de fecha%`]);
     expect(notices.rows.map((n) => n.id_usuario ?? n.id_responsable ?? n.id_personal).sort())
       .toEqual([household.profileId, company.manager.profileId, fits.profileId].sort());
+    // G8 (M-023): el aviso se guarda con su propio tipo.
+    expect(new Set(notices.rows.map((n) => n.tipo))).toEqual(new Set(['reserva_reprogramada']));
 
     // Con el ticket de la empresa y un personal que no puede en el horario nuevo (sin horario): queda confirmada y sin personal.
     const cannot = await run.factory.verifiedStaff(company);

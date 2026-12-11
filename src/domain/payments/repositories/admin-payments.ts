@@ -26,6 +26,9 @@ export interface SettlementCandidate {
   state: PaymentState;
   settlementState: SettlementState;
   bookingState: string;
+  /** BACKEND-3 G8: la empresa de la reserva y el neto del pago, para el detalle de la liquidación. */
+  companyId: string;
+  netCents: number;
 }
 
 /**

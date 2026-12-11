@@ -3,6 +3,7 @@ import type { AdminReviewQueries } from '../../domain/administration/repositorie
 import type { StaffVerifications } from '../../domain/administration/repositories/staff-verifications.js';
 import type { FileStorage } from '../../domain/common/file-storage.js';
 import type { Transaction, UnitOfWork } from '../../domain/common/unit-of-work.js';
+import type { ActorContext } from '../../domain/identity/actor.js';
 import { Conflict, NotFound } from '../../shared/errors.js';
 import { normalizePagination } from '../../shared/pagination.js';
 import type { EnqueueEvent, RecordAudit } from '../audit/contract.js';
@@ -24,6 +25,8 @@ export interface CertificationDeps {
   /** CO-7: la decisión deja un evento en la outbox para el correo al interesado (sin payload). */
   enqueue: EnqueueEvent;
   unitOfWork: UnitOfWork;
+  /** BACKEND-3 G7 (adenda): banco, número de cuenta y logo firmado de la empresa (los da catalog). */
+  companyPayout?: (actor: ActorContext, companyId: string) => Promise<Pick<AdminCompanyDetail, 'bank' | 'accountNumber' | 'logoUrl'>>;
 }
 
 const DOCUMENTS_BUCKET = 'documentos-verificacion' as const;
@@ -90,7 +93,10 @@ export function createCertificationService(deps: CertificationDeps): Certificati
       return { ...r, page: page.page, limit: page.limit };
     },
 
-    getCompany: (_actor, companyId) => company(companyId),
+    async getCompany(actor, companyId) {
+      const detail = await company(companyId);
+      return deps.companyPayout ? { ...detail, ...(await deps.companyPayout(actor, companyId)) } : detail;
+    },
 
     async certify(actor, companyId) {
       await transition(companyId, 'pendiente', 'certificada', 'company_not_pending', 'Solo se certifica una empresa pendiente', async (tx) => {

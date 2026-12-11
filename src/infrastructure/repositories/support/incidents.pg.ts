@@ -28,11 +28,11 @@ export class IncidentsPg extends PgRepository implements Incidents, AdminInciden
     super(pool);
   }
 
-  async open(input: { bookingId: string; staffId: string; type: IncidentType; description: string | null }, tx: Transaction): Promise<string> {
+  async open(input: { bookingId: string; staffId: string; type: IncidentType; description: string | null; createdByAdmin?: string }, tx: Transaction): Promise<string> {
     const r = await this.query<{ id: string }>(tx,
-      `insert into public.incidencia (id_reserva, id_personal, tipo_incidencia, descripcion)
-       values ($1, $2, $3::public.tipo_incidencia, $4) returning id_incidencia as id`,
-      [input.bookingId, input.staffId, input.type, input.description]);
+      `insert into public.incidencia (id_reserva, id_personal, tipo_incidencia, descripcion, creado_por_administrador)
+       values ($1, $2, $3::public.tipo_incidencia, $4, $5) returning id_incidencia as id`,
+      [input.bookingId, input.staffId, input.type, input.description, input.createdByAdmin ?? null]);
     return r.rows[0]!.id;
   }
 

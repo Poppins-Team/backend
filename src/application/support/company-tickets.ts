@@ -1,10 +1,10 @@
 import type { Transaction, UnitOfWork } from '../../domain/common/unit-of-work.js';
 import type { ActorContext } from '../../domain/identity/actor.js';
 import type { Tickets } from '../../domain/support/repositories/tickets.js';
-import { Conflict, NotFound } from '../../shared/errors.js';
+import { Conflict, Forbidden, NotFound } from '../../shared/errors.js';
 import { normalizePagination } from '../../shared/pagination.js';
-import type { EnqueueEvent } from '../audit/contract.js';
-import type { CompanyTicketService, OpenTicket } from './contract.js';
+import type { EnqueueEvent, RecordAudit } from '../audit/contract.js';
+import type { CompanyTicketService, OpenTicket, TicketOnBehalf } from './contract.js';
 
 export interface CompanyTicketDeps {
   tickets: Tickets;
@@ -13,6 +13,9 @@ export interface CompanyTicketDeps {
   companyOwnsBooking: (companyId: string, bookingId: string) => Promise<boolean>;
   enqueue: EnqueueEvent;
   unitOfWork: UnitOfWork;
+  /** BACKEND-3 G7: solo para abrir a nombre de un responsable (bitácora y empresa del responsable; null si no existe). */
+  audit?: RecordAudit;
+  managerCompany?: (managerId: string) => Promise<string | null>;
 }
 
 /** Tickets de la empresa (CP4.5). La prioridad y el SLA los fija `openTicket` (D-38). */
@@ -20,8 +23,17 @@ export function createCompanyTicketService(deps: CompanyTicketDeps): CompanyTick
   const ticketNotFound = () => new NotFound('Ticket no encontrado', 'ticket_not_found');
 
   function ids(actor: ActorContext): { companyId: string; managerId: string } {
+    if (actor.role === 'administrador') throw new Forbidden('El administrador debe indicar a nombre de quién actúa', 'forbidden');
     if (!actor.companyId) throw new NotFound('Recurso no encontrado');
     return { companyId: actor.companyId, managerId: actor.profileId };
+  }
+
+  /** BACKEND-3 G7 (§3.1): el responsable a cuyo nombre abre el administrador, con su empresa; si no existe, 404. */
+  async function onBehalfIds(actor: ActorContext, onBehalf: TicketOnBehalf): Promise<{ companyId: string; managerId: string }> {
+    if (actor.role !== 'administrador') throw new Forbidden('Solo un administrador actúa a nombre de otro', 'forbidden');
+    const companyId = await deps.managerCompany?.(onBehalf.profileId);
+    if (!companyId) throw new NotFound('Responsable no encontrado', 'manager_not_found');
+    return { companyId, managerId: onBehalf.profileId };
   }
 
   async function owned(companyId: string, ticketId: string, tx?: Transaction) {
@@ -31,17 +43,26 @@ export function createCompanyTicketService(deps: CompanyTicketDeps): CompanyTick
   }
 
   return {
-    async open(actor, input) {
-      const { companyId, managerId } = ids(actor);
+    async open(actor, input, onBehalf) {
+      const { companyId, managerId } = onBehalf ? await onBehalfIds(actor, onBehalf) : ids(actor);
       if (input.bookingId && !(await deps.companyOwnsBooking(companyId, input.bookingId))) {
         throw new NotFound('Reserva no encontrada', 'booking_not_found');
       }
       return deps.unitOfWork.run(async (tx) => {
         const { ticketId } = await deps.openTicket({
           managerId, type: input.type, firstMessage: input.description, ...(input.bookingId ? { bookingId: input.bookingId } : {}),
+          ...(onBehalf ? { priority: onBehalf.priority, createdByAdmin: actor.profileId } : {}),
         }, tx);
         await deps.enqueue({ eventType: 'ticket_abierto', aggregate: 'ticket', aggregateId: ticketId }, tx);
-        return owned(companyId, ticketId, tx);
+        const detail = await owned(companyId, ticketId, tx);
+        if (onBehalf) {
+          if (!deps.audit) throw new Error('Falta la bitácora para abrir un ticket a nombre de un responsable');
+          await deps.audit({
+            actor, action: 'crear_ticket', entity: 'ticket_soporte', entityId: ticketId, reason: onBehalf.reason,
+            newValue: JSON.stringify({ tipo: input.type, prioridad: detail.priority, idResponsable: managerId, idEmpresa: companyId, idReserva: input.bookingId ?? null }),
+          }, tx);
+        }
+        return detail;
       });
     },
 

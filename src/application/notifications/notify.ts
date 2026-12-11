@@ -1,5 +1,5 @@
 import type { PushRecipient, DeliveryStatus, PushService } from '../../domain/notifications/ports.js';
-import type { NotificationRecipients, Notifications, Recipient } from '../../domain/notifications/repositories/notifications.js';
+import type { NoticeRecipients, NoticeTarget, NotificationRecipients, Notifications, Recipient } from '../../domain/notifications/repositories/notifications.js';
 import type { NotificationEvent, NotificationKind, NotificationPreferences } from '../../domain/notifications/repositories/preferences.js';
 import type { Logger } from '../../shared/log.js';
 import type { DomainEvent, Notify } from './contract.js';
@@ -7,6 +7,8 @@ import type { DomainEvent, Notify } from './contract.js';
 export interface NotifyDeps {
   notifications: Notifications;
   recipients: NotificationRecipients;
+  /** BACKEND-3 G7: sin él, un `aviso_administrador` no notifica a nadie. */
+  notices?: Pick<NoticeRecipients, 'noticeRecipients'>;
   preferences: Pick<NotificationPreferences, 'stored'>;
   push: PushService;
   logger: Logger;
@@ -17,6 +19,21 @@ interface Message {
   to: Recipient;
   title: string;
   body: string;
+  /** Texto de la bandeja si no es `body` (la tabla no tiene columna de título). */
+  inbox?: string;
+}
+
+/** BACKEND-3 G7: el destino de un aviso manual, tal como lo guarda la outbox; null si el payload no es válido. */
+function noticeTarget(p: Record<string, unknown>): NoticeTarget | null {
+  const id = typeof p.idDestino === 'string' ? p.idDestino : null;
+  switch (p.destino) {
+    case 'usuario': case 'responsable': case 'personal': case 'empresa':
+      return id ? { type: p.destino, id } : null;
+    case 'rol':
+      return p.rol === 'hogar' || p.rol === 'responsable' || p.rol === 'personal' ? { type: 'rol', role: p.rol } : null;
+    default:
+      return null;
+  }
 }
 
 /** Eventos cuyo agregado es una reserva: su aviso lleva `idReserva` para que la app abra la pantalla correcta (DC-13). */
@@ -113,13 +130,13 @@ export function createNotify(deps: NotifyDeps): Notify {
         return { event: e.eventType, messages: [household(b.householdId), ...managers(b.managerIds), ...staff].map((to) => ({ to, title: 'Reserva cancelada', body })) };
       }
       case 'reserva_reprogramada': {
-        // BACKEND-3 G6 (D-3): se avisa al hogar, a la empresa y al personal. El enum `tipo_evento_notificacion` no tiene
-        // un tipo propio (agregarlo exige una migración): el aviso se guarda como `reserva_confirmada` (Consultas para Randy).
+        // BACKEND-3 G6 (D-3): se avisa al hogar, a la empresa y al personal. Con M-023 (G8) el aviso tiene su propio tipo
+        // en `tipo_evento_notificacion`; antes se guardaba como `reserva_confirmada`.
         const b = await deps.recipients.booking(id);
         if (!b) return null;
         const previous = typeof e.payload.idPersonalAnterior === 'string' ? e.payload.idPersonalAnterior : null;
         const title = 'Reserva reprogramada';
-        return { event: 'reserva_confirmada', messages: [
+        return { event: 'reserva_reprogramada', messages: [
           { to: household(b.householdId), title, body: `Tu reserva ${b.code} cambió de fecha y hora. Revisa el nuevo horario en la app.` },
           ...managers(b.managerIds).map((to) => ({
             to, title, body: previous ? `La reserva ${b.code} se reprogramó y quedó sin personal: asigna de nuevo.` : `La reserva ${b.code} cambió de fecha y hora.`,
@@ -162,6 +179,15 @@ export function createNotify(deps: NotifyDeps): Notify {
         const what = e.aggregate === 'personal' ? 'un personal' : 'una empresa';
         return { event: e.eventType, messages: admins(ops).map((to) => ({ to, title: 'Verificación pendiente', body: `Hay documentos de ${what} pendientes de verificación.` })) };
       }
+      case 'aviso_administrador': {
+        // BACKEND-3 G7: el título y el mensaje los escribió el administrador; la bandeja guarda los dos juntos.
+        const target = noticeTarget(e.payload);
+        const title = typeof e.payload.titulo === 'string' ? e.payload.titulo : null;
+        const body = typeof e.payload.mensaje === 'string' ? e.payload.mensaje : null;
+        if (!target || !title || !body || !deps.notices) return null;
+        const to = await deps.notices.noticeRecipients(target);
+        return { event: 'aviso_administrador', messages: to.map((r) => ({ to: r, title, body, inbox: `${title}: ${body}` })) };
+      }
       default:
         // recepcion_confirmada, reembolso_requerido…: no son notificaciones de §7.3.
         return null;
@@ -177,7 +203,7 @@ export function createNotify(deps: NotifyDeps): Notify {
       if (m.to.type === 'usuario' && (await deps.preferences.stored(m.to.id))[plan.event as NotificationEvent] === false) muted.add(m.to.id);
     }
     for (const m of plan.messages) {
-      const id = await deps.notifications.insert({ recipient: m.to, event: plan.event, message: m.body });
+      const id = await deps.notifications.insert({ recipient: m.to, event: plan.event, message: m.inbox ?? m.body });
       let state: DeliveryStatus;
       if (m.to.type === 'usuario' && muted.has(m.to.id)) state = 'silenciado';
       else {

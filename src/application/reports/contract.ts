@@ -1,6 +1,6 @@
 import type { ActorContext } from '../../domain/identity/actor.js';
 import type { CountRow, IncomeReport, RatingTrendRow, ReportType } from '../../domain/reports/repositories/report-queries.js';
-export type { CountRow, IncomeReport, IncomeRow, RatingTrendRow, ReportType } from '../../domain/reports/repositories/report-queries.js';
+export type { AdjustmentTotals, CountRow, IncomeReport, IncomeRow, RatingTrendRow, ReportType } from '../../domain/reports/repositories/report-queries.js';
 export { REPORT_TYPES } from '../../domain/reports/repositories/report-queries.js';
 
 interface ReportBase {
