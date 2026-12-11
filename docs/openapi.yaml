@@ -4592,6 +4592,83 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+    post:
+      summary: Registrar una incidencia a nombre del personal asignado a la reserva, con sus mismas reglas (en camino o durante el servicio). Avisa a la empresa, a operaciones y a soporte (superadmin, operaciones y soporte; aal2)
+      tags:
+        - admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NuevaIncidenciaAdmin"
+            example:
+              idReserva: 00000000-0000-4000-8000-000000000001
+              tipo: acceso_denegado
+              descripcion: Nadie abre la puerta del edificio
+              motivo: El personal llamó porque no tiene datos
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "201":
+          description: Incidencia registrada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IncidenciaAdmin"
+        "400":
+          description: Datos inválidos o sin motivo (5 a 500 caracteres)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Nivel no permitido o sesión sin aal2
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Reserva no encontrada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: La reserva no tiene personal (staff_not_assigned) o no está en camino ni en ejecución (incident_not_allowed)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /admin/incidencias/{id}:
     patch:
       summary: Cambiar el estado de una incidencia (resuelta fija la fecha de resolución) (superadmin, operaciones y soporte; aal2)
@@ -4721,6 +4798,85 @@ paths:
                 $ref: "#/components/schemas/Error"
         "409":
           description: Algún pago no es liquidable (lista en detalles)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /admin/notificaciones:
+    post:
+      summary: "Aviso manual (aviso_administrador) a un hogar, responsable o personal, a los responsables activos de una empresa o a todas las cuentas activas de un rol. Se entrega por la outbox: bandeja y, si hay dispositivo, push (superadmin, operaciones y soporte; aal2)"
+      tags:
+        - admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AvisoAdmin"
+            example:
+              titulo: Mantenimiento
+              mensaje: La app estará en mantenimiento el domingo de 2 a 4 a. m.
+              destino: rol
+              rol: hogar
+              motivo: Aviso del mantenimiento programado
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "202":
+          description: Aviso en cola
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AvisoAdminEnviado"
+        "400":
+          description: Datos inválidos o sin motivo (5 a 500 caracteres)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Nivel no permitido o sesión sin aal2
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Cuenta o empresa no encontrada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
           content:
             application/json:
               schema:
@@ -5735,6 +5891,7 @@ paths:
               $ref: "#/components/schemas/ModerarResena"
             example:
               estado: oculta
+              motivo: Lenguaje ofensivo hacia el personal
       parameters:
         - name: X-Correlation-Id
           in: header
@@ -5750,7 +5907,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ResenaAdmin"
         "400":
-          description: Petición inválida
+          description: Datos inválidos o sin motivo (5 a 500 caracteres)
           content:
             application/json:
               schema:
@@ -7632,6 +7789,85 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+    post:
+      summary: Abrir un ticket a nombre de un hogar (idUsuario) o de un responsable (idResponsable), con la prioridad que elige el administrador; el SLA sale de sus horas. El asunto abre el primer mensaje. Avisa a soporte (ticket_abierto) (superadmin, operaciones y soporte; aal2)
+      tags:
+        - admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NuevoTicketAdmin"
+            example:
+              idUsuario: 00000000-0000-4000-8000-000000000001
+              tipo: cobro_incorrecto
+              prioridad: alta
+              asunto: Cobro doble
+              mensaje: "El hogar llamó: le cobraron dos veces la reserva"
+              motivo: El hogar no puede entrar a la app
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "201":
+          description: Ticket abierto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TicketAdmin"
+        "400":
+          description: Datos inválidos o sin motivo (5 a 500 caracteres)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Nivel no permitido o sesión sin aal2
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Hogar, responsable o reserva no encontrados
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /admin/tickets/{id}:
     get:
       summary: Un ticket con su hilo (superadmin, operaciones y soporte; aal2)
@@ -7677,6 +7913,81 @@ paths:
                 $ref: "#/components/schemas/Error"
         "409":
           description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    patch:
+      summary: Cambiar tipo y prioridad; recalcula el vencimiento del SLA desde la creación con las horas de la prioridad (superadmin, operaciones y soporte; aal2)
+      tags:
+        - admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CambioTicketAdmin"
+            example:
+              prioridad: alta
+              motivo: El cobro afecta a varias reservas
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "200":
+          description: Ticket
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TicketAdmin"
+        "400":
+          description: Datos inválidos o sin motivo (5 a 500 caracteres)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Nivel no permitido o sesión sin aal2
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Ticket no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: El ticket ya está resuelto
           content:
             application/json:
               schema:
@@ -7826,6 +8137,81 @@ paths:
                 $ref: "#/components/schemas/Error"
         "409":
           description: El ticket está resuelto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /admin/tickets/{id}/reabrir:
+    post:
+      summary: "Reabrir un ticket resuelto: vuelve a abierto (o en_proceso si tiene administrador asignado) y se borra la resolución; el SLA no cambia (superadmin, operaciones y soporte; aal2)"
+      tags:
+        - admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MotivoAdministrador"
+            example:
+              motivo: El hogar dice que el problema sigue
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "200":
+          description: Ticket reabierto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TicketAdmin"
+        "400":
+          description: Datos inválidos o sin motivo (5 a 500 caracteres)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Nivel no permitido o sesión sin aal2
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Ticket no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: El ticket no está resuelto (ticket_not_resolved)
           content:
             application/json:
               schema:
@@ -17142,6 +17528,83 @@ components:
           format: uuid
           pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
       additionalProperties: false
+    AvisoAdmin:
+      type: object
+      properties:
+        titulo:
+          type: string
+          minLength: 3
+          maxLength: 80
+        mensaje:
+          type: string
+          minLength: 3
+          maxLength: 500
+        destino:
+          type: string
+          enum:
+            - usuario
+            - responsable
+            - personal
+            - empresa
+            - rol
+          description: usuario (un hogar), responsable, personal, empresa (sus responsables activos) o rol (todas sus cuentas activas)
+        idDestino:
+          description: La cuenta o la empresa; no va con destino rol
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        rol:
+          description: Solo con destino rol
+          type: string
+          enum:
+            - hogar
+            - responsable
+            - personal
+        motivo:
+          type: string
+          minLength: 5
+          maxLength: 500
+          description: Por qué el administrador hace el cambio (5 a 500 caracteres); queda en la bitácora
+      required:
+        - titulo
+        - mensaje
+        - destino
+        - motivo
+      additionalProperties: false
+    AvisoAdminEnviado:
+      type: object
+      properties:
+        idAviso:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        destino:
+          type: string
+          enum:
+            - usuario
+            - responsable
+            - personal
+            - empresa
+            - rol
+        idDestino:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        rol:
+          type: string
+          enum:
+            - hogar
+            - responsable
+            - personal
+        estado:
+          type: string
+          const: en_cola
+          description: El worker lo entrega a cada destinatario (evento aviso_administrador)
+      required:
+        - idAviso
+        - destino
+        - estado
+      additionalProperties: false
     CambioCategoria:
       type: object
       properties:
@@ -17741,6 +18204,32 @@ components:
         principal:
           type: boolean
           const: true
+        motivo:
+          type: string
+          minLength: 5
+          maxLength: 500
+          description: Por qué el administrador hace el cambio (5 a 500 caracteres); queda en la bitácora
+      required:
+        - motivo
+      additionalProperties: false
+    CambioTicketAdmin:
+      type: object
+      properties:
+        tipo:
+          type: string
+          enum:
+            - problema_servicio
+            - cobro_incorrecto
+            - cancelacion
+            - calidad
+            - otro
+            - solicitud_categoria
+        prioridad:
+          type: string
+          enum:
+            - alta
+            - media
+            - baja
         motivo:
           type: string
           minLength: 5
@@ -18669,6 +19158,20 @@ components:
               - fechaDecision
               - documentos
             additionalProperties: false
+        banco:
+          type:
+            - string
+            - "null"
+        numeroCuentaEnmascarado:
+          description: Solo los últimos 4 dígitos (DEC-11); el número completo nunca sale de la API
+          type:
+            - string
+            - "null"
+        logoUrl:
+          description: URL firmada y temporal del logo
+          type:
+            - string
+            - "null"
       required:
         - idEmpresa
         - razonSocial
@@ -19776,8 +20279,14 @@ components:
           enum:
             - visible
             - oculta
+        motivo:
+          type: string
+          minLength: 5
+          maxLength: 500
+          description: Por qué el administrador hace el cambio (5 a 500 caracteres); queda en la bitácora
       required:
         - estado
+        - motivo
       additionalProperties: false
     MotivoAdministrador:
       type: object
@@ -20065,6 +20574,36 @@ components:
       required:
         - tipo
         - descripcion
+      additionalProperties: false
+    NuevaIncidenciaAdmin:
+      type: object
+      properties:
+        idReserva:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        tipo:
+          type: string
+          enum:
+            - acceso_denegado
+            - cliente_ausente
+            - condiciones_inseguras
+            - dano_material
+            - otro
+        descripcion:
+          type: string
+          minLength: 3
+          maxLength: 1000
+        motivo:
+          type: string
+          minLength: 5
+          maxLength: 500
+          description: Por qué el administrador hace el cambio (5 a 500 caracteres); queda en la bitácora
+      required:
+        - idReserva
+        - tipo
+        - descripcion
+        - motivo
       additionalProperties: false
     NuevaResena:
       type: object
@@ -20615,6 +21154,60 @@ components:
       required:
         - tipo
         - descripcion
+      additionalProperties: false
+    NuevoTicketAdmin:
+      type: object
+      properties:
+        idUsuario:
+          description: El hogar a cuyo nombre se abre
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        idResponsable:
+          description: El responsable de empresa a cuyo nombre se abre
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        idReserva:
+          description: Debe ser del hogar o de la empresa del responsable
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        tipo:
+          type: string
+          enum:
+            - problema_servicio
+            - cobro_incorrecto
+            - cancelacion
+            - calidad
+            - otro
+            - solicitud_categoria
+        prioridad:
+          type: string
+          enum:
+            - alta
+            - media
+            - baja
+          description: La elige el administrador; el SLA sale de sus horas
+        asunto:
+          type: string
+          minLength: 3
+          maxLength: 150
+        mensaje:
+          type: string
+          minLength: 1
+          maxLength: 4000
+        motivo:
+          type: string
+          minLength: 5
+          maxLength: 500
+          description: Por qué el administrador hace el cambio (5 a 500 caracteres); queda en la bitácora
+      required:
+        - tipo
+        - prioridad
+        - asunto
+        - mensaje
+        - motivo
       additionalProperties: false
     Observaciones:
       type: object
@@ -21172,6 +21765,7 @@ components:
                   - verificacion_pendiente
                   - reserva_requiere_revision
                   - ticket_sla_por_vencer
+                  - aviso_administrador
               mensaje:
                 type: string
               leida:

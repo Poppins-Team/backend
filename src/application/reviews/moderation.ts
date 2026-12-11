@@ -23,10 +23,14 @@ export function createReviewModerationService(deps: ReviewModerationDeps): Revie
       return { ...r, page: page.page, limit: page.limit };
     },
 
-    async moderate(actor, reviewId, state) {
+    async moderate(actor, reviewId, state, reason) {
       await deps.unitOfWork.run(async (tx) => {
-        if (!(await deps.reviews.moderate(reviewId, state, tx))) throw notFound();
-        await deps.audit({ actor, action: 'moderar_resena', entity: 'resena', entityId: reviewId, detail: { estado: state } }, tx);
+        const before = await deps.reviews.getForAdmin(reviewId, tx);
+        if (!before || !(await deps.reviews.moderate(reviewId, state, tx))) throw notFound();
+        await deps.audit({
+          actor, action: 'moderar_resena', entity: 'resena', entityId: reviewId, detail: { estado: state }, reason,
+          previousValue: JSON.stringify({ estadoModeracion: before.moderation }), newValue: JSON.stringify({ estadoModeracion: state }),
+        }, tx);
       });
       const review = await deps.reviews.getForAdmin(reviewId);
       if (!review) throw notFound();

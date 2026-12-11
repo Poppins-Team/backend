@@ -2,7 +2,7 @@ import { randomInt } from 'node:crypto';
 import type { Pool } from 'pg';
 import type { Transaction } from '../../../domain/common/unit-of-work.js';
 import type {
-  AdminTicketDetail, AdminTicketFilter, AdminTickets, AdminTicketSummary, NewTicket, TicketDetail, TicketMessage, TicketPriority, TicketAuthor, TicketSla, TicketSummary, Tickets, TicketState, TicketType,
+  AdminTicketChanges, AdminTicketDetail, AdminTicketFilter, AdminTickets, AdminTicketSummary, NewTicket, TicketDetail, TicketMessage, TicketPriority, TicketAuthor, TicketSla, TicketSummary, Tickets, TicketState, TicketType,
 } from '../../../domain/support/repositories/tickets.js';
 import { orderClause } from '../../../shared/list-query.js';
 import type { Mandate } from '../../../shared/mandate.js';
@@ -29,7 +29,7 @@ const OWNER_CONDITION = {
 } as const;
 type TicketOwner = keyof typeof OWNER_CONDITION;
 
-export class TicketsPg extends PgRepository implements Tickets, AdminTickets, TicketSla {
+export class TicketsPg extends PgRepository implements Tickets, AdminTickets, AdminTicketChanges, TicketSla {
   constructor(pool: Pool, private readonly newCode: () => string = ticketCode) {
     super(pool);
   }
@@ -62,11 +62,11 @@ export class TicketsPg extends PgRepository implements Tickets, AdminTickets, Ti
     for (let attempt = 0; attempt < 5; attempt++) {
       const code = this.newCode();
       const r = await this.query<{ id: string }>(tx,
-        `insert into public.ticket_soporte (id_usuario, id_responsable, id_reserva, codigo_ticket, tipo, prioridad, sla_vencimiento)
-         values ($1, $2, $3, $4, $5::public.tipo_ticket, $6::public.prioridad_ticket, $7)
+        `insert into public.ticket_soporte (id_usuario, id_responsable, id_reserva, codigo_ticket, tipo, prioridad, sla_vencimiento, creado_por_administrador)
+         values ($1, $2, $3, $4, $5::public.tipo_ticket, $6::public.prioridad_ticket, $7, $8)
          on conflict (codigo_ticket) do nothing
          returning id_ticket as id`,
-        [t.householdId ?? null, t.managerId ?? null, t.bookingId ?? null, code, t.type, t.priority, t.slaDue]);
+        [t.householdId ?? null, t.managerId ?? null, t.bookingId ?? null, code, t.type, t.priority, t.slaDue, t.createdByAdmin ?? null]);
       const ticketId = r.rows[0]?.id;
       if (!ticketId) continue;
       await this.query(tx,
@@ -238,6 +238,26 @@ export class TicketsPg extends PgRepository implements Tickets, AdminTickets, Ti
       [ticketId, adminId, content]);
     const row = r.rows[0]!;
     return { messageId: row.id_mensaje, author: 'soporte', content, createdAt: row.fecha_creacion };
+  }
+
+  async reopen(ticketId: string, tx: Transaction): Promise<void> {
+    await this.query(tx,
+      `update public.ticket_soporte
+          set estado_ticket = case when id_administrador is null then 'abierto'::public.estado_ticket else 'en_proceso'::public.estado_ticket end,
+              resolucion = null, fecha_resolucion = null
+        where id_ticket = $1`, [ticketId]);
+  }
+
+  async reclassify(ticketId: string, change: { type: TicketType; priority: TicketPriority; slaHours: number | null }, tx: Transaction): Promise<void> {
+    await this.query(tx,
+      `with nuevo as (
+         select case when $4::numeric is null then null else fecha_creacion + make_interval(secs => ($4::numeric * 3600)::double precision) end as sla
+           from public.ticket_soporte where id_ticket = $1)
+       update public.ticket_soporte t
+          set tipo = $2::public.tipo_ticket, prioridad = $3::public.prioridad_ticket, sla_vencimiento = nuevo.sla,
+              fecha_aviso_sla = case when t.sla_vencimiento is distinct from nuevo.sla then null else t.fecha_aviso_sla end
+         from nuevo
+        where t.id_ticket = $1`, [ticketId, change.type, change.priority, change.slaHours]);
   }
 
   async resolve(ticketId: string, resolution: string, tx: Transaction): Promise<void> {

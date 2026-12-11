@@ -1,4 +1,4 @@
-import type { AdminBookingQueryService, AdminBookingService, BookingCancellationService, BookingService, FieldOperationsService } from './bookings/contract.js';
+import type { AdminBookingQueryService, AdminBookingService, AdminIncidentService, BookingCancellationService, BookingService, FieldOperationsService } from './bookings/contract.js';
 import type { TrackingService } from './tracking/contract.js';
 import type { CertificationService, SettingsService } from './administration/contract.js';
 import type { ReviewModerationService, ReviewService } from './reviews/contract.js';
@@ -13,7 +13,7 @@ import type {
   AccountService, AdminAccountsService, AdminHouseholdsService, Authenticate, Authorize, CheckActiveSession, HouseholdDataService, ReverseGeocodingService, ProfileService, RegistrationService,
 } from './identity/contract.js';
 import type { AdminSupportService, CompanyTicketService, HouseholdTicketService } from './support/contract.js';
-import type { DeviceService, NotificationService, PreferencesService } from './notifications/contract.js';
+import type { AdminNoticeService, DeviceService, NotificationService, PreferencesService } from './notifications/contract.js';
 import type { AdminPaymentsService, CheckoutService, GatewaySimulator, PaymentHistoryService, PaymentMethodService } from './payments/contract.js';
 
 /** Agregado de contratos que recibe la capa de interfaces (lo arma `composition/container.ts`). */
@@ -46,6 +46,9 @@ export interface UseCases {
     households: AdminHouseholdsService;
     /** BACKEND-3 G4. */
     companies: AdminCompaniesService;
+    /** BACKEND-3 G7. */
+    incidents: AdminIncidentService;
+    notices: AdminNoticeService;
   };
   payments: { methods: PaymentMethodService; checkout: CheckoutService; history: PaymentHistoryService; simulator: GatewaySimulator };
   notifications: { preferences: PreferencesService; inbox: NotificationService; devices: DeviceService };

@@ -3,6 +3,7 @@ import type {
   AdminCompanyDetail, AdminCompanySummary, AdminStaffVerificationDetail, CertificationService, VerificationRecord,
 } from '../../../../application/administration/contract.js';
 import { NotFound } from '../../../../shared/errors.js';
+import { maskAccount } from '../company/company-controller.js';
 import { resourceId } from '../../params.js';
 import { getActor } from '../../request-context.js';
 import {
@@ -34,6 +35,10 @@ const toDetail = (c: AdminCompanyDetail) => ({
   responsables: c.managers.map((m) => ({ idResponsable: m.managerId, nombres: m.firstNames, apellidos: m.lastNames, correo: m.email, estado: m.accountStatus })),
   totalPersonal: c.staffCount,
   verificaciones: c.verifications.map((v) => ({ ...toRecord(v), documentos: toDocs(v.documents) })),
+  // BACKEND-3 G7 (adenda): solo en el detalle; el número de cuenta sale enmascarado (DEC-11).
+  ...(c.bank !== undefined ? { banco: c.bank } : {}),
+  ...(c.accountNumber !== undefined ? { numeroCuentaEnmascarado: maskAccount(c.accountNumber) } : {}),
+  ...(c.logoUrl !== undefined ? { logoUrl: c.logoUrl } : {}),
 });
 
 const toStaffVerification = (v: AdminStaffVerificationDetail) => ({

@@ -46,9 +46,11 @@ import {
 } from '../schemas/admin/payments.schema.js';
 import {
   assignTicketSchema, adminCancelBookingSchema, adminIncidentsQuerySchema, adminReviewsQuerySchema, adminTicketsQuerySchema,
-  incidentStatusSchema, adminIncidentSchema, moderateReviewSchema, adminIncidentsPageSchema, adminReviewsPageSchema,
+  incidentStatusSchema, adminIncidentSchema, moderateReviewBodySchema, adminIncidentsPageSchema, adminReviewsPageSchema,
   adminTicketsPageSchema, adminReviewSchema, adminCancelledBookingSchema, resolveTicketSchema, adminTicketSchema,
+  newAdminTicketBodySchema, ticketChangeBodySchema, newAdminIncidentBodySchema,
 } from '../schemas/admin/support.schema.js';
+import { adminNoticeBodySchema, adminNoticeSentSchema } from '../schemas/admin/notices.schema.js';
 import {
   addonSchema, adminAddonSchema, categoryChangeSchema, adminCategorySchema, auditLogQuerySchema, reportQuerySchema,
   adminAddonsListSchema, adminCategoriesListSchema, newCategorySchema, auditLogPageSchema, reportSchema,
@@ -683,6 +685,19 @@ const ADMIN_SUPPORT_ROUTES: readonly DocumentedRoute[] = [
   adminRoute('get', '/admin/tickets', 'Tickets por estado, prioridad y SLA (vencido o por vencer en 4 horas)', SUPPORT, [200, 'Página de tickets', adminTicketsPageSchema], {
     query: adminTicketsQuerySchema,
   }),
+  adminRoute('post', '/admin/tickets', 'Abrir un ticket a nombre de un hogar (idUsuario) o de un responsable (idResponsable), con la prioridad que elige el administrador; el SLA sale de sus horas. El asunto abre el primer mensaje. Avisa a soporte (ticket_abierto)', SUPPORT, [201, 'Ticket abierto', adminTicketSchema], {
+    body: newAdminTicketBodySchema,
+    example: { idUsuario: EXAMPLE_ID(1), tipo: 'cobro_incorrecto', prioridad: 'alta', asunto: 'Cobro doble', mensaje: 'El hogar llamó: le cobraron dos veces la reserva', motivo: 'El hogar no puede entrar a la app' },
+    responses: { ...withReason, 404: { description: 'Hogar, responsable o reserva no encontrados', schema: errorSchema } },
+  }),
+  adminRoute('post', '/admin/tickets/{id}/reabrir', 'Reabrir un ticket resuelto: vuelve a abierto (o en_proceso si tiene administrador asignado) y se borra la resolución; el SLA no cambia', SUPPORT, [200, 'Ticket reabierto', adminTicketSchema], {
+    body: adminReasonBodySchema, example: { motivo: 'El hogar dice que el problema sigue' },
+    responses: { ...withReason, ...ticketNotFound, ...conflict('El ticket no está resuelto (ticket_not_resolved)') },
+  }),
+  adminRoute('patch', '/admin/tickets/{id}', 'Cambiar tipo y prioridad; recalcula el vencimiento del SLA desde la creación con las horas de la prioridad', SUPPORT, [200, 'Ticket', adminTicketSchema], {
+    body: ticketChangeBodySchema, example: { prioridad: 'alta', motivo: 'El cobro afecta a varias reservas' },
+    responses: { ...withReason, ...ticketNotFound, ...conflict('El ticket ya está resuelto') },
+  }),
   adminRoute('get', '/admin/tickets/{id}', 'Un ticket con su hilo', SUPPORT, [200, 'Ticket', adminTicketSchema], { responses: ticketNotFound }),
   adminRoute('post', '/admin/tickets/{id}/asignar', 'Asignar el ticket (a quien llama si no se indica otro administrador): pasa a en_proceso', SUPPORT, [200, 'Ticket', adminTicketSchema], {
     body: assignTicketSchema, example: {}, responses: { ...ticketNotFound, ...conflict('El ticket está resuelto') },
@@ -699,10 +714,23 @@ const ADMIN_SUPPORT_ROUTES: readonly DocumentedRoute[] = [
     query: adminReviewsQuerySchema,
   }),
   adminRoute('post', '/admin/resenas/{id}/moderar', 'Moderar: oculta sale de la reputación y del perfil público; visible vuelve (M-004)', SUPPORT, [200, 'Reseña', adminReviewSchema], {
-    body: moderateReviewSchema, example: { estado: 'oculta' }, responses: { 404: { description: 'Reseña no encontrada', schema: errorSchema } },
+    body: moderateReviewBodySchema, example: { estado: 'oculta', motivo: 'Lenguaje ofensivo hacia el personal' },
+    responses: { ...withReason, 404: { description: 'Reseña no encontrada', schema: errorSchema } },
   }),
   adminRoute('get', '/admin/incidencias', 'Incidencias del personal por estado', SUPPORT, [200, 'Página de incidencias', adminIncidentsPageSchema], {
     query: adminIncidentsQuerySchema,
+  }),
+  adminRoute('post', '/admin/incidencias', 'Registrar una incidencia a nombre del personal asignado a la reserva, con sus mismas reglas (en camino o durante el servicio). Avisa a la empresa, a operaciones y a soporte', SUPPORT, [201, 'Incidencia registrada', adminIncidentSchema], {
+    body: newAdminIncidentBodySchema, example: { idReserva: EXAMPLE_ID(1), tipo: 'acceso_denegado', descripcion: 'Nadie abre la puerta del edificio', motivo: 'El personal llamó porque no tiene datos' },
+    responses: {
+      ...withReason, 404: { description: 'Reserva no encontrada', schema: errorSchema },
+      ...conflict('La reserva no tiene personal (staff_not_assigned) o no está en camino ni en ejecución (incident_not_allowed)'),
+    },
+  }),
+  adminRoute('post', '/admin/notificaciones', 'Aviso manual (aviso_administrador) a un hogar, responsable o personal, a los responsables activos de una empresa o a todas las cuentas activas de un rol. Se entrega por la outbox: bandeja y, si hay dispositivo, push', SUPPORT, [202, 'Aviso en cola', adminNoticeSentSchema], {
+    body: adminNoticeBodySchema,
+    example: { titulo: 'Mantenimiento', mensaje: 'La app estará en mantenimiento el domingo de 2 a 4 a. m.', destino: 'rol', rol: 'hogar', motivo: 'Aviso del mantenimiento programado' },
+    responses: { ...withReason, 404: { description: 'Cuenta o empresa no encontrada', schema: errorSchema } },
   }),
   adminRoute('patch', '/admin/incidencias/{id}', 'Cambiar el estado de una incidencia (resuelta fija la fecha de resolución)', SUPPORT, [200, 'Incidencia', adminIncidentSchema], {
     body: incidentStatusSchema, example: { estado: 'en_revision' }, responses: { 404: { description: 'Incidencia no encontrada', schema: errorSchema } },

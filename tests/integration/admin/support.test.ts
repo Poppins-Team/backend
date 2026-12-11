@@ -56,13 +56,13 @@ describe('soporte y moderación contra Supabase real', () => {
 
     const support = await run.factory.admin('soporte');
     const h = await bearer(support);
-    const hidden = await request(app).post(api(`/admin/resenas/${bad.reviewId}/moderar`)).set(h).send({ estado: 'oculta' });
+    const hidden = await request(app).post(api(`/admin/resenas/${bad.reviewId}/moderar`)).set(h).send({ estado: 'oculta', motivo: 'Lenguaje ofensivo' }); // BACKEND-3 G7: motivo obligatorio
     expect(hidden.status).toBe(200);
     expect(hidden.headers['content-type']).toMatch(/^application\/json/);
     expect(hidden.body).toMatchObject({ estadoModeracion: 'oculta', comentario: comment });
     expect(await reputation(company)).toEqual({ calificacion_promedio: '5.00', total_resenas: 1 });
 
-    expect((await request(app).post(api(`/admin/resenas/${bad.reviewId}/moderar`)).set(h).send({ estado: 'visible' })).status).toBe(200);
+    expect((await request(app).post(api(`/admin/resenas/${bad.reviewId}/moderar`)).set(h).send({ estado: 'visible', motivo: 'Revisada otra vez' })).status).toBe(200);
     expect(await reputation(company)).toEqual({ calificacion_promedio: '3.00', total_resenas: 2 });
     expect(await auditActions(support.profileId, bad.reviewId)).toEqual(['moderar_resena', 'moderar_resena']);
   }, 180_000);

@@ -8,8 +8,11 @@ export const NOTIFICATION_EVENTS = [
 ] as const;
 export type NotificationEvent = (typeof NOTIFICATION_EVENTS)[number];
 
-/** Avisos de operación (B4, M-016): van a responsables y administradores; el hogar no los configura. */
-export const OPERATIONAL_EVENTS = ['reserva_requiere_revision', 'ticket_sla_por_vencer'] as const;
+/**
+ * Avisos que el hogar no configura: los de operación (B4, M-016), que van a responsables y administradores, y el aviso
+ * manual del administrador (BACKEND-3 G7), que llega siempre.
+ */
+export const OPERATIONAL_EVENTS = ['reserva_requiere_revision', 'ticket_sla_por_vencer', 'aviso_administrador'] as const;
 export const NOTIFICATION_KINDS = [...NOTIFICATION_EVENTS, ...OPERATIONAL_EVENTS] as const;
 /** Todo lo que se guarda en `notificacion.tipo_evento_notificacion`. */
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];

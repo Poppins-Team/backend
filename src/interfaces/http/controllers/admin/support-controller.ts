@@ -1,5 +1,5 @@
 import type { RequestHandler } from 'express';
-import type { AdminBookingService } from '../../../../application/bookings/contract.js';
+import type { AdminBookingService, AdminIncidentService } from '../../../../application/bookings/contract.js';
 import type { ReviewModerationService, ReviewView } from '../../../../application/reviews/contract.js';
 import type {
   AdminIncident, AdminSupportService, AdminTicketDetail, AdminTicketSummary, TicketMessage,
@@ -8,7 +8,7 @@ import { resourceId } from '../../params.js';
 import { getActor, getAdminReason } from '../../request-context.js';
 import {
   assignTicketSchema, adminCancelBookingInputSchema, adminIncidentsQuerySchema, adminReviewsQuerySchema, adminTicketsQuerySchema,
-  incidentStatusSchema, moderateReviewSchema, resolveTicketSchema,
+  incidentStatusSchema, moderateReviewSchema, newAdminIncidentSchema, newAdminTicketSchema, reopenTicketSchema, resolveTicketSchema, ticketChangeSchema,
 } from '../../schemas/admin/support.schema.js';
 import { newMessageSchema } from '../../schemas/support/tickets.schema.js';
 import { parseBody, parseQuery } from '../../validation.js';
@@ -75,6 +75,33 @@ export const resolveTicketController: Support = (svc) => async (req, res) => {
   res.json(toTicket(await svc.resolveTicket(getActor(res), id, b.resolucion)));
 };
 
+/** BACKEND-3 G7: ticket a nombre de un hogar o de un responsable. */
+export const openTicketAdminController: Support = (svc) => async (req, res) => {
+  const b = parseBody(newAdminTicketSchema, req);
+  const common = { type: b.tipo, priority: b.prioridad, subject: b.asunto, message: b.mensaje, ...(b.idReserva ? { bookingId: b.idReserva } : {}) };
+  const owner = b.idUsuario !== undefined ? { householdId: b.idUsuario } : { managerId: b.idResponsable ?? '' };
+  res.status(201).json(toTicket(await svc.openTicket(getActor(res), { ...owner, ...common }, getAdminReason(res))));
+};
+
+export const reopenTicketController: Support = (svc) => async (req, res) => {
+  const id = resourceId(req);
+  parseBody(reopenTicketSchema, req);
+  res.json(toTicket(await svc.reopenTicket(getActor(res), id, getAdminReason(res))));
+};
+
+export const updateTicketAdminController: Support = (svc) => async (req, res) => {
+  const id = resourceId(req);
+  const b = parseBody(ticketChangeSchema, req);
+  const change = { ...(b.tipo ? { type: b.tipo } : {}), ...(b.prioridad ? { priority: b.prioridad } : {}) };
+  res.json(toTicket(await svc.updateTicket(getActor(res), id, change, getAdminReason(res))));
+};
+
+/** BACKEND-3 G7: incidencia a nombre del personal de la reserva. */
+export const createIncidentAdminController = (svc: AdminIncidentService): RequestHandler => async (req, res) => {
+  const b = parseBody(newAdminIncidentSchema, req);
+  res.status(201).json(toIncident(await svc.create(getActor(res), { bookingId: b.idReserva, type: b.tipo, description: b.descripcion }, getAdminReason(res))));
+};
+
 export const listIncidentsAdminController: Support = (svc) => async (req, res) => {
   const q = parseQuery(adminIncidentsQuerySchema, req);
   const p = await svc.listIncidents(getActor(res), {
@@ -107,7 +134,7 @@ export const listReviewsAdminController: Moderation = (svc) => async (req, res) 
 export const moderateReviewController: Moderation = (svc) => async (req, res) => {
   const id = resourceId(req);
   const b = parseBody(moderateReviewSchema, req);
-  res.json(toReview(await svc.moderate(getActor(res), id, b.estado)));
+  res.json(toReview(await svc.moderate(getActor(res), id, b.estado, getAdminReason(res))));
 };
 
 export const cancelBookingAdminController = (svc: AdminBookingService): RequestHandler => async (req, res) => {

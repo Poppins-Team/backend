@@ -5,7 +5,8 @@ import type { FileStorage } from '../../domain/common/file-storage.js';
 import type { Transaction, UnitOfWork } from '../../domain/common/unit-of-work.js';
 import { Conflict, ValidationError, NotFound } from '../../shared/errors.js';
 import { normalizePagination } from '../../shared/pagination.js';
-import type { EnqueueEvent } from '../audit/contract.js';
+import type { EnqueueEvent, RecordAudit } from '../audit/contract.js';
+import { ownerOf } from '../../domain/administration/on-behalf.js';
 import type { StaffIncidentRecords } from '../support/contract.js';
 import type { RecordTrackingEvents } from '../tracking/contract.js';
 import { MAX_EVIDENCE_PHOTOS, MIN_EVIDENCE_PHOTOS, type FieldOperationsService, type StaffAssignmentView } from './contract.js';
@@ -19,6 +20,8 @@ export interface FieldOperationsDeps {
   enqueue: EnqueueEvent;
   unitOfWork: UnitOfWork;
   newId?: () => string;
+  /** BACKEND-3 G7: solo para registrar una incidencia a nombre del personal. */
+  audit?: RecordAudit;
 }
 
 const EVIDENCE_BUCKET = 'evidencias' as const;
@@ -169,15 +172,25 @@ export function createFieldOperationsService(deps: FieldOperationsDeps): FieldOp
       return reload(staffId, bookingId);
     },
 
-    async reportIncident(actor, bookingId, input) {
-      const staffId = actor.profileId;
+    async reportIncident(actor, bookingId, input, onBehalf) {
+      // BACKEND-3 G7 (§3.1): el administrador la registra a nombre del personal de la reserva, con las mismas reglas.
+      const staffId = ownerOf(actor, onBehalf);
       const incidentId = await deps.unitOfWork.run(async (tx) => {
         const b = await locked(staffId, bookingId, tx);
         if (!INCIDENT_STATES.has(b.state)) {
           throw notAllowed('Una incidencia se reporta en camino o durante el servicio', 'incident_not_allowed');
         }
-        const id = await deps.incidents.open({ bookingId, staffId, type: input.type, description: input.description }, tx);
+        const id = await deps.incidents.open({
+          bookingId, staffId, type: input.type, description: input.description, ...(onBehalf ? { createdByAdmin: actor.profileId } : {}),
+        }, tx);
         await deps.enqueue({ eventType: 'incidencia_reportada', aggregate: 'incidencia', aggregateId: id, payload: { idReserva: bookingId, tipo: input.type } }, tx);
+        if (onBehalf) {
+          if (!deps.audit) throw new Error('Falta la bitácora para registrar una incidencia a nombre del personal');
+          await deps.audit({
+            actor, action: 'crear_incidencia', entity: 'incidencia', entityId: id, reason: onBehalf.reason,
+            newValue: JSON.stringify({ idReserva: bookingId, idPersonal: staffId, tipo: input.type }),
+          }, tx);
+        }
         return id;
       });
       const incident = await deps.incidents.getForStaff(staffId, incidentId);
