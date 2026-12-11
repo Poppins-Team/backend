@@ -13,7 +13,8 @@ import { route, type RouteDefinition } from '../route.js';
 
 /**
  * Administración: personal de las empresas (BACKEND-3 G5). Las escrituras piden `manage_staff` (superadmin y
- * operaciones) con `aal2`, sesión real y motivo; las lecturas, `view_companies`, como las demás de la empresa (G4).
+ * operaciones) con `aal2`, sesión real y motivo; las lecturas, `view_accounts` (superadmin, operaciones y soporte:
+ * adenda de G8, para que finanzas no lea los datos del personal).
  * Usan los mismos controladores y casos de uso que la empresa (§3.1): la cuenta nace sin contraseña (D-1) y el
  * personal, pendiente de verificación. Suspender, reactivar, borrar y cambiar credenciales siguen por /admin/cuentas.
  */
@@ -22,7 +23,7 @@ export function adminStaffRoutes(cases: UseCases): RouteDefinition[] {
   const team = cases.company.team;
   const c = adminStaffController(svc, team);
   const roles = ['administrador'] as const;
-  const view = levelsFor('view_companies');
+  const view = levelsFor('view_accounts');
   const write = adminWrite('manage_staff');
   const staff = adminStaffScope(svc);
   return [

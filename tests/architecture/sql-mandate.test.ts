@@ -19,7 +19,7 @@ beforeEach(() => {
 });
 
 describe('mandato-sql', () => {
-  it('PR-11-004 · el mapa de dueños cubre exactamente las 34 tablas del esquema, las de public que crean las migraciones (sector, BACKEND-3) y las 7 de interno [A3]', () => {
+  it('PR-11-004 · el mapa de dueños cubre exactamente las 34 tablas del esquema, las de public que crean las migraciones (sector y ajuste_financiero, BACKEND-3) y las 7 de interno [A3]', () => {
     expect(sqlSchema, 'no se pudo leer db/reference/poppins_schema.sql').not.toBe('');
 
     const tablesSchema = extractSchemaTables(sqlSchema);
@@ -27,11 +27,11 @@ describe('mandato-sql', () => {
     const keysWithInternal = Object.keys(TABLE_OWNERS).filter(k => k.startsWith('interno.')).sort();
 
     expect(tablesSchema).toHaveLength(34);
-    // Tablas de public que agregan las migraciones (BACKEND-3: M-022 sector).
+    // Tablas de public que agregan las migraciones (BACKEND-3: M-022 sector, M-023 ajuste_financiero).
     const migrationsDir = path.resolve(ROOT, 'db/migrations');
     const fromMigrations = fs.readdirSync(migrationsDir).filter((f) => f.endsWith('.sql'))
       .flatMap((f) => [...fs.readFileSync(path.join(migrationsDir, f), 'utf8').matchAll(/create table if not exists public\.(\w+)/g)].map((m) => m[1]!));
-    expect(fromMigrations).toEqual(['sector']);
+    expect(fromMigrations).toEqual(['sector', 'ajuste_financiero']);
     expect(keysWithoutInternal).toEqual([...tablesSchema, ...fromMigrations].sort());
     expect(keysWithInternal).toEqual(['interno.consentimiento', 'interno.dispositivo', 'interno.idempotencia', 'interno.intento_pago', 'interno.outbox', 'interno.parametro', 'interno.pasarela_simulada'].sort());
 

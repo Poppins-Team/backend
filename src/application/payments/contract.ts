@@ -5,6 +5,8 @@ import type { HouseholdPayment } from '../../domain/payments/repositories/paymen
 import type { CardBrand, PaymentMethod, PaymentMethodType } from '../../domain/payments/repositories/payment-methods.js';
 import type { AttemptResult, PaymentView } from '../../domain/payments/repositories/payments.js';
 import type { AdminPaymentDetail, AdminPaymentFilter, AdminPaymentSummary, PendingRefund } from '../../domain/payments/repositories/admin-payments.js';
+import type { Adjustment, AdjustmentFilter, AdjustmentKind } from '../../domain/payments/repositories/adjustments.js';
+export type { Adjustment, AdjustmentFilter, AdjustmentKind };
 export type { PaymentMethod, PaymentMethodType };
 export { CARD_BRANDS, PAYMENT_METHOD_TYPES, type CardBrand } from '../../domain/payments/repositories/payment-methods.js';
 
@@ -104,6 +106,27 @@ export interface ReconciliationReport {
   /** true si el día tenía más pagos que el máximo revisado por consulta. */
   truncated: boolean;
   differences: ReconciliationDifference[];
+  /** BACKEND-3 G8: los ajustes creados ese día, aparte (no pasan por la pasarela ni cuentan en `reviewed`). */
+  adjustments?: Adjustment[];
+}
+
+/** BACKEND-3 G8: lo que se le paga a una empresa en una liquidación. */
+export interface SettlementCompany {
+  companyId: string;
+  /** Pagos de la empresa liquidados en esta liquidación. */
+  payments: number;
+  paymentsNetCents: number;
+  chargesCents: number;
+  creditsCents: number;
+  /** Neto de los pagos − cargos + abonos; puede ser negativo (la empresa queda debiendo). */
+  totalCents: number;
+}
+
+export interface SettlementResult {
+  settled: number;
+  /** BACKEND-3 G8: los ajustes pendientes de las empresas de esos pagos, liquidados con ellos. */
+  adjustments: Adjustment[];
+  companies: SettlementCompany[];
 }
 
 /**
@@ -116,11 +139,33 @@ export interface AdminPaymentsService {
   /** Reembolso parcial o total contra la pasarela; el acumulado nunca supera lo cobrado (409). */
   refund(actor: ActorContext, paymentId: string, input: { amountCents: number; reason: string }): Promise<AdminPaymentDetail>;
   pendingRefunds(actor: ActorContext, q: { page?: number; limit?: number }): Promise<{ items: PendingRefund[]; page: number; limit: number; total: number }>;
-  /** Solo pagos aprobados de reservas completadas y por liquidar; si alguno no lo es, 409 y no se liquida ninguno. */
-  settle(actor: ActorContext, paymentIds: readonly string[]): Promise<{ settled: number }>;
+  /**
+   * Solo pagos aprobados de reservas completadas y por liquidar; si alguno no lo es, 409 y no se liquida ninguno.
+   * BACKEND-3 G8: también liquida los ajustes pendientes (sin anular) de las empresas de esos pagos.
+   */
+  settle(actor: ActorContext, paymentIds: readonly string[]): Promise<SettlementResult>;
   reconcile(actor: ActorContext, day: string): Promise<ReconciliationReport>;
   /** Comisión propia de la empresa (porcentaje) o null para volver a la general (D-26). */
   setCommission(actor: ActorContext, companyId: string, rate: number | null): Promise<{ companyId: string; commissionRate: number | null }>;
+}
+
+export interface NewAdjustmentInput {
+  companyId: string;
+  /** Si se da, la reserva debe ser de esa empresa. */
+  bookingId?: string;
+  kind: AdjustmentKind;
+  amountCents: number;
+}
+
+/**
+ * Ajustes de dinero (BACKEND-3 G8, `finance_adjustments`: superadmin y finanzas). Corrigen lo que ya ocurrió sin
+ * editarlo (§3.5): un cargo descuenta del neto de la empresa y un abono lo suma, en su siguiente liquidación. El motivo
+ * del administrador queda en el ajuste y en la bitácora. Uno no liquidado se anula; uno liquidado no (409).
+ */
+export interface AdminAdjustmentsService {
+  create(actor: ActorContext, input: NewAdjustmentInput, reason: string): Promise<Adjustment>;
+  list(actor: ActorContext, q: AdjustmentFilter & { page?: number; limit?: number }): Promise<{ items: Adjustment[]; page: number; limit: number; total: number }>;
+  void(actor: ActorContext, adjustmentId: string, reason: string): Promise<Adjustment>;
 }
 
 /** Máximo de pagos que revisa una conciliación (cada uno es una consulta a la pasarela). */

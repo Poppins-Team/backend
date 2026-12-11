@@ -44,6 +44,13 @@ const ANNEX_B_WRITES: readonly RegExp[] = [
   /^\/admin\/personal\//,
   // G6: crear, asignar, reasignar, reprogramar, resolver la revisión, editar y cancelar reservas.
   /^\/admin\/reservas(\/|$)/,
+  // G7: crear, reabrir y editar tickets; crear incidencias; moderar reseñas; avisos manuales.
+  /^\/admin\/tickets(\/:id(\/reabrir)?)?$/,
+  /^\/admin\/incidencias$/,
+  /^\/admin\/resenas\/:id\/moderar$/,
+  /^\/admin\/notificaciones$/,
+  // G8: crear y anular ajustes de dinero.
+  /^\/admin\/ajustes(\/:id\/anular)?$/,
 ];
 
 describe('PB-31 · escrituras del administrador con motivo', () => {

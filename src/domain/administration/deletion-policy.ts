@@ -19,8 +19,11 @@ export interface DeletionRule {
 }
 
 export const DELETION_RULES = {
-  /** Una empresa con reservas, cupos o verificaciones se suspende (sus pagos y tickets cuelgan de las reservas). */
-  empresa: { history: ['reserva', 'cupo', 'verificacion_empresa'], instead: 'suspender' },
+  /**
+   * Una empresa con reservas, cupos, verificaciones o ajustes de dinero (G8) se suspende (sus pagos y tickets cuelgan
+   * de las reservas).
+   */
+  empresa: { history: ['reserva', 'cupo', 'verificacion_empresa', 'ajuste_financiero'], instead: 'suspender' },
   /** G2: un sector que usa una zona o una dirección se desactiva (deja de salir en la lista pública). */
   sector: { history: ['zona_empresa', 'direccion'], instead: 'desactivar' },
 } as const satisfies Record<string, DeletionRule>;

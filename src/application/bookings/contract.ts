@@ -5,7 +5,7 @@ import type { ActiveBooking } from '../../domain/bookings/repositories/booking-l
 import type { OnBehalf } from '../../domain/administration/on-behalf.js';
 import type { Transaction } from '../../domain/common/unit-of-work.js';
 import type { ActorContext } from '../../domain/identity/actor.js';
-import type { Incident, IncidentState, IncidentType } from '../support/contract.js';
+import type { AdminIncident, Incident, IncidentState, IncidentType } from '../support/contract.js';
 export type { BookingDetail, BookingState, BookingSummary, StaffAssignmentSummary };
 export { BOOKING_STATES } from '../../domain/bookings/repositories/bookings.js';
 
@@ -63,6 +63,11 @@ export interface StaffAssignmentView extends Omit<StaffAssignmentDetail, 'eviden
   evidenceUrls: string[];
 }
 
+/** BACKEND-3 G7: incidencias que registra el administrador a nombre del personal de una reserva. */
+export interface AdminIncidentService {
+  create(actor: ActorContext, input: { bookingId: string } & IncidentInput, reason: string): Promise<AdminIncident>;
+}
+
 /** Lo que reporta el personal en campo. */
 export interface IncidentInput {
   type: IncidentType;
@@ -84,7 +89,8 @@ export interface FieldOperationsService {
   startCleaning(actor: ActorContext, bookingId: string): Promise<StaffAssignmentView>;
   /** 1 a 4 fotos (JPG o PNG, sin EXIF) y notas de cierre opcionales. */
   complete(actor: ActorContext, bookingId: string, input: { closingNotes: string | null; photos: readonly Buffer[] }): Promise<StaffAssignmentView>;
-  reportIncident(actor: ActorContext, bookingId: string, input: IncidentInput): Promise<Incident>;
+  /** Con `onBehalf` (BACKEND-3 G7, solo un administrador): a nombre de ese personal, que debe ser el de la reserva. */
+  reportIncident(actor: ActorContext, bookingId: string, input: IncidentInput, onBehalf?: OnBehalf): Promise<Incident>;
   listIncidents(actor: ActorContext, filter: { state?: IncidentState; page?: number; limit?: number }): Promise<{ items: Incident[]; page: number; limit: number; total: number }>;
 }
 

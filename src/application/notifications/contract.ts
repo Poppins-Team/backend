@@ -1,5 +1,5 @@
 import type { ActorContext } from '../../domain/identity/actor.js';
-import type { NotificationRecord } from '../../domain/notifications/repositories/notifications.js';
+import type { NoticeTarget, NotificationRecord } from '../../domain/notifications/repositories/notifications.js';
 import type { NotificationEvent } from '../../domain/notifications/repositories/preferences.js';
 import type { DevicePlatform } from '../../domain/notifications/repositories/devices.js';
 export type { NotificationEvent };
@@ -16,7 +16,16 @@ export interface PreferencesService {
   update(actor: ActorContext, changes: readonly PreferenceView[]): Promise<PreferenceView[]>;
 }
 
-export type { NotificationRecord } from '../../domain/notifications/repositories/notifications.js';
+export type { NoticeTarget, NotificationRecord } from '../../domain/notifications/repositories/notifications.js';
+
+/**
+ * BACKEND-3 G7 (`send_notifications`): aviso manual del administrador a una cuenta, a los responsables de una empresa o
+ * a todas las cuentas activas de un rol. Se entrega por la outbox (evento `aviso_administrador`); una cuenta o empresa
+ * inexistente es 404.
+ */
+export interface AdminNoticeService {
+  send(actor: ActorContext, input: { title: string; message: string; target: NoticeTarget }, reason: string): Promise<{ noticeId: string; target: NoticeTarget }>;
+}
 
 /** Un evento de la outbox, tal como lo entrega el worker (CP7.2). */
 export interface DomainEvent {

@@ -20,7 +20,7 @@ const paging = (q: { page?: number; limit?: number }) =>
   normalizePagination({ ...(q.page !== undefined ? { page: q.page } : {}), ...(q.limit !== undefined ? { limit: q.limit } : {}) });
 
 /** Soporte para la administración (CP6.4). Un ticket resuelto ya no se asigna, no se responde ni se vuelve a resolver (409). */
-export function createAdminSupportService(deps: AdminSupportDeps): AdminSupportService {
+export function createAdminSupportService(deps: AdminSupportDeps): Omit<AdminSupportService, 'openTicket' | 'reopenTicket' | 'updateTicket'> {
   const ticketNotFound = () => new NotFound('Ticket no encontrado', 'ticket_not_found');
   const resolved = () => new Conflict('El ticket ya está resuelto', 'ticket_resolved');
 

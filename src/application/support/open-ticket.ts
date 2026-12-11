@@ -9,7 +9,8 @@ import type { OpenTicket } from './contract.js';
  */
 export function createOpenTicket(deps: { tickets: Tickets; clock: Clock; settings: SettingsProvider }): OpenTicket {
   return async (input, tx) => {
-    const priority = TICKET_PRIORITY[input.type];
+    // BACKEND-3 G7: el administrador que abre el ticket a nombre de otro elige la prioridad.
+    const priority = input.priority ?? TICKET_PRIORITY[input.type];
     const hours = (await deps.settings.current()).slaHours[priority];
     const slaDue = hours === undefined ? null : new Date(deps.clock.now().getTime() + hours * 3_600_000);
     return deps.tickets.open({
@@ -17,6 +18,7 @@ export function createOpenTicket(deps: { tickets: Tickets; clock: Clock; setting
       ...(input.managerId ? { managerId: input.managerId } : {}),
       ...(input.bookingId ? { bookingId: input.bookingId } : {}),
       type: input.type, priority, slaDue, firstMessage: input.firstMessage,
+      ...(input.createdByAdmin ? { createdByAdmin: input.createdByAdmin } : {}),
     }, tx);
   };
 }

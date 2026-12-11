@@ -57,7 +57,7 @@ function service() {
       },
       lockForSettlement: async (ids) => ids.filter((id) => payments.has(id)).map((id) => {
         const p = payments.get(id)!;
-        return { paymentId: id, state: p.state, settlementState: p.settlement, bookingState: p.bookingState };
+        return { paymentId: id, state: p.state, settlementState: p.settlement, bookingState: p.bookingState, companyId: 'e-1', netCents: p.net ?? p.charged };
       }),
       markSettled: async (ids) => { for (const id of ids) payments.get(id)!.settlement = 'liquidada'; },
     },
@@ -155,7 +155,10 @@ describe('pagos para la administración', () => {
     const mixed = await service().settle(finance, ['p-1', 'p-2', 'p-x']).catch((e: { code: string; detalles: unknown }) => e);
     expect(mixed).toMatchObject({ code: 'payments_not_settleable', details: { idsPago: ['p-2', 'p-x'] } });
     expect(payments.get('p-1')!.settlement).toBe('por_liquidar');
-    expect(await service().settle(finance, ['p-1', 'p-1'])).toEqual({ settled: 1 });
+    expect(await service().settle(finance, ['p-1', 'p-1'])).toEqual({
+      settled: 1, adjustments: [],
+      companies: [{ companyId: 'e-1', payments: 1, paymentsNetCents: 100_000, chargesCents: 0, creditsCents: 0, totalCents: 100_000 }],
+    });
     expect(payments.get('p-1')!.settlement).toBe('liquidada');
     expect(audits.map((a) => [a.action, a.entityId])).toEqual([['liquidar_pago', 'p-1']]);
     expect(await codeOf(service().settle(finance, ['p-1']))).toBe('409:payments_not_settleable');

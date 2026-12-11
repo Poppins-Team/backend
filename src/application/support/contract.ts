@@ -1,7 +1,7 @@
 import type { Transaction } from '../../domain/common/unit-of-work.js';
 import type { ActorContext } from '../../domain/identity/actor.js';
 import type {
-  AdminTicketDetail, AdminTicketFilter, AdminTicketSummary, TicketAuthor, TicketDetail, TicketMessage, TicketSummary, TicketType,
+  AdminTicketDetail, AdminTicketFilter, AdminTicketSummary, TicketAuthor, TicketDetail, TicketMessage, TicketPriority, TicketSummary, TicketType,
 } from '../../domain/support/repositories/tickets.js';
 import type { AdminIncident, AdminIncidentFilter, IncidentState } from '../../domain/support/repositories/incidents.js';
 export type { TicketAuthor, TicketDetail, TicketMessage, TicketSummary, TicketType };
@@ -16,6 +16,20 @@ export interface OpenTicketInput {
   bookingId?: string;
   type: TicketType;
   firstMessage: string;
+  /** BACKEND-3 G7: solo cuando lo abre un administrador; sin ella, la prioridad sale del tipo (D-38). */
+  priority?: TicketPriority;
+  /** BACKEND-3 G7 (M-021): el administrador que lo abre a nombre del hogar o del responsable. */
+  createdByAdmin?: string;
+}
+
+/**
+ * BACKEND-3 G7 (§3.1): el administrador abre el ticket con el mismo caso de uso que el hogar o el responsable.
+ * `profileId` es el hogar o el responsable a cuyo nombre actúa; `reason` va a la bitácora y `priority` la elige él.
+ */
+export interface TicketOnBehalf {
+  profileId: string;
+  reason: string;
+  priority: TicketPriority;
 }
 
 /** Contrato del módulo support: abre un ticket; la prioridad y el SLA lo fija el servidor (D-38). */
@@ -26,7 +40,8 @@ export type OpenTicket = (input: OpenTicketInput, tx: Transaction) => Promise<{ 
  * es 404 (RS-07).
  */
 export interface CompanyTicketService {
-  open(actor: ActorContext, input: { type: TicketType; bookingId?: string; description: string }): Promise<TicketDetail>;
+  /** Con `onBehalf` (solo un administrador): a nombre de ese responsable; su reserva debe ser de la empresa del responsable. */
+  open(actor: ActorContext, input: { type: TicketType; bookingId?: string; description: string }, onBehalf?: TicketOnBehalf): Promise<TicketDetail>;
   list(actor: ActorContext, page: { page?: number; limit?: number }): Promise<{ items: TicketSummary[]; total: number; page: number; limit: number }>;
   get(actor: ActorContext, ticketId: string): Promise<TicketDetail>;
   addMessage(actor: ActorContext, ticketId: string, content: string): Promise<TicketMessage>;
@@ -39,9 +54,13 @@ export interface CompanyTicketService {
 export type { Incident, IncidentState, IncidentType, Incidents as StaffIncidentRecords } from '../../domain/support/repositories/incidents.js';
 export { INCIDENT_STATES, INCIDENT_TYPES } from '../../domain/support/repositories/incidents.js';
 
+/** Quien llama: el hogar (las pruebas unitarias solo dan el perfil) o, con `onBehalf`, un administrador. */
+export type TicketActor = Pick<ActorContext, 'profileId'> & Partial<ActorContext>;
+
 /** Tickets del hogar (CP3.5, RF-13). La prioridad y el SLA los fija el servidor (D-38). */
 export interface HouseholdTicketService {
-  open(actor: { profileId: string }, input: { type: TicketType; bookingId?: string; description: string }): Promise<TicketDetail>;
+  /** Con `onBehalf` (solo un administrador): a nombre de ese hogar. */
+  open(actor: TicketActor, input: { type: TicketType; bookingId?: string; description: string }, onBehalf?: TicketOnBehalf): Promise<TicketDetail>;
   list(actor: { profileId: string }, page: { page?: number; limit?: number }): Promise<{ items: TicketSummary[]; total: number; page: number; limit: number }>;
   get(actor: { profileId: string }, ticketId: string): Promise<TicketDetail>;
   addMessage(actor: { profileId: string }, ticketId: string, content: string): Promise<TicketMessage>;
@@ -73,4 +92,19 @@ export interface AdminSupportService {
   resolveTicket(actor: ActorContext, ticketId: string, resolution: string): Promise<AdminTicketDetail>;
   listIncidents(actor: ActorContext, q: AdminIncidentFilter & { page?: number; limit?: number }): Promise<{ items: AdminIncident[]; page: number; limit: number; total: number }>;
   setIncidentState(actor: ActorContext, incidentId: string, state: IncidentState): Promise<AdminIncident>;
+  /** BACKEND-3 G7: abre un ticket a nombre de un hogar o de un responsable, con la prioridad que se indique. */
+  openTicket(actor: ActorContext, input: AdminTicketInput, reason: string): Promise<AdminTicketDetail>;
+  /** BACKEND-3 G7: un ticket resuelto vuelve a abrirse; otro estado es 409 `ticket_not_resolved`. */
+  reopenTicket(actor: ActorContext, ticketId: string, reason: string): Promise<AdminTicketDetail>;
+  /** BACKEND-3 G7: tipo y prioridad; recalcula `sla_vencimiento` con las horas de la prioridad. Resuelto: 409. */
+  updateTicket(actor: ActorContext, ticketId: string, change: { type?: TicketType; priority?: TicketPriority }, reason: string): Promise<AdminTicketDetail>;
 }
+
+/** BACKEND-3 G7: exactamente uno de `householdId` y `managerId`; la reserva, si viene, debe ser de ese hogar o de esa empresa. */
+export type AdminTicketInput = ({ householdId: string; managerId?: undefined } | { householdId?: undefined; managerId: string }) & {
+  bookingId?: string;
+  type: TicketType;
+  priority: TicketPriority;
+  subject: string;
+  message: string;
+};

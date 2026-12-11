@@ -22,7 +22,8 @@ export interface Incident {
 
 /** Incidencias que reporta el personal en campo (módulo support, mandato **LE**). */
 export interface Incidents {
-  open(input: { bookingId: string; staffId: string; type: IncidentType; description: string | null }, tx: Transaction): Promise<string>;
+  /** `createdByAdmin` (BACKEND-3 G7, M-021): el administrador que la registró a nombre del personal. */
+  open(input: { bookingId: string; staffId: string; type: IncidentType; description: string | null; createdByAdmin?: string }, tx: Transaction): Promise<string>;
   /** Solo las del personal (RS-07). */
   listForStaff(staffId: string, filter: { state?: IncidentState }, page: { limit: number; offset: number }): Promise<{ items: Incident[]; total: number }>;
   getForStaff(staffId: string, incidentId: string, tx?: Transaction): Promise<Incident | null>;

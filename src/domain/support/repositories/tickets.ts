@@ -53,6 +53,8 @@ export interface NewTicket {
   slaDue: Date | null;
   /** Primer mensaje, del mismo autor. */
   firstMessage: string;
+  /** BACKEND-3 G7 (M-021): el administrador que lo abrió a nombre del hogar o del responsable. */
+  createdByAdmin?: string;
 }
 
 /** Tickets de soporte (módulo support, mandato **LE**). */
@@ -100,6 +102,20 @@ export interface AdminTickets {
   resolve(ticketId: string, resolution: string, tx: Transaction): Promise<void>;
   /** BACKEND-3 G6 (D-2, D-3): quién abrió el ticket (el hogar, o la empresa de su responsable) y de qué reserva es. */
   author(ticketId: string, tx?: Transaction): Promise<TicketAuthor | null>;
+}
+
+/** BACKEND-3 G7: cambios del administrador sobre un ticket ya abierto. */
+export interface AdminTicketChanges {
+  /**
+   * Reabre un ticket resuelto: vuelve a `abierto` (o a `en_proceso` si ya tiene administrador asignado) y borra la
+   * resolución; el SLA no cambia.
+   */
+  reopen(ticketId: string, tx: Transaction): Promise<void>;
+  /**
+   * Cambia tipo y prioridad y fija `sla_vencimiento = fecha_creacion + horas` (null: sin SLA). Si el vencimiento cambia
+   * se borra el aviso de SLA, como en `TicketSla.recalculate`.
+   */
+  reclassify(ticketId: string, change: { type: TicketType; priority: TicketPriority; slaHours: number | null }, tx: Transaction): Promise<void>;
 }
 
 /** El autor de un ticket: exactamente uno de `householdId` y `companyId` (M-019). */

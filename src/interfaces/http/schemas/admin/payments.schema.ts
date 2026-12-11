@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { adjustmentSchema } from './adjustments.schema.js';
 import { sortDirection } from './list-filters.js';
 
 /** Pagos, reembolsos, liquidaciones, conciliación y comisión (CP6.3). Los montos van en centavos. */
@@ -66,7 +67,17 @@ export const pendingRefundsPageSchema = z
   })
   .meta({ id: 'PaginaReembolsosPendientes' });
 
-export const settlementResultSchema = z.object({ liquidados: z.number().int() }).meta({ id: 'ResultadoLiquidacion' });
+export const settlementResultSchema = z
+  .object({
+    liquidados: z.number().int(),
+    ajustes: z.array(adjustmentSchema).optional()
+      .describe('BACKEND-3 G8: los ajustes pendientes (sin anular) de las empresas de esos pagos, liquidados con ellos'),
+    empresas: z.array(z.object({
+      idEmpresa: z.uuid(), pagos: z.number().int(), netoPagosCentavos: z.number().int(), cargosCentavos: z.number().int(),
+      abonosCentavos: z.number().int(), totalCentavos: z.number().int().describe('Neto de los pagos − cargos + abonos; negativo si la empresa queda debiendo'),
+    })).optional().describe('BACKEND-3 G8: lo que se le paga a cada empresa en esta liquidación'),
+  })
+  .meta({ id: 'ResultadoLiquidacion' });
 
 export const reconciliationSchema = z
   .object({
@@ -77,6 +88,8 @@ export const reconciliationSchema = z
       local: z.object({ estado: z.string(), montoCentavos: z.number().int() }),
       pasarela: z.object({ resultado: z.string(), montoCentavos: z.number().int().nullable() }).nullable(),
     })),
+    ajustes: z.array(adjustmentSchema).optional()
+      .describe('BACKEND-3 G8: los ajustes creados ese día, aparte; no pasan por la pasarela ni cuentan en revisados'),
   })
   .meta({ id: 'Conciliacion' });
 
