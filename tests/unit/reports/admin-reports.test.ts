@@ -22,6 +22,7 @@ function reports() {
           byCategory: [{ key: '=HYPERLINK("http://x")', payments: 2, grossCents: 300_000, refundedCents: 0, commissionCents: 45_000, netCents: 255_000 }],
           byMethod: [{ key: 'tarjeta_credito', payments: 2, grossCents: 300_000, refundedCents: 0, commissionCents: 45_000, netCents: 255_000 }],
           totals: { payments: 2, grossCents: 300_000, refundedCents: 0, commissionCents: 45_000, netCents: 255_000 },
+          adjustments: { charges: { count: 1, amountCents: 5_000 }, credits: { count: 0, amountCents: 0 } },
         };
       },
       bookingsByState: async () => [{ key: 'completada', count: 3 }],
@@ -61,6 +62,8 @@ describe('reportes y CSV', () => {
     expect(csv).toContain('"categoria","\'=HYPERLINK(""http://x"")",2,300000,0,45000,255000');
     expect(csv).toContain('"metodo_pago","tarjeta_credito",2,300000');
     expect(csv).toContain('"total","",2,300000,0,45000,255000');
+    // BACKEND-3 G8: los ajustes van aparte, con sus columnas.
+    expect(csv).toContain('"grupo","clave","cantidad","monto_centavos"\r\n"ajuste","cargo",1,5000\r\n"ajuste","abono",0,0');
     expect(await reports().csv(admin, 'calificaciones', {})).toContain('"2026-11",2,4.5');
     expect(await reports().csv(admin, 'empresas', {})).toContain('"certificada",1');
   });

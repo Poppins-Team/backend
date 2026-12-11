@@ -130,13 +130,13 @@ export function createNotify(deps: NotifyDeps): Notify {
         return { event: e.eventType, messages: [household(b.householdId), ...managers(b.managerIds), ...staff].map((to) => ({ to, title: 'Reserva cancelada', body })) };
       }
       case 'reserva_reprogramada': {
-        // BACKEND-3 G6 (D-3): se avisa al hogar, a la empresa y al personal. El enum `tipo_evento_notificacion` no tiene
-        // un tipo propio (agregarlo exige una migración): el aviso se guarda como `reserva_confirmada` (Consultas para Randy).
+        // BACKEND-3 G6 (D-3): se avisa al hogar, a la empresa y al personal. Con M-023 (G8) el aviso tiene su propio tipo
+        // en `tipo_evento_notificacion`; antes se guardaba como `reserva_confirmada`.
         const b = await deps.recipients.booking(id);
         if (!b) return null;
         const previous = typeof e.payload.idPersonalAnterior === 'string' ? e.payload.idPersonalAnterior : null;
         const title = 'Reserva reprogramada';
-        return { event: 'reserva_confirmada', messages: [
+        return { event: 'reserva_reprogramada', messages: [
           { to: household(b.householdId), title, body: `Tu reserva ${b.code} cambió de fecha y hora. Revisa el nuevo horario en la app.` },
           ...managers(b.managerIds).map((to) => ({
             to, title, body: previous ? `La reserva ${b.code} se reprogramó y quedó sin personal: asigna de nuevo.` : `La reserva ${b.code} cambió de fecha y hora.`,

@@ -29,13 +29,26 @@ export class ReportQueriesPg extends PgRepository implements ReportQueries {
   }
 
   async income(from: Date, to: Date): Promise<IncomeReport> {
-    const [byCategory, byMethod, totals] = await Promise.all([
+    const [byCategory, byMethod, totals, adjustments] = await Promise.all([
       this.query<IncomeSqlRow>(undefined, `select r.categoria_nombre as clave, ${SUMS} ${CHARGED} group by r.categoria_nombre order by r.categoria_nombre`, [from, to]),
       this.query<IncomeSqlRow>(undefined, `select p.metodo_pago::text as clave, ${SUMS} ${CHARGED} group by p.metodo_pago order by 1`, [from, to]),
       this.query<IncomeSqlRow>(undefined, `select 'total' as clave, ${SUMS} ${CHARGED}`, [from, to]),
+      // BACKEND-3 G8: ajustes sin anular creados en el rango, aparte de los cobros.
+      this.query<{ tipo: string; n: number; monto: string }>(undefined,
+        `select a.tipo, count(*)::int as n, coalesce(sum(a.monto), 0)::numeric(14,2) as monto
+           from public.ajuste_financiero a
+          where not a.anulado and a.fecha_creacion >= $1 and a.fecha_creacion < $2
+          group by a.tipo`, [from, to]),
     ]);
     const { key: _key, ...sum } = toIncome(totals.rows[0]!);
-    return { byCategory: byCategory.rows.map(toIncome), byMethod: byMethod.rows.map(toIncome), totals: sum };
+    const ofKind = (kind: string) => {
+      const row = adjustments.rows.find((x) => x.tipo === kind);
+      return { count: row?.n ?? 0, amountCents: row ? numericToCents(row.monto) : 0 };
+    };
+    return {
+      byCategory: byCategory.rows.map(toIncome), byMethod: byMethod.rows.map(toIncome), totals: sum,
+      adjustments: { charges: ofKind('cargo'), credits: ofKind('abono') },
+    };
   }
 
   async bookingsByState(from: Date, to: Date): Promise<CountRow[]> {

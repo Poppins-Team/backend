@@ -44,13 +44,18 @@ export class AdminPaymentsPg extends PgRepository implements AdminPaymentChanges
   }
 
   async lockForSettlement(paymentIds: readonly string[], tx: Transaction): Promise<SettlementCandidate[]> {
-    const r = await this.query<{ id_pago: string; estado: PaymentState; estado_liquidacion: SettlementState; estado_reserva: string }>(tx,
-      `select p.id_pago, p.estado, p.estado_liquidacion, r.estado_reserva::text as estado_reserva
+    const r = await this.query<{
+      id_pago: string; estado: PaymentState; estado_liquidacion: SettlementState; estado_reserva: string; id_empresa: string; monto_neto: string;
+    }>(tx,
+      `select p.id_pago, p.estado, p.estado_liquidacion, r.estado_reserva::text as estado_reserva, r.id_empresa, p.monto_neto
          from public.pago p join public.reserva r on r.id_reserva = p.id_reserva
         where p.id_pago = any($1::uuid[])
         order by p.id_pago
         for update of p`, [[...paymentIds]]);
-    return r.rows.map((x) => ({ paymentId: x.id_pago, state: x.estado, settlementState: x.estado_liquidacion, bookingState: x.estado_reserva }));
+    return r.rows.map((x) => ({
+      paymentId: x.id_pago, state: x.estado, settlementState: x.estado_liquidacion, bookingState: x.estado_reserva, companyId: x.id_empresa,
+      netCents: numericToCents(x.monto_neto),
+    }));
   }
 
   async markSettled(paymentIds: readonly string[], tx: Transaction): Promise<void> {

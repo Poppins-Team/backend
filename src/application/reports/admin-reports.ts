@@ -27,6 +27,10 @@ function toRows(r: ReportResult): CsvValue[][] {
         ...r.income.byCategory.map((x) => incomeRow('categoria', x)),
         ...r.income.byMethod.map((x) => incomeRow('metodo_pago', x)),
         incomeRow('total', { key: '', ...r.income.totals }),
+        // G8: los ajustes van aparte, con sus propias columnas.
+        ['grupo', 'clave', 'cantidad', 'monto_centavos'],
+        ['ajuste', 'cargo', r.income.adjustments.charges.count, r.income.adjustments.charges.amountCents],
+        ['ajuste', 'abono', r.income.adjustments.credits.count, r.income.adjustments.credits.amountCents],
       ];
     case 'reservas':
     case 'empresas':

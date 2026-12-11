@@ -164,6 +164,287 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+  /admin/ajustes:
+    get:
+      summary: Ajustes de dinero (cargos y abonos a empresas), más recientes primero (superadmin y finanzas; aal2)
+      tags:
+        - admin
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+        - name: idEmpresa
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        - name: idReserva
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        - name: tipo
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - cargo
+              - abono
+            description: "cargo: descuenta del neto que se le paga a la empresa; abono: lo suma"
+        - name: estadoLiquidacion
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - por_liquidar
+              - liquidada
+        - name: anulado
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - "true"
+              - "false"
+        - name: desde
+          in: query
+          required: false
+          schema: {}
+        - name: hasta
+          in: query
+          required: false
+          schema: {}
+        - name: pagina
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 10000
+        - name: limite
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+      responses:
+        "200":
+          description: Página de ajustes
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaginaAjustes"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Nivel no permitido o sesión sin aal2
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    post:
+      summary: Crear un cargo (descuenta del neto de la empresa) o un abono (lo suma); entra en la siguiente liquidación de la empresa. El motivo queda en el ajuste y en la bitácora (superadmin y finanzas; aal2)
+      tags:
+        - admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NuevoAjuste"
+            example:
+              idEmpresa: 00000000-0000-4000-8000-000000000001
+              idReserva: 00000000-0000-4000-8000-000000000002
+              tipo: cargo
+              montoCentavos: 50000
+              motivo: Daño reportado por el hogar en la reserva
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "201":
+          description: Ajuste creado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AjusteFinanciero"
+        "400":
+          description: Datos inválidos, sin motivo o reserva de otra empresa (booking_company_mismatch)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Nivel no permitido o sesión sin aal2
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Empresa o reserva no encontradas (company_not_found, booking_not_found)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /admin/ajustes/{id}/anular:
+    post:
+      summary: Anular un ajuste no liquidado; uno liquidado se corrige con otro ajuste (superadmin y finanzas; aal2)
+      tags:
+        - admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MotivoAdministrador"
+            example:
+              motivo: Se creó por error
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "200":
+          description: Ajuste anulado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AjusteFinanciero"
+        "400":
+          description: Datos inválidos o sin motivo (5 a 500 caracteres)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Nivel no permitido o sesión sin aal2
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Ajuste no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Ya liquidado (adjustment_settled) o ya anulado (adjustment_voided)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /admin/bitacora:
     get:
       summary: Bitácora de acciones de administradores, paginada (solo superadmin; aal2)
@@ -3139,7 +3420,7 @@ paths:
                 $ref: "#/components/schemas/Error"
   /admin/empresas/{id}/personal:
     get:
-      summary: Personal de la empresa (todos los niveles; aal2)
+      summary: Personal de la empresa (superadmin, operaciones y soporte; aal2)
       tags:
         - admin
       parameters:
@@ -4746,7 +5027,7 @@ paths:
                 $ref: "#/components/schemas/Error"
   /admin/liquidaciones:
     post:
-      summary: Liquidar pagos aprobados de reservas completadas (todos o ninguno) (superadmin y finanzas; aal2)
+      summary: Liquidar pagos aprobados de reservas completadas (todos o ninguno). Incluye los ajustes pendientes (sin anular) de las empresas de esos pagos y devuelve, por empresa, el neto de los pagos, los cargos, los abonos y el total (superadmin y finanzas; aal2)
       tags:
         - admin
       requestBody:
@@ -5270,7 +5551,7 @@ paths:
                 $ref: "#/components/schemas/Error"
   /admin/personal/{id}:
     get:
-      summary: "Detalle del personal: categorías, horario y verificaciones (todos los niveles; aal2)"
+      summary: "Detalle del personal: categorías, horario y verificaciones (superadmin, operaciones y soporte; aal2)"
       tags:
         - admin
       parameters:
@@ -17357,6 +17638,75 @@ components:
         - cupos
         - sinAsignar
       additionalProperties: false
+    AjusteFinanciero:
+      type: object
+      properties:
+        idAjuste:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        idEmpresa:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        empresa:
+          type: string
+        idReserva:
+          anyOf:
+            - type: string
+              format: uuid
+              pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+            - type: "null"
+        codigoReserva:
+          type:
+            - string
+            - "null"
+        tipo:
+          type: string
+          enum:
+            - cargo
+            - abono
+          description: "cargo: descuenta del neto que se le paga a la empresa; abono: lo suma"
+        montoCentavos:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        motivo:
+          type: string
+        idAdministrador:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        estadoLiquidacion:
+          type: string
+          enum:
+            - por_liquidar
+            - liquidada
+        fechaLiquidacion:
+          anyOf:
+            - type: string
+              description: Fecha ISO 8601
+            - type: "null"
+        anulado:
+          type: boolean
+        fechaCreacion:
+          type: string
+          description: Fecha ISO 8601
+      required:
+        - idAjuste
+        - idEmpresa
+        - empresa
+        - idReserva
+        - codigoReserva
+        - tipo
+        - montoCentavos
+        - motivo
+        - idAdministrador
+        - estadoLiquidacion
+        - fechaLiquidacion
+        - anulado
+        - fechaCreacion
+      additionalProperties: false
     Asignacion:
       type: object
       properties:
@@ -18536,6 +18886,11 @@ components:
               - local
               - pasarela
             additionalProperties: false
+        ajustes:
+          description: "BACKEND-3 G8: los ajustes creados ese día, aparte; no pasan por la pasarela ni cuentan en revisados"
+          type: array
+          items:
+            $ref: "#/components/schemas/AjusteFinanciero"
       required:
         - fecha
         - revisados
@@ -20816,6 +21171,39 @@ components:
         - nivel
         - versionPolitica
       additionalProperties: false
+    NuevoAjuste:
+      type: object
+      properties:
+        idEmpresa:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        idReserva:
+          description: Opcional; debe ser una reserva de esa empresa
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        tipo:
+          type: string
+          enum:
+            - cargo
+            - abono
+          description: "cargo: descuenta del neto que se le paga a la empresa; abono: lo suma"
+        montoCentavos:
+          type: integer
+          minimum: 1
+          maximum: 100000000
+        motivo:
+          type: string
+          minLength: 5
+          maxLength: 500
+          description: Por qué el administrador hace el cambio (5 a 500 caracteres); queda en la bitácora
+      required:
+        - idEmpresa
+        - tipo
+        - montoCentavos
+        - motivo
+      additionalProperties: false
     NuevoCupo:
       type: object
       properties:
@@ -21218,6 +21606,31 @@ components:
           maxLength: 1000
       required:
         - observaciones
+      additionalProperties: false
+    PaginaAjustes:
+      type: object
+      properties:
+        elementos:
+          type: array
+          items:
+            $ref: "#/components/schemas/AjusteFinanciero"
+        pagina:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        limite:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        total:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+      required:
+        - elementos
+        - pagina
+        - limite
+        - total
       additionalProperties: false
     PaginaAsignaciones:
       type: object
@@ -21766,6 +22179,7 @@ components:
                   - reserva_requiere_revision
                   - ticket_sla_por_vencer
                   - aviso_administrador
+                  - reserva_reprogramada
               mensaje:
                 type: string
               leida:
@@ -23834,6 +24248,44 @@ components:
             - reembolsadoCentavos
             - comisionCentavos
             - netoCentavos
+          additionalProperties: false
+        ajustes:
+          description: "ingresos (BACKEND-3 G8): cargos y abonos sin anular creados en el rango, aparte; no entran en totales"
+          type: object
+          properties:
+            cargos:
+              type: object
+              properties:
+                cantidad:
+                  type: integer
+                  minimum: -9007199254740991
+                  maximum: 9007199254740991
+                montoCentavos:
+                  type: integer
+                  minimum: -9007199254740991
+                  maximum: 9007199254740991
+              required:
+                - cantidad
+                - montoCentavos
+              additionalProperties: false
+            abonos:
+              type: object
+              properties:
+                cantidad:
+                  type: integer
+                  minimum: -9007199254740991
+                  maximum: 9007199254740991
+                montoCentavos:
+                  type: integer
+                  minimum: -9007199254740991
+                  maximum: 9007199254740991
+              required:
+                - cantidad
+                - montoCentavos
+              additionalProperties: false
+          required:
+            - cargos
+            - abonos
           additionalProperties: false
         filas:
           description: reservas (por estado) y empresas (por estado)
@@ -26150,6 +26602,50 @@ components:
           type: integer
           minimum: -9007199254740991
           maximum: 9007199254740991
+        ajustes:
+          description: "BACKEND-3 G8: los ajustes pendientes (sin anular) de las empresas de esos pagos, liquidados con ellos"
+          type: array
+          items:
+            $ref: "#/components/schemas/AjusteFinanciero"
+        empresas:
+          description: "BACKEND-3 G8: lo que se le paga a cada empresa en esta liquidación"
+          type: array
+          items:
+            type: object
+            properties:
+              idEmpresa:
+                type: string
+                format: uuid
+                pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+              pagos:
+                type: integer
+                minimum: -9007199254740991
+                maximum: 9007199254740991
+              netoPagosCentavos:
+                type: integer
+                minimum: -9007199254740991
+                maximum: 9007199254740991
+              cargosCentavos:
+                type: integer
+                minimum: -9007199254740991
+                maximum: 9007199254740991
+              abonosCentavos:
+                type: integer
+                minimum: -9007199254740991
+                maximum: 9007199254740991
+              totalCentavos:
+                type: integer
+                minimum: -9007199254740991
+                maximum: 9007199254740991
+                description: Neto de los pagos − cargos + abonos; negativo si la empresa queda debiendo
+            required:
+              - idEmpresa
+              - pagos
+              - netoPagosCentavos
+              - cargosCentavos
+              - abonosCentavos
+              - totalCentavos
+            additionalProperties: false
       required:
         - liquidados
       additionalProperties: false

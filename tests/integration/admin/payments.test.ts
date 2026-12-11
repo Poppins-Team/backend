@@ -120,7 +120,8 @@ describe('pagos para la administración contra Supabase real', () => {
     expect((await payment(done)).estado_liquidacion).toBe('por_liquidar');
 
     const settled = await request(app).post(api('/admin/liquidaciones')).set(h).send({ idsPago: [done.paymentId] });
-    expect(settled.body).toEqual({ liquidados: 1 });
+    // BACKEND-3 G8: el detalle trae los ajustes de la empresa (ninguno aquí) y lo que se le paga.
+    expect(settled.body).toMatchObject({ liquidados: 1, ajustes: [], empresas: [{ idEmpresa: done.companyId, pagos: 1, cargosCentavos: 0, abonosCentavos: 0 }] });
     const saved = await payment(done);
     expect(saved.estado_liquidacion).toBe('liquidada');
     expect(saved.fecha_liquidacion).not.toBeNull();

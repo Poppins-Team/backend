@@ -40,6 +40,8 @@ export const TABLE_OWNERS: Readonly<Record<string, TableOwner>> = {
   'metodo_pago': { module: 'payments', mandate: 'LE' },
   'interno.intento_pago': { module: 'payments', mandate: 'LE' },
   'interno.pasarela_simulada': { module: 'payments', mandate: 'LE' },
+  // BACKEND-3 G8 (M-023): cargos y abonos a empresas.
+  'ajuste_financiero': { module: 'payments', mandate: 'LE' },
   // seguimiento
   'seguimiento': { module: 'tracking', mandate: 'LE' },
   // resenas

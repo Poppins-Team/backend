@@ -23,6 +23,7 @@ export const CLEANUP_ORDER = [
   ['public.incidencia', 'id_incidencia'],
   ['public.ticket_soporte', 'id_ticket'],
   ['public.seguimiento', 'id_seguimiento'],
+  ['public.ajuste_financiero', 'id_ajuste'],
   ['public.pago', 'id_pago'],
   ['public.evidencia_reserva', 'id_evidencia'],
   ['public.reserva', 'id_reserva'],

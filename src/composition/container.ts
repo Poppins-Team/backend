@@ -69,6 +69,8 @@ import { AdminAccountQueriesPg } from '../infrastructure/repositories/identity/a
 import { createAdminPaymentsService } from '../application/payments/admin-payments.js';
 import { AdminPaymentQueriesPg } from '../infrastructure/repositories/payments/admin-payment-queries.pg.js';
 import { AdminPaymentsPg } from '../infrastructure/repositories/payments/admin-payments.pg.js';
+import { createAdminAdjustmentsService } from '../application/payments/admin-adjustments.js';
+import { FinancialAdjustmentsPg } from '../infrastructure/repositories/payments/adjustments.pg.js';
 import { createAdminSupportService } from '../application/support/admin-support.js';
 import { createAdminTicketManagementService } from '../application/support/admin-tickets.js';
 import { createAdminIncidentService } from '../application/bookings/admin-incidents.js';
@@ -235,6 +237,8 @@ export function createContainer(config: Config): Container {
   const adminBookingQueries = new AdminBookingQueriesPg(pool);
   const trackingEvents = new TrackingEventsPg(pool);
   const companyStatus = new CompanyStatusPg(pool);
+  // BACKEND-3 G8: ajustes de dinero (los usa la liquidación y su propio servicio).
+  const financialAdjustments = new FinancialAdjustmentsPg(pool);
   const incidents = new IncidentsPg(pool);
   const notifications = new NotificationsPg(pool);
   const notificationPreferences = new NotificationPreferencesPg(pool);
@@ -512,7 +516,9 @@ export function createContainer(config: Config): Container {
           unitOfWork,
           timeZone: BUSINESS_TIME_ZONE,
           settings,
+          adjustments: financialAdjustments,
         }),
+        adjustments: createAdminAdjustmentsService({ adjustments: financialAdjustments, companyStatus, audit: recordAudit, unitOfWork }),
         support: {
           ...createAdminSupportService({ tickets, incidents, enqueue: enqueueEvent, audit: recordAudit, unitOfWork, clock: clock }),
           // BACKEND-3 G7: crear a nombre de otro, reabrir y cambiar tipo y prioridad.

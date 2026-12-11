@@ -14,7 +14,7 @@ import type {
 } from './identity/contract.js';
 import type { AdminSupportService, CompanyTicketService, HouseholdTicketService } from './support/contract.js';
 import type { AdminNoticeService, DeviceService, NotificationService, PreferencesService } from './notifications/contract.js';
-import type { AdminPaymentsService, CheckoutService, GatewaySimulator, PaymentHistoryService, PaymentMethodService } from './payments/contract.js';
+import type { AdminAdjustmentsService, AdminPaymentsService, CheckoutService, GatewaySimulator, PaymentHistoryService, PaymentMethodService } from './payments/contract.js';
 
 /** Agregado de contratos que recibe la capa de interfaces (lo arma `composition/container.ts`). */
 export interface UseCases {
@@ -49,6 +49,8 @@ export interface UseCases {
     /** BACKEND-3 G7. */
     incidents: AdminIncidentService;
     notices: AdminNoticeService;
+    /** BACKEND-3 G8. */
+    adjustments: AdminAdjustmentsService;
   };
   payments: { methods: PaymentMethodService; checkout: CheckoutService; history: PaymentHistoryService; simulator: GatewaySimulator };
   notifications: { preferences: PreferencesService; inbox: NotificationService; devices: DeviceService };

@@ -8,8 +8,7 @@ Texto para el PR a `dev`. Claude no hace push ni abre PRs: el trabajo queda en u
 |---|---|---|---|
 | `feature/parte2` | `main` con #26 a #30 | G0, G1, G2 | Publicada: PR #31 a `dev`, en `main` con 665f222 |
 | `feature/parte3` | `dev` (a14b18f) | G3, G4 | Publicada: PR #33 y #35 a `dev`, en `main` con los PR #34 y #36 |
-| `feature/newest1` | `main` (caf1bdf) | G5, G6 | Local, un commit por gate (aprobados) |
-| `feature/backend3-g7` | `feature/newest1` (ad840e5) | G7 | Local, apilada sobre G6 para que el PR no mezcle entregas sin validar |
+| `feature/newest1` | `main` (caf1bdf) | G5, G6, G7, G8 | Local, un commit por gate (G5 a G7 aprobados). G7 se hizo en `feature/backend3-g7` y se pasó a esta rama por avance rápido (mismo commit) |
 
 ## Checkpoints
 
@@ -66,7 +65,14 @@ Texto para el PR a `dev`. Claude no hace push ni abre PRs: el trabajo queda en u
   - Evento `aviso_administrador`: agregado en `db/reference/poppins_notifications_enum.sql`, como el 27-nov (decisión 43). Lo aplica Randy en "Database".
   - Adenda: `GET /admin/empresas/{id}` trae `banco`, `numeroCuentaEnmascarado` y `logoUrl` opcionales.
   - No hizo falta ninguna migración.
-- [ ] **G8 y G9.** Pendientes.
+- [x] **G8.** Ajustes de dinero (PB-49, PB-50).
+  - `M-023_financial_adjustment.sql`: tabla `ajuste_financiero` y el valor `reserva_reprogramada` en `tipo_evento_notificacion` (consulta 7). Aplicada solo a la base local.
+  - `GET` y `POST /admin/ajustes`, y `POST /admin/ajustes/{id}/anular` (`finance_adjustments`: superadmin y finanzas). Uno liquidado no se anula (`409 adjustment_settled`).
+  - `POST /admin/liquidaciones` incluye los ajustes pendientes de las empresas de sus pagos y los devuelve en su detalle, con lo que se le paga a cada empresa.
+  - La conciliación del día y el reporte de ingresos muestran los ajustes aparte.
+  - El aviso de reprogramación se guarda como `reserva_reprogramada`.
+  - Adenda: `GET /admin/empresas/{id}/personal` y `GET /admin/personal/{id}` pasan a `view_accounts`: finanzas ya no los lee.
+- [ ] **G9.** Pendiente.
 
 ## Migraciones, en orden de aplicación
 
@@ -76,6 +82,8 @@ Solo con la orden expresa de Randy. Cada una tiene su reversa en `db/migrations/
    **Se aplica antes de publicar el backend:** `GET /admin/bitacora` ya lee la columna `motivo`.
 2. `M-022_sector.sql`. Crea `sector` (nombre y provincia únicos sin distinguir mayúsculas ni espacios, RLS y permisos para `poppins_api`) y agrega `id_sector` (nulo) en `zona_empresa` y `direccion`.
    **Se aplica antes de publicar el backend:** las consultas de direcciones, zonas y comparación ya leen `id_sector`. Después, el paso G2.3 con la lista aprobada.
+3. `M-023_financial_adjustment.sql` (en la orden: `M-023_ajuste_financiero.sql`). Crea `ajuste_financiero` (RLS y permisos para `poppins_api`, como `pago`) y agrega `reserva_reprogramada` a `tipo_evento_notificacion`. La reversa se niega si hay ajustes liquidados o avisos `reserva_reprogramada`; el valor del enum se queda sin usar.
+   **Se aplica antes de publicar el backend:** la liquidación, la conciliación, el reporte de ingresos y la regla de borrado de empresas ya leen `ajuste_financiero`, y el worker guarda los avisos de reprogramación con el tipo nuevo.
 
 **No es migración, pero también va antes de publicar G7:** `alter type public.tipo_evento_notificacion add value if not exists 'aviso_administrador';`, que está en `db/reference/poppins_notifications_enum.sql`. Sin el valor, el worker no puede guardar el aviso y el evento queda reintentándose en la outbox.
 
@@ -174,6 +182,18 @@ Solo con la orden expresa de Randy. Cada una tiene su reversa en `db/migrations/
     - `logoUrl` es la URL firmada y temporal.
     - Solo los trae ese detalle; las respuestas de certificar, rechazar, suspender y reactivar no cambian.
 45. **Todas las escrituras de G7 llevan `motivo`**, también los avisos, porque las declara `adminWrite`, como las de G3 a G6.
+46. **M-023 agrega a la tabla de la orden** referencias a `empresa`, `reserva` y `administrador`, y dos CHECK: el motivo de 5 a 500 caracteres (§3.4) y "un ajuste anulado no puede estar liquidado" (`ck_ajuste_anulado_no_liquidado`), que es la segunda barrera de "uno liquidado no se anula". Las columnas y sus tipos son los de la orden.
+47. **Cargo y abono se leen desde la empresa.** Un cargo descuenta del neto que se le paga; un abono lo suma. Ver consulta 12.
+48. **El motivo del ajuste es el `motivo` del administrador**, el mismo que va a la bitácora (`crear_ajuste`). El cuerpo no trae otro campo de motivo. El de la anulación queda solo en la bitácora (`anular_ajuste`, con el valor anterior y el nuevo); la tabla no tiene columna para él.
+49. **Qué ajustes entran en una liquidación.** `POST /admin/liquidaciones` sigue recibiendo `idsPago`. Liquida, en la misma transacción, todos los ajustes pendientes y sin anular de las empresas de esos pagos (bloqueados, para que nadie los anule a la vez). Si un pago no es liquidable, la liquidación es 409 y no se liquida ni pago ni ajuste. Cada ajuste deja `liquidar_ajuste` en la bitácora. La ruta conserva su capacidad (`finance_operations`) y no pide `motivo`, porque no es una ruta nueva del Anexo B. Ver consulta 11.
+50. **El detalle de la liquidación** agrega `ajustes` (los liquidados) y `empresas`: por empresa, el neto de sus pagos, los cargos, los abonos y `totalCentavos` (neto − cargos + abonos). El total puede ser negativo.
+51. **"La conciliación y los reportes los muestran aparte".** La conciliación del día agrega `ajustes`: los creados ese día en la zona del negocio, también los anulados, con su marca. No pasan por la pasarela ni cuentan en `revisados`. El reporte de ingresos agrega `ajustes` (cantidad y monto de cargos y de abonos sin anular, por fecha de creación) y no los suma a `totales`, que siguen siendo cobros. En CSV van en un bloque propio al final.
+52. **`GET /admin/ajustes` también pide `finance_adjustments`**, porque el Anexo B dice `/admin/ajustes*`. Filtra por empresa, reserva, tipo, estado de liquidación, anulado y rango de creación, y viene paginada, de los más recientes a los más antiguos. No hay `GET /admin/ajustes/{id}`: la orden no lo pide.
+53. **Validaciones al crear.** Empresa inexistente: `404 company_not_found`. Reserva inexistente: `404 booking_not_found`. Reserva de otra empresa: `400 booking_company_mismatch`. El monto va de 1 a 100.000.000 centavos, como el reembolso.
+54. **Una empresa con ajustes no se borra** (§3.6): `ajuste_financiero` entra en su historial y la alternativa sigue siendo suspenderla.
+55. **`poppins_api` tiene `delete` sobre `ajuste_financiero`, igual que sobre `pago`.** Que un ajuste no se borre lo asegura la API: no hay ruta ni repositorio que lo haga. La limpieza de las pruebas lo necesita en la base local.
+56. **`reserva_reprogramada` no se puede silenciar.** Entra con los avisos que el hogar no configura (como `aviso_administrador`), porque un cambio de fecha y hora tiene que llegar. Antes, en G6, se silenciaba con la preferencia de `reserva_confirmada`. La lista de preferencias del hogar no cambia.
+57. **Adenda de G8: leer el personal pasa a `view_accounts`** (superadmin, operaciones y soporte). Esto cambia la decisión 21: finanzas recibe 403 en las dos lecturas. Las escrituras siguen en `manage_staff`.
 
 ## Contrato (OpenAPI)
 
@@ -209,7 +229,7 @@ Solo con la orden expresa de Randy. Cada una tiene su reversa en `db/migrations/
   - Las demás escrituras devuelven `ReservaAdmin`, el mismo detalle de `GET /admin/reservas/{id}`.
   - Cambio en una ruta existente: `POST /admin/reservas/{id}/cancelar` pide ahora un `motivo` de 5 a 500 caracteres (antes 3) y responde 400 sin él. La respuesta no cambia.
   - Lecturas: todos los niveles (`view_bookings`). Escrituras: superadmin y operaciones (`manage_bookings`).
-  - Un aviso de reprogramación llega con `tipo: reserva_confirmada` (ver consulta 7).
+  - Un aviso de reprogramación llegaba con `tipo: reserva_confirmada`; desde G8 llega con `tipo: reserva_reprogramada` (consulta 7).
 - **G7 (para Alan, ORDEN-ALAN-WEB-5; los avisos, también para José):**
   - Rutas nuevas:
     - `POST /admin/tickets`, `POST /admin/tickets/{id}/reabrir` y `PATCH /admin/tickets/{id}`;
@@ -223,6 +243,18 @@ Solo con la orden expresa de Randy. Cada una tiene su reversa en `db/migrations/
     - `GET /notificaciones` puede traer `tipo: aviso_administrador`; su `mensaje` es `título: mensaje`.
     - Adenda: `EmpresaAdmin` (`GET /admin/empresas/{id}`) trae `banco`, `numeroCuentaEnmascarado` y `logoUrl` opcionales.
   - Niveles: tickets, incidencias y moderación, superadmin, operaciones y soporte (`support_operations`); avisos, los mismos (`send_notifications`).
+- **G8 (para Alan, ORDEN-ALAN-WEB-5; el tipo de aviso, también para José):**
+  - Rutas nuevas: `GET` y `POST /admin/ajustes` y `POST /admin/ajustes/{id}/anular`, todas de superadmin y finanzas (`finance_adjustments`).
+  - Esquemas nuevos:
+    - peticiones: `NuevoAjuste` (con `motivo`) y `ConsultaAjustes`; anular usa `MotivoAdministrador`;
+    - respuestas: `AjusteFinanciero` y `PaginaAjustes`.
+  - Campos nuevos opcionales en respuestas existentes:
+    - `ResultadoLiquidacion` (`POST /admin/liquidaciones`) trae `ajustes` y `empresas`;
+    - `Conciliacion` (`GET /admin/pagos/conciliacion`) trae `ajustes`;
+    - `Reporte` de ingresos trae `ajustes` (`cargos` y `abonos`, con cantidad y monto).
+    - El CSV de ingresos agrega al final un bloque `grupo,clave,cantidad,monto_centavos`.
+  - `GET /notificaciones` puede traer `tipo: reserva_reprogramada`.
+  - Adenda: `GET /admin/empresas/{id}/personal` y `GET /admin/personal/{id}` pasan de todos los niveles a superadmin, operaciones y soporte (`view_accounts`). Finanzas recibe 403.
 
 ## Pruebas (base local, Supabase CLI)
 
@@ -236,6 +268,7 @@ Solo con la orden expresa de Randy. Cada una tiene su reversa en `db/migrations/
 | G5 | limpio | limpio | 328 | 30 | 14 | 16 | 3 | 206 + 1 omitida | 597 pasan, 1 omitida, 0 fallan (127 archivos) |
 | G6 | limpio | limpio | 328 | 30 | 14 | 18 | 3 | 210 + 1 omitida | 603 pasan, 1 omitida, 0 fallan (129 archivos) |
 | G7 | limpio | limpio | 328 | 32 | 14 | 18 | 3 | 214 + 1 omitida | 609 pasan, 1 omitida, 0 fallan (131 archivos) |
+| G8 | limpio | limpio | 331 | 32 | 14 | 20 | 3 | 216 + 1 omitida | 616 pasan, 1 omitida, 0 fallan (134 archivos) |
 
 En G2 la batería se corrió por partes (unitarias, API, arquitectura, seguridad y concurrencia; después la integración en tres tandas), porque las corridas largas en segundo plano se cortaban. Las cuentas por carpeta salen de los reportes JSON de cada parte.
 
@@ -249,7 +282,9 @@ En G2 la batería se corrió por partes (unitarias, API, arquitectura, seguridad
 4. **G3.1, correo que no sale.** Si Auth no puede enviar el correo para fijar la contraseña, la cuenta queda creada y la respuesta trae `correoEnviado: false`; la persona usa "olvidé mi contraseña". **Decisión de Randy (10-dic):** no se agrega ruta de reenvío.
 5. **G6, D-2: cobro directo con el método guardado.** **Decisión de Randy (11-dic):** se deja así. La pasarela (el puerto y el simulador) solo cobra a través de su página alojada. Con un método guardado se abre la sesión con su token, pero la confirmación llega por la notificación firmada. Si la pasarela real permite cobrar un token sin la página (cobro iniciado por el comercio), hace falta agregar esa operación al puerto. Mientras tanto la reserva del administrador queda `agendada` hasta que se complete el pago, igual que la del hogar (decisión 24).
 6. **G6, D-3: "vuelve a `agendada`".** Se dejó `confirmada` sin personal (decisión 28), porque `agendada` es "sin pagar" y el worker la cancelaría al vencer la retención. **Decisión de Randy (11-dic):** confirmada.
-7. **G6, aviso de reprogramación.** `tipo_evento_notificacion` no tiene un tipo `reserva_reprogramada`, y agregarlo exige una migración (en esta orden solo se permite M-023, en G8). El aviso se guarda y se envía como `reserva_confirmada`, con el título "Reserva reprogramada", y el hogar lo silencia con esa misma preferencia. **Decisión de Randy (11-dic):** `reserva_reprogramada` se agrega al enum en M-023 (G8); mientras tanto sigue como `reserva_confirmada`.
+7. **G6, aviso de reprogramación.** `tipo_evento_notificacion` no tiene un tipo `reserva_reprogramada`, y agregarlo exige una migración (en esta orden solo se permite M-023, en G8). El aviso se guarda y se envía como `reserva_confirmada`, con el título "Reserva reprogramada", y el hogar lo silencia con esa misma preferencia. **Decisión de Randy (11-dic):** `reserva_reprogramada` se agrega al enum en M-023 (G8); mientras tanto sigue como `reserva_confirmada`. **Hecho en G8:** M-023 agrega el valor y el aviso se guarda con él (decisión 56).
 8. **G6, notas internas.** `reserva` no tiene columna para notas internas: solo `notas` (las instrucciones del hogar) y `notas_cierre` (las del personal). No se inventó dónde guardarlas, y agregar la columna sería una migración. `PATCH /admin/reservas/{id}` edita solo `instrucciones`. **Decisión de Randy (11-dic):** sin columna nueva por ahora.
-9. **G7, asunto del ticket.** `ticket_soporte` no tiene columna `asunto`. Se guarda al principio del primer mensaje, separado por una línea en blanco (decisión 37), y el portal lo ve en el hilo. ¿Basta así, o se agrega una columna `asunto` en otra orden?
-10. **G7, título del aviso.** `notificacion` solo tiene `mensaje`. La bandeja guarda `título: mensaje`, y el push lleva el título aparte (decisión 42); esto vale para todos los avisos, no solo los de G7. ¿Basta así, o se agrega una columna `titulo` en otra orden?
+9. **G7, asunto del ticket.** `ticket_soporte` no tiene columna `asunto`. Se guarda al principio del primer mensaje, separado por una línea en blanco (decisión 37), y el portal lo ve en el hilo. **Decisión de Randy (11-dic):** se deja como está.
+10. **G7, título del aviso.** `notificacion` solo tiene `mensaje`. La bandeja guarda `título: mensaje`, y el push lleva el título aparte (decisión 42); esto vale para todos los avisos, no solo los de G7. **Decisión de Randy (11-dic):** se deja como está.
+11. **G8, ajustes de una empresa sin pagos por liquidar.** La liquidación recibe `idsPago` y toma los ajustes de las empresas de esos pagos (decisión 49). Por eso, un ajuste de una empresa que no tiene pagos por liquidar espera hasta su próxima liquidación con algún pago, y un abono a una empresa que ya no recibe reservas no se liquida nunca. ¿Basta así, o se agrega a `POST /admin/liquidaciones` un campo opcional `idsEmpresa` para liquidar solo los ajustes de esas empresas?
+12. **G8, cargo y abono.** Se leyeron desde la empresa: un cargo descuenta de lo que se le paga y un abono lo suma (decisión 47). Si los cargos superan el neto de los pagos, el total de la empresa en esa liquidación sale negativo y el sistema no lo pasa a la siguiente: queda en el detalle de la respuesta y en los ajustes liquidados. ¿Es la lectura correcta, y cómo se cobra un saldo negativo?

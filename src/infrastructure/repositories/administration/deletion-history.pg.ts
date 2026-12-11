@@ -16,7 +16,8 @@ const DEPENDENTS_SQL: Record<DeletableEntity, string> = {
   empresa: `select array_remove(array[
               case when exists (select 1 from public.reserva where id_empresa = $1) then 'reserva' end,
               case when exists (select 1 from public.cupo where id_empresa = $1) then 'cupo' end,
-              case when exists (select 1 from public.verificacion_empresa where id_empresa = $1) then 'verificacion_empresa' end
+              case when exists (select 1 from public.verificacion_empresa where id_empresa = $1) then 'verificacion_empresa' end,
+              case when exists (select 1 from public.ajuste_financiero where id_empresa = $1) then 'ajuste_financiero' end
             ], null) as tablas`,
   sector: `select array_remove(array[
              case when exists (select 1 from public.zona_empresa where id_sector = $1) then 'zona_empresa' end,

@@ -1,6 +1,7 @@
 import type { RequestHandler } from 'express';
 import type { AdminPaymentDetail, AdminPaymentSummary, AdminPaymentsService } from '../../../../application/payments/contract.js';
 import { resourceId } from '../../params.js';
+import { toAdjustment } from './adjustments-controller.js';
 import { getActor } from '../../request-context.js';
 import {
   commissionSchema, reconciliationQuerySchema, pageQuerySchema, adminPaymentsQuerySchema, settlementSchema, refundSchema,
@@ -61,7 +62,15 @@ export const pendingRefundsController: Handler = (svc) => async (req, res) => {
 
 export const settlePaymentsController: Handler = (svc) => async (req, res) => {
   const b = parseBody(settlementSchema, req);
-  res.json({ liquidados: (await svc.settle(getActor(res), b.idsPago)).settled });
+  const r = await svc.settle(getActor(res), b.idsPago);
+  res.json({
+    liquidados: r.settled,
+    ajustes: r.adjustments.map(toAdjustment),
+    empresas: r.companies.map((c) => ({
+      idEmpresa: c.companyId, pagos: c.payments, netoPagosCentavos: c.paymentsNetCents, cargosCentavos: c.chargesCents, abonosCentavos: c.creditsCents,
+      totalCentavos: c.totalCents,
+    })),
+  });
 };
 
 export const reconcileController: Handler = (svc) => async (req, res) => {
@@ -74,6 +83,7 @@ export const reconcileController: Handler = (svc) => async (req, res) => {
       local: { estado: d.local.state, montoCentavos: d.local.chargedCents },
       pasarela: d.gateway ? { resultado: d.gateway.result, montoCentavos: d.gateway.amountCents } : null,
     })),
+    ...(r.adjustments ? { ajustes: r.adjustments.map(toAdjustment) } : {}),
   });
 };
 

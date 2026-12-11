@@ -11,12 +11,20 @@ export interface IncomeRow {
   netCents: number;
 }
 
+/** BACKEND-3 G8: ajustes sin anular creados en el rango, de un tipo. */
+export interface AdjustmentTotals {
+  count: number;
+  amountCents: number;
+}
+
 /** Ingresos de los pagos cobrados (aprobados o reembolsados) por fecha de transacción. */
 export interface IncomeReport {
   byCategory: IncomeRow[];
   /** Por medio de pago (la pasarela simulada es una sola; se separa por tipo de método). */
   byMethod: IncomeRow[];
   totals: Omit<IncomeRow, 'key'>;
+  /** BACKEND-3 G8: cargos y abonos a empresas, aparte (no entran en `totals`: no son cobros). */
+  adjustments: { charges: AdjustmentTotals; credits: AdjustmentTotals };
 }
 
 export interface CountRow {

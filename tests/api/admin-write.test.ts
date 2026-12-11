@@ -49,6 +49,8 @@ const ANNEX_B_WRITES: readonly RegExp[] = [
   /^\/admin\/incidencias$/,
   /^\/admin\/resenas\/:id\/moderar$/,
   /^\/admin\/notificaciones$/,
+  // G8: crear y anular ajustes de dinero.
+  /^\/admin\/ajustes(\/:id\/anular)?$/,
 ];
 
 describe('PB-31 · escrituras del administrador con motivo', () => {
