@@ -40,10 +40,11 @@ export class CompanyPeoplePg extends PgRepository implements CompanyPeople {
     return r.rows[0] ? toStaff(r.rows[0]) : null;
   }
 
-  async updateStaff(companyId: string, staffId: string, changes: StaffChanges, tx: Transaction): Promise<'ok' | 'not_found' | 'zone_not_in_company'> {
+  async updateStaff(companyId: string, staffId: string, changes: StaffChanges, tx: Transaction): Promise<'ok' | 'not_found' | 'zone_not_in_company' | 'zone_in_other_company'> {
     if (changes.zoneId !== undefined) {
-      const zone = await this.query(tx, 'select 1 from public.zona_empresa where id_zona_empresa = $1 and id_empresa = $2', [changes.zoneId, companyId]);
-      if ((zone.rowCount ?? 0) === 0) return 'zone_not_in_company';
+      const zone = (await this.query<{ id_empresa: string }>(tx, 'select id_empresa from public.zona_empresa where id_zona_empresa = $1', [changes.zoneId])).rows[0];
+      if (!zone) return 'zone_not_in_company';
+      if (zone.id_empresa !== companyId) return 'zone_in_other_company';
     }
     const r = await this.query(tx,
       `update public.personal p

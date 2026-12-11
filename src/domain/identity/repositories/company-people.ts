@@ -44,8 +44,11 @@ export interface StaffChanges {
 export interface CompanyPeople {
   listStaff(companyId: string): Promise<StaffMember[]>;
   getStaff(companyId: string, staffId: string, tx?: Transaction): Promise<StaffMember | null>;
-  /** `zone_not_in_company` si la zona nueva no es de la empresa (la FK solo garantiza que existe). */
-  updateStaff(companyId: string, staffId: string, changes: StaffChanges, tx: Transaction): Promise<'ok' | 'not_found' | 'zone_not_in_company'>;
+  /**
+   * `zone_not_in_company` si la zona nueva no existe; `zone_in_other_company` si es de otra empresa (BACKEND-3 G5: sería
+   * cambiar de empresa). La FK solo garantiza que la zona existe.
+   */
+  updateStaff(companyId: string, staffId: string, changes: StaffChanges, tx: Transaction): Promise<'ok' | 'not_found' | 'zone_not_in_company' | 'zone_in_other_company'>;
   /** Guarda la ruta de la foto nueva y devuelve la anterior; null si el personal no es de la empresa. */
   setPhoto(companyId: string, staffId: string, photoPath: string, tx: Transaction): Promise<{ previous: string | null } | null>;
   listManagers(companyId: string): Promise<Manager[]>;

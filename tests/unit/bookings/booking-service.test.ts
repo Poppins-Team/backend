@@ -51,6 +51,7 @@ function setup(options: { codes?: string[]; occupy?: boolean; slotFree?: boolean
       missingAddonIds: options.quote === 'missing' ? ['ad-9'] : [],
     }),
     slotStart: async () => (options.slotFree === false ? null : new Date('2026-12-05T13:00:00Z')),
+    slotCompany: async () => null,
     // occupy: false = otro hogar ganó el último lugar entre la lectura y el UPDATE (la transacción se deshace).
     occupySlot: async () => options.occupy !== false,
     releaseSlot: async () => undefined,

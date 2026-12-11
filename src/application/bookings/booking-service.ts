@@ -1,5 +1,6 @@
 import type { SettingsProvider } from '../administration/contract.js';
 import { createHash, randomInt, randomUUID } from 'node:crypto';
+import { ownerOf, type OnBehalf } from '../../domain/administration/on-behalf.js';
 import type { BookingDetail, Bookings, IdempotencyStore } from '../../domain/bookings/repositories/bookings.js';
 import type { UnitOfWork } from '../../domain/common/unit-of-work.js';
 import type { ActorContext } from '../../domain/identity/actor.js';
@@ -7,11 +8,14 @@ import type { Clock } from '../../shared/clock.js';
 import { Conflict, ValidationError, isAppError, NotFound } from '../../shared/errors.js';
 import { percentOf } from '../../shared/money.js';
 import { normalizePagination } from '../../shared/pagination.js';
+import type { RecordAudit } from '../audit/contract.js';
 import type { CatalogBookingSupply } from '../catalog/contract.js';
 import type { HouseholdDataService } from '../identity/contract.js';
 import { HOLD_MINUTES, type BookingInput, type BookingService } from './contract.js';
 
 export const BOOK_ROUTE = 'POST /hogar/reservas';
+/** BACKEND-3 G6 (D-2): la misma clave de un administrador se guarda aparte de las del hogar. */
+export const ADMIN_BOOK_ROUTE = 'POST /admin/reservas';
 const IDEMPOTENCY_TTL_MS = 24 * 3_600_000;
 const CODE_ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 
@@ -20,11 +24,15 @@ export function bookingCode(): string {
   return `PP-${Array.from({ length: 6 }, () => CODE_ALPHABET[randomInt(CODE_ALPHABET.length)]).join('')}`;
 }
 
-/** Huella estable del cuerpo: el mismo pedido con las claves en otro orden da la misma huella. */
-export function bodyHash(input: BookingInput): string {
+/**
+ * Huella estable del cuerpo: el mismo pedido con las claves en otro orden da la misma huella. Con `householdId` (el
+ * administrador agenda a nombre de un hogar) el hogar entra en la huella: la misma clave para otro hogar es otro pedido.
+ */
+export function bodyHash(input: BookingInput, householdId?: string): string {
   const canonical = {
     companyId: input.companyId, categoryId: input.categoryId, slotId: input.slotId, addressId: input.addressId,
     addonIds: [...input.addonIds].sort(), rooms: input.rooms ?? null, notes: input.notes ?? null,
+    ...(householdId ? { householdId } : {}),
   };
   return createHash('sha256').update(JSON.stringify(canonical)).digest('hex');
 }
@@ -32,12 +40,14 @@ export function bodyHash(input: BookingInput): string {
 export interface BookingServiceDeps {
   bookings: Bookings;
   idempotency: IdempotencyStore;
-  supply: CatalogBookingSupply;
+  supply: Pick<CatalogBookingSupply, 'quote' | 'slotStart' | 'occupySlot'>;
   addresses: Pick<HouseholdDataService, 'getAddress'>;
   unitOfWork: UnitOfWork;
   clock: Clock;
   /** D-27: el porcentaje de ITBIS sale de los parámetros generales (18 por defecto, DC-1). */
   settings: SettingsProvider;
+  /** BACKEND-3 G6: bitácora de la reserva creada por un administrador. */
+  audit?: RecordAudit;
   newCode?: () => string;
   newId?: () => string;
 }
@@ -59,30 +69,32 @@ export function createBookingService(deps: BookingServiceDeps): BookingService {
   const newId = deps.newId ?? randomUUID;
   const expiresAt = (b: BookingDetail) => (b.state === 'agendada' ? new Date(b.createdAt.getTime() + HOLD_MINUTES * 60_000) : null);
 
-  async function replay(actor: ActorContext, bookingId: string) {
-    const booking = await deps.bookings.getForHousehold(actor.profileId, bookingId);
+  async function replay(householdId: string, bookingId: string) {
+    const booking = await deps.bookings.getForHousehold(householdId, bookingId);
     if (!booking) throw new NotFound('Reserva no encontrada', 'booking_not_found');
     return { booking, expiresAt: expiresAt(booking), replayed: true };
   }
 
-  async function findStored(actor: ActorContext, key: string, hash: string) {
-    const stored = await deps.idempotency.find(key, actor.authId, BOOK_ROUTE);
+  async function findStored(actor: ActorContext, householdId: string, route: string, key: string, hash: string) {
+    const stored = await deps.idempotency.find(key, actor.authId, route);
     if (!stored || stored.expiresAt.getTime() <= deps.clock.now().getTime()) return null;
     if (stored.bodyHash !== hash) {
       throw new Conflict('La Idempotency-Key ya se usó con otro pedido', 'idempotency_mismatch');
     }
-    return replay(actor, (stored.response as { bookingId: string }).bookingId);
+    return replay(householdId, (stored.response as { bookingId: string }).bookingId);
   }
 
   return {
-    async book(actor, input, key) {
-      const hash = bodyHash(input);
+    async book(actor, input, key, onBehalf?: OnBehalf & { ticketId?: string }) {
+      const householdId = ownerOf(actor, onBehalf);
+      const route = onBehalf ? ADMIN_BOOK_ROUTE : BOOK_ROUTE;
+      const hash = onBehalf ? bodyHash(input, householdId) : bodyHash(input);
       // Las cuatro lecturas son independientes: van en paralelo (CP8.2, ~3 idas y vueltas menos hasta la base). Los
       // resultados se revisan en el orden de siempre para que el error que gana no cambie (idempotencia, dirección,
       // tarifa, cupo).
       const [storedResult, addressResult, quoteResult, slotResult] = await Promise.allSettled([
-        findStored(actor, key, hash),
-        deps.addresses.getAddress(actor, input.addressId),
+        findStored(actor, householdId, route, key, hash),
+        deps.addresses.getAddress(actor, input.addressId, onBehalf),
         deps.supply.quote(input.companyId, input.categoryId, input.addonIds),
         deps.supply.slotStart(input.slotId, input.companyId),
       ]);
@@ -114,23 +126,35 @@ export function createBookingService(deps: BookingServiceDeps): BookingService {
           // esperaban ese bloqueo con una conexión del pool tomada. La FK de la reserva al cupo no choca con el UPDATE.
           await deps.unitOfWork.run(async (tx) => {
             await deps.bookings.insert({
-              bookingId, code: newCode(), householdId: actor.profileId, companyId: input.companyId, categoryId: input.categoryId, categoryName: quote.categoryName,
+              bookingId, code: newCode(), householdId, companyId: input.companyId, categoryId: input.categoryId, categoryName: quote.categoryName,
               slotId: input.slotId, address: { alias: address.alias, street: address.street, sector: address.sector, city: address.city, latitude: address.latitude, longitude: address.longitude },
               rooms: input.rooms ?? null, notes: input.notes ?? null, startsAt,
               categoryPriceCents: quote.categoryPriceCents, addons: quote.addons.map((a) => ({ addonId: a.addonId, name: a.name, priceCents: a.priceCents })),
               addonsSubtotalCents, subtotalCents, itbisCents, totalCents: subtotalCents + itbisCents,
+              ...(onBehalf ? { createdByAdmin: actor.profileId } : {}),
             }, tx);
             await deps.idempotency.save({
-              key, authId: actor.authId, route: BOOK_ROUTE, bodyHash: hash, status: 201, response: { bookingId },
+              key, authId: actor.authId, route, bodyHash: hash, status: 201, response: { bookingId },
               expiresAt: new Date(deps.clock.now().getTime() + IDEMPOTENCY_TTL_MS),
             }, tx);
+            if (onBehalf && deps.audit) {
+              await deps.audit({
+                actor, action: 'crear_reserva', entity: 'reserva', entityId: bookingId, reason: onBehalf.reason,
+                newValue: JSON.stringify({
+                  idUsuario: householdId, idEmpresa: input.companyId, idCupo: input.slotId, idCategoria: input.categoryId,
+                  adicionales: [...input.addonIds], totalCentavos: subtotalCents + itbisCents,
+                  ...(onBehalf.ticketId ? { idTicket: onBehalf.ticketId } : {}),
+                }),
+                detail: { idUsuario: householdId },
+              }, tx);
+            }
             if (!(await deps.supply.occupySlot(input.slotId, input.companyId, startsAt, tx))) throw slotTaken();
           });
           break;
         } catch (e) {
           // Otra petición con la misma clave ganó: se devuelve su resultado (la transacción de esta se deshizo).
           if (isAppError(e) && e.code === 'idempotency_in_progress') {
-            const winner = await findStored(actor, key, hash);
+            const winner = await findStored(actor, householdId, route, key, hash);
             if (winner) return winner;
           }
           // §7.2: colisión de código, se reintenta con otro.
@@ -139,7 +163,7 @@ export function createBookingService(deps: BookingServiceDeps): BookingService {
         }
       }
 
-      const booking = (await deps.bookings.getForHousehold(actor.profileId, bookingId))!;
+      const booking = (await deps.bookings.getForHousehold(householdId, bookingId))!;
       return { booking, expiresAt: expiresAt(booking), replayed: false };
     },
 

@@ -1,4 +1,5 @@
 import type { CompanyBookingDetail, CompanyBookingQueries, StaffCandidate } from '../../domain/company_operations/repositories/company-booking-queries.js';
+import { companyOwnerOf, type OnBehalfOfCompany } from '../../domain/administration/on-behalf.js';
 import type { Transaction, UnitOfWork } from '../../domain/common/unit-of-work.js';
 import type { ActorContext } from '../../domain/identity/actor.js';
 import { Conflict, Forbidden, NotFound } from '../../shared/errors.js';
@@ -34,9 +35,24 @@ const suggested = (c: StaffCandidate) => c.verified && c.active && c.available &
 export function createCompanyBookingService(deps: CompanyBookingDeps): CompanyBookingService {
   const notFound = () => new NotFound('Reserva no encontrada', 'booking_not_found');
 
-  function ids(actor: ActorContext): { companyId: string; managerId: string } {
-    if (!actor.companyId) throw new NotFound('Recurso no encontrado');
-    return { companyId: actor.companyId, managerId: actor.profileId };
+  /**
+   * La empresa y quién asigna. BACKEND-3 G6: con `onBehalf` actúa un administrador a nombre de la empresa de la reserva;
+   * `id_responsable` queda nulo y quién fue queda en la bitácora.
+   */
+  function ids(actor: ActorContext, onBehalf?: OnBehalfOfCompany): { companyId: string; managerId: string | null } {
+    const companyId = companyOwnerOf(actor, onBehalf);
+    return { companyId, managerId: onBehalf ? null : actor.profileId };
+  }
+
+  /** Bitácora de la asignación hecha por un administrador (§3.4), en la misma transacción. */
+  async function auditAdmin(actor: ActorContext, onBehalf: OnBehalfOfCompany | undefined, action: string, bookingId: string,
+    previousStaffId: string | null, staffId: string, tx: Transaction): Promise<void> {
+    if (!onBehalf) return;
+    await deps.audit({
+      actor, action, entity: 'reserva', entityId: bookingId, reason: onBehalf.reason,
+      previousValue: JSON.stringify({ idPersonal: previousStaffId }), newValue: JSON.stringify({ idPersonal: staffId }),
+      detail: { idEmpresa: onBehalf.companyId },
+    }, tx);
   }
 
   async function view(companyId: string, d: CompanyBookingDetail, tx?: Transaction): Promise<CompanyBookingView> {
@@ -90,10 +106,10 @@ export function createCompanyBookingService(deps: CompanyBookingDeps): CompanyBo
       return { ...result, page: page.page, limit: page.limit };
     },
 
-    get: (actor, bookingId) => reload(ids(actor).companyId, bookingId),
+    get: (actor, bookingId, onBehalf) => reload(ids(actor, onBehalf).companyId, bookingId),
 
-    async assign(actor, bookingId, staffId) {
-      const { companyId, managerId } = ids(actor);
+    async assign(actor, bookingId, staffId, onBehalf) {
+      const { companyId, managerId } = ids(actor, onBehalf);
       await deps.unitOfWork.run(async (tx) => {
         const b = await locked(actor, companyId, bookingId, tx);
         if (b.state !== 'confirmada') throw new Conflict('Solo se asigna personal a una reserva confirmada', 'booking_not_assignable');
@@ -102,12 +118,13 @@ export function createCompanyBookingService(deps: CompanyBookingDeps): CompanyBo
         if (!(await deps.transitions.assignStaff(bookingId, staffId, managerId, tx))) throw new Conflict('La reserva cambió; intente de nuevo', 'booking_not_assignable');
         await deps.tracking.record({ bookingId, staffId, type: 'asignado' }, tx);
         await deps.enqueue({ eventType: 'personal_asignado', aggregate: 'reserva', aggregateId: bookingId, payload: { idPersonal: staffId } }, tx);
+        await auditAdmin(actor, onBehalf, 'asignar_personal', bookingId, null, staffId, tx);
       });
       return reload(companyId, bookingId);
     },
 
-    async reassign(actor, bookingId, staffId, reason) {
-      const { companyId, managerId } = ids(actor);
+    async reassign(actor, bookingId, staffId, reason, onBehalf) {
+      const { companyId, managerId } = ids(actor, onBehalf);
       await deps.unitOfWork.run(async (tx) => {
         const b = await locked(actor, companyId, bookingId, tx);
         // DEC-03: la empresa decide la asignación; reasigna mientras la reserva siga confirmada (antes de que el personal
@@ -122,14 +139,16 @@ export function createCompanyBookingService(deps: CompanyBookingDeps): CompanyBo
         if (!(await deps.transitions.reassignStaff(bookingId, staffId, managerId, tx))) throw new Conflict('La reserva cambió; intente de nuevo', 'reassignment_not_allowed');
         await deps.tracking.record({ bookingId, staffId, type: 'asignado' }, tx);
         await deps.enqueue({ eventType: 'personal_asignado', aggregate: 'reserva', aggregateId: bookingId, payload: { idPersonal: staffId, idPersonalAnterior: previousStaffId, reasignacion: true } }, tx);
-        // El ER no tiene campo para el motivo: va al log de auditoría (D-24).
-        await deps.audit({ actor, action: 'reasignar_personal', entity: 'reserva', entityId: bookingId, detail: { motivo: reason, idPersonalAnterior: previousStaffId, idPersonalNuevo: staffId } }, tx);
+        // El ER no tiene campo para el motivo: va al log de auditoría (D-24). El administrador lo deja en la bitácora (§3.4).
+        if (onBehalf) await auditAdmin(actor, onBehalf, 'reasignar_personal', bookingId, previousStaffId, staffId, tx);
+        else await deps.audit({ actor, action: 'reasignar_personal', entity: 'reserva', entityId: bookingId, detail: { motivo: reason, idPersonalAnterior: previousStaffId, idPersonalNuevo: staffId } }, tx);
       });
       return reload(companyId, bookingId);
     },
 
     async cancel(actor, bookingId, reason) {
       const { companyId, managerId } = ids(actor);
+      if (!managerId) throw new NotFound('Recurso no encontrado');
       await deps.unitOfWork.run(async (tx) => {
         const b = await locked(actor, companyId, bookingId, tx);
         if (b.state !== 'confirmada') {

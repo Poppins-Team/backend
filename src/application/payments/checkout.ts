@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { ownerOf } from '../../domain/administration/on-behalf.js';
 import type { SettingsProvider } from '../administration/contract.js';
 import type { UnitOfWork } from '../../domain/common/unit-of-work.js';
 import type { PaymentGateway } from '../../domain/payments/payment-gateway.js';
@@ -100,18 +101,21 @@ export function createCheckoutService(deps: CheckoutDeps): CheckoutService {
   }
 
   return {
-    async start(actor, bookingId, input, key) {
+    async start(actor, bookingId, input, key, onBehalf) {
+      // BACKEND-3 G6 (D-2): el administrador cobra a nombre del hogar y solo con un método que el hogar guardó.
+      const householdId = ownerOf(actor, onBehalf);
+      if (onBehalf && !input.paymentMethodId) throw new Conflict('Indique un método de pago guardado del hogar', 'payment_method_required');
       // Reenvío con la misma clave: la misma referencia y la misma sesión (la pasarela es idempotente por referencia).
-      const previous = await deps.payments.findAttemptByKey(actor.profileId, key);
+      const previous = await deps.payments.findAttemptByKey(householdId, key);
       if (previous) {
         if (previous.bookingId !== bookingId) throw new Conflict('La Idempotency-Key ya se usó con otra reserva', 'idempotency_mismatch');
         const booking = await deps.bookings.payable(bookingId);
         if (!booking) throw notFound();
-        const method = input.paymentMethodId ? await deps.methods.gatewayToken(actor.profileId, input.paymentMethodId) : null;
+        const method = input.paymentMethodId ? await deps.methods.gatewayToken(householdId, input.paymentMethodId) : null;
         return openSession(previous.reference, booking.totalCents, booking.code, method?.token, booking.createdAt);
       }
 
-      const method = input.paymentMethodId ? await deps.methods.gatewayToken(actor.profileId, input.paymentMethodId) : null;
+      const method = input.paymentMethodId ? await deps.methods.gatewayToken(householdId, input.paymentMethodId) : null;
       if (input.paymentMethodId && !method) throw new NotFound('Método de pago no encontrado', 'payment_method_not_found');
       const methodType = method?.type ?? input.methodType;
       if (!methodType) throw new Conflict('Indique un método de pago', 'payment_method_required');
@@ -119,7 +123,7 @@ export function createCheckoutService(deps: CheckoutDeps): CheckoutService {
       const reference = newReference();
       const booking = await deps.unitOfWork.run(async (tx) => {
         const b = await deps.bookings.payable(bookingId, tx);
-        if (!b || b.householdId !== actor.profileId) throw notFound();
+        if (!b || b.householdId !== householdId) throw notFound();
         if (b.state !== 'agendada') throw new Conflict('La reserva no está pendiente de pago', 'booking_not_payable');
         if (holdEnd(b.createdAt).getTime() <= deps.clock.now().getTime()) {
           throw new Conflict('Venció el tiempo para pagar esta reserva', 'hold_expired');
@@ -129,10 +133,10 @@ export function createCheckoutService(deps: CheckoutDeps): CheckoutService {
           throw new RateLimitExceeded('Se alcanzó el máximo de intentos de pago para esta reserva', 'booking_attempts_exceeded');
         }
         const since = new Date(deps.clock.now().getTime() - 3_600_000);
-        if ((await deps.payments.countHouseholdAttemptsSince(actor.profileId, since, tx)) >= MAX_ATTEMPTS_PER_HOUR) {
+        if ((await deps.payments.countHouseholdAttemptsSince(householdId, since, tx)) >= MAX_ATTEMPTS_PER_HOUR) {
           throw new RateLimitExceeded('Demasiados intentos de pago en la última hora', 'account_attempts_exceeded');
         }
-        await deps.payments.insertAttempt({ bookingId, householdId: actor.profileId, reference, idempotencyKey: key }, tx);
+        await deps.payments.insertAttempt({ bookingId, householdId, reference, idempotencyKey: key }, tx);
         await deps.payments.upsertPendingPayment({
           bookingId, amountCents: b.totalCents, methodType, methodId: input.paymentMethodId ?? null, reference,
         }, tx);

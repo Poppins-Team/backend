@@ -3137,6 +3137,158 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+  /admin/empresas/{id}/personal:
+    get:
+      summary: Personal de la empresa (todos los niveles; aal2)
+      tags:
+        - admin
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "200":
+          description: Personal
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListaPersonal"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Nivel no permitido o sesión sin aal2
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Empresa no encontrada (company_not_found) o dato ajeno a la empresa
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    post:
+      summary: Alta de personal sin contraseña (D-1) en una zona de la empresa, con categorías y horario; queda pendiente de verificación y los documentos se suben después (superadmin y operaciones; aal2)
+      tags:
+        - admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NuevoPersonalAdmin"
+            example:
+              nombres: Ana
+              apellidos: Gómez
+              correo: ana@limpia.do
+              versionPolitica: "1.0"
+              idZona: 00000000-0000-4000-8000-000000000001
+              categorias:
+                - 00000000-0000-4000-8000-000000000002
+              horarios:
+                - dia: 1
+                  horaInicio: 08:00
+                  horaFin: 17:00
+              motivo: Alta pedida por la empresa
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "201":
+          description: Personal creado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PersonalCreado"
+        "400":
+          description: Datos inválidos o sin motivo (5 a 500 caracteres)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Nivel no permitido o sesión sin aal2
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Empresa no encontrada (company_not_found) o dato ajeno a la empresa
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: No se pudo crear la cuenta con esos datos (account_not_created)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /admin/empresas/{id}/reactivar:
     post:
       summary: Reactivar una empresa suspendida (superadmin y operaciones; aal2)
@@ -4960,6 +5112,320 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+  /admin/personal/{id}:
+    get:
+      summary: "Detalle del personal: categorías, horario y verificaciones (todos los niveles; aal2)"
+      tags:
+        - admin
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "200":
+          description: Personal
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DetallePersonal"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Nivel no permitido o sesión sin aal2
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Personal no encontrado (staff_not_found)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    patch:
+      summary: Editar datos, zona, disponibilidad, categorías y horario; una zona de otra empresa es 409 staff_company_change (se da de baja en una y de alta en otra) (superadmin y operaciones; aal2)
+      tags:
+        - admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CambioPersonalAdmin"
+            example:
+              estadoDisponibilidad: vacaciones
+              motivo: Vacaciones avisadas por la empresa
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "200":
+          description: Personal
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DetallePersonal"
+        "400":
+          description: Datos inválidos o sin motivo (5 a 500 caracteres)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Nivel no permitido o sesión sin aal2
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Personal no encontrado (staff_not_found)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: "La zona es de otra empresa: un personal no cambia de empresa (staff_company_change)"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /admin/personal/{id}/documentos:
+    post:
+      summary: Subir la cédula y los antecedentes a nombre de la empresa mientras el personal no esté verificado (D-31) (superadmin y operaciones; aal2)
+      tags:
+        - admin
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - cedula
+                - antecedentes_penales
+              properties:
+                cedula:
+                  type: string
+                  format: binary
+                antecedentes_penales:
+                  type: string
+                  format: binary
+                motivo:
+                  type: string
+                  minLength: 5
+                  maxLength: 500
+                  description: Por qué el administrador hace el cambio (5 a 500 caracteres); queda en la bitácora
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "201":
+          description: Envío registrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DetallePersonal"
+        "400":
+          description: Datos inválidos o sin motivo (5 a 500 caracteres)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Nivel no permitido o sesión sin aal2
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Personal no encontrado (staff_not_found)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: El personal ya está verificado (staff_verified)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /admin/personal/{id}/foto:
+    put:
+      summary: Subir o reemplazar la foto del personal (JPG o PNG; se reduce a 800 px y se borra la anterior) (superadmin y operaciones; aal2)
+      tags:
+        - admin
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - foto
+              properties:
+                foto:
+                  type: string
+                  format: binary
+                motivo:
+                  type: string
+                  minLength: 5
+                  maxLength: 500
+                  description: Por qué el administrador hace el cambio (5 a 500 caracteres); queda en la bitácora
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "200":
+          description: Personal con la foto nueva
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DetallePersonal"
+        "400":
+          description: Datos inválidos o sin motivo (5 a 500 caracteres)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Nivel no permitido o sesión sin aal2
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Personal no encontrado (staff_not_found)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /admin/reembolsos/pendientes:
     get:
       summary: Reembolsos que el worker aún no pudo procesar ante la pasarela (superadmin y finanzas; aal2)
@@ -5496,6 +5962,93 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+    post:
+      summary: Agendar a nombre de un hogar (D-2) con el caso de uso del hogar (retención de 25 minutos, precios congelados, creado_por_administrador) y abrir el cobro con un método que el hogar ya guardó; exige el ticket de su solicitud y la cabecera Idempotency-Key. La reserva se confirma con la notificación firmada de la pasarela, como la del hogar (superadmin y operaciones; aal2)
+      tags:
+        - admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NuevaReservaAdmin"
+            example:
+              idUsuario: 00000000-0000-4000-8000-000000000001
+              idDireccion: 00000000-0000-4000-8000-000000000002
+              idCupo: 00000000-0000-4000-8000-000000000003
+              idCategoria: 00000000-0000-4000-8000-000000000004
+              adicionales: []
+              idMetodoPago: 00000000-0000-4000-8000-000000000005
+              idTicket: 00000000-0000-4000-8000-000000000006
+              motivo: El cliente pidió la reserva por teléfono
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: "8 a 100 caracteres: letras, números, - o _. Un reenvío con la misma clave devuelve la misma reserva y la misma sesión (RN-09)"
+          schema:
+            type: string
+      responses:
+        "201":
+          description: Reserva agendada con su sesión de cobro
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReservaAdminCreada"
+        "400":
+          description: Datos inválidos o sin motivo (5 a 500 caracteres)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Nivel no permitido o sesión sin aal2
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Hogar, dirección, método de pago o ticket no encontrados (household_not_found, payment_method_not_found, ticket_not_found)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Hogar inactivo, ticket de otro hogar (ticket_not_related), sin métodos guardados (no_saved_payment_method), cupo sin lugar u oferta no disponible
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /admin/reservas/{id}:
     get:
       summary: "Detalle: precios, pago e intentos (sin tokens), personal, hitos, incidencias y tickets. La calle y la ciudad solo para superadmin, operaciones y soporte; cada consulta queda en la bitácora (todos los niveles; aal2)"
@@ -5563,6 +6116,157 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+    patch:
+      summary: Editar las instrucciones del servicio (las notas del hogar) mientras la reserva no esté completada ni cancelada; los precios congelados no se editan (§3.5) (superadmin y operaciones; aal2)
+      tags:
+        - admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CambioReservaAdmin"
+            example:
+              instrucciones: Tocar el timbre del apartamento 3B
+              motivo: El cliente llamó para agregar la indicación
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "200":
+          description: Reserva
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReservaAdmin"
+        "400":
+          description: Datos inválidos o sin motivo (5 a 500 caracteres)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Nivel no permitido o sesión sin aal2
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Reserva no encontrada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: La reserva ya está cerrada (booking_closed)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /admin/reservas/{id}/asignar:
+    post:
+      summary: Asignar personal a nombre de la empresa, con sus validaciones (verificado, activo, disponible y libre en ese horario) (superadmin y operaciones; aal2)
+      tags:
+        - admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AsignarPersonalAdmin"
+            example:
+              idPersonal: 00000000-0000-4000-8000-000000000001
+              motivo: La empresa pidió ayuda para asignar
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "200":
+          description: Reserva
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReservaAdmin"
+        "400":
+          description: Datos inválidos o sin motivo (5 a 500 caracteres)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Nivel no permitido o sesión sin aal2
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Reserva no encontrada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: "No asignable: no confirmada, ya asignada o personal no compatible"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /admin/reservas/{id}/cancelar:
     post:
       summary: "Cancelar por intervención desde confirmada o en camino: libera el cupo y reembolsa el 100 % (§7.4) (superadmin y operaciones; aal2)"
@@ -5591,7 +6295,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ReservaCanceladaAdmin"
         "400":
-          description: Petición inválida
+          description: Datos inválidos o sin motivo (5 a 500 caracteres)
           content:
             application/json:
               schema:
@@ -5616,6 +6320,303 @@ paths:
                 $ref: "#/components/schemas/Error"
         "409":
           description: "En ejecución, completada o cancelada: la vía es el ticket"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /admin/reservas/{id}/personal-sugerido:
+    get:
+      summary: Personal sugerido para asignar (las mismas reglas que ve la empresa); vacío si la reserva no está confirmada (todos los niveles; aal2)
+      tags:
+        - admin
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "200":
+          description: Personal sugerido
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PersonalSugeridoAdmin"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Nivel no permitido o sesión sin aal2
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Reserva no encontrada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /admin/reservas/{id}/reasignar:
+    post:
+      summary: Reasignar a otro personal de la empresa mientras la reserva siga confirmada (DEC-03), con las mismas validaciones (superadmin y operaciones; aal2)
+      tags:
+        - admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AsignarPersonalAdmin"
+            example:
+              idPersonal: 00000000-0000-4000-8000-000000000001
+              motivo: El personal asignado se enfermó
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "200":
+          description: Reserva
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReservaAdmin"
+        "400":
+          description: Datos inválidos o sin motivo (5 a 500 caracteres)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Nivel no permitido o sesión sin aal2
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Reserva no encontrada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: "No reasignable: no confirmada, sin personal, el mismo personal o no compatible"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /admin/reservas/{id}/reprogramar:
+    post:
+      summary: Reprogramar (D-3) a otro cupo de la misma empresa con lugar, solo agendada o confirmada y con el ticket de la solicitud del hogar o de la empresa; el precio no cambia. Si el personal no puede en el horario nuevo se le quita la asignación (personalRetirado) y la reserva sigue confirmada para que la empresa asigne. Avisa al hogar, a la empresa y al personal (superadmin y operaciones; aal2)
+      tags:
+        - admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReprogramarReservaAdmin"
+            example:
+              idCupo: 00000000-0000-4000-8000-000000000001
+              idTicket: 00000000-0000-4000-8000-000000000002
+              motivo: El cliente pidió cambiar el día
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "200":
+          description: Reserva reprogramada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReservaAdminReprogramada"
+        "400":
+          description: Datos inválidos o sin motivo (5 a 500 caracteres)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Nivel no permitido o sesión sin aal2
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Reserva o ticket no encontrados
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Estado no reprogramable, ticket ajeno a la reserva (ticket_not_related), el mismo cupo o cupo sin lugar
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /admin/reservas/{id}/resolver-revision:
+    post:
+      summary: "Resolver una reserva marcada para revisión: completar con la hora de fin real, o cancelar con un reembolso total o parcial (lo demás queda retenido para la empresa). Quita la marca (superadmin y operaciones; aal2)"
+      tags:
+        - admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResolverRevisionAdmin"
+            example:
+              accion: completar
+              horaFinReal: 2026-01-01T12:00:00.000Z
+              motivo: El personal confirmó por teléfono que terminó
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "200":
+          description: Reserva resuelta
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReservaAdminRevisada"
+        "400":
+          description: Datos inválidos o sin motivo (5 a 500 caracteres)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Nivel no permitido o sesión sin aal2
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Reserva no encontrada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: La reserva no está marcada para revisión (booking_not_in_review) o ya está cerrada
           content:
             application/json:
               schema:
@@ -16116,6 +17117,22 @@ components:
       required:
         - idPersonal
       additionalProperties: false
+    AsignarPersonalAdmin:
+      type: object
+      properties:
+        idPersonal:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        motivo:
+          type: string
+          minLength: 5
+          maxLength: 500
+          description: Por qué el administrador hace el cambio (5 a 500 caracteres); queda en la bitácora
+      required:
+        - idPersonal
+        - motivo
+      additionalProperties: false
     AsignarTicket:
       type: object
       properties:
@@ -16534,6 +17551,65 @@ components:
               - horaFin
             additionalProperties: false
       additionalProperties: false
+    CambioPersonalAdmin:
+      type: object
+      properties:
+        nombres:
+          type: string
+          minLength: 1
+          maxLength: 100
+        apellidos:
+          type: string
+          minLength: 1
+          maxLength: 100
+        idZona:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        estadoDisponibilidad:
+          type: string
+          enum:
+            - disponible
+            - no_disponible
+            - vacaciones
+        categorias:
+          minItems: 1
+          maxItems: 20
+          type: array
+          items:
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        horarios:
+          maxItems: 21
+          type: array
+          items:
+            type: object
+            properties:
+              dia:
+                type: integer
+                minimum: 1
+                maximum: 7
+                description: 1 = lunes … 7 = domingo
+              horaInicio:
+                type: string
+                pattern: ^([01]\d|2[0-3]):[0-5]\d$
+              horaFin:
+                type: string
+                pattern: ^([01]\d|2[0-3]):[0-5]\d$
+            required:
+              - dia
+              - horaInicio
+              - horaFin
+            additionalProperties: false
+        motivo:
+          type: string
+          minLength: 5
+          maxLength: 500
+          description: Por qué el administrador hace el cambio (5 a 500 caracteres); queda en la bitácora
+      required:
+        - motivo
+      additionalProperties: false
     CambioPreferencias:
       type: object
       properties:
@@ -16568,6 +17644,24 @@ components:
             additionalProperties: false
       required:
         - preferencias
+      additionalProperties: false
+    CambioReservaAdmin:
+      type: object
+      properties:
+        instrucciones:
+          anyOf:
+            - type: string
+              maxLength: 1000
+            - type: "null"
+          description: Instrucciones para el servicio (las notas del hogar); null las borra
+        motivo:
+          type: string
+          minLength: 5
+          maxLength: 500
+          description: Por qué el administrador hace el cambio (5 a 500 caracteres); queda en la bitácora
+      required:
+        - instrucciones
+        - motivo
       additionalProperties: false
     CambioResponsableAdmin:
       type: object
@@ -16716,8 +17810,9 @@ components:
       properties:
         motivo:
           type: string
-          minLength: 3
+          minLength: 5
           maxLength: 500
+          description: Por qué el administrador hace el cambio (5 a 500 caracteres); queda en la bitácora
       required:
         - motivo
       additionalProperties: false
@@ -19038,6 +20133,66 @@ components:
         - idDireccion
         - adicionales
       additionalProperties: false
+    NuevaReservaAdmin:
+      type: object
+      properties:
+        idCategoria:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        idCupo:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        idDireccion:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        adicionales:
+          default: []
+          maxItems: 20
+          type: array
+          items:
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        cantidadHabitaciones:
+          type: integer
+          minimum: 1
+          maximum: 50
+        notas:
+          type: string
+          maxLength: 1000
+        idUsuario:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+          description: El hogar a cuyo nombre se agenda
+        idMetodoPago:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+          description: Un método de pago que el hogar ya guardó; sin ninguno no se puede crear (D-2)
+        idTicket:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+          description: El ticket de la solicitud del cliente, abierto por ese hogar (D-2)
+        motivo:
+          type: string
+          minLength: 5
+          maxLength: 500
+          description: Por qué el administrador hace el cambio (5 a 500 caracteres); queda en la bitácora
+      required:
+        - idCategoria
+        - idCupo
+        - idDireccion
+        - adicionales
+        - idUsuario
+        - idMetodoPago
+        - idTicket
+        - motivo
+      additionalProperties: false
     NuevaZona:
       type: object
       properties:
@@ -19303,6 +20458,76 @@ components:
         - idZona
         - categorias
         - horarios
+      additionalProperties: false
+    NuevoPersonalAdmin:
+      type: object
+      properties:
+        nombres:
+          type: string
+          minLength: 1
+          maxLength: 100
+        apellidos:
+          type: string
+          minLength: 1
+          maxLength: 100
+        correo:
+          type: string
+          maxLength: 254
+          format: email
+          pattern: ^(?:[A-Za-z0-9_'+\-]+\.)*[A-Za-z0-9_'+\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\-]*\.)+[A-Za-z]{2,}$
+        versionPolitica:
+          type: string
+          minLength: 1
+          maxLength: 50
+        idZona:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        categorias:
+          minItems: 1
+          maxItems: 20
+          type: array
+          items:
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        horarios:
+          default: []
+          maxItems: 21
+          type: array
+          items:
+            type: object
+            properties:
+              dia:
+                type: integer
+                minimum: 1
+                maximum: 7
+                description: 1 = lunes … 7 = domingo
+              horaInicio:
+                type: string
+                pattern: ^([01]\d|2[0-3]):[0-5]\d$
+              horaFin:
+                type: string
+                pattern: ^([01]\d|2[0-3]):[0-5]\d$
+            required:
+              - dia
+              - horaInicio
+              - horaFin
+            additionalProperties: false
+        motivo:
+          type: string
+          minLength: 5
+          maxLength: 500
+          description: Por qué el administrador hace el cambio (5 a 500 caracteres); queda en la bitácora
+      required:
+        - nombres
+        - apellidos
+        - correo
+        - versionPolitica
+        - idZona
+        - categorias
+        - horarios
+        - motivo
       additionalProperties: false
     NuevoSector:
       type: object
@@ -21428,6 +22653,167 @@ components:
         - asignable
         - fechaCreacion
       additionalProperties: false
+    PersonalCreado:
+      type: object
+      properties:
+        idPersonal:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        nombres:
+          type: string
+        apellidos:
+          type: string
+        correo:
+          type: string
+        fotoUrl:
+          description: URL firmada de 5 minutos
+          type:
+            - string
+            - "null"
+        zona:
+          type: object
+          properties:
+            idZona:
+              type: string
+              format: uuid
+              pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+            nombre:
+              type: string
+          required:
+            - idZona
+            - nombre
+          additionalProperties: false
+        estadoCuenta:
+          type: string
+          enum:
+            - activa
+            - suspendida
+        estadoVerificacion:
+          type: string
+          enum:
+            - pendiente
+            - aprobada
+            - rechazada
+        estadoDisponibilidad:
+          type: string
+          enum:
+            - disponible
+            - no_disponible
+            - vacaciones
+        asignable:
+          type: boolean
+          description: Verificado, activo y disponible
+        fechaCreacion:
+          type: string
+          description: Fecha ISO 8601
+        categorias:
+          type: array
+          items:
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        horarios:
+          type: array
+          items:
+            type: object
+            properties:
+              dia:
+                type: integer
+                minimum: -9007199254740991
+                maximum: 9007199254740991
+              horaInicio:
+                type: string
+              horaFin:
+                type: string
+            required:
+              - dia
+              - horaInicio
+              - horaFin
+            additionalProperties: false
+        verificaciones:
+          type: array
+          items:
+            type: object
+            properties:
+              idVerificacion:
+                type: string
+                format: uuid
+                pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+              estado:
+                type: string
+                enum:
+                  - pendiente
+                  - aprobada
+                  - rechazada
+              observaciones:
+                type:
+                  - string
+                  - "null"
+              fechaEnvio:
+                type: string
+                description: Fecha ISO 8601
+              fechaDecision:
+                anyOf:
+                  - type: string
+                    description: Fecha ISO 8601
+                  - type: "null"
+              documentos:
+                type: array
+                items:
+                  type: string
+            required:
+              - idVerificacion
+              - estado
+              - observaciones
+              - fechaEnvio
+              - fechaDecision
+              - documentos
+            additionalProperties: false
+        correoEnviado:
+          type: boolean
+          description: Si Auth envió el correo para fijar la contraseña; si no, la persona lo pide con "olvidé mi contraseña"
+      required:
+        - idPersonal
+        - nombres
+        - apellidos
+        - correo
+        - fotoUrl
+        - zona
+        - estadoCuenta
+        - estadoVerificacion
+        - estadoDisponibilidad
+        - asignable
+        - fechaCreacion
+        - categorias
+        - horarios
+        - verificaciones
+        - correoEnviado
+      additionalProperties: false
+    PersonalSugeridoAdmin:
+      type: object
+      properties:
+        elementos:
+          type: array
+          items:
+            type: object
+            properties:
+              idPersonal:
+                type: string
+                format: uuid
+                pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+              nombres:
+                type: string
+              apellidos:
+                type: string
+            required:
+              - idPersonal
+              - nombres
+              - apellidos
+            additionalProperties: false
+      required:
+        - elementos
+      additionalProperties: false
     PrecioAdicional:
       type: object
       properties:
@@ -21894,6 +23280,29 @@ components:
         - tipo
         - desde
         - hasta
+      additionalProperties: false
+    ReprogramarReservaAdmin:
+      type: object
+      properties:
+        idCupo:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+          description: Cupo nuevo de la misma empresa, futuro y con lugar
+        idTicket:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+          description: Ticket de la solicitud, abierto por el hogar o por la empresa de esta reserva (D-3)
+        motivo:
+          type: string
+          minLength: 5
+          maxLength: 500
+          description: Por qué el administrador hace el cambio (5 a 500 caracteres); queda en la bitácora
+      required:
+        - idCupo
+        - idTicket
+        - motivo
       additionalProperties: false
     Resena:
       type: object
@@ -22588,6 +23997,1122 @@ components:
         - incidencias
         - tickets
       additionalProperties: false
+    ReservaAdminCreada:
+      type: object
+      properties:
+        idReserva:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        codigo:
+          type: string
+        estado:
+          type: string
+          enum:
+            - agendada
+            - confirmada
+            - en_camino
+            - en_ejecucion
+            - completada
+            - cancelada
+        fechaHora:
+          type: string
+          description: Fecha ISO 8601
+        fechaCreacion:
+          type: string
+          description: Fecha ISO 8601
+        idEmpresa:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        empresa:
+          type: string
+        categoria:
+          type: string
+        sector:
+          type: string
+        totalCentavos:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        requiereRevision:
+          description: "DEC-06: marcada por estar atrasada; el estado no cambia"
+          type: boolean
+        motivoRevision:
+          description: sin_personal_24h, sin_recepcion_12h, sin_salida_30min, excede_duracion o personal_forzado
+          type:
+            - string
+            - "null"
+        idHogar:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        direccion:
+          type: object
+          properties:
+            alias:
+              type:
+                - string
+                - "null"
+            calle:
+              type:
+                - string
+                - "null"
+            sector:
+              type: string
+            ciudad:
+              type:
+                - string
+                - "null"
+            latitud:
+              type:
+                - number
+                - "null"
+            longitud:
+              type:
+                - number
+                - "null"
+          required:
+            - alias
+            - calle
+            - sector
+            - ciudad
+            - latitud
+            - longitud
+          additionalProperties: false
+          description: La calle y la ciudad solo para superadmin, operaciones y soporte (RS-18); finanzas ve el sector
+        cantidadHabitaciones:
+          anyOf:
+            - type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+            - type: "null"
+        notas:
+          type:
+            - string
+            - "null"
+        motivoCancelacion:
+          type:
+            - string
+            - "null"
+        desglose:
+          type: object
+          properties:
+            precioCategoriaCentavos:
+              type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+            adicionales:
+              type: array
+              items:
+                type: object
+                properties:
+                  nombre:
+                    type: string
+                  precioCentavos:
+                    type: integer
+                    minimum: -9007199254740991
+                    maximum: 9007199254740991
+                required:
+                  - nombre
+                  - precioCentavos
+                additionalProperties: false
+            subtotalCentavos:
+              type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+            itbisCentavos:
+              type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+            totalCentavos:
+              type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+          required:
+            - precioCategoriaCentavos
+            - adicionales
+            - subtotalCentavos
+            - itbisCentavos
+            - totalCentavos
+          additionalProperties: false
+        pago:
+          anyOf:
+            - type: object
+              properties:
+                estado:
+                  type: string
+                  enum:
+                    - pendiente
+                    - aprobado
+                    - rechazado
+                    - reembolsado
+                metodoPago:
+                  type: string
+                  enum:
+                    - tarjeta_credito
+                    - tarjeta_debito
+                    - transferencia
+                montoCobradoCentavos:
+                  type: integer
+                  minimum: -9007199254740991
+                  maximum: 9007199254740991
+                comisionCentavos:
+                  type: integer
+                  minimum: -9007199254740991
+                  maximum: 9007199254740991
+                netoCentavos:
+                  type: integer
+                  minimum: -9007199254740991
+                  maximum: 9007199254740991
+                montoReembolsadoCentavos:
+                  type: integer
+                  minimum: -9007199254740991
+                  maximum: 9007199254740991
+                estadoLiquidacion:
+                  type: string
+                  enum:
+                    - por_liquidar
+                    - liquidada
+                referencia:
+                  type:
+                    - string
+                    - "null"
+                fechaTransaccion:
+                  anyOf:
+                    - type: string
+                      description: Fecha ISO 8601
+                    - type: "null"
+                intentos:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      referencia:
+                        type: string
+                      resultado:
+                        type: string
+                      motivo:
+                        type:
+                          - string
+                          - "null"
+                      fecha:
+                        type: string
+                        description: Fecha ISO 8601
+                    required:
+                      - referencia
+                      - resultado
+                      - motivo
+                      - fecha
+                    additionalProperties: false
+              required:
+                - estado
+                - metodoPago
+                - montoCobradoCentavos
+                - comisionCentavos
+                - netoCentavos
+                - montoReembolsadoCentavos
+                - estadoLiquidacion
+                - referencia
+                - fechaTransaccion
+                - intentos
+              additionalProperties: false
+            - type: "null"
+        personal:
+          anyOf:
+            - type: object
+              properties:
+                idPersonal:
+                  type: string
+                  format: uuid
+                  pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                nombres:
+                  type: string
+                apellidos:
+                  type: string
+                fechaAsignacion:
+                  anyOf:
+                    - type: string
+                      description: Fecha ISO 8601
+                    - type: "null"
+                fechaConfirmacionRecepcion:
+                  anyOf:
+                    - type: string
+                      description: Fecha ISO 8601
+                    - type: "null"
+              required:
+                - idPersonal
+                - nombres
+                - apellidos
+                - fechaAsignacion
+                - fechaConfirmacionRecepcion
+              additionalProperties: false
+            - type: "null"
+        horaLlegada:
+          anyOf:
+            - type: string
+              description: Fecha ISO 8601
+            - type: "null"
+        horaInicio:
+          anyOf:
+            - type: string
+              description: Fecha ISO 8601
+            - type: "null"
+        horaFin:
+          anyOf:
+            - type: string
+              description: Fecha ISO 8601
+            - type: "null"
+        hitos:
+          type: array
+          items:
+            type: object
+            properties:
+              evento:
+                type: string
+              etaMinutos:
+                anyOf:
+                  - type: integer
+                    minimum: -9007199254740991
+                    maximum: 9007199254740991
+                  - type: "null"
+              fecha:
+                type: string
+                description: Fecha ISO 8601
+            required:
+              - evento
+              - etaMinutos
+              - fecha
+            additionalProperties: false
+        incidencias:
+          type: array
+          items:
+            type: object
+            properties:
+              idIncidencia:
+                type: string
+                format: uuid
+                pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+              tipo:
+                type: string
+              estado:
+                type: string
+              fechaCreacion:
+                type: string
+                description: Fecha ISO 8601
+            required:
+              - idIncidencia
+              - tipo
+              - estado
+              - fechaCreacion
+            additionalProperties: false
+        tickets:
+          type: array
+          items:
+            type: object
+            properties:
+              idTicket:
+                type: string
+                format: uuid
+                pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+              codigo:
+                type: string
+              tipo:
+                type: string
+              prioridad:
+                type: string
+              estado:
+                type: string
+              fechaCreacion:
+                type: string
+                description: Fecha ISO 8601
+            required:
+              - idTicket
+              - codigo
+              - tipo
+              - prioridad
+              - estado
+              - fechaCreacion
+            additionalProperties: false
+        sesionPago:
+          type: object
+          properties:
+            referencia:
+              type: string
+            urlPago:
+              type: string
+            expira:
+              type: string
+              description: Fecha ISO 8601
+          required:
+            - referencia
+            - urlPago
+            - expira
+          additionalProperties: false
+          description: El cobro abierto con el método guardado. La reserva se confirma con la notificación firmada de la pasarela, como la del hogar
+      required:
+        - idReserva
+        - codigo
+        - estado
+        - fechaHora
+        - fechaCreacion
+        - idEmpresa
+        - empresa
+        - categoria
+        - sector
+        - totalCentavos
+        - idHogar
+        - direccion
+        - cantidadHabitaciones
+        - notas
+        - motivoCancelacion
+        - desglose
+        - pago
+        - personal
+        - horaLlegada
+        - horaInicio
+        - horaFin
+        - hitos
+        - incidencias
+        - tickets
+        - sesionPago
+      additionalProperties: false
+    ReservaAdminReprogramada:
+      type: object
+      properties:
+        idReserva:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        codigo:
+          type: string
+        estado:
+          type: string
+          enum:
+            - agendada
+            - confirmada
+            - en_camino
+            - en_ejecucion
+            - completada
+            - cancelada
+        fechaHora:
+          type: string
+          description: Fecha ISO 8601
+        fechaCreacion:
+          type: string
+          description: Fecha ISO 8601
+        idEmpresa:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        empresa:
+          type: string
+        categoria:
+          type: string
+        sector:
+          type: string
+        totalCentavos:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        requiereRevision:
+          description: "DEC-06: marcada por estar atrasada; el estado no cambia"
+          type: boolean
+        motivoRevision:
+          description: sin_personal_24h, sin_recepcion_12h, sin_salida_30min, excede_duracion o personal_forzado
+          type:
+            - string
+            - "null"
+        idHogar:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        direccion:
+          type: object
+          properties:
+            alias:
+              type:
+                - string
+                - "null"
+            calle:
+              type:
+                - string
+                - "null"
+            sector:
+              type: string
+            ciudad:
+              type:
+                - string
+                - "null"
+            latitud:
+              type:
+                - number
+                - "null"
+            longitud:
+              type:
+                - number
+                - "null"
+          required:
+            - alias
+            - calle
+            - sector
+            - ciudad
+            - latitud
+            - longitud
+          additionalProperties: false
+          description: La calle y la ciudad solo para superadmin, operaciones y soporte (RS-18); finanzas ve el sector
+        cantidadHabitaciones:
+          anyOf:
+            - type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+            - type: "null"
+        notas:
+          type:
+            - string
+            - "null"
+        motivoCancelacion:
+          type:
+            - string
+            - "null"
+        desglose:
+          type: object
+          properties:
+            precioCategoriaCentavos:
+              type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+            adicionales:
+              type: array
+              items:
+                type: object
+                properties:
+                  nombre:
+                    type: string
+                  precioCentavos:
+                    type: integer
+                    minimum: -9007199254740991
+                    maximum: 9007199254740991
+                required:
+                  - nombre
+                  - precioCentavos
+                additionalProperties: false
+            subtotalCentavos:
+              type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+            itbisCentavos:
+              type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+            totalCentavos:
+              type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+          required:
+            - precioCategoriaCentavos
+            - adicionales
+            - subtotalCentavos
+            - itbisCentavos
+            - totalCentavos
+          additionalProperties: false
+        pago:
+          anyOf:
+            - type: object
+              properties:
+                estado:
+                  type: string
+                  enum:
+                    - pendiente
+                    - aprobado
+                    - rechazado
+                    - reembolsado
+                metodoPago:
+                  type: string
+                  enum:
+                    - tarjeta_credito
+                    - tarjeta_debito
+                    - transferencia
+                montoCobradoCentavos:
+                  type: integer
+                  minimum: -9007199254740991
+                  maximum: 9007199254740991
+                comisionCentavos:
+                  type: integer
+                  minimum: -9007199254740991
+                  maximum: 9007199254740991
+                netoCentavos:
+                  type: integer
+                  minimum: -9007199254740991
+                  maximum: 9007199254740991
+                montoReembolsadoCentavos:
+                  type: integer
+                  minimum: -9007199254740991
+                  maximum: 9007199254740991
+                estadoLiquidacion:
+                  type: string
+                  enum:
+                    - por_liquidar
+                    - liquidada
+                referencia:
+                  type:
+                    - string
+                    - "null"
+                fechaTransaccion:
+                  anyOf:
+                    - type: string
+                      description: Fecha ISO 8601
+                    - type: "null"
+                intentos:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      referencia:
+                        type: string
+                      resultado:
+                        type: string
+                      motivo:
+                        type:
+                          - string
+                          - "null"
+                      fecha:
+                        type: string
+                        description: Fecha ISO 8601
+                    required:
+                      - referencia
+                      - resultado
+                      - motivo
+                      - fecha
+                    additionalProperties: false
+              required:
+                - estado
+                - metodoPago
+                - montoCobradoCentavos
+                - comisionCentavos
+                - netoCentavos
+                - montoReembolsadoCentavos
+                - estadoLiquidacion
+                - referencia
+                - fechaTransaccion
+                - intentos
+              additionalProperties: false
+            - type: "null"
+        personal:
+          anyOf:
+            - type: object
+              properties:
+                idPersonal:
+                  type: string
+                  format: uuid
+                  pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                nombres:
+                  type: string
+                apellidos:
+                  type: string
+                fechaAsignacion:
+                  anyOf:
+                    - type: string
+                      description: Fecha ISO 8601
+                    - type: "null"
+                fechaConfirmacionRecepcion:
+                  anyOf:
+                    - type: string
+                      description: Fecha ISO 8601
+                    - type: "null"
+              required:
+                - idPersonal
+                - nombres
+                - apellidos
+                - fechaAsignacion
+                - fechaConfirmacionRecepcion
+              additionalProperties: false
+            - type: "null"
+        horaLlegada:
+          anyOf:
+            - type: string
+              description: Fecha ISO 8601
+            - type: "null"
+        horaInicio:
+          anyOf:
+            - type: string
+              description: Fecha ISO 8601
+            - type: "null"
+        horaFin:
+          anyOf:
+            - type: string
+              description: Fecha ISO 8601
+            - type: "null"
+        hitos:
+          type: array
+          items:
+            type: object
+            properties:
+              evento:
+                type: string
+              etaMinutos:
+                anyOf:
+                  - type: integer
+                    minimum: -9007199254740991
+                    maximum: 9007199254740991
+                  - type: "null"
+              fecha:
+                type: string
+                description: Fecha ISO 8601
+            required:
+              - evento
+              - etaMinutos
+              - fecha
+            additionalProperties: false
+        incidencias:
+          type: array
+          items:
+            type: object
+            properties:
+              idIncidencia:
+                type: string
+                format: uuid
+                pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+              tipo:
+                type: string
+              estado:
+                type: string
+              fechaCreacion:
+                type: string
+                description: Fecha ISO 8601
+            required:
+              - idIncidencia
+              - tipo
+              - estado
+              - fechaCreacion
+            additionalProperties: false
+        tickets:
+          type: array
+          items:
+            type: object
+            properties:
+              idTicket:
+                type: string
+                format: uuid
+                pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+              codigo:
+                type: string
+              tipo:
+                type: string
+              prioridad:
+                type: string
+              estado:
+                type: string
+              fechaCreacion:
+                type: string
+                description: Fecha ISO 8601
+            required:
+              - idTicket
+              - codigo
+              - tipo
+              - prioridad
+              - estado
+              - fechaCreacion
+            additionalProperties: false
+        personalRetirado:
+          type: boolean
+          description: "true: el personal no podía en el horario nuevo y se le quitó la asignación; la empresa asigna de nuevo"
+      required:
+        - idReserva
+        - codigo
+        - estado
+        - fechaHora
+        - fechaCreacion
+        - idEmpresa
+        - empresa
+        - categoria
+        - sector
+        - totalCentavos
+        - idHogar
+        - direccion
+        - cantidadHabitaciones
+        - notas
+        - motivoCancelacion
+        - desglose
+        - pago
+        - personal
+        - horaLlegada
+        - horaInicio
+        - horaFin
+        - hitos
+        - incidencias
+        - tickets
+        - personalRetirado
+      additionalProperties: false
+    ReservaAdminRevisada:
+      type: object
+      properties:
+        idReserva:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        codigo:
+          type: string
+        estado:
+          type: string
+          enum:
+            - agendada
+            - confirmada
+            - en_camino
+            - en_ejecucion
+            - completada
+            - cancelada
+        fechaHora:
+          type: string
+          description: Fecha ISO 8601
+        fechaCreacion:
+          type: string
+          description: Fecha ISO 8601
+        idEmpresa:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        empresa:
+          type: string
+        categoria:
+          type: string
+        sector:
+          type: string
+        totalCentavos:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        requiereRevision:
+          description: "DEC-06: marcada por estar atrasada; el estado no cambia"
+          type: boolean
+        motivoRevision:
+          description: sin_personal_24h, sin_recepcion_12h, sin_salida_30min, excede_duracion o personal_forzado
+          type:
+            - string
+            - "null"
+        idHogar:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        direccion:
+          type: object
+          properties:
+            alias:
+              type:
+                - string
+                - "null"
+            calle:
+              type:
+                - string
+                - "null"
+            sector:
+              type: string
+            ciudad:
+              type:
+                - string
+                - "null"
+            latitud:
+              type:
+                - number
+                - "null"
+            longitud:
+              type:
+                - number
+                - "null"
+          required:
+            - alias
+            - calle
+            - sector
+            - ciudad
+            - latitud
+            - longitud
+          additionalProperties: false
+          description: La calle y la ciudad solo para superadmin, operaciones y soporte (RS-18); finanzas ve el sector
+        cantidadHabitaciones:
+          anyOf:
+            - type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+            - type: "null"
+        notas:
+          type:
+            - string
+            - "null"
+        motivoCancelacion:
+          type:
+            - string
+            - "null"
+        desglose:
+          type: object
+          properties:
+            precioCategoriaCentavos:
+              type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+            adicionales:
+              type: array
+              items:
+                type: object
+                properties:
+                  nombre:
+                    type: string
+                  precioCentavos:
+                    type: integer
+                    minimum: -9007199254740991
+                    maximum: 9007199254740991
+                required:
+                  - nombre
+                  - precioCentavos
+                additionalProperties: false
+            subtotalCentavos:
+              type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+            itbisCentavos:
+              type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+            totalCentavos:
+              type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+          required:
+            - precioCategoriaCentavos
+            - adicionales
+            - subtotalCentavos
+            - itbisCentavos
+            - totalCentavos
+          additionalProperties: false
+        pago:
+          anyOf:
+            - type: object
+              properties:
+                estado:
+                  type: string
+                  enum:
+                    - pendiente
+                    - aprobado
+                    - rechazado
+                    - reembolsado
+                metodoPago:
+                  type: string
+                  enum:
+                    - tarjeta_credito
+                    - tarjeta_debito
+                    - transferencia
+                montoCobradoCentavos:
+                  type: integer
+                  minimum: -9007199254740991
+                  maximum: 9007199254740991
+                comisionCentavos:
+                  type: integer
+                  minimum: -9007199254740991
+                  maximum: 9007199254740991
+                netoCentavos:
+                  type: integer
+                  minimum: -9007199254740991
+                  maximum: 9007199254740991
+                montoReembolsadoCentavos:
+                  type: integer
+                  minimum: -9007199254740991
+                  maximum: 9007199254740991
+                estadoLiquidacion:
+                  type: string
+                  enum:
+                    - por_liquidar
+                    - liquidada
+                referencia:
+                  type:
+                    - string
+                    - "null"
+                fechaTransaccion:
+                  anyOf:
+                    - type: string
+                      description: Fecha ISO 8601
+                    - type: "null"
+                intentos:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      referencia:
+                        type: string
+                      resultado:
+                        type: string
+                      motivo:
+                        type:
+                          - string
+                          - "null"
+                      fecha:
+                        type: string
+                        description: Fecha ISO 8601
+                    required:
+                      - referencia
+                      - resultado
+                      - motivo
+                      - fecha
+                    additionalProperties: false
+              required:
+                - estado
+                - metodoPago
+                - montoCobradoCentavos
+                - comisionCentavos
+                - netoCentavos
+                - montoReembolsadoCentavos
+                - estadoLiquidacion
+                - referencia
+                - fechaTransaccion
+                - intentos
+              additionalProperties: false
+            - type: "null"
+        personal:
+          anyOf:
+            - type: object
+              properties:
+                idPersonal:
+                  type: string
+                  format: uuid
+                  pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                nombres:
+                  type: string
+                apellidos:
+                  type: string
+                fechaAsignacion:
+                  anyOf:
+                    - type: string
+                      description: Fecha ISO 8601
+                    - type: "null"
+                fechaConfirmacionRecepcion:
+                  anyOf:
+                    - type: string
+                      description: Fecha ISO 8601
+                    - type: "null"
+              required:
+                - idPersonal
+                - nombres
+                - apellidos
+                - fechaAsignacion
+                - fechaConfirmacionRecepcion
+              additionalProperties: false
+            - type: "null"
+        horaLlegada:
+          anyOf:
+            - type: string
+              description: Fecha ISO 8601
+            - type: "null"
+        horaInicio:
+          anyOf:
+            - type: string
+              description: Fecha ISO 8601
+            - type: "null"
+        horaFin:
+          anyOf:
+            - type: string
+              description: Fecha ISO 8601
+            - type: "null"
+        hitos:
+          type: array
+          items:
+            type: object
+            properties:
+              evento:
+                type: string
+              etaMinutos:
+                anyOf:
+                  - type: integer
+                    minimum: -9007199254740991
+                    maximum: 9007199254740991
+                  - type: "null"
+              fecha:
+                type: string
+                description: Fecha ISO 8601
+            required:
+              - evento
+              - etaMinutos
+              - fecha
+            additionalProperties: false
+        incidencias:
+          type: array
+          items:
+            type: object
+            properties:
+              idIncidencia:
+                type: string
+                format: uuid
+                pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+              tipo:
+                type: string
+              estado:
+                type: string
+              fechaCreacion:
+                type: string
+                description: Fecha ISO 8601
+            required:
+              - idIncidencia
+              - tipo
+              - estado
+              - fechaCreacion
+            additionalProperties: false
+        tickets:
+          type: array
+          items:
+            type: object
+            properties:
+              idTicket:
+                type: string
+                format: uuid
+                pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+              codigo:
+                type: string
+              tipo:
+                type: string
+              prioridad:
+                type: string
+              estado:
+                type: string
+              fechaCreacion:
+                type: string
+                description: Fecha ISO 8601
+            required:
+              - idTicket
+              - codigo
+              - tipo
+              - prioridad
+              - estado
+              - fechaCreacion
+            additionalProperties: false
+        reembolsoCentavos:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+          description: Lo que se reembolsa (0 al completar)
+      required:
+        - idReserva
+        - codigo
+        - estado
+        - fechaHora
+        - fechaCreacion
+        - idEmpresa
+        - empresa
+        - categoria
+        - sector
+        - totalCentavos
+        - idHogar
+        - direccion
+        - cantidadHabitaciones
+        - notas
+        - motivoCancelacion
+        - desglose
+        - pago
+        - personal
+        - horaLlegada
+        - horaInicio
+        - horaFin
+        - hitos
+        - incidencias
+        - tickets
+        - reembolsoCentavos
+      additionalProperties: false
     ReservaCanceladaAdmin:
       type: object
       properties:
@@ -22866,6 +25391,46 @@ components:
         - motivoCancelacion
         - personalSugerido
       additionalProperties: false
+    ResolverRevisionAdmin:
+      oneOf:
+        - type: object
+          properties:
+            accion:
+              type: string
+              const: completar
+            horaFinReal:
+              type: string
+              format: date-time
+              pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+            motivo:
+              type: string
+              minLength: 5
+              maxLength: 500
+              description: Por qué el administrador hace el cambio (5 a 500 caracteres); queda en la bitácora
+          required:
+            - accion
+            - horaFinReal
+            - motivo
+          additionalProperties: false
+        - type: object
+          properties:
+            accion:
+              type: string
+              const: cancelar
+            montoReembolsoCentavos:
+              type: integer
+              minimum: 0
+              maximum: 9007199254740991
+            motivo:
+              type: string
+              minLength: 5
+              maxLength: 500
+              description: Por qué el administrador hace el cambio (5 a 500 caracteres); queda en la bitácora
+          required:
+            - accion
+            - montoReembolsoCentavos
+            - motivo
+          additionalProperties: false
     ResolverTicket:
       type: object
       properties:

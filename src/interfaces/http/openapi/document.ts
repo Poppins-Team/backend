@@ -5,7 +5,11 @@ import {
   companiesPageSchema, addonServicesSchema, featuredCompaniesSchema,
 } from '../schemas/catalog/catalog.schema.js';
 import { settingsChangeSchema, settingsSchema } from '../schemas/admin/settings.schema.js';
-import { adminBookingSchema, adminBookingsPageSchema, adminBookingsQuerySchema } from '../schemas/admin/bookings.schema.js';
+import {
+  adminBookingSchema, adminBookingsPageSchema, adminBookingsQuerySchema, assignStaffAdminBodySchema, bookingChangeAdminBodySchema, createdAdminBookingSchema,
+  newAdminBookingBodySchema, rescheduleAdminBodySchema, rescheduledAdminBookingSchema, resolvedReviewAdminSchema, resolveReviewAdminBodySchema,
+  suggestedStaffAdminSchema,
+} from '../schemas/admin/bookings.schema.js';
 import { bookingsQuerySchema, newBookingSchema, bookingsPageSchema, bookingSchema } from '../schemas/bookings/bookings.schema.js';
 import { cancelSchema, trackingSchema, cancellationViewSchema } from '../schemas/bookings/follow-up.schema.js';
 import { reviewsQuerySchema, newReviewSchema, reviewsPageSchema, reviewSchema, companyReviewsPublicPageSchema } from '../schemas/reviews/reviews.schema.js';
@@ -54,6 +58,7 @@ import { adminReasonBodySchema, adminReasonSchema, withAdminReason } from '../sc
 import {
   companyChangeBodySchema, createdCompanySchema, inviteManagerAdminBodySchema, invitedManagerSchema, managerChangeBodySchema, newCompanyBodySchema,
 } from '../schemas/admin/companies.schema.js';
+import { createdStaffSchema, newStaffAdminBodySchema, staffChangeAdminBodySchema } from '../schemas/admin/staff.schema.js';
 import {
   adminPaymentMethodsSchema, createdHouseholdSchema, householdChangeBodySchema, newHouseholdBodySchema,
 } from '../schemas/admin/households.schema.js';
@@ -291,6 +296,7 @@ const zonesList = list(zoneSchema, 'ListaZonas');
 const servicesList = list(companyServiceSchema, 'ListaServiciosEmpresa');
 const addonsList = list(companyAddonSchema, 'ListaAdicionalesEmpresa');
 const managersList = list(managerSchema, 'ListaResponsables');
+const staffList = list(staffSchema, 'ListaPersonal');
 /** Empresa: perfil, cobertura, servicios y verificación (CP4.1, RF-08, D-30). */
 const COMPANY_PROFILE_ROUTES: readonly DocumentedRoute[] = [
   companyRoute('get', '/empresa/perfil', 'Perfil de la empresa (también con la empresa pendiente, D-30)', [200, 'Perfil', companyProfileSchema]),
@@ -331,7 +337,7 @@ const TEAM_ROUTES: readonly DocumentedRoute[] = [
     example: { nombres: 'Luis', apellidos: 'Pérez', correo: 'luis@limpia.do', contrasena: 'Ejemplo2026', versionPolitica: '1.0' },
     responses: { 409: { description: 'No se pudo crear la cuenta con esos datos', schema: errorSchema } },
   }),
-  companyRoute('get', '/empresa/personal', 'Personal de la empresa (asignable: verificado, activo y disponible)', [200, 'Personal', list(staffSchema, 'ListaPersonal')]),
+  companyRoute('get', '/empresa/personal', 'Personal de la empresa (asignable: verificado, activo y disponible)', [200, 'Personal', staffList]),
   companyRoute('post', '/empresa/personal', 'Crear un personal en una zona de la empresa con categorías, horario y documentos (D-31); queda pendiente de verificación', [201, 'Personal creado', staffDetailSchema], {
     body: newStaffSchema,
     example: {
@@ -439,6 +445,8 @@ function staffRoute(method: Method, path: string, summary: string, ok: [number, 
 }
 
 const conflict = (description: string) => ({ 409: { description: description, schema: errorSchema } });
+/** BACKEND-3 §3.4: toda escritura del administrador lleva `motivo` (5 a 500 caracteres) y deja bitácora. */
+const withReason = { 400: { description: 'Datos inválidos o sin motivo (5 a 500 caracteres)', schema: errorSchema } };
 const assignmentNotFound = { 404: { description: 'Asignación no encontrada o de otro personal', schema: errorSchema } };
 
 /** Personal: asignaciones, acciones en campo e incidencias (CP5.1, RF-11, §7.1). Sin aceptar ni rechazar; sin coordenadas. */
@@ -603,11 +611,59 @@ const ADMIN_PAYMENT_ROUTES: readonly DocumentedRoute[] = [
 
 const bookingAdminNotFound = { 404: { description: 'Reserva no encontrada', schema: errorSchema } };
 
-/** Administración: consulta de reservas (CO-4, 1.4.5.4). */
+const BOOKINGS_WRITE = 'superadmin y operaciones';
+const EXAMPLE_ID = (n: number) => `00000000-0000-4000-8000-00000000000${n}`;
+
+/**
+ * Administración: reservas. Consulta (CO-4, 1.4.5.4) y gestión (BACKEND-3 G6): crear a nombre del hogar (D-2), asignar,
+ * reasignar, reprogramar (D-3), resolver la revisión, editar y cancelar, con `motivo` y bitácora en la misma transacción.
+ */
 const ADMIN_BOOKING_ROUTES: readonly DocumentedRoute[] = [
   adminRoute('get', '/admin/reservas', 'Reservas por estado, empresa, fechas o código, paginadas', ALL, [200, 'Página de reservas', adminBookingsPageSchema], { query: adminBookingsQuerySchema }),
+  adminRoute('post', '/admin/reservas', 'Agendar a nombre de un hogar (D-2) con el caso de uso del hogar (retención de 25 minutos, precios congelados, creado_por_administrador) y abrir el cobro con un método que el hogar ya guardó; exige el ticket de su solicitud y la cabecera Idempotency-Key. La reserva se confirma con la notificación firmada de la pasarela, como la del hogar', BOOKINGS_WRITE, [201, 'Reserva agendada con su sesión de cobro', createdAdminBookingSchema], {
+    body: newAdminBookingBodySchema,
+    headers: [{ name: 'Idempotency-Key', required: true, description: '8 a 100 caracteres: letras, números, - o _. Un reenvío con la misma clave devuelve la misma reserva y la misma sesión (RN-09)' }],
+    example: {
+      idUsuario: EXAMPLE_ID(1), idDireccion: EXAMPLE_ID(2), idCupo: EXAMPLE_ID(3), idCategoria: EXAMPLE_ID(4), adicionales: [],
+      idMetodoPago: EXAMPLE_ID(5), idTicket: EXAMPLE_ID(6), motivo: 'El cliente pidió la reserva por teléfono',
+    },
+    responses: {
+      ...withReason, 404: { description: 'Hogar, dirección, método de pago o ticket no encontrados (household_not_found, payment_method_not_found, ticket_not_found)', schema: errorSchema },
+      ...conflict('Hogar inactivo, ticket de otro hogar (ticket_not_related), sin métodos guardados (no_saved_payment_method), cupo sin lugar u oferta no disponible'),
+    },
+  }),
   adminRoute('get', '/admin/reservas/{id}', 'Detalle: precios, pago e intentos (sin tokens), personal, hitos, incidencias y tickets. La calle y la ciudad solo para superadmin, operaciones y soporte; cada consulta queda en la bitácora', ALL, [200, 'Reserva', adminBookingSchema], {
     responses: bookingAdminNotFound,
+  }),
+  adminRoute('patch', '/admin/reservas/{id}', 'Editar las instrucciones del servicio (las notas del hogar) mientras la reserva no esté completada ni cancelada; los precios congelados no se editan (§3.5)', BOOKINGS_WRITE, [200, 'Reserva', adminBookingSchema], {
+    body: bookingChangeAdminBodySchema, example: { instrucciones: 'Tocar el timbre del apartamento 3B', motivo: 'El cliente llamó para agregar la indicación' },
+    responses: { ...withReason, ...bookingAdminNotFound, ...conflict('La reserva ya está cerrada (booking_closed)') },
+  }),
+  adminRoute('get', '/admin/reservas/{id}/personal-sugerido', 'Personal sugerido para asignar (las mismas reglas que ve la empresa); vacío si la reserva no está confirmada', ALL, [200, 'Personal sugerido', suggestedStaffAdminSchema], {
+    responses: bookingAdminNotFound,
+  }),
+  adminRoute('post', '/admin/reservas/{id}/asignar', 'Asignar personal a nombre de la empresa, con sus validaciones (verificado, activo, disponible y libre en ese horario)', BOOKINGS_WRITE, [200, 'Reserva', adminBookingSchema], {
+    body: assignStaffAdminBodySchema, example: { idPersonal: EXAMPLE_ID(1), motivo: 'La empresa pidió ayuda para asignar' },
+    responses: { ...withReason, ...bookingAdminNotFound, ...conflict('No asignable: no confirmada, ya asignada o personal no compatible') },
+  }),
+  adminRoute('post', '/admin/reservas/{id}/reasignar', 'Reasignar a otro personal de la empresa mientras la reserva siga confirmada (DEC-03), con las mismas validaciones', BOOKINGS_WRITE, [200, 'Reserva', adminBookingSchema], {
+    body: assignStaffAdminBodySchema, example: { idPersonal: EXAMPLE_ID(1), motivo: 'El personal asignado se enfermó' },
+    responses: { ...withReason, ...bookingAdminNotFound, ...conflict('No reasignable: no confirmada, sin personal, el mismo personal o no compatible') },
+  }),
+  adminRoute('post', '/admin/reservas/{id}/reprogramar', 'Reprogramar (D-3) a otro cupo de la misma empresa con lugar, solo agendada o confirmada y con el ticket de la solicitud del hogar o de la empresa; el precio no cambia. Si el personal no puede en el horario nuevo se le quita la asignación (personalRetirado) y la reserva sigue confirmada para que la empresa asigne. Avisa al hogar, a la empresa y al personal', BOOKINGS_WRITE, [200, 'Reserva reprogramada', rescheduledAdminBookingSchema], {
+    body: rescheduleAdminBodySchema, example: { idCupo: EXAMPLE_ID(1), idTicket: EXAMPLE_ID(2), motivo: 'El cliente pidió cambiar el día' },
+    responses: {
+      ...withReason, 404: { description: 'Reserva o ticket no encontrados', schema: errorSchema },
+      ...conflict('Estado no reprogramable, ticket ajeno a la reserva (ticket_not_related), el mismo cupo o cupo sin lugar'),
+    },
+  }),
+  adminRoute('post', '/admin/reservas/{id}/resolver-revision', 'Resolver una reserva marcada para revisión: completar con la hora de fin real, o cancelar con un reembolso total o parcial (lo demás queda retenido para la empresa). Quita la marca', BOOKINGS_WRITE, [200, 'Reserva resuelta', resolvedReviewAdminSchema], {
+    body: resolveReviewAdminBodySchema, example: { accion: 'completar', horaFinReal: '2026-01-01T12:00:00.000Z', motivo: 'El personal confirmó por teléfono que terminó' },
+    responses: { ...withReason, ...bookingAdminNotFound, ...conflict('La reserva no está marcada para revisión (booking_not_in_review) o ya está cerrada') },
+  }),
+  adminRoute('post', '/admin/reservas/{id}/cancelar', 'Cancelar por intervención desde confirmada o en camino: libera el cupo y reembolsa el 100 % (§7.4)', BOOKINGS_WRITE, [200, 'Reserva cancelada', adminCancelledBookingSchema], {
+    body: adminCancelBookingSchema, example: { motivo: 'La empresa no se presentó' },
+    responses: { ...withReason, ...bookingAdminNotFound, ...conflict('En ejecución, completada o cancelada: la vía es el ticket') },
   }),
 ];
 
@@ -620,8 +676,6 @@ const ADMIN_SETTINGS_ROUTES: readonly DocumentedRoute[] = [
 ];
 
 const SUPPORT = 'superadmin, operaciones y soporte';
-/** Cancelar una reserva (B3): soporte y finanzas la consultan pero no la cancelan (`manage_bookings`). */
-const OPERATIONS = 'superadmin y operaciones';
 const ticketNotFound = { 404: { description: 'Ticket no encontrado', schema: errorSchema } };
 
 /** Administración: soporte, disputas, moderación e incidencias (CP6.4, RF-13). */
@@ -640,10 +694,6 @@ const ADMIN_SUPPORT_ROUTES: readonly DocumentedRoute[] = [
   adminRoute('post', '/admin/tickets/{id}/resolver', 'Resolver con la resolución: pasa a resuelto con fecha', SUPPORT, [200, 'Ticket resuelto', adminTicketSchema], {
     body: resolveTicketSchema, example: { resolucion: 'Se reembolsó la diferencia' },
     responses: { ...ticketNotFound, ...conflict('El ticket ya está resuelto') },
-  }),
-  adminRoute('post', '/admin/reservas/{id}/cancelar', 'Cancelar por intervención desde confirmada o en camino: libera el cupo y reembolsa el 100 % (§7.4)', OPERATIONS, [200, 'Reserva cancelada', adminCancelledBookingSchema], {
-    body: adminCancelBookingSchema, example: { motivo: 'La empresa no se presentó' },
-    responses: { 404: { description: 'Reserva no encontrada', schema: errorSchema }, ...conflict('En ejecución, completada o cancelada: la vía es el ticket') },
   }),
   adminRoute('get', '/admin/resenas', 'Reseñas por estado de moderación (por ejemplo, las reportadas)', SUPPORT, [200, 'Página de reseñas', adminReviewsPageSchema], {
     query: adminReviewsQuerySchema,
@@ -697,8 +747,6 @@ const ADMIN_REPORT_ROUTES: readonly DocumentedRoute[] = [
 ];
 
 const sectorNotFound = { 404: { description: 'Sector no encontrado', schema: errorSchema } };
-/** BACKEND-3 §3.4: toda escritura del administrador lleva `motivo` (5 a 500 caracteres) y deja bitácora. */
-const withReason = { 400: { description: 'Datos inválidos o sin motivo (5 a 500 caracteres)', schema: errorSchema } };
 
 /** Administración: catálogo de sectores (BACKEND-3 G2, DEC-08). */
 const ADMIN_SECTOR_ROUTES: readonly DocumentedRoute[] = [
@@ -809,6 +857,37 @@ const ADMIN_COMPANY_ROUTES: readonly DocumentedRoute[] = [
   }),
 ];
 
+const STAFF_WRITE = 'superadmin y operaciones';
+const adminStaffNotFound = { 404: { description: 'Personal no encontrado (staff_not_found)', schema: errorSchema } };
+
+/**
+ * Administración: personal (BACKEND-3 G5, D-1, D-31). Los cuerpos son los de la empresa más `motivo`, sin contraseña;
+ * cada escritura deja la bitácora con el valor anterior, el nuevo y el motivo (nunca rutas de archivos ni documentos).
+ */
+const ADMIN_STAFF_ROUTES: readonly DocumentedRoute[] = [
+  adminRoute('get', '/admin/empresas/{id}/personal', 'Personal de la empresa', VIEW_COMPANIES, [200, 'Personal', staffList], { responses: adminCompanyNotFound }),
+  adminRoute('post', '/admin/empresas/{id}/personal', 'Alta de personal sin contraseña (D-1) en una zona de la empresa, con categorías y horario; queda pendiente de verificación y los documentos se suben después', STAFF_WRITE, [201, 'Personal creado', createdStaffSchema], {
+    body: newStaffAdminBodySchema,
+    example: {
+      nombres: 'Ana', apellidos: 'Gómez', correo: 'ana@limpia.do', versionPolitica: '1.0', idZona: '00000000-0000-4000-8000-000000000001',
+      categorias: ['00000000-0000-4000-8000-000000000002'], horarios: [{ dia: 1, horaInicio: '08:00', horaFin: '17:00' }], motivo: 'Alta pedida por la empresa',
+    },
+    responses: { ...withReason, ...adminCompanyNotFound, ...conflict('No se pudo crear la cuenta con esos datos (account_not_created)') },
+  }),
+  adminRoute('get', '/admin/personal/{id}', 'Detalle del personal: categorías, horario y verificaciones', VIEW_COMPANIES, [200, 'Personal', staffDetailSchema], { responses: adminStaffNotFound }),
+  adminRoute('patch', '/admin/personal/{id}', 'Editar datos, zona, disponibilidad, categorías y horario; una zona de otra empresa es 409 staff_company_change (se da de baja en una y de alta en otra)', STAFF_WRITE, [200, 'Personal', staffDetailSchema], {
+    body: staffChangeAdminBodySchema, example: { estadoDisponibilidad: 'vacaciones', motivo: 'Vacaciones avisadas por la empresa' },
+    responses: { ...withReason, ...adminStaffNotFound, ...conflict('La zona es de otra empresa: un personal no cambia de empresa (staff_company_change)') },
+  }),
+  adminRoute('put', '/admin/personal/{id}/foto', 'Subir o reemplazar la foto del personal (JPG o PNG; se reduce a 800 px y se borra la anterior)', STAFF_WRITE, [200, 'Personal con la foto nueva', staffDetailSchema], {
+    files: [STAFF_PHOTO_FIELD], texts: motivoText, example: { motivo: 'Foto enviada por la empresa' }, responses: { ...withReason, ...adminStaffNotFound },
+  }),
+  adminRoute('post', '/admin/personal/{id}/documentos', 'Subir la cédula y los antecedentes a nombre de la empresa mientras el personal no esté verificado (D-31)', STAFF_WRITE, [201, 'Envío registrado', staffDetailSchema], {
+    files: STAFF_DOCUMENT_FIELDS, texts: motivoText, example: { motivo: 'Documentos entregados en la oficina' },
+    responses: { ...withReason, ...adminStaffNotFound, ...conflict('El personal ya está verificado (staff_verified)') },
+  }),
+];
+
 /**
  * Administración: hogares (BACKEND-3 G3, DEC-12, D-1). Los cuerpos son los del hogar más `motivo`; cada escritura deja
  * la bitácora con el valor anterior, el nuevo y el motivo.
@@ -909,6 +988,7 @@ export const DOCUMENTED_ROUTES: readonly DocumentedRoute[] = [
   ...ADMIN_SECTOR_ROUTES,
   ...ADMIN_HOUSEHOLD_ROUTES,
   ...ADMIN_COMPANY_ROUTES,
+  ...ADMIN_STAFF_ROUTES,
   ...NOTIFICATION_ROUTES,
   {
     method: 'get', path: '/catalogo/sectores', summary: 'Sectores activos del catálogo, por nombre (público; BACKEND-3, DEC-08)', tag: 'catalogo', public: true,

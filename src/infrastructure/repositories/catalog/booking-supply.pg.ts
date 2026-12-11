@@ -45,6 +45,11 @@ export class BookingSupplyPg extends PgRepository implements BookingSupply {
     return r.rows[0]?.fecha_hora_inicio ?? null;
   }
 
+  async slotCompany(slotId: string): Promise<string | null> {
+    const r = await this.query<{ id_empresa: string }>(undefined, 'select id_empresa from public.cupo where id_cupo = $1', [slotId]);
+    return r.rows[0]?.id_empresa ?? null;
+  }
+
   async occupySlot(slotId: string, companyId: string, startsAt: Date, tx: Transaction): Promise<boolean> {
     // RN-10: un solo UPDATE condicional. Con dos hogares por el último lugar, solo uno ve 1 fila afectada; el otro
     // espera el bloqueo de la fila, vuelve a evaluar la condición con el valor ya confirmado y no afecta ninguna.

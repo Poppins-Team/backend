@@ -1,10 +1,14 @@
 import type { RequestHandler } from 'express';
-import type { AdminBookingQueryService } from '../../../../application/bookings/contract.js';
+import type { AdminBookingQueryService, AdminBookingService, AdminBookingView } from '../../../../application/bookings/contract.js';
 import type { AdminBookingSummary } from '../../../../domain/bookings/repositories/admin-booking-queries.js';
+import { ValidationError } from '../../../../shared/errors.js';
 import { resourceId } from '../../params.js';
-import { getActor } from '../../request-context.js';
-import { adminBookingsQuerySchema } from '../../schemas/admin/bookings.schema.js';
-import { parseQuery } from '../../validation.js';
+import { getActor, getAdminReason } from '../../request-context.js';
+import {
+  adminBookingsQuerySchema, assignStaffAdminSchema, bookingChangeAdminSchema, newAdminBookingSchema, rescheduleAdminSchema, resolveReviewAdminSchema,
+} from '../../schemas/admin/bookings.schema.js';
+import { IDEMPOTENCY_KEY } from '../../schemas/bookings/bookings.schema.js';
+import { parseBody, parseQuery } from '../../validation.js';
 
 const iso = (d: Date | null) => d?.toISOString() ?? null;
 
@@ -31,8 +35,11 @@ export const listBookingsAdminController = (svc: AdminBookingQueryService): Requ
 
 /** `GET /admin/reservas/:id`: el detalle completo; queda en la bitácora (CO-4). */
 export const getBookingAdminController = (svc: AdminBookingQueryService): RequestHandler => async (req, res) => {
-  const b = await svc.get(getActor(res), resourceId(req));
-  res.json({
+  res.json(toAdminBooking(await svc.get(getActor(res), resourceId(req))));
+};
+
+/** El detalle del administrador; BACKEND-3 G6: también la respuesta de cada escritura sobre una reserva. */
+export const toAdminBooking = (b: AdminBookingView) => ({
     ...toSummary(b),
     idHogar: b.householdId,
     direccion: { alias: b.address.alias, calle: b.address.street, sector: b.address.sector, ciudad: b.address.city, latitud: b.address.latitude, longitud: b.address.longitude },
@@ -56,5 +63,62 @@ export const getBookingAdminController = (svc: AdminBookingQueryService): Reques
     hitos: b.milestones.map((m) => ({ evento: m.event, etaMinutos: m.etaMinutes, fecha: m.at.toISOString() })),
     incidencias: b.incidents.map((i) => ({ idIncidencia: i.incidentId, tipo: i.type, estado: i.state, fechaCreacion: i.createdAt.toISOString() })),
     tickets: b.tickets.map((t) => ({ idTicket: t.ticketId, codigo: t.code, tipo: t.type, prioridad: t.priority, estado: t.state, fechaCreacion: t.createdAt.toISOString() })),
-  });
-};
+});
+
+// ---------------------------------------------------------------- BACKEND-3 G6: gestión de reservas
+
+/**
+ * Escrituras del administrador sobre reservas (`manage_bookings`): el motivo lo validó y quitó el middleware. Primero se
+ * valida el cuerpo (400) y después se busca la reserva (404).
+ */
+export function adminBookingManagementController(svc: AdminBookingService) {
+  /** `POST /admin/reservas` (D-2): como `POST /hogar/reservas`, exige `Idempotency-Key`. */
+  const create: RequestHandler = async (req, res) => {
+    const key = req.get('idempotency-key');
+    if (!key || !IDEMPOTENCY_KEY.test(key)) {
+      throw new ValidationError('Falta la cabecera Idempotency-Key (8 a 100 caracteres: letras, números, - o _)', undefined, 'idempotency_key_required');
+    }
+    const b = parseBody(newAdminBookingSchema, req);
+    const r = await svc.create(getActor(res), {
+      householdId: b.idUsuario, addressId: b.idDireccion, slotId: b.idCupo, categoryId: b.idCategoria, addonIds: b.adicionales,
+      ...(b.cantidadHabitaciones !== undefined ? { rooms: b.cantidadHabitaciones } : {}), ...(b.notas ? { notes: b.notas } : {}),
+      paymentMethodId: b.idMetodoPago, ticketId: b.idTicket,
+    }, getAdminReason(res), key);
+    res.status(201).json({
+      ...toAdminBooking(r.booking),
+      sesionPago: { referencia: r.payment.reference, urlPago: r.payment.payUrl, expira: r.payment.expiresAt.toISOString() },
+    });
+  };
+
+  const suggested: RequestHandler = async (req, res) => {
+    const staff = await svc.suggestedStaff(getActor(res), resourceId(req));
+    res.json({ elementos: staff.map((s) => ({ idPersonal: s.staffId, nombres: s.firstNames, apellidos: s.lastNames })) });
+  };
+
+  const assign = (mode: 'assign' | 'reassign'): RequestHandler => async (req, res) => {
+    const b = parseBody(assignStaffAdminSchema, req);
+    res.json(toAdminBooking(await svc[mode](getActor(res), resourceId(req), b.idPersonal, getAdminReason(res))));
+  };
+
+  const reschedule: RequestHandler = async (req, res) => {
+    const b = parseBody(rescheduleAdminSchema, req);
+    const r = await svc.reschedule(getActor(res), resourceId(req), { slotId: b.idCupo, ticketId: b.idTicket }, getAdminReason(res));
+    res.json({ ...toAdminBooking(r), personalRetirado: r.staffUnassigned });
+  };
+
+  const resolveReview: RequestHandler = async (req, res) => {
+    const b = parseBody(resolveReviewAdminSchema, req);
+    const input = b.accion === 'completar'
+      ? { action: 'completar' as const, endedAt: new Date(b.horaFinReal) }
+      : { action: 'cancelar' as const, refundCents: b.montoReembolsoCentavos };
+    const r = await svc.resolveReview(getActor(res), resourceId(req), input, getAdminReason(res));
+    res.json({ ...toAdminBooking(r), reembolsoCentavos: r.refundCents });
+  };
+
+  const update: RequestHandler = async (req, res) => {
+    const b = parseBody(bookingChangeAdminSchema, req);
+    res.json(toAdminBooking(await svc.update(getActor(res), resourceId(req), { instructions: b.instrucciones || null }, getAdminReason(res))));
+  };
+
+  return { create, suggested, assign: assign('assign'), reassign: assign('reassign'), reschedule, resolveReview, update };
+}
