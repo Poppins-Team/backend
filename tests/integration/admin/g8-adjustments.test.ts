@@ -136,6 +136,28 @@ describe('BACKEND-3 · G8 ajustes de dinero', () => {
     expect(next.body).toMatchObject({ liquidados: 1, ajustes: [] });
   }, 240_000);
 
+  it('G9 · consulta 11: idsEmpresa liquida los ajustes de una empresa sin pagos; un total negativo se devuelve tal cual; sin idsPago ni idsEmpresa → 400; empresa inexistente → 404 [BACKEND-3 G9]', async () => {
+    const finance = await bearer(await run.factory.admin('finanzas'));
+    const company = await run.factory.certifiedCompany();
+    const created = await request(app).post(api('/admin/ajustes')).set(finance)
+      .send({ idEmpresa: company.companyId, tipo: 'cargo', montoCentavos: 3_000, motivo: 'Multa por cancelación tardía' });
+    expect(created.status).toBe(201);
+    run.registry.addRow('public.ajuste_financiero', created.body.idAjuste);
+
+    const settled = await request(app).post(api('/admin/liquidaciones')).set(finance).send({ idsEmpresa: [company.companyId] });
+    expect(settled.status).toBe(200);
+    expect(settled.body.liquidados).toBe(0);
+    expect(settled.body.ajustes.map((a: { idAjuste: string }) => a.idAjuste)).toEqual([created.body.idAjuste]);
+    expect(settled.body.empresas).toEqual([{
+      idEmpresa: company.companyId, pagos: 0, netoPagosCentavos: 0, cargosCentavos: 3_000, abonosCentavos: 0, totalCentavos: -3_000,
+    }]);
+    expect((await adjustmentRow(created.body.idAjuste)).estado_liquidacion).toBe('liquidada');
+
+    expect((await request(app).post(api('/admin/liquidaciones')).set(finance).send({})).status).toBe(400);
+    const missing = await request(app).post(api('/admin/liquidaciones')).set(finance).send({ idsEmpresa: ['00000000-0000-4000-8000-000000000000'] });
+    expect([missing.status, missing.body.error.codigo]).toEqual([404, 'company_not_found']);
+  }, 120_000);
+
   it('PB-49 · una empresa con ajustes no se borra: has_history con ajuste_financiero [BACKEND-3 §3.6, G8]', async () => {
     const company = await run.factory.certifiedCompany();
     const superadmin = await bearer(await run.factory.admin('superadmin'));

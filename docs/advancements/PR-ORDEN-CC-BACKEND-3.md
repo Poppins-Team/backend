@@ -8,7 +8,7 @@ Texto para el PR a `dev`. Claude no hace push ni abre PRs: el trabajo queda en u
 |---|---|---|---|
 | `feature/parte2` | `main` con #26 a #30 | G0, G1, G2 | Publicada: PR #31 a `dev`, en `main` con 665f222 |
 | `feature/parte3` | `dev` (a14b18f) | G3, G4 | Publicada: PR #33 y #35 a `dev`, en `main` con los PR #34 y #36 |
-| `feature/newest1` | `main` (caf1bdf) | G5, G6, G7, G8 | Local, un commit por gate (G5 a G7 aprobados). G7 se hizo en `feature/backend3-g7` y se pasó a esta rama por avance rápido (mismo commit) |
+| `feature/newest1` | `main` (caf1bdf) | G5, G6, G7, G8, G9 | Local, un commit por gate (G5 a G8 aprobados). G7 se hizo en `feature/backend3-g7` y se pasó a esta rama por avance rápido (mismo commit) |
 
 ## Checkpoints
 
@@ -72,7 +72,14 @@ Texto para el PR a `dev`. Claude no hace push ni abre PRs: el trabajo queda en u
   - La conciliación del día y el reporte de ingresos muestran los ajustes aparte.
   - El aviso de reprogramación se guarda como `reserva_reprogramada`.
   - Adenda: `GET /admin/empresas/{id}/personal` y `GET /admin/personal/{id}` pasan a `view_accounts`: finanzas ya no los lee.
-- [ ] **G9.** Pendiente.
+- [x] **G9.** Contrato, pruebas y entrega (PB-51).
+  - `npm run openapi`: todos los campos nuevos de respuestas existentes son opcionales. Una prueba nueva comprueba que el texto de niveles de cada ruta del administrador coincide con los niveles que exige.
+  - Adenda: `GET /admin/empresas` y `GET /admin/empresas/{id}` dicen ahora `view_companies` (los cuatro niveles); decían "superadmin y operaciones".
+  - Adenda: la respuesta de `POST /admin/liquidaciones` documenta que el total por empresa puede ser negativo.
+  - Consulta 11: `POST /admin/liquidaciones` acepta `idsEmpresa` opcional.
+  - PB-51: matriz de las 67 rutas del Anexo B con los cuatro niveles, los tres roles que no son administrador y un superadmin sin `aal2`.
+  - Batería completa contra la base local, registrada en `docs/advancements/TESTS-PERFORMED.md`.
+  - El aviso a Alan y José está al final de este documento.
 
 ## Migraciones, en orden de aplicación
 
@@ -84,6 +91,8 @@ Solo con la orden expresa de Randy. Cada una tiene su reversa en `db/migrations/
    **Se aplica antes de publicar el backend:** las consultas de direcciones, zonas y comparación ya leen `id_sector`. Después, el paso G2.3 con la lista aprobada.
 3. `M-023_financial_adjustment.sql` (en la orden: `M-023_ajuste_financiero.sql`). Crea `ajuste_financiero` (RLS y permisos para `poppins_api`, como `pago`) y agrega `reserva_reprogramada` a `tipo_evento_notificacion`. La reversa se niega si hay ajustes liquidados o avisos `reserva_reprogramada`; el valor del enum se queda sin usar.
    **Se aplica antes de publicar el backend:** la liquidación, la conciliación, el reporte de ingresos y la regla de borrado de empresas ya leen `ajuste_financiero`, y el worker guarda los avisos de reprogramación con el tipo nuevo.
+
+**Orden para publicar:** M-021, M-022, el paso G2.3 (ya hecho), el valor `aviso_administrador` y M-023. Después, el backend.
 
 **No es migración, pero también va antes de publicar G7:** `alter type public.tipo_evento_notificacion add value if not exists 'aviso_administrador';`, que está en `db/reference/poppins_notifications_enum.sql`. Sin el valor, el worker no puede guardar el aviso y el evento queda reintentándose en la outbox.
 
@@ -194,6 +203,10 @@ Solo con la orden expresa de Randy. Cada una tiene su reversa en `db/migrations/
 55. **`poppins_api` tiene `delete` sobre `ajuste_financiero`, igual que sobre `pago`.** Que un ajuste no se borre lo asegura la API: no hay ruta ni repositorio que lo haga. La limpieza de las pruebas lo necesita en la base local.
 56. **`reserva_reprogramada` no se puede silenciar.** Entra con los avisos que el hogar no configura (como `aviso_administrador`), porque un cambio de fecha y hora tiene que llegar. Antes, en G6, se silenciaba con la preferencia de `reserva_confirmada`. La lista de preferencias del hogar no cambia.
 57. **Adenda de G8: leer el personal pasa a `view_accounts`** (superadmin, operaciones y soporte). Esto cambia la decisión 21: finanzas recibe 403 en las dos lecturas. Las escrituras siguen en `manage_staff`.
+58. **`idsEmpresa` en la liquidación (consulta 11).** `POST /admin/liquidaciones` acepta `idsPago`, `idsEmpresa` o los dos; sin ninguno, 400. Las empresas de `idsEmpresa` suman sus ajustes pendientes aunque no tengan pagos en esa liquidación, y salen en `empresas` con `pagos: 0`. Una empresa que no existe es `404 company_not_found` y no se liquida nada. `idsPago` pasa de obligatorio a opcional, lo que no rompe a ningún cliente que ya lo envía.
+59. **Total negativo (consulta 12).** Se devuelve tal cual en `empresas[].totalCentavos`, la liquidación sigue y el saldo se cobra fuera del sistema. El contrato lo dice en el resumen de la ruta y en la descripción del campo.
+60. **El texto de niveles del contrato se prueba.** `tests/unit/interfaces/openapi-levels.test.ts` compara, en cada ruta del administrador, los niveles que dice el resumen del contrato con los que exige la ruta. Solo encontró las dos de la adenda (`GET /admin/empresas` y `/admin/empresas/{id}`). Las lecturas de empresas dicen ahora "view_companies: los cuatro niveles".
+61. **Cómo prueba PB-51 el 2xx.** Los niveles esperados están escritos a mano en la prueba, sacados del Anexo B y no de `ADMIN_CAPABILITIES`; así, si alguien cambia una capacidad, la prueba falla. A cada ruta se le cambia el controlador por uno que responde 200 y se le quitan los middlewares previos (límite de uso y subida). La autenticación, la autorización, la sesión activa y el motivo son los reales del router, así que el 2xx depende solo de la autorización. La prueba también comprueba que la tabla cubra exactamente las rutas nuevas de la orden que hay en el router: una ruta nueva sin fila en la tabla la hace fallar.
 
 ## Contrato (OpenAPI)
 
@@ -255,6 +268,10 @@ Solo con la orden expresa de Randy. Cada una tiene su reversa en `db/migrations/
     - El CSV de ingresos agrega al final un bloque `grupo,clave,cantidad,monto_centavos`.
   - `GET /notificaciones` puede traer `tipo: reserva_reprogramada`.
   - Adenda: `GET /admin/empresas/{id}/personal` y `GET /admin/personal/{id}` pasan de todos los niveles a superadmin, operaciones y soporte (`view_accounts`). Finanzas recibe 403.
+- **G9 (para Alan):**
+  - `Liquidacion` (`POST /admin/liquidaciones`): `idsPago` pasa a opcional y se agrega `idsEmpresa` opcional; hay que enviar al menos uno. Responde 404 si una empresa de `idsEmpresa` no existe.
+  - `ResultadoLiquidacion`: `empresas[].totalCentavos` puede ser negativo.
+  - Solo cambian textos: `GET /admin/empresas` y `GET /admin/empresas/{id}` dicen `view_companies` (los cuatro niveles), que es lo que la ruta ya exigía.
 
 ## Pruebas (base local, Supabase CLI)
 
@@ -269,6 +286,7 @@ Solo con la orden expresa de Randy. Cada una tiene su reversa en `db/migrations/
 | G6 | limpio | limpio | 328 | 30 | 14 | 18 | 3 | 210 + 1 omitida | 603 pasan, 1 omitida, 0 fallan (129 archivos) |
 | G7 | limpio | limpio | 328 | 32 | 14 | 18 | 3 | 214 + 1 omitida | 609 pasan, 1 omitida, 0 fallan (131 archivos) |
 | G8 | limpio | limpio | 331 | 32 | 14 | 20 | 3 | 216 + 1 omitida | 616 pasan, 1 omitida, 0 fallan (134 archivos) |
+| G9 | limpio | limpio | 333 | 32 | 14 | 23 | 3 | 217 + 1 omitida | 622 pasan, 1 omitida, 0 fallan (136 archivos) |
 
 En G2 la batería se corrió por partes (unitarias, API, arquitectura, seguridad y concurrencia; después la integración en tres tandas), porque las corridas largas en segundo plano se cortaban. Las cuentas por carpeta salen de los reportes JSON de cada parte.
 
@@ -286,5 +304,63 @@ En G2 la batería se corrió por partes (unitarias, API, arquitectura, seguridad
 8. **G6, notas internas.** `reserva` no tiene columna para notas internas: solo `notas` (las instrucciones del hogar) y `notas_cierre` (las del personal). No se inventó dónde guardarlas, y agregar la columna sería una migración. `PATCH /admin/reservas/{id}` edita solo `instrucciones`. **Decisión de Randy (11-dic):** sin columna nueva por ahora.
 9. **G7, asunto del ticket.** `ticket_soporte` no tiene columna `asunto`. Se guarda al principio del primer mensaje, separado por una línea en blanco (decisión 37), y el portal lo ve en el hilo. **Decisión de Randy (11-dic):** se deja como está.
 10. **G7, título del aviso.** `notificacion` solo tiene `mensaje`. La bandeja guarda `título: mensaje`, y el push lleva el título aparte (decisión 42); esto vale para todos los avisos, no solo los de G7. **Decisión de Randy (11-dic):** se deja como está.
-11. **G8, ajustes de una empresa sin pagos por liquidar.** La liquidación recibe `idsPago` y toma los ajustes de las empresas de esos pagos (decisión 49). Por eso, un ajuste de una empresa que no tiene pagos por liquidar espera hasta su próxima liquidación con algún pago, y un abono a una empresa que ya no recibe reservas no se liquida nunca. ¿Basta así, o se agrega a `POST /admin/liquidaciones` un campo opcional `idsEmpresa` para liquidar solo los ajustes de esas empresas?
-12. **G8, cargo y abono.** Se leyeron desde la empresa: un cargo descuenta de lo que se le paga y un abono lo suma (decisión 47). Si los cargos superan el neto de los pagos, el total de la empresa en esa liquidación sale negativo y el sistema no lo pasa a la siguiente: queda en el detalle de la respuesta y en los ajustes liquidados. ¿Es la lectura correcta, y cómo se cobra un saldo negativo?
+11. **G8, ajustes de una empresa sin pagos por liquidar.** La liquidación recibe `idsPago` y toma los ajustes de las empresas de esos pagos (decisión 49). Por eso, un ajuste de una empresa que no tiene pagos por liquidar espera hasta su próxima liquidación con algún pago, y un abono a una empresa que ya no recibe reservas no se liquida nunca. ¿Basta así, o se agrega a `POST /admin/liquidaciones` un campo opcional `idsEmpresa` para liquidar solo los ajustes de esas empresas? **Decisión de Randy (11-dic):** sí; hecho en G9 (decisión 58).
+12. **G8, cargo y abono.** Se leyeron desde la empresa: un cargo descuenta de lo que se le paga y un abono lo suma (decisión 47). Si los cargos superan el neto de los pagos, el total de la empresa en esa liquidación sale negativo y el sistema no lo pasa a la siguiente: queda en el detalle de la respuesta y en los ajustes liquidados. ¿Es la lectura correcta, y cómo se cobra un saldo negativo? **Decisión de Randy (11-dic):** la lectura es correcta; un total negativo se devuelve tal cual, la liquidación sigue y el saldo se cobra fuera del sistema (decisión 59).
+
+### Huecos que dejó el portal (para otra orden)
+
+Son pendientes del portal que quedaron fuera de esta orden; ninguno se tocó aquí.
+
+13. **Notificaciones sin `idReserva` ni `idTicket`.** `GET /notificaciones` trae `tipo` y `mensaje`, pero no el recurso al que se refiere. El push sí lleva `idReserva` en los eventos de reserva (DC-13). Sin ese dato, la bandeja del portal no puede abrir la reserva o el ticket desde el aviso.
+14. **`GET /admin/categorias` sin filtro ni paginación.** Devuelve todas las categorías de una vez. Hoy son pocas; si crecen, el portal necesitará `activa`, `q` y paginación como las demás listas.
+15. **Pagos sin categoría.** `GET /admin/pagos` y su detalle no traen la categoría de la reserva, aunque el reporte de ingresos agrupa por ella. El portal no puede filtrar ni mostrar los pagos por categoría.
+16. **`PUT /empresa/servicios/{id}` acepta una categoría retirada.** Una empresa (o el administrador a su nombre) puede ponerle precio a una categoría inactiva. Falta decidir si debe responder 409.
+17. **No hay URL pública de la política.** El consentimiento guarda `versionPolitica`, pero ninguna ruta pública sirve el texto de esa versión para enlazarlo desde el registro y desde el aviso `consent_required`.
+
+## Lista de sectores aprobada (G2.3)
+
+Randy la aprobó y la aplicó en "Database" el 10-dic con `npm run sectors-from-text -- --apply`. Son 20 sectores, que enlazan 78 zonas y 108 direcciones. Las dos direcciones de "Los Frailes" quedaron sin sector a propósito: su ciudad apunta a otra provincia.
+
+| Sector | Provincia | Zonas | Direcciones |
+|---|---|---|---|
+| Arroyo Hondo | Distrito Nacional | 3 | 10 |
+| Bella Vista | Distrito Nacional | 7 | 7 |
+| Ensanche Julieta | Distrito Nacional | 4 | 5 |
+| Evaristo Morales | Distrito Nacional | 6 | 5 |
+| Gazcue | Distrito Nacional | 6 | 9 |
+| La Esperilla | Distrito Nacional | 6 | 5 |
+| Los Cacicazgos | Distrito Nacional | 4 | 9 |
+| Mirador Sur | Distrito Nacional | 4 | 5 |
+| Naco | Distrito Nacional | 8 | 10 |
+| Piantini | Distrito Nacional | 8 | 4 |
+| Serrallés | Distrito Nacional | 4 | 5 |
+| Zona Colonial | Distrito Nacional | 3 | 5 |
+| Cerros de Gurabo | Santiago | 2 | 4 |
+| Los Jardines Metropolitanos | Santiago | 2 | 4 |
+| Reparto del Este | Santiago | 1 | 4 |
+| Villa Olga | Santiago | 1 | 4 |
+| Alma Rosa I | Santo Domingo | 3 | 6 |
+| Ensanche Ozama | Santo Domingo | 3 | 3 |
+| Los Frailes | Santo Domingo | 1 | 0 |
+| Los Mina | Santo Domingo | 2 | 4 |
+
+## Aviso para Alan y José
+
+El contrato de esta orden está en `docs/openapi.yaml`. Cópienlo a sus repositorios cuando se publique el backend, es decir, después de que Randy aplique M-021, M-022, `aviso_administrador` y M-023 en "Database". La sección "Contrato (OpenAPI)" lista los cambios de cada gate.
+
+**Alan (backoffice, ORDEN-ALAN-WEB-5):**
+- Hay rutas nuevas de administrador para sectores, hogares, empresas, personal, reservas, tickets, incidencias, avisos y ajustes.
+- Toda escritura nueva pide `motivo` (5 a 500 caracteres) en el cuerpo y `aal2`; en las subidas, `motivo` va como campo de texto del multipart.
+- Cuatro rutas que ya usan cambiaron:
+  - `POST /admin/reservas/{id}/cancelar` pide un motivo de al menos 5 caracteres;
+  - `POST /admin/resenas/{id}/moderar` pide `motivo`;
+  - `GET /admin/empresas/{id}/personal` y `GET /admin/personal/{id}` ya no las ve finanzas;
+  - `POST /admin/liquidaciones` acepta `idsEmpresa` y su respuesta trae `ajustes` y `empresas`.
+- Las capacidades de `GET /yo` deciden qué botones mostrar. La matriz de PB-51 es la referencia de qué nivel puede hacer qué.
+
+**José (app, ORDEN-JOSE-MOVIL-2):**
+- Para el selector de sectores (M7) usen `GET /catalogo/sectores?provincia&q`. Envíen `idSector` en las direcciones del hogar; el texto se sigue aceptando por ahora (D-4).
+- La bandeja y el push pueden traer dos tipos nuevos:
+  - `aviso_administrador`: el mensaje de la bandeja es `título: mensaje`;
+  - `reserva_reprogramada`: lleva `idReserva` en el push y el hogar no lo puede silenciar.
+- Si la app enumera los tipos de aviso, agreguen estos dos.

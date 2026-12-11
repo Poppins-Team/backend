@@ -31,7 +31,12 @@ export const refundSchema = z
   .meta({ id: 'Reembolso' });
 
 export const settlementSchema = z
-  .strictObject({ idsPago: z.array(z.uuid()).min(1).max(100) })
+  .strictObject({
+    idsPago: z.array(z.uuid()).min(1).max(100).optional().describe('Pagos a liquidar; con ellos, los ajustes pendientes de sus empresas'),
+    idsEmpresa: z.array(z.uuid()).min(1).max(100).optional()
+      .describe('BACKEND-3 G9: empresas cuyos ajustes pendientes se liquidan aunque no tengan pagos en esta liquidación'),
+  })
+  .refine((b) => b.idsPago !== undefined || b.idsEmpresa !== undefined, { message: 'Envíe idsPago, idsEmpresa o los dos', path: ['idsPago'] })
   .meta({ id: 'Liquidacion' });
 
 export const commissionSchema = z
@@ -74,8 +79,10 @@ export const settlementResultSchema = z
       .describe('BACKEND-3 G8: los ajustes pendientes (sin anular) de las empresas de esos pagos, liquidados con ellos'),
     empresas: z.array(z.object({
       idEmpresa: z.uuid(), pagos: z.number().int(), netoPagosCentavos: z.number().int(), cargosCentavos: z.number().int(),
-      abonosCentavos: z.number().int(), totalCentavos: z.number().int().describe('Neto de los pagos − cargos + abonos; negativo si la empresa queda debiendo'),
-    })).optional().describe('BACKEND-3 G8: lo que se le paga a cada empresa en esta liquidación'),
+      abonosCentavos: z.number().int(),
+      totalCentavos: z.number().int().describe('Neto de los pagos − cargos + abonos. Puede ser negativo (los cargos superan lo que se le paga): '
+        + 'se devuelve tal cual, la liquidación sigue y el saldo se cobra fuera del sistema'),
+    })).optional().describe('BACKEND-3 G8: lo que se le paga a cada empresa en esta liquidación (el total puede ser negativo)'),
   })
   .meta({ id: 'ResultadoLiquidacion' });
 

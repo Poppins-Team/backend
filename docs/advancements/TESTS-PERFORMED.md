@@ -1548,3 +1548,52 @@ Defectos encontrados y corregidos en esta tanda: la búsqueda `q` no filtraba (s
 **PB-23:** la cubre `PR-42-015` (título con `PB-23`): con una verificación pendiente, un segundo envío de documentos responde 201, reemplaza los documentos de esa misma verificación pendiente (los anteriores se borran del almacén tras confirmar) y no crea otra verificación ni vuelve a avisar (índice único de M-019 como segunda barrera).
 
 **Realtime (`PR-73-001`), explicado:** `tests/integration/realtime/channel-policies.test.ts` es idéntico al de `main` y no depende del código del backend: solo comprueba que Realtime rechace canales públicos. Al arrancar, el contenedor de Realtime resiembra `_realtime.tenants.private_only = false` (`SEED_SELF_HOST=true`); `npm run test:base-local` lo pone en `true`, pero el servicio conserva el valor anterior en caché unos minutos. Evidencia: en cuatro corridas aisladas hechas justo después de arrancar la pila la prueba falló con `private_only = true` ya guardado en la base; sin cambiar código, la corrida completa posterior pasó (575 de 575) y la prueba suelta también (5 de 5). Contra `main` no se pudo comparar porque su configuración exige un certificado TLS que la base local no tiene. Para correrla justo después de arrancar: esperar unos minutos o reiniciar Realtime y ejecutar `test:base-local` antes de la primera conexión.
+
+## ORDEN-CC-BACKEND-3 · G0–G9 (PB-31 a PB-51)
+
+Batería completa de la rama `feature/newest1` contra la base local de Supabase (G9, 2026-12-11), corrida en cuatro partes en primer plano:
+- `tsc` y `eslint`: sin errores.
+- Por carpeta: unitarias 333 (sin `tests/unit/db/demo-seed.test.ts`, que está en `.gitignore`), API 32, arquitectura 14, seguridad 23, concurrencia 3, integración 217 más 1 omitida.
+- Total: 622 pasan, 1 omitida y 0 fallan, en 136 archivos; ninguno quedó sin correr.
+
+Las 21 pruebas de la orden pasan en esa corrida. Los números de cada gate están en `docs/advancements/PR-ORDEN-CC-BACKEND-3.md`.
+
+| ID | Tipo | Qué prueba | Archivo |
+|---|---|---|---|
+| PB-31 | api, integración | Escritura del administrador sin `motivo` → 400; sin `aal2` → 403; con los dos deja la bitácora con valores y motivo | tests/api/admin-write.test.ts, tests/integration/admin/g1-management-base.test.ts |
+| PB-32 | integración | `DELETE` de una entidad con historial → 409 `has_history`; sin historial se borra | tests/integration/admin/g1-management-base.test.ts |
+| PB-33 | integración | CRUD de sectores; repetido normalizado → 409; solo superadmin y operaciones | tests/integration/catalog/g2-sectors.test.ts |
+| PB-34 | integración, unitaria | Zona y dirección con `idSector`: la comparación encuentra a la empresa | tests/integration/catalog/g2-sectors.test.ts, tests/unit/identity/registration.test.ts |
+| PB-35 | unitaria | El script agrupa los textos en sectores y lista los que no encajan | tests/unit/scripts/sector-grouping.test.ts |
+| PB-36 | integración | Alta de hogar sin contraseña, correo para fijarla, `creado_por_administrador` | tests/integration/admin/g3-households.test.ts |
+| PB-37 | api, integración | Direcciones, teléfonos y métodos de pago del hogar desde el administrador; tarjeta solo enmascarada | tests/api/admin-households.test.ts, tests/integration/admin/g3-households.test.ts |
+| PB-38 | integración | Alta asistida de empresa con responsable; queda pendiente de verificación | tests/integration/admin/g4-companies.test.ts |
+| PB-39 | integración | Cambiar el precio de un servicio no cambia el total de una reserva existente | tests/integration/admin/g4-companies.test.ts |
+| PB-40 | integración | Zonas, cupos y responsables desde el administrador con las reglas de la empresa | tests/integration/admin/g4-companies.test.ts |
+| PB-41 | integración | Alta y edición de personal desde el administrador; pendiente de verificación | tests/integration/admin/g5-staff.test.ts |
+| PB-42 | integración | Reserva del administrador: ticket y método guardado; cobra igual que el hogar | tests/integration/admin/g6-bookings.test.ts |
+| PB-43 | integración | Reprogramar: ticket, cupo libre, avisos (`reserva_reprogramada` desde G8) y precio igual; sin disponibilidad queda sin personal | tests/integration/admin/g6-bookings.test.ts |
+| PB-44 | integración | Resolver la revisión: completar y cancelar con reembolso; la marca se quita | tests/integration/admin/g6-bookings.test.ts |
+| PB-45 | seguridad | Soporte y finanzas → 403 en las escrituras de reservas | tests/security/g6-bookings-access.test.ts |
+| PB-46 | integración | Ticket a nombre de hogar y de empresa; reabrir; la prioridad recalcula el SLA | tests/integration/admin/g7-support.test.ts |
+| PB-47 | integración | Aviso manual a un usuario, a una empresa y a un rol: llega a la bandeja | tests/integration/admin/g7-support.test.ts |
+| PB-48 | api | Moderar una reseña sin motivo → 400 | tests/api/admin-support-writes.test.ts |
+| PB-49 | integración | Cargo y abono en la siguiente liquidación; uno liquidado no se anula; conciliación y reporte aparte; una empresa con ajustes no se borra | tests/integration/admin/g8-adjustments.test.ts |
+| PB-50 | seguridad | Operaciones y soporte → 403 en ajustes; finanzas → 403 en las lecturas del personal (adenda) | tests/security/g8-adjustments-access.test.ts |
+| PB-51 | seguridad | Matriz: las 67 rutas del Anexo B con los cuatro niveles (solo los del Anexo B reciben 2xx) y 403 para hogar, responsable, personal y superadmin sin `aal2` | tests/security/pb51-annex-b-matrix.test.ts |
+
+Además de las PB:
+- `tests/unit/interfaces/openapi-levels.test.ts` (G9): el texto de niveles de cada ruta del administrador en el contrato coincide con los que exige la ruta.
+- `tests/integration/admin/g8-adjustments.test.ts` (consulta 11, G9): `idsEmpresa` en la liquidación y un total negativo.
+- `tests/unit/payments/admin-adjustments.test.ts`: las reglas de los ajustes con dobles en memoria.
+
+**Defectos encontrados y corregidos:**
+- **G7:** PR-64-007 moderaba sin `motivo` y, con el cambio de G7, recibía 400; se ajustó la prueba.
+- **G8:**
+  - La limpieza de las pruebas no podía borrar `ajuste_financiero`, porque `poppins_api` no tenía `delete`. Se le dio, igual que en `pago`.
+  - PB-41 esperaba que finanzas leyera el personal; tras la adenda recibe 403.
+- **G9:** el contrato decía "superadmin y operaciones" en `GET /admin/empresas` y `GET /admin/empresas/{id}`, que abren los cuatro niveles.
+
+**Medición inestable:** en la primera corrida de la parte 4 de G9 falló PR-12-020, porque la API tardó 6,3 s en arrancar y el límite es 5 s. Sola pasó tres veces (entre 2,3 y 2,5 s), y en la corrida completa repetida tardó 2,1 s.
+
+**Datos de prueba que quedaron:** ninguno de esta orden. En `tmp/test-runs/` siguen tres corridas anteriores (`prueba-20261206-GEF3V7`, `prueba-20261206-H4FYZT` y `prueba-20261210-VZAQG8`), que no se tocaron.

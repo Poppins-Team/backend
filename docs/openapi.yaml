@@ -2521,7 +2521,7 @@ paths:
                 $ref: "#/components/schemas/Error"
   /admin/empresas:
     get:
-      summary: Empresas por estado (superadmin y operaciones; aal2)
+      summary: "Empresas por estado (view_companies: los cuatro niveles; aal2)"
       tags:
         - admin
       parameters:
@@ -2734,7 +2734,7 @@ paths:
                 $ref: "#/components/schemas/Error"
   /admin/empresas/{id}:
     get:
-      summary: Empresa con zonas, responsables y envíos de verificación (documentos solo por id y tipo) (superadmin y operaciones; aal2)
+      summary: "Empresa con zonas, responsables y envíos de verificación (documentos solo por id y tipo) (view_companies: los cuatro niveles; aal2)"
       tags:
         - admin
       parameters:
@@ -3018,7 +3018,7 @@ paths:
                 $ref: "#/components/schemas/Error"
   /admin/empresas/{id}/cupos:
     get:
-      summary: Cupos de la empresa en un rango (por defecto, los próximos 31 días) (todos los niveles; aal2)
+      summary: "Cupos de la empresa en un rango (por defecto, los próximos 31 días) (view_companies: los cuatro niveles; aal2)"
       tags:
         - admin
       parameters:
@@ -3714,7 +3714,7 @@ paths:
                 $ref: "#/components/schemas/Error"
   /admin/empresas/{id}/responsables:
     get:
-      summary: Responsables de la empresa (todos los niveles; aal2)
+      summary: "Responsables de la empresa (view_companies: los cuatro niveles; aal2)"
       tags:
         - admin
       parameters:
@@ -3859,7 +3859,7 @@ paths:
                 $ref: "#/components/schemas/Error"
   /admin/empresas/{id}/servicios:
     get:
-      summary: Categorías que ofrece la empresa con su precio y duración (todos los niveles; aal2)
+      summary: "Categorías que ofrece la empresa con su precio y duración (view_companies: los cuatro niveles; aal2)"
       tags:
         - admin
       parameters:
@@ -3926,7 +3926,7 @@ paths:
                 $ref: "#/components/schemas/Error"
   /admin/empresas/{id}/servicios-adicionales:
     get:
-      summary: Servicios adicionales que ofrece la empresa (todos los niveles; aal2)
+      summary: "Servicios adicionales que ofrece la empresa (view_companies: los cuatro niveles; aal2)"
       tags:
         - admin
       parameters:
@@ -4453,7 +4453,7 @@ paths:
                 $ref: "#/components/schemas/Error"
   /admin/empresas/{id}/zonas:
     get:
-      summary: Zonas de cobertura de la empresa (todos los niveles; aal2)
+      summary: "Zonas de cobertura de la empresa (view_companies: los cuatro niveles; aal2)"
       tags:
         - admin
       parameters:
@@ -5027,7 +5027,7 @@ paths:
                 $ref: "#/components/schemas/Error"
   /admin/liquidaciones:
     post:
-      summary: Liquidar pagos aprobados de reservas completadas (todos o ninguno). Incluye los ajustes pendientes (sin anular) de las empresas de esos pagos y devuelve, por empresa, el neto de los pagos, los cargos, los abonos y el total (superadmin y finanzas; aal2)
+      summary: "Liquidar pagos aprobados de reservas completadas (todos o ninguno). Incluye los ajustes pendientes (sin anular) de las empresas de esos pagos y de las de idsEmpresa, y devuelve, por empresa, el neto de los pagos, los cargos, los abonos y el total. El total puede ser negativo: se devuelve tal cual, la liquidación sigue y el saldo se cobra fuera del sistema (superadmin y finanzas; aal2)"
       tags:
         - admin
       requestBody:
@@ -5039,6 +5039,8 @@ paths:
             example:
               idsPago:
                 - 00000000-0000-4000-8000-000000000001
+              idsEmpresa:
+                - 00000000-0000-4000-8000-000000000002
       parameters:
         - name: X-Correlation-Id
           in: header
@@ -5054,7 +5056,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ResultadoLiquidacion"
         "400":
-          description: Petición inválida
+          description: Sin idsPago ni idsEmpresa, o datos inválidos
           content:
             application/json:
               schema:
@@ -5072,7 +5074,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/Error"
         "404":
-          description: No encontrado
+          description: Una empresa de idsEmpresa no existe (company_not_found)
           content:
             application/json:
               schema:
@@ -20315,6 +20317,7 @@ components:
       type: object
       properties:
         idsPago:
+          description: Pagos a liquidar; con ellos, los ajustes pendientes de sus empresas
           minItems: 1
           maxItems: 100
           type: array
@@ -20322,8 +20325,15 @@ components:
             type: string
             format: uuid
             pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
-      required:
-        - idsPago
+        idsEmpresa:
+          description: "BACKEND-3 G9: empresas cuyos ajustes pendientes se liquidan aunque no tengan pagos en esta liquidación"
+          minItems: 1
+          maxItems: 100
+          type: array
+          items:
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
       additionalProperties: false
     ListaAdicionalesAdmin:
       type: array
@@ -26608,7 +26618,7 @@ components:
           items:
             $ref: "#/components/schemas/AjusteFinanciero"
         empresas:
-          description: "BACKEND-3 G8: lo que se le paga a cada empresa en esta liquidación"
+          description: "BACKEND-3 G8: lo que se le paga a cada empresa en esta liquidación (el total puede ser negativo)"
           type: array
           items:
             type: object
@@ -26637,7 +26647,7 @@ components:
                 type: integer
                 minimum: -9007199254740991
                 maximum: 9007199254740991
-                description: Neto de los pagos − cargos + abonos; negativo si la empresa queda debiendo
+                description: "Neto de los pagos − cargos + abonos. Puede ser negativo (los cargos superan lo que se le paga): se devuelve tal cual, la liquidación sigue y el saldo se cobra fuera del sistema"
             required:
               - idEmpresa
               - pagos

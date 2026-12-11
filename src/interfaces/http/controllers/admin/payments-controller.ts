@@ -62,7 +62,7 @@ export const pendingRefundsController: Handler = (svc) => async (req, res) => {
 
 export const settlePaymentsController: Handler = (svc) => async (req, res) => {
   const b = parseBody(settlementSchema, req);
-  const r = await svc.settle(getActor(res), b.idsPago);
+  const r = await svc.settle(getActor(res), b.idsPago ?? [], b.idsEmpresa ?? []);
   res.json({
     liquidados: r.settled,
     ajustes: r.adjustments.map(toAdjustment),
