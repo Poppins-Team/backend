@@ -8,7 +8,7 @@ import type { EnqueueEvent, RecordAudit } from '../audit/contract.js';
 import { SLA_WARNING_HOURS, type AdminSupportService, type AdminTicketDetail } from './contract.js';
 
 export interface AdminSupportDeps {
-  tickets: AdminTickets;
+  tickets: Omit<AdminTickets, 'author'>;
   incidents: AdminIncidents;
   enqueue: EnqueueEvent;
   audit: RecordAudit;

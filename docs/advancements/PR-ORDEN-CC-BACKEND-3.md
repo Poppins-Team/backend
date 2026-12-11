@@ -48,7 +48,15 @@ Texto para el PR a `dev`. Claude no hace push ni abre PRs: el trabajo queda en u
   - `PUT /admin/personal/{id}/foto` y `POST /admin/personal/{id}/documentos`, con `motivo` como campo de texto del multipart (como en G4).
   - Lecturas: `GET /admin/empresas/{id}/personal` y `GET /admin/personal/{id}` (ver decisión 21).
   - Suspender, reactivar, borrar y cambiar credenciales siguen por `/admin/cuentas/personal/{id}`.
-- [ ] **G6 a G9.** Pendientes.
+- [x] **G6.** Reservas (PB-42, PB-43, PB-44, PB-45).
+  - `POST /admin/reservas` (D-2): agenda a nombre del hogar con el caso de uso del hogar (retención de 25 minutos, precios congelados) y abre el cobro con un método que el hogar ya guardó. Exige el ticket de la solicitud, abierto por ese hogar, y la cabecera `Idempotency-Key`. La reserva queda con `creado_por_administrador`.
+  - `POST /admin/reservas/{id}/asignar` y `/reasignar`: el caso de uso de la empresa, con sus validaciones. Lectura nueva: `GET /admin/reservas/{id}/personal-sugerido` (ver decisión 30).
+  - `POST /admin/reservas/{id}/reprogramar` (D-3): cupo nuevo de la misma empresa con lugar, el mismo precio, el ticket del hogar o de la empresa, y avisos al hogar, a la empresa y al personal.
+  - `POST /admin/reservas/{id}/resolver-revision`: `completar` con `horaFinReal`, o `cancelar` con `montoReembolsoCentavos`; quita la marca.
+  - `PATCH /admin/reservas/{id}`: las instrucciones del servicio. Las notas internas no tienen columna (consulta 8).
+  - `POST /admin/reservas/{id}/cancelar` pasa a `adminWrite('manage_bookings')`: motivo de 5 a 500 caracteres y en la bitácora (decisión 33).
+  - No hizo falta ninguna migración.
+- [ ] **G7 a G9.** Pendientes.
 
 ## Migraciones, en orden de aplicación
 
@@ -86,6 +94,37 @@ Solo con la orden expresa de Randy. Cada una tiene su reversa en `db/migrations/
 21. **Se agregan dos lecturas que la orden no lista**: `GET /admin/empresas/{id}/personal` y `GET /admin/personal/{id}` (con categorías, horario y verificaciones). Sin ellas el portal no puede cargar lo que va a editar; `GET /admin/cuentas/personal/{id}` no trae categorías ni horario. Usan `view_companies`, como las demás lecturas de la empresa en G4.
 22. **Cambiar de empresa: 409 solo desde el administrador.** El administrador ve todas las empresas, así que una zona de otra es un intento de cambiar de empresa (`409 staff_company_change`, con el mensaje "dele de baja en esta y de alta en la otra"). Para la empresa sigue siendo `400 invalid_zone`: no debe saber que esa zona existe en otra empresa (RS-07). Una zona inexistente es `400 invalid_zone` para los dos.
 23. **La bitácora del personal** guarda en `crear_cuenta` los nombres, el correo, la empresa y la zona; en `editar_personal`, el antes y el después de los campos cambiados (también categorías y horario); en `subir_documentos_personal`, solo los tipos; y en `cambiar_foto_personal`, nada más que la acción. Nunca rutas de archivos, el documento de identidad ni contraseñas.
+24. **El cobro de una reserva del administrador (D-2) abre la sesión de pago con el método guardado, igual que cuando el hogar paga con uno.** El puerto de la pasarela no tiene un cobro directo sin la página alojada: la reserva queda `agendada` con su retención de 25 minutos y se confirma con la notificación firmada, como siempre. La respuesta trae `sesionPago` (`referencia`, `urlPago`, `expira`). Ver consulta 5.
+25. **La empresa sale del cupo**: el cuerpo de D-2 no trae `idEmpresa`. Todo lo demás es el cuerpo del hogar (`adicionales`, `cantidadHabitaciones` y `notas` opcionales) más `idUsuario`, `idMetodoPago` e `idTicket`. La misma `Idempotency-Key` devuelve la misma reserva y la misma sesión. La clave se guarda aparte de las del hogar (ruta `POST /admin/reservas`) y el hogar entra en la huella: la misma clave para otro hogar es `409 idempotency_mismatch`.
+26. **Validaciones de D-2 antes de tocar el cupo**, en este orden:
+    - hogar inexistente: `404 household_not_found`; hogar no activo: `409 household_inactive`;
+    - ticket inexistente: `404 ticket_not_found`; ticket que no abrió ese hogar: `409 ticket_not_related`;
+    - hogar sin métodos guardados: `409 no_saved_payment_method`; método de otro hogar: `404 payment_method_not_found`.
+
+    Si algo falla, no queda reserva ni retención. El estado del ticket no se restringe.
+27. **Tickets de D-3.** Vale un ticket abierto por el hogar de la reserva o por un responsable de su empresa. Si el ticket está ligado a una reserva, tiene que ser esta. Sin `idTicket`: 400. Inexistente: `404 ticket_not_found`. Ajeno: `409 ticket_not_related`.
+28. **D-3, "vuelve a `agendada`", se implementó como `confirmada` sin personal.** En este backend `agendada` es "sin pagar": el worker la cancela al vencer la retención (`retencion_vencida`) y la empresa no la ve ni la asigna (solo asigna en `confirmada`). Devolver a `agendada` una reserva pagada la cancelaría sola. Por eso se quita el personal (`id_personal`, `id_responsable`, `fecha_asignacion` y `fecha_confirmacion_recepcion` en nulo) y queda en el estado en que la empresa asigna. La respuesta trae `personalRetirado: true`. Ver consulta 6.
+29. **"El personal no puede en el horario nuevo"** quiere decir que su horario semanal no cubre la franja del cupo nuevo o que otra reserva suya se le cruza. Es el mismo criterio de horario que el personal sugerido. Reprogramar no toca la marca de revisión.
+30. **Asignar y reasignar desde el administrador usan el caso de uso de la empresa** con `onBehalf` (la empresa de la reserva y el motivo): mismas validaciones y los mismos códigos (`staff_of_other_company`, `staff_busy`, `booking_already_assigned`…). `id_responsable` queda nulo, porque no asignó un responsable; quién lo hizo queda en la bitácora. Una reserva `agendada` responde `409 booking_not_assignable`. Se agrega la lectura `GET /admin/reservas/{id}/personal-sugerido` (`view_bookings`, todos los niveles): sin ella el portal no sabe a quién sugerir.
+31. **Resolver la revisión.**
+    - `completar`: desde `confirmada`, `en_camino` o `en_ejecucion`. `horaFinReal` no puede ser futura y debe ser posterior a `hora_inicio_real` (o a la hora de la reserva si no la tiene). Emite `servicio_completado`.
+    - `cancelar`: `montoReembolsoCentavos` va de 0 a lo cobrado. Lo demás queda retenido para la empresa, con la comisión recalculada sobre lo retenido (la misma liquidación de §7.4). Emite `reserva_cancelada` y `reembolso_requerido`.
+    - El campo se llama `montoReembolsoCentavos` y no `montoReembolso`, como en la orden, porque todos los montos de la API llevan el sufijo `Centavos`.
+    - Sin la marca: `409 booking_not_in_review`.
+32. **`PATCH /admin/reservas/{id}` solo edita `instrucciones`**, que es `reserva.notas`: las indicaciones del hogar que ve el personal. No se edita en `completada` ni en `cancelada` (`409 booking_closed`). Ver consulta 8.
+33. **Cancelar pasa a `adminWrite`.** Por el Anexo B y §3.4, el motivo ahora es de 5 a 500 caracteres (antes 3 a 500) y va a la columna `motivo` de la bitácora, con el estado anterior y el reembolso. Un motivo de 3 o 4 caracteres, que antes pasaba, ahora es 400.
+34. **La bitácora de las reservas** guarda:
+
+    | Acción | Qué guarda |
+    |---|---|
+    | `crear_reserva` | hogar, empresa, cupo, categoría, adicionales, total y ticket |
+    | `asignar_personal` y `reasignar_personal` | el personal antes y después |
+    | `reprogramar_reserva` | cupo, hora y personal antes y después (el ticket va al log) |
+    | `resolver_revision_reserva` | la acción, el estado, y la hora de fin o el reembolso |
+    | `editar_reserva` | el texto de las instrucciones antes y después |
+    | `cancelar_reserva` | el estado y el reembolso |
+
+    Nunca guarda datos de tarjeta ni tokens.
 
 ## Contrato (OpenAPI)
 
@@ -109,6 +148,19 @@ Solo con la orden expresa de Randy. Cada una tiene su reversa en `db/migrations/
   - Esquemas nuevos: `NuevoPersonalAdmin` (el de la empresa sin `contrasena`, más `motivo`), `CambioPersonalAdmin` y `PersonalCreado` (`DetallePersonal` más `correoEnviado`).
   - Las demás respuestas son las de la empresa (`Personal`, `ListaPersonal`, `DetallePersonal`).
   - Lecturas: todos los niveles (`view_companies`). Escrituras: superadmin y operaciones (`manage_staff`).
+- **G6 (para Alan, ORDEN-ALAN-WEB-5):**
+  - Rutas nuevas:
+    - `POST /admin/reservas`, con la cabecera `Idempotency-Key` obligatoria;
+    - `PATCH /admin/reservas/{id}`;
+    - `GET /admin/reservas/{id}/personal-sugerido`;
+    - `POST /admin/reservas/{id}/asignar`, `/reasignar`, `/reprogramar` y `/resolver-revision`.
+  - Esquemas nuevos:
+    - peticiones: `NuevaReservaAdmin`, `AsignarPersonalAdmin`, `ReprogramarReservaAdmin`, `ResolverRevisionAdmin` (unión por `accion`) y `CambioReservaAdmin`;
+    - respuestas: `ReservaAdminCreada` (`ReservaAdmin` más `sesionPago`), `PersonalSugeridoAdmin`, `ReservaAdminReprogramada` (más `personalRetirado`) y `ReservaAdminRevisada` (más `reembolsoCentavos`).
+  - Las demás escrituras devuelven `ReservaAdmin`, el mismo detalle de `GET /admin/reservas/{id}`.
+  - Cambio en una ruta existente: `POST /admin/reservas/{id}/cancelar` pide ahora un `motivo` de 5 a 500 caracteres (antes 3) y responde 400 sin él. La respuesta no cambia.
+  - Lecturas: todos los niveles (`view_bookings`). Escrituras: superadmin y operaciones (`manage_bookings`).
+  - Un aviso de reprogramación llega con `tipo: reserva_confirmada` (ver consulta 7).
 
 ## Pruebas (base local, Supabase CLI)
 
@@ -120,6 +172,7 @@ Solo con la orden expresa de Randy. Cada una tiene su reversa en `db/migrations/
 | G3 | limpio | limpio | 328 | 30 | 14 | 16 | 3 | 202 + 1 omitida | 593 pasan, 1 omitida, 0 fallan (125 archivos) |
 | G4 | limpio | limpio | 328 | 30 | 14 | 16 | 3 | 205 + 1 omitida | 596 pasan, 1 omitida, 0 fallan (126 archivos) |
 | G5 | limpio | limpio | 328 | 30 | 14 | 16 | 3 | 206 + 1 omitida | 597 pasan, 1 omitida, 0 fallan (127 archivos) |
+| G6 | limpio | limpio | 328 | 30 | 14 | 18 | 3 | 210 + 1 omitida | 603 pasan, 1 omitida, 0 fallan (129 archivos) |
 
 En G2 la batería se corrió por partes (unitarias, API, arquitectura, seguridad y concurrencia; después la integración en tres tandas), porque las corridas largas en segundo plano se cortaban. Las cuentas por carpeta salen de los reportes JSON de cada parte.
 
@@ -131,3 +184,7 @@ En G2 la batería se corrió por partes (unitarias, API, arquitectura, seguridad
 2. **G2.3, lista de sectores:** resuelta (ver Checkpoints).
 3. **G3.3, borrar una dirección usada en reservas.** `direccion` no tiene columna de estado y `reserva` no la referencia: guarda su propia copia (`direccion_calle`, `direccion_sector`, `direccion_ciudad`), así que borrarla no cambia ninguna reserva. **Decisión de Randy (10-dic):** se queda el borrado físico, sin migración.
 4. **G3.1, correo que no sale.** Si Auth no puede enviar el correo para fijar la contraseña, la cuenta queda creada y la respuesta trae `correoEnviado: false`; la persona usa "olvidé mi contraseña". **Decisión de Randy (10-dic):** no se agrega ruta de reenvío.
+5. **G6, D-2: cobro directo con el método guardado.** La pasarela (el puerto y el simulador) solo cobra a través de su página alojada. Con un método guardado se abre la sesión con su token, pero la confirmación llega por la notificación firmada. Si la pasarela real permite cobrar un token sin la página (cobro iniciado por el comercio), hace falta agregar esa operación al puerto. Mientras tanto la reserva del administrador queda `agendada` hasta que se complete el pago, igual que la del hogar (decisión 24). ¿Se deja así?
+6. **G6, D-3: "vuelve a `agendada`".** Se dejó `confirmada` sin personal (decisión 28), porque `agendada` es "sin pagar" y el worker la cancelaría al vencer la retención. ¿Se confirma?
+7. **G6, aviso de reprogramación.** `tipo_evento_notificacion` no tiene un tipo `reserva_reprogramada`, y agregarlo exige una migración (en esta orden solo se permite M-023, en G8). El aviso se guarda y se envía como `reserva_confirmada`, con el título "Reserva reprogramada", y el hogar lo silencia con esa misma preferencia. ¿Se agrega el valor al enum en M-023 o en una orden posterior?
+8. **G6, notas internas.** `reserva` no tiene columna para notas internas: solo `notas` (las instrucciones del hogar) y `notas_cierre` (las del personal). No se inventó dónde guardarlas, y agregar la columna sería una migración. `PATCH /admin/reservas/{id}` edita solo `instrucciones`. ¿Se agrega una columna (por ejemplo `notas_internas`, solo para el administrador) en M-023 o en otra orden?

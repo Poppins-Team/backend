@@ -25,6 +25,8 @@ export interface BookingSupply {
   quote(companyId: string, categoryId: string, addonIds: readonly string[], tx?: Transaction): Promise<BookingQuote | null>;
   /** Inicio del cupo si es de la empresa, futuro y con lugar: lectura sin bloqueo, antes de la transacción. */
   slotStart(slotId: string, companyId: string): Promise<Date | null>;
+  /** BACKEND-3 G6 (D-2): la empresa dueña del cupo, o null si no existe. El administrador agenda sin indicar la empresa. */
+  slotCompany(slotId: string): Promise<string | null>;
   /**
    * Bloqueo atómico (RN-10): `+1` solo si el cupo es de la empresa, futuro, con capacidad y sigue empezando en
    * `startsAt`. Va al final de la transacción para retener la fila lo menos posible (DEF-82-01). false si no se pudo

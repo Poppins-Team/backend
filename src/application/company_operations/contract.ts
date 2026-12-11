@@ -92,9 +92,10 @@ export interface CompanyBookingView extends Omit<CompanyBookingDetail, 'address'
  */
 export interface CompanyBookingService {
   list(actor: ActorContext, q: CompanyBookingFilter & { page?: number; limit?: number }): Promise<{ items: CompanyBookingSummary[]; total: number; page: number; limit: number }>;
-  get(actor: ActorContext, bookingId: string): Promise<CompanyBookingView>;
-  assign(actor: ActorContext, bookingId: string, staffId: string): Promise<CompanyBookingView>;
-  reassign(actor: ActorContext, bookingId: string, staffId: string, reason: string): Promise<CompanyBookingView>;
+  /** BACKEND-3 G6: el administrador consulta, asigna y reasigna con `onBehalf` (la empresa de la reserva y el motivo). */
+  get(actor: ActorContext, bookingId: string, onBehalf?: OnBehalfOfCompany): Promise<CompanyBookingView>;
+  assign(actor: ActorContext, bookingId: string, staffId: string, onBehalf?: OnBehalfOfCompany): Promise<CompanyBookingView>;
+  reassign(actor: ActorContext, bookingId: string, staffId: string, reason: string, onBehalf?: OnBehalfOfCompany): Promise<CompanyBookingView>;
   cancel(actor: ActorContext, bookingId: string, reason: string): Promise<CompanyBookingView>;
 }
 

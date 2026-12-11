@@ -1,10 +1,13 @@
 import type { Transaction } from '../../domain/common/unit-of-work.js';
 import type { ActorContext } from '../../domain/identity/actor.js';
 import type {
-  AdminTicketDetail, AdminTicketFilter, AdminTicketSummary, TicketDetail, TicketMessage, TicketSummary, TicketType,
+  AdminTicketDetail, AdminTicketFilter, AdminTicketSummary, TicketAuthor, TicketDetail, TicketMessage, TicketSummary, TicketType,
 } from '../../domain/support/repositories/tickets.js';
 import type { AdminIncident, AdminIncidentFilter, IncidentState } from '../../domain/support/repositories/incidents.js';
-export type { TicketDetail, TicketMessage, TicketSummary, TicketType };
+export type { TicketAuthor, TicketDetail, TicketMessage, TicketSummary, TicketType };
+
+/** BACKEND-3 G6 (D-2, D-3): quién abrió un ticket y de qué reserva es; null si no existe. */
+export type TicketAuthorLookup = (ticketId: string, tx?: Transaction) => Promise<TicketAuthor | null>;
 
 export interface OpenTicketInput {
   /** Exactamente uno de los dos: el hogar o el responsable que lo abre. */

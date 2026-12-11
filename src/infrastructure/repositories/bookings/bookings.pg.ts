@@ -2,6 +2,7 @@ import type { Pool } from 'pg';
 import type {
   BookingDetail, BookingState, BookingSummary, Bookings, BookingTransitions, NewBooking, PayableBooking,
 } from '../../../domain/bookings/repositories/bookings.js';
+import type { AdminBookingChanges, AdminBookingLock } from '../../../domain/bookings/repositories/admin-bookings.js';
 import type { CompanyBookingLock, CompanyBookingTransitions } from '../../../domain/bookings/repositories/company-bookings.js';
 import type { Transaction } from '../../../domain/common/unit-of-work.js';
 import { Conflict } from '../../../shared/errors.js';
@@ -54,7 +55,7 @@ const toSummary = (r: Row): BookingSummary => ({
   categoryId: r.id_categoria, categoryName: r.categoria, startsAt: r.fecha_hora, totalCents: numericToCents(r.precio_total), createdAt: r.fecha_creacion,
 });
 
-export class BookingsPg extends PgRepository implements Bookings, BookingTransitions, CompanyBookingTransitions {
+export class BookingsPg extends PgRepository implements Bookings, BookingTransitions, CompanyBookingTransitions, AdminBookingChanges {
   async lockForCompany(companyId: string, bookingId: string, tx: Transaction): Promise<CompanyBookingLock | null> {
     const r = (await this.query<{ estado_reserva: BookingState; id_personal: string | null; fecha_confirmacion_recepcion: Date | null; id_cupo: string; fecha_creacion: Date }>(tx,
       `select estado_reserva, id_personal, fecha_confirmacion_recepcion, id_cupo, fecha_creacion from public.reserva
@@ -62,7 +63,7 @@ export class BookingsPg extends PgRepository implements Bookings, BookingTransit
     return r ? { bookingId, state: r.estado_reserva, staffId: r.id_personal, receptionConfirmedAt: r.fecha_confirmacion_recepcion, slotId: r.id_cupo, createdAt: r.fecha_creacion } : null;
   }
 
-  async assignStaff(bookingId: string, staffId: string, managerId: string, tx: Transaction): Promise<boolean> {
+  async assignStaff(bookingId: string, staffId: string, managerId: string | null, tx: Transaction): Promise<boolean> {
     // RN-04: el trigger de la base valida además que el personal esté verificado y sea de la empresa.
     const r = await this.query(tx,
       `update public.reserva set id_personal = $2, id_responsable = $3, fecha_asignacion = now()
@@ -70,7 +71,7 @@ export class BookingsPg extends PgRepository implements Bookings, BookingTransit
     return (r.rowCount ?? 0) > 0;
   }
 
-  async reassignStaff(bookingId: string, staffId: string, managerId: string, tx: Transaction): Promise<boolean> {
+  async reassignStaff(bookingId: string, staffId: string, managerId: string | null, tx: Transaction): Promise<boolean> {
     const r = await this.query(tx,
       `update public.reserva
           set id_personal = $2, id_responsable = $3, fecha_asignacion = now(), fecha_confirmacion_recepcion = null
@@ -88,6 +89,54 @@ export class BookingsPg extends PgRepository implements Bookings, BookingTransit
 
   constructor(pool: Pool) {
     super(pool);
+  }
+
+  // ---------------------------------------------------------------- administrador (BACKEND-3 G6)
+
+  async lockForAdmin(bookingId: string, tx: Transaction): Promise<AdminBookingLock | null> {
+    const r = (await this.query<{
+      codigo_reserva: string; id_usuario: string; id_empresa: string; estado_reserva: BookingState; id_personal: string | null; id_cupo: string;
+      fecha_hora: Date; hora_inicio_real: Date | null; requiere_revision: boolean; notas: string | null;
+    }>(tx,
+      `select codigo_reserva, id_usuario, id_empresa, estado_reserva, id_personal, id_cupo, fecha_hora, hora_inicio_real, requiere_revision, notas
+         from public.reserva where id_reserva = $1 for update`, [bookingId])).rows[0];
+    return r ? {
+      bookingId, code: r.codigo_reserva, householdId: r.id_usuario, companyId: r.id_empresa, state: r.estado_reserva, staffId: r.id_personal,
+      slotId: r.id_cupo, startsAt: r.fecha_hora, startedAt: r.hora_inicio_real, requiresReview: r.requiere_revision, notes: r.notas,
+    } : null;
+  }
+
+  async reschedule(bookingId: string, slotId: string, startsAt: Date, tx: Transaction): Promise<boolean> {
+    const r = await this.query(tx,
+      `update public.reserva set id_cupo = $2, fecha_hora = $3
+        where id_reserva = $1 and estado_reserva in ('agendada', 'confirmada')`, [bookingId, slotId, startsAt]);
+    return (r.rowCount ?? 0) > 0;
+  }
+
+  async unassignStaff(bookingId: string, tx: Transaction): Promise<boolean> {
+    const r = await this.query(tx,
+      `update public.reserva set id_personal = null, id_responsable = null, fecha_asignacion = null, fecha_confirmacion_recepcion = null
+        where id_reserva = $1 and estado_reserva = 'confirmada' and id_personal is not null`, [bookingId]);
+    return (r.rowCount ?? 0) > 0;
+  }
+
+  async completeReviewed(bookingId: string, endedAt: Date, tx: Transaction): Promise<boolean> {
+    const r = await this.query(tx,
+      `update public.reserva
+          set estado_reserva = 'completada', hora_fin_real = $2, requiere_revision = false, motivo_revision = null, fecha_revision = null
+        where id_reserva = $1 and requiere_revision and estado_reserva in ('confirmada', 'en_camino', 'en_ejecucion')`, [bookingId, endedAt]);
+    return (r.rowCount ?? 0) > 0;
+  }
+
+  async clearReview(bookingId: string, tx: Transaction): Promise<void> {
+    await this.query(tx,
+      'update public.reserva set requiere_revision = false, motivo_revision = null, fecha_revision = null where id_reserva = $1 and requiere_revision', [bookingId]);
+  }
+
+  async setNotes(bookingId: string, notes: string | null, tx: Transaction): Promise<boolean> {
+    const r = await this.query(tx,
+      `update public.reserva set notas = $2 where id_reserva = $1 and estado_reserva not in ('completada', 'cancelada')`, [bookingId, notes]);
+    return (r.rowCount ?? 0) > 0;
   }
 
   async payable(bookingId: string, tx?: Transaction): Promise<PayableBooking | null> {
@@ -134,12 +183,12 @@ export class BookingsPg extends PgRepository implements Bookings, BookingTransit
     await this.query(tx,
       `insert into public.reserva (id_reserva, codigo_reserva, id_usuario, id_empresa, id_categoria, id_cupo,
          direccion_alias, direccion_calle, direccion_sector, direccion_ciudad, direccion_latitud, direccion_longitud, cantidad_habitaciones, notas, fecha_hora,
-         precio_categoria, subtotal_adicionales, subtotal, itbis, precio_total, estado_reserva, categoria_nombre)
-       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, 'agendada', $21)`,
+         precio_categoria, subtotal_adicionales, subtotal, itbis, precio_total, estado_reserva, categoria_nombre, creado_por_administrador)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, 'agendada', $21, $22)`,
       [b.bookingId, b.code, b.householdId, b.companyId, b.categoryId, b.slotId,
         b.address.alias, b.address.street, b.address.sector, b.address.city, b.address.latitude, b.address.longitude, b.rooms, b.notes, b.startsAt,
         centsToNumeric(b.categoryPriceCents), centsToNumeric(b.addonsSubtotalCents), centsToNumeric(b.subtotalCents),
-        centsToNumeric(b.itbisCents), centsToNumeric(b.totalCents), b.categoryName],
+        centsToNumeric(b.itbisCents), centsToNumeric(b.totalCents), b.categoryName, b.createdByAdmin ?? null],
       { perConstraint: { reserva_codigo_reserva_key: () => new Conflict('Código de reserva repetido', 'duplicate_code') } });
     for (const a of b.addons) {
       await this.query(tx,

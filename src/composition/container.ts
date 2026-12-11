@@ -74,6 +74,7 @@ import { createReviewModerationService } from '../application/reviews/moderation
 import { createAdminBookingQueryService } from '../application/bookings/admin-booking-queries.js';
 import { AdminBookingQueriesPg } from '../infrastructure/repositories/bookings/admin-booking-queries.pg.js';
 import { createAdminBookingService } from '../application/bookings/admin-cancellation.js';
+import { createAdminBookingManagementService } from '../application/bookings/admin-bookings.js';
 import { createReportsService } from '../application/reports/admin-reports.js';
 import { ReportQueriesPg } from '../infrastructure/repositories/reports/report-queries.pg.js';
 import { createCatalogAdminService } from '../application/catalog/catalog-admin.js';
@@ -228,6 +229,7 @@ export function createContainer(config: Config): Container {
   const staffVerifications = new StaffVerificationsPg(pool, cipher);
   const reviewsRepo = new ReviewsPg(pool);
   const companyBookingQueries = new CompanyBookingQueriesPg(pool);
+  const adminBookingQueries = new AdminBookingQueriesPg(pool);
   const trackingEvents = new TrackingEventsPg(pool);
   const companyStatus = new CompanyStatusPg(pool);
   const incidents = new IncidentsPg(pool);
@@ -256,6 +258,28 @@ export function createContainer(config: Config): Container {
     unitOfWork,
     clock: clock,
     settings,
+  });
+  const bookingService = createBookingService({
+    bookings: bookingsRepo,
+    idempotency,
+    supply: bookingSupply,
+    addresses: householdData,
+    unitOfWork,
+    clock: clock,
+    settings,
+    audit: recordAudit,
+  });
+  const companyBookingService = createCompanyBookingService({
+    queries: companyBookingQueries,
+    transitions: bookingsRepo,
+    tracking: trackingEvents,
+    supply: bookingSupply,
+    companyStatus,
+    settlement: cancellationSettlement,
+    enqueue: enqueueEvent,
+    audit: recordAudit,
+    unitOfWork,
+    timeZone: BUSINESS_TIME_ZONE,
   });
   // Worker (CP7.2): primero lo idempotente (tiempo real, reembolso con referencia por evento) y `notificar` al final,
   // así un fallo del publicador se reintenta sin duplicar notificaciones.
@@ -364,15 +388,7 @@ export function createContainer(config: Config): Container {
         reverseGeocoding: createReverseGeocodingService({ geocoding: adapters.geocoding, clock }),
       },
       catalog: createCatalogService({ queries: new ComparisonQueriesPg(pool), clock: clock }),
-      bookings: createBookingService({
-        bookings: bookingsRepo,
-        idempotency,
-        supply: bookingSupply,
-        addresses: householdData,
-        unitOfWork,
-        clock: clock,
-        settings,
-      }),
+      bookings: bookingService,
       payments: {
         methods: paymentMethodService,
         checkout,
@@ -410,18 +426,7 @@ export function createContainer(config: Config): Container {
           unitOfWork,
           companyOwnsBooking: (companyId, bookingId) => companyBookingQueries.belongs(companyId, bookingId),
         }),
-        bookings: createCompanyBookingService({
-          queries: companyBookingQueries,
-          transitions: bookingsRepo,
-          tracking: trackingEvents,
-          supply: bookingSupply,
-          companyStatus,
-          settlement: cancellationSettlement,
-          enqueue: enqueueEvent,
-          audit: recordAudit,
-          unitOfWork,
-          timeZone: BUSINESS_TIME_ZONE,
-        }),
+        bookings: companyBookingService,
         schedule: createScheduleService({ slots: new CompanySlotsPg(pool), schedule: new ScheduleQueriesPg(pool), unitOfWork, clock: clock, audit: recordAudit }),
         team: createTeamService({
           accounts: accountService,
@@ -486,11 +491,35 @@ export function createContainer(config: Config): Container {
         }),
         support: createAdminSupportService({ tickets, incidents, enqueue: enqueueEvent, audit: recordAudit, unitOfWork, clock: clock }),
         moderation: createReviewModerationService({ reviews: reviewsRepo, audit: recordAudit, unitOfWork }),
-        bookings: createAdminBookingService({
-          bookings: bookingsRepo, supply: bookingSupply, settlement: cancellationSettlement, enqueue: enqueueEvent, audit: recordAudit, unitOfWork,
-        }),
+        // BACKEND-3 G6: cancelar por intervención y la gestión del administrador (crear, asignar, reprogramar, revisión, editar).
+        bookings: {
+          ...createAdminBookingService({
+            bookings: bookingsRepo, supply: bookingSupply, settlement: cancellationSettlement, enqueue: enqueueEvent, audit: recordAudit, unitOfWork,
+          }),
+          ...createAdminBookingManagementService({
+            changes: bookingsRepo,
+            queries: adminBookingQueries,
+            transitions: bookingsRepo,
+            bookings: bookingService,
+            checkout,
+            paymentMethods: paymentMethodService,
+            companyBookings: companyBookingService,
+            ticketAuthor: (ticketId, tx) => tickets.author(ticketId, tx),
+            householdStatus: async (householdId) => (await accounts.find('hogar', householdId))?.accountStatus ?? null,
+            supply: bookingSupply,
+            staffFits: async (companyId, bookingId, staffId, tx) => {
+              const [c] = await companyBookingQueries.candidates(companyId, bookingId, BUSINESS_TIME_ZONE, staffId, tx);
+              return c !== undefined && c.scheduleFits && !c.busy;
+            },
+            settlement: cancellationSettlement,
+            enqueue: enqueueEvent,
+            audit: recordAudit,
+            unitOfWork,
+            clock,
+          }),
+        },
         settings,
-        bookingQueries: createAdminBookingQueryService({ queries: new AdminBookingQueriesPg(pool), audit: recordAudit }),
+        bookingQueries: createAdminBookingQueryService({ queries: adminBookingQueries, audit: recordAudit }),
         reports: createReportsService({ queries: new ReportQueriesPg(pool), clock: clock, timeZone: BUSINESS_TIME_ZONE }),
         catalog: createCatalogAdminService({ catalog: new CatalogAdminPg(pool), audit: recordAudit, unitOfWork }),
         auditLog: createAuditLogService({ queries: new AuditLogQueriesPg(pool) }),

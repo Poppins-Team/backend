@@ -2,7 +2,7 @@ import { randomInt } from 'node:crypto';
 import type { Pool } from 'pg';
 import type { Transaction } from '../../../domain/common/unit-of-work.js';
 import type {
-  AdminTicketDetail, AdminTicketFilter, AdminTickets, AdminTicketSummary, NewTicket, TicketDetail, TicketMessage, TicketPriority, TicketSla, TicketSummary, Tickets, TicketState, TicketType,
+  AdminTicketDetail, AdminTicketFilter, AdminTickets, AdminTicketSummary, NewTicket, TicketDetail, TicketMessage, TicketPriority, TicketAuthor, TicketSla, TicketSummary, Tickets, TicketState, TicketType,
 } from '../../../domain/support/repositories/tickets.js';
 import { orderClause } from '../../../shared/list-query.js';
 import type { Mandate } from '../../../shared/mandate.js';
@@ -207,6 +207,15 @@ export class TicketsPg extends PgRepository implements Tickets, AdminTickets, Ti
       ...detail, openedBy: who.id_usuario !== null ? 'hogar' : 'empresa', householdId: who.id_usuario, managerId: who.id_responsable,
       assignedAdminId: who.id_administrador,
     };
+  }
+
+  async author(ticketId: string, tx?: Transaction): Promise<TicketAuthor | null> {
+    const r = (await this.query<{ id_usuario: string | null; id_empresa: string | null; id_reserva: string | null }>(tx,
+      `select t.id_usuario, re.id_empresa, t.id_reserva
+         from public.ticket_soporte t
+         left join public.responsable_empresa re on re.id_responsable = t.id_responsable
+        where t.id_ticket = $1`, [ticketId])).rows[0];
+    return r ? { householdId: r.id_usuario, companyId: r.id_empresa, bookingId: r.id_reserva } : null;
   }
 
   async lockForAdmin(ticketId: string, tx: Transaction): Promise<{ state: TicketState; householdId: string | null; managerId: string | null } | null> {

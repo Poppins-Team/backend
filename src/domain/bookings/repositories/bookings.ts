@@ -25,6 +25,8 @@ export interface NewBooking {
   subtotalCents: number;
   itbisCents: number;
   totalCents: number;
+  /** BACKEND-3 G6 (D-2, M-021): el administrador que la creó a nombre del hogar; null o ausente si la creó el hogar. */
+  createdByAdmin?: string | null;
 }
 
 export interface BookingSummary {

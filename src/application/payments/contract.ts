@@ -74,7 +74,8 @@ export interface CancellationSettlement {
 
 /** Pagar (CP3.4, RF-05, RS-20). La app nunca confirma un pago: solo la notificación firmada + la consulta S2S. */
 export interface CheckoutService {
-  start(actor: ActorContext, bookingId: string, input: StartPaymentInput, idempotencyKey: string): Promise<CheckoutSession>;
+  /** BACKEND-3 G6 (D-2): con `onBehalf` el administrador abre el cobro del hogar, solo con un método que el hogar guardó. */
+  start(actor: ActorContext, bookingId: string, input: StartPaymentInput, idempotencyKey: string, onBehalf?: OnBehalf): Promise<CheckoutSession>;
   status(actor: ActorContext, bookingId: string): Promise<{ payment: PaymentView | null; attempts: { reference: string; result: AttemptResult; createdAt: Date }[] }>;
   /** `POST /pagos/notificacion`. Lanza NoAutenticado si la firma no vale. */
   handleNotification(rawBody: string, signature: string | undefined): Promise<{ reference: string; outcome: NotificationOutcome }>;

@@ -5,9 +5,9 @@ import type {
   AdminIncident, AdminSupportService, AdminTicketDetail, AdminTicketSummary, TicketMessage,
 } from '../../../../application/support/contract.js';
 import { resourceId } from '../../params.js';
-import { getActor } from '../../request-context.js';
+import { getActor, getAdminReason } from '../../request-context.js';
 import {
-  assignTicketSchema, adminCancelBookingSchema, adminIncidentsQuerySchema, adminReviewsQuerySchema, adminTicketsQuerySchema,
+  assignTicketSchema, adminCancelBookingInputSchema, adminIncidentsQuerySchema, adminReviewsQuerySchema, adminTicketsQuerySchema,
   incidentStatusSchema, moderateReviewSchema, resolveTicketSchema,
 } from '../../schemas/admin/support.schema.js';
 import { newMessageSchema } from '../../schemas/support/tickets.schema.js';
@@ -112,7 +112,7 @@ export const moderateReviewController: Moderation = (svc) => async (req, res) =>
 
 export const cancelBookingAdminController = (svc: AdminBookingService): RequestHandler => async (req, res) => {
   const id = resourceId(req);
-  const b = parseBody(adminCancelBookingSchema, req);
-  const r = await svc.cancel(getActor(res), id, b.motivo);
+  parseBody(adminCancelBookingInputSchema, req);
+  const r = await svc.cancel(getActor(res), id, getAdminReason(res));
   res.json({ idReserva: r.bookingId, estado: r.state, reembolsoCentavos: r.refundCents });
 };

@@ -98,6 +98,15 @@ export interface AdminTickets {
   /** Mensaje de soporte: el ticket pasa a `respondido`. */
   addAdminMessage(ticketId: string, adminId: string, content: string, tx: Transaction): Promise<TicketMessage>;
   resolve(ticketId: string, resolution: string, tx: Transaction): Promise<void>;
+  /** BACKEND-3 G6 (D-2, D-3): quién abrió el ticket (el hogar, o la empresa de su responsable) y de qué reserva es. */
+  author(ticketId: string, tx?: Transaction): Promise<TicketAuthor | null>;
+}
+
+/** El autor de un ticket: exactamente uno de `householdId` y `companyId` (M-019). */
+export interface TicketAuthor {
+  householdId: string | null;
+  companyId: string | null;
+  bookingId: string | null;
 }
 
 export interface AdminTicketSummary extends TicketSummary {
