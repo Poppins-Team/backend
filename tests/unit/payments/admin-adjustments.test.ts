@@ -100,7 +100,7 @@ describe('ajustes de dinero (G8)', () => {
         markSettled: async () => undefined,
       },
       gateway: {} as never,
-      companyStatus: { lock: async () => null, setCommission: async () => undefined },
+      companyStatus: { ...companyStatus, setCommission: async () => undefined },
       enqueue: async () => undefined,
       audit: async (e) => { audits.push(e); },
       unitOfWork: tx,
@@ -118,5 +118,12 @@ describe('ajustes de dinero (G8)', () => {
     // El anulado y el de una empresa sin pagos en esta liquidación siguen por liquidar.
     expect(adjustments.get(voided.adjustmentId)!.settlementState).toBe('por_liquidar');
     expect(adjustments.get(other.adjustmentId)!.settlementState).toBe('por_liquidar');
+
+    // G9 (consulta 11): con idsEmpresa se liquidan los de una empresa sin pagos; el total negativo se devuelve tal cual.
+    const onlyCompany = await payments.settle(finance, [], ['e-2']);
+    expect(onlyCompany.settled).toBe(0);
+    expect(onlyCompany.adjustments.map((a) => a.adjustmentId)).toEqual([other.adjustmentId]);
+    expect(onlyCompany.companies).toEqual([{ companyId: 'e-2', payments: 0, paymentsNetCents: 0, chargesCents: 700, creditsCents: 0, totalCents: -700 }]);
+    await expect(payments.settle(finance, [], ['x-9'])).rejects.toMatchObject({ httpStatus: 404, code: 'company_not_found' });
   });
 });

@@ -141,9 +141,10 @@ export interface AdminPaymentsService {
   pendingRefunds(actor: ActorContext, q: { page?: number; limit?: number }): Promise<{ items: PendingRefund[]; page: number; limit: number; total: number }>;
   /**
    * Solo pagos aprobados de reservas completadas y por liquidar; si alguno no lo es, 409 y no se liquida ninguno.
-   * BACKEND-3 G8: también liquida los ajustes pendientes (sin anular) de las empresas de esos pagos.
+   * BACKEND-3 G8: también liquida los ajustes pendientes (sin anular) de las empresas de esos pagos. G9 (consulta 11):
+   * `companyIds` suma empresas cuyos ajustes se liquidan aunque no tengan pagos en esta liquidación (404 si no existe).
    */
-  settle(actor: ActorContext, paymentIds: readonly string[]): Promise<SettlementResult>;
+  settle(actor: ActorContext, paymentIds: readonly string[], companyIds?: readonly string[]): Promise<SettlementResult>;
   reconcile(actor: ActorContext, day: string): Promise<ReconciliationReport>;
   /** Comisión propia de la empresa (porcentaje) o null para volver a la general (D-26). */
   setCommission(actor: ActorContext, companyId: string, rate: number | null): Promise<{ companyId: string; commissionRate: number | null }>;

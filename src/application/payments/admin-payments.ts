@@ -98,8 +98,9 @@ export function createAdminPaymentsService(deps: AdminPaymentsDeps): AdminPaymen
       return { ...r, page: page.page, limit: page.limit };
     },
 
-    async settle(actor, paymentIds) {
+    async settle(actor, paymentIds, companyIds = []) {
       const ids = [...new Set(paymentIds)];
+      const onlyAdjustments = [...new Set(companyIds)];
       return deps.unitOfWork.run(async (tx) => {
         const found = await deps.changes.lockForSettlement(ids, tx);
         const eligible = found.filter((p) => p.state === 'aprobado' && p.bookingState === 'completada' && p.settlementState === 'por_liquidar');
@@ -113,11 +114,20 @@ export function createAdminPaymentsService(deps: AdminPaymentsDeps): AdminPaymen
 
         // G8: los ajustes pendientes de cada empresa entran en esta liquidación (bloqueados: no se anulan a la vez).
         const byCompany = new Map<string, SettlementCompany>();
+        const company = (companyId: string): SettlementCompany => {
+          const c = byCompany.get(companyId) ?? { companyId, payments: 0, paymentsNetCents: 0, chargesCents: 0, creditsCents: 0, totalCents: 0 };
+          byCompany.set(companyId, c);
+          return c;
+        };
         for (const p of eligible) {
-          const c = byCompany.get(p.companyId) ?? { companyId: p.companyId, payments: 0, paymentsNetCents: 0, chargesCents: 0, creditsCents: 0, totalCents: 0 };
+          const c = company(p.companyId);
           c.payments += 1;
           c.paymentsNetCents += p.netCents;
-          byCompany.set(p.companyId, c);
+        }
+        // G9 (consulta 11): `idsEmpresa` liquida los ajustes de esas empresas aunque no tengan pagos por liquidar.
+        for (const companyId of onlyAdjustments) {
+          if (!(await deps.companyStatus.lock(companyId, tx))) throw new NotFound('Empresa no encontrada', 'company_not_found');
+          company(companyId);
         }
         const adjustments: Adjustment[] = deps.adjustments ? await deps.adjustments.lockPending([...byCompany.keys()], tx) : [];
         for (const a of adjustments) {
