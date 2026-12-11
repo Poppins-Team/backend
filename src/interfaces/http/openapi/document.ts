@@ -504,13 +504,15 @@ function adminRoute(method: Method, path: string, summary: string, levels: strin
 }
 
 const CERTIFIERS = 'superadmin y operaciones';
+/** Lecturas de empresas (`view_companies`): superadmin, operaciones, soporte y finanzas. */
+const VIEW_COMPANIES = 'view_companies: los cuatro niveles';
 const companyNotFound = { 404: { description: 'Empresa no encontrada', schema: errorSchema } };
 const verificationNotFound = { 404: { description: 'Verificación no encontrada', schema: errorSchema } };
 
 /** Administración: certificación de empresas y verificación de personal (CP6.1, RF-12). */
 const ADMIN_CERTIFICATION_ROUTES: readonly DocumentedRoute[] = [
-  adminRoute('get', '/admin/empresas', 'Empresas por estado', CERTIFIERS, [200, 'Página de empresas', adminCompaniesPageSchema], { query: adminCompaniesQuerySchema }),
-  adminRoute('get', '/admin/empresas/{id}', 'Empresa con zonas, responsables y envíos de verificación (documentos solo por id y tipo)', CERTIFIERS, [200, 'Empresa', adminCompanySchema], {
+  adminRoute('get', '/admin/empresas', 'Empresas por estado', VIEW_COMPANIES, [200, 'Página de empresas', adminCompaniesPageSchema], { query: adminCompaniesQuerySchema }),
+  adminRoute('get', '/admin/empresas/{id}', 'Empresa con zonas, responsables y envíos de verificación (documentos solo por id y tipo)', VIEW_COMPANIES, [200, 'Empresa', adminCompanySchema], {
     responses: companyNotFound,
   }),
   adminRoute('post', '/admin/empresas/{id}/certificar', 'Certificar: aprueba el envío vigente y activa a los responsables invitados (D-30)', CERTIFIERS, [200, 'Empresa certificada', adminCompanySchema], {
@@ -605,9 +607,13 @@ const ADMIN_PAYMENT_ROUTES: readonly DocumentedRoute[] = [
   adminRoute('get', '/admin/reembolsos/pendientes', 'Reembolsos que el worker aún no pudo procesar ante la pasarela', FINANCE, [200, 'Página de reembolsos pendientes', pendingRefundsPageSchema], {
     query: pageQuerySchema,
   }),
-  adminRoute('post', '/admin/liquidaciones', 'Liquidar pagos aprobados de reservas completadas (todos o ninguno). Incluye los ajustes pendientes (sin anular) de las empresas de esos pagos y devuelve, por empresa, el neto de los pagos, los cargos, los abonos y el total', FINANCE, [200, 'Pagos liquidados', settlementResultSchema], {
-    body: settlementSchema, example: { idsPago: ['00000000-0000-4000-8000-000000000001'] },
-    responses: conflict('Algún pago no es liquidable (lista en detalles)'),
+  adminRoute('post', '/admin/liquidaciones', 'Liquidar pagos aprobados de reservas completadas (todos o ninguno). Incluye los ajustes pendientes (sin anular) de las empresas de esos pagos y de las de idsEmpresa, y devuelve, por empresa, el neto de los pagos, los cargos, los abonos y el total. El total puede ser negativo: se devuelve tal cual, la liquidación sigue y el saldo se cobra fuera del sistema', FINANCE, [200, 'Pagos liquidados', settlementResultSchema], {
+    body: settlementSchema, example: { idsPago: ['00000000-0000-4000-8000-000000000001'], idsEmpresa: ['00000000-0000-4000-8000-000000000002'] },
+    responses: {
+      400: { description: 'Sin idsPago ni idsEmpresa, o datos inválidos', schema: errorSchema },
+      404: { description: 'Una empresa de idsEmpresa no existe (company_not_found)', schema: errorSchema },
+      ...conflict('Algún pago no es liquidable (lista en detalles)'),
+    },
   }),
   adminRoute('patch', '/admin/empresas/{id}/comision', 'Comisión propia de la empresa (porcentaje) o null para la general (D-26)', FINANCE, [200, 'Comisión', companyCommissionSchema], {
     body: commissionSchema, example: { tasaComision: 12.5 }, responses: companyNotFound,
@@ -819,7 +825,6 @@ const HOUSEHOLDS = 'superadmin y operaciones';
 const VIEW_ACCOUNTS = 'superadmin, operaciones y soporte';
 
 const COMPANIES_WRITE = 'superadmin y operaciones';
-const VIEW_COMPANIES = 'todos los niveles';
 const adminCompanyNotFound = { 404: { description: 'Empresa no encontrada (company_not_found) o dato ajeno a la empresa', schema: errorSchema } };
 const motivoText = z.object({ motivo: adminReasonSchema });
 
