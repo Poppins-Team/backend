@@ -1,6 +1,5 @@
 -- =====================================================================
---  M-023 · Ajustes de dinero y aviso de reprogramación (ORDEN-CC-BACKEND-3 G8)
---  (nombre en la orden: M-023_ajuste_financiero.sql)
+--  Ajustes de dinero y aviso de reprogramación
 --
 --  1. `public.ajuste_financiero`: cargo o abono a una empresa, con o sin reserva, que crea un administrador de finanzas
 --     (o superadmin) para corregir dinero sin editar lo que ya ocurrió (§3.5). Sigue la misma idea de liquidación que
@@ -10,9 +9,6 @@
 --  2. Valor `reserva_reprogramada` en `tipo_evento_notificacion` (decisión de Randy sobre la consulta 7 de G6): el aviso
 --     de la reprogramación (D-3) deja de guardarse como `reserva_confirmada`. PostgreSQL no permite quitar un valor de
 --     un enum: la reversa lo deja sin usar.
---
---  Cómo aplicarla: pegar completa en el SQL Editor (rol postgres), solo con la orden expresa de Randy. Es idempotente.
---  Reversa: db/migrations/reverse/M-023_financial_adjustment.reverse.sql
 -- =====================================================================
 
 begin;
