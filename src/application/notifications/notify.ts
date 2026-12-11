@@ -22,7 +22,7 @@ interface Message {
 /** Eventos cuyo agregado es una reserva: su aviso lleva `idReserva` para que la app abra la pantalla correcta (DC-13). */
 const BOOKING_EVENTS: ReadonlySet<string> = new Set([
   'reserva_confirmada', 'pago_procesado', 'personal_asignado', 'personal_en_camino', 'servicio_iniciado',
-  'servicio_completado', 'reserva_cancelada', 'reembolso_procesado', 'reserva_requiere_revision',
+  'servicio_completado', 'reserva_cancelada', 'reembolso_procesado', 'reserva_requiere_revision', 'reserva_reprogramada',
 ]);
 
 /** Motivos de la marca de revisión (M-016), en palabras para el aviso. */
@@ -111,6 +111,22 @@ export function createNotify(deps: NotifyDeps): Notify {
         const body = `La reserva ${b.code} fue cancelada.`;
         const staff: Recipient[] = b.staffId ? [{ type: 'personal', id: b.staffId }] : [];
         return { event: e.eventType, messages: [household(b.householdId), ...managers(b.managerIds), ...staff].map((to) => ({ to, title: 'Reserva cancelada', body })) };
+      }
+      case 'reserva_reprogramada': {
+        // BACKEND-3 G6 (D-3): se avisa al hogar, a la empresa y al personal. El enum `tipo_evento_notificacion` no tiene
+        // un tipo propio (agregarlo exige una migración): el aviso se guarda como `reserva_confirmada` (Consultas para Randy).
+        const b = await deps.recipients.booking(id);
+        if (!b) return null;
+        const previous = typeof e.payload.idPersonalAnterior === 'string' ? e.payload.idPersonalAnterior : null;
+        const title = 'Reserva reprogramada';
+        return { event: 'reserva_confirmada', messages: [
+          { to: household(b.householdId), title, body: `Tu reserva ${b.code} cambió de fecha y hora. Revisa el nuevo horario en la app.` },
+          ...managers(b.managerIds).map((to) => ({
+            to, title, body: previous ? `La reserva ${b.code} se reprogramó y quedó sin personal: asigna de nuevo.` : `La reserva ${b.code} cambió de fecha y hora.`,
+          })),
+          ...(b.staffId ? [{ to: { type: 'personal' as const, id: b.staffId }, title, body: `La reserva ${b.code} cambió de fecha y hora.` }] : []),
+          ...(previous && previous !== b.staffId ? [{ to: { type: 'personal' as const, id: previous }, title, body: `La reserva ${b.code} se reprogramó y ya no está asignada a ti.` }] : []),
+        ] };
       }
       case 'reembolso_procesado': {
         const b = await deps.recipients.booking(id);

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { INCIDENT_STATES, INCIDENT_TYPES } from '../../../../application/support/contract.js';
 import { ticketMessageSchema } from '../support/tickets.schema.js';
+import { adminReasonSchema } from './admin-reason.schema.js';
 import { dateRange, sortDirection } from './list-filters.js';
 
 /** Soporte, disputas, moderación e incidencias (CP6.4). El texto de los usuarios vuelve tal cual, como texto JSON (RS-10). */
@@ -30,7 +31,12 @@ export const assignTicketSchema = z
   .meta({ id: 'AsignarTicket' });
 
 export const resolveTicketSchema = z.strictObject({ resolucion: z.string().trim().min(3).max(4000) }).meta({ id: 'ResolverTicket' });
-export const adminCancelBookingSchema = z.strictObject({ motivo: z.string().trim().min(3).max(500) }).meta({ id: 'CancelarReservaAdmin' });
+/**
+ * BACKEND-3 G6 (§3.4): cancelar es una escritura del administrador con `motivo` de 5 a 500 caracteres; el middleware lo
+ * valida y lo quita, y el controlador solo comprueba que no venga nada más.
+ */
+export const adminCancelBookingSchema = z.strictObject({ motivo: adminReasonSchema }).meta({ id: 'CancelarReservaAdmin' });
+export const adminCancelBookingInputSchema = z.strictObject({});
 export const adminReviewsQuerySchema = z
   .strictObject({
     estadoModeracion: moderation.optional(), idEmpresa: z.uuid().optional(), calificacion: z.coerce.number().int().min(1).max(5).optional(), ...dateRange,

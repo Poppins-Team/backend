@@ -2,6 +2,7 @@
 import type { AdminBookingDetail, AdminBookingFilter, AdminBookingSummary } from '../../domain/bookings/repositories/admin-booking-queries.js';
 import type { StaffAssignmentDetail, StaffAssignmentSummary, StaffBookings } from '../../domain/bookings/repositories/staff-bookings.js';
 import type { ActiveBooking } from '../../domain/bookings/repositories/booking-lifecycle.js';
+import type { OnBehalf } from '../../domain/administration/on-behalf.js';
 import type { Transaction } from '../../domain/common/unit-of-work.js';
 import type { ActorContext } from '../../domain/identity/actor.js';
 import type { Incident, IncidentState, IncidentType } from '../support/contract.js';
@@ -28,7 +29,11 @@ export interface BookingResult {
 
 /** Agendar y consultar reservas del hogar (CP3.3, RF-04). */
 export interface BookingService {
-  book(actor: ActorContext, input: BookingInput, idempotencyKey: string): Promise<BookingResult>;
+  /**
+   * BACKEND-3 G6 (D-2): el administrador agenda con el mismo caso de uso, con `onBehalf` (el hogar y el motivo): la reserva
+   * queda con `creado_por_administrador` y la bitácora en la misma transacción.
+   */
+  book(actor: ActorContext, input: BookingInput, idempotencyKey: string, onBehalf?: OnBehalf & { ticketId?: string }): Promise<BookingResult>;
   list(actor: ActorContext, filter: { state?: BookingState; page?: number; limit?: number }): Promise<{ items: BookingSummary[]; page: number; limit: number; total: number }>;
   get(actor: ActorContext, bookingId: string): Promise<{ booking: BookingDetail; expiresAt: Date | null }>;
 }
@@ -89,7 +94,47 @@ export interface FieldOperationsService {
  */
 export interface AdminBookingService {
   cancel(actor: ActorContext, bookingId: string, reason: string): Promise<{ bookingId: string; state: BookingState; refundCents: number }>;
+  /**
+   * D-2: agenda a nombre del hogar con el caso de uso del hogar (retención, precios congelados) y abre el cobro con un
+   * método que el hogar ya guardó. Exige el ticket de la solicitud, abierto por ese hogar.
+   */
+  create(actor: ActorContext, input: AdminBookingInput, reason: string, idempotencyKey: string): Promise<{ booking: AdminBookingView; payment: AdminPaymentSession }>;
+  /** Personal sugerido (mismas reglas que la empresa); vacío si la reserva no está `confirmada`. */
+  suggestedStaff(actor: ActorContext, bookingId: string): Promise<{ staffId: string; firstNames: string; lastNames: string }[]>;
+  /** Asignar o reasignar con el caso de uso de la empresa (mismas validaciones), a nombre de la empresa de la reserva. */
+  assign(actor: ActorContext, bookingId: string, staffId: string, reason: string): Promise<AdminBookingView>;
+  reassign(actor: ActorContext, bookingId: string, staffId: string, reason: string): Promise<AdminBookingView>;
+  /** D-3: solo `agendada` o `confirmada`, con el ticket del hogar o de la empresa de la reserva; el precio no cambia. */
+  reschedule(actor: ActorContext, bookingId: string, input: { slotId: string; ticketId: string }, reason: string): Promise<AdminBookingView & { staffUnassigned: boolean }>;
+  /** Solo con `requiere_revision`: completar con la hora de fin, o cancelar con un reembolso total o parcial. Quita la marca. */
+  resolveReview(actor: ActorContext, bookingId: string, input: ReviewResolution, reason: string): Promise<AdminBookingView & { refundCents: number }>;
+  /** Instrucciones del hogar (`reserva.notas`) mientras la reserva no esté cerrada. */
+  update(actor: ActorContext, bookingId: string, changes: { instructions: string | null }, reason: string): Promise<AdminBookingView>;
 }
+
+/** D-2: lo que manda el administrador para agendar a nombre de un hogar (la empresa sale del cupo). */
+export interface AdminBookingInput {
+  householdId: string;
+  addressId: string;
+  slotId: string;
+  categoryId: string;
+  addonIds: readonly string[];
+  rooms?: number;
+  notes?: string;
+  paymentMethodId: string;
+  ticketId: string;
+}
+
+/** La sesión de cobro abierta con el método guardado: la confirma la notificación firmada de la pasarela, como siempre. */
+export interface AdminPaymentSession {
+  reference: string;
+  payUrl: string;
+  expiresAt: Date;
+}
+
+export type ReviewResolution =
+  | { action: 'completar'; endedAt: Date }
+  | { action: 'cancelar'; refundCents: number };
 
 /** CO-4: detalle para el administrador; la calle y la ciudad solo para superadmin, operaciones y soporte (RS-18). */
 export interface AdminBookingView extends Omit<AdminBookingDetail, 'address'> {

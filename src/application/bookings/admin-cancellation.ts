@@ -19,7 +19,7 @@ export interface AdminBookingDeps {
 const CANCELLABLE = ['confirmada', 'en_camino'] as const;
 
 /** Cancelación por intervención (CP6.4): la reserva bloqueada, `UPDATE` condicionado, reembolso del 100 % y bitácora. */
-export function createAdminBookingService(deps: AdminBookingDeps): AdminBookingService {
+export function createAdminBookingService(deps: AdminBookingDeps): Pick<AdminBookingService, 'cancel'> {
   return {
     async cancel(actor, bookingId, reason) {
       return deps.unitOfWork.run(async (tx) => {
@@ -34,7 +34,11 @@ export function createAdminBookingService(deps: AdminBookingDeps): AdminBookingS
         // §7.4: intervención → nada retenido, reembolso del 100 %.
         const { refundCents } = await deps.settlement.settle(bookingId, 0, tx);
         await deps.enqueue({ eventType: 'reserva_cancelada', aggregate: 'reserva', aggregateId: bookingId, payload: { porIntervencion: true } }, tx);
-        await deps.audit({ actor, action: 'cancelar_reserva', entity: 'reserva', entityId: bookingId, detail: { motivo: reason } }, tx);
+        // BACKEND-3 G6 (§3.4): el motivo va también a la columna `motivo` de la bitácora, con el antes y el después.
+        await deps.audit({
+          actor, action: 'cancelar_reserva', entity: 'reserva', entityId: bookingId, detail: { motivo: reason }, reason,
+          previousValue: JSON.stringify({ estado: b.state }), newValue: JSON.stringify({ estado: 'cancelada', reembolsoCentavos: refundCents }),
+        }, tx);
         return { bookingId, state: 'cancelada' as const, refundCents };
       });
     },

@@ -38,8 +38,12 @@ const ANNEX_B_WRITES: readonly RegExp[] = [
   /^\/admin\/cuentas\/hogar(\/|$)/,
   // G4: alta y datos de la empresa, logo, documentos, zonas, servicios, adicionales, cupos y responsables.
   /^\/admin\/empresas$/,
-  /^\/admin\/empresas\/:id(\/(logo|verificacion|zonas|servicios|servicios-adicionales|cupos|responsables)(\/|$)|$)/,
+  /^\/admin\/empresas\/:id(\/(logo|verificacion|zonas|servicios|servicios-adicionales|cupos|responsables|personal)(\/|$)|$)/,
   /^\/admin\/responsables\//,
+  // G5: alta, edición, foto y documentos del personal.
+  /^\/admin\/personal\//,
+  // G6: crear, asignar, reasignar, reprogramar, resolver la revisión, editar y cancelar reservas.
+  /^\/admin\/reservas(\/|$)/,
 ];
 
 describe('PB-31 · escrituras del administrador con motivo', () => {
