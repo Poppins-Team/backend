@@ -1,4 +1,4 @@
-import { Forbidden } from '../../shared/errors.js';
+import { Forbidden, NotFound } from '../../shared/errors.js';
 import type { ActorContext } from '../identity/actor.js';
 
 /**
@@ -22,4 +22,27 @@ export function ownerOf(actor: ActorContext, onBehalf: OnBehalf | undefined): st
   }
   if (onBehalf) throw new Forbidden('Solo un administrador actúa a nombre de otro', 'forbidden');
   return actor.profileId;
+}
+
+/**
+ * BACKEND-3 G4: lo mismo para lo que es de una empresa (perfil, zonas, servicios, cupos, responsables). `companyId` es
+ * la empresa a cuyo nombre actúa el administrador; en una lectura el motivo va vacío (no hay bitácora).
+ */
+export interface OnBehalfOfCompany {
+  companyId: string;
+  reason: string;
+}
+
+/**
+ * La empresa dueña del dato: la del responsable, o la indicada si el actor es un administrador. Mismas reglas que
+ * `ownerOf`; un responsable sin empresa en el contexto (no debería pasar tras autorizar) es 404.
+ */
+export function companyOwnerOf(actor: ActorContext, onBehalf: OnBehalfOfCompany | undefined): string {
+  if (actor.role === 'administrador') {
+    if (!onBehalf) throw new Forbidden('El administrador debe indicar a nombre de quién actúa', 'forbidden');
+    return onBehalf.companyId;
+  }
+  if (onBehalf) throw new Forbidden('Solo un administrador actúa a nombre de otro', 'forbidden');
+  if (!actor.companyId) throw new NotFound('Recurso no encontrado');
+  return actor.companyId;
 }

@@ -1,8 +1,9 @@
 import type { Pool } from 'pg';
 import type {
-  CompanyAdmin, CompanyOperationalStatus, CompanyProfileAdmin, CompanyProfileChanges, CompanyZone, OfferedAddon, OfferedService, ServiceChanges,
+  CompanyAdmin, CompanyAllProfileChanges, CompanyOperationalStatus, CompanyProfileAdmin, CompanyZone, OfferedAddon, OfferedService, ServiceChanges,
 } from '../../../domain/catalog/repositories/company-admin.js';
 import type { Transaction } from '../../../domain/common/unit-of-work.js';
+import { Conflict } from '../../../shared/errors.js';
 import type { Mandate } from '../../../shared/mandate.js';
 import type { FieldCipher } from '../../db/field-cipher.js';
 import { centsToNumeric, numericToCents } from '../../db/money-pg.js';
@@ -12,7 +13,12 @@ import { PgRepository } from '../pg-repository.js';
 export const MANDATE: Mandate = 'LE';
 
 /** Columnas editables del perfil (lista blanca: los nombres nunca vienen del cliente, RS-09). */
-const PROFILE_COLUMNS: Readonly<Record<keyof CompanyProfileChanges, string>> = {
+const PROFILE_COLUMNS: Readonly<Record<keyof CompanyAllProfileChanges, string>> = {
+  // BACKEND-3 G4: los datos del registro, solo desde el administrador (el servicio lo comprueba).
+  legalName: 'razon_social',
+  rnc: 'rnc',
+  businessEmail: 'correo_empresarial',
+  fiscalAddress: 'direccion_fiscal',
   tradeName: 'nombre_comercial',
   description: 'descripcion',
   phone: 'telefono_contacto',
@@ -31,6 +37,8 @@ const toZone = (r: { id_zona_empresa: string; zona: string; provincia: string; p
 
 /** DEC-11: el número de cuenta se guarda cifrado (contexto propio); las filas anteriores en claro se leen tal cual hasta correr el script. */
 export const ACCOUNT_NUMBER_CONTEXT = 'empresa.numero_cuenta';
+
+const duplicated = () => new Conflict('Ya existe una empresa registrada con ese RNC o correo empresarial', 'duplicate_company');
 
 export class CompanyAdminPg extends PgRepository implements CompanyAdmin {
   constructor(pool: Pool, private readonly cipher: FieldCipher) {
@@ -56,11 +64,12 @@ export class CompanyAdminPg extends PgRepository implements CompanyAdmin {
     } : null;
   }
 
-  async updateProfile(companyId: string, changes: CompanyProfileChanges, tx: Transaction): Promise<void> {
-    const entries = (Object.keys(PROFILE_COLUMNS) as (keyof CompanyProfileChanges)[]).filter((k) => changes[k] !== undefined);
+  async updateProfile(companyId: string, changes: CompanyAllProfileChanges, tx: Transaction): Promise<void> {
+    const entries = (Object.keys(PROFILE_COLUMNS) as (keyof CompanyAllProfileChanges)[]).filter((k) => changes[k] !== undefined);
     if (entries.length === 0) return;
     const sets = entries.map((k, i) => `${PROFILE_COLUMNS[k]} = $${i + 2}`).join(', ');
-    await this.query(tx, `update public.empresa set ${sets} where id_empresa = $1`, [companyId, ...entries.map((k) => (k === 'accountNumber' && typeof changes[k] === 'string' ? this.cipher.encrypt(changes[k], ACCOUNT_NUMBER_CONTEXT) : changes[k]))]);
+    await this.query(tx, `update public.empresa set ${sets} where id_empresa = $1`, [companyId, ...entries.map((k) => (k === 'accountNumber' && typeof changes[k] === 'string' ? this.cipher.encrypt(changes[k], ACCOUNT_NUMBER_CONTEXT) : changes[k]))],
+      { perConstraint: { empresa_rnc_key: duplicated, empresa_correo_empresarial_key: duplicated } });
   }
 
   async setLogo(companyId: string, logoPath: string, tx: Transaction): Promise<{ previous: string | null }> {

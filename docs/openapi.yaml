@@ -2364,6 +2364,93 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+    post:
+      summary: Alta asistida de una empresa pendiente con su responsable principal sin contraseña (D-1); los documentos se suben después (superadmin y operaciones; aal2)
+      tags:
+        - admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NuevaEmpresaAdmin"
+            example:
+              razonSocial: Limpieza Total SRL
+              nombreComercial: Limpieza Total
+              rnc: "101234567"
+              correoEmpresarial: contacto@limpiezatotal.do
+              telefonoContacto: 809-555-0110
+              direccionFiscal: Av. Abraham Lincoln 100, Santo Domingo
+              idSectores:
+                - 00000000-0000-4000-8000-000000000001
+              responsable:
+                nombres: Luis
+                apellidos: Pérez
+                correo: luis@limpiezatotal.do
+                versionPolitica: "1.0"
+              motivo: Alta pedida por la empresa en la oficina
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "201":
+          description: Empresa creada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EmpresaCreada"
+        "400":
+          description: Datos inválidos o sin motivo (5 a 500 caracteres)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Nivel no permitido o sesión sin aal2
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Sector no encontrado o inactivo
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: RNC o correo empresarial ya registrados (duplicate_company), o correo del responsable en uso (account_not_created)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /admin/empresas/{id}:
     get:
       summary: Empresa con zonas, responsables y envíos de verificación (documentos solo por id y tipo) (superadmin y operaciones; aal2)
@@ -2409,6 +2496,81 @@ paths:
                 $ref: "#/components/schemas/Error"
         "409":
           description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    patch:
+      summary: Cambiar todos los datos de la empresa, también razón social, RNC, correo empresarial y dirección fiscal; la cuenta bancaria se escribe completa y se guarda cifrada (superadmin y operaciones; aal2)
+      tags:
+        - admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CambioEmpresaAdmin"
+            example:
+              rnc: "101234568"
+              motivo: Corrección del RNC según la constancia de la DGII
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "200":
+          description: Perfil
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PerfilEmpresa"
+        "400":
+          description: Datos inválidos o sin motivo (5 a 500 caracteres)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Nivel no permitido o sesión sin aal2
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Empresa no encontrada (company_not_found) o dato ajeno a la empresa
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: RNC o correo empresarial de otra empresa (duplicate_company)
           content:
             application/json:
               schema:
@@ -2545,6 +2707,408 @@ paths:
                 $ref: "#/components/schemas/Error"
         "404":
           description: Empresa no encontrada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /admin/empresas/{id}/cupos:
+    get:
+      summary: Cupos de la empresa en un rango (por defecto, los próximos 31 días) (todos los niveles; aal2)
+      tags:
+        - admin
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+        - name: desde
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date-time
+            pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+        - name: hasta
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date-time
+            pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+        - name: pagina
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 10000
+        - name: limite
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+      responses:
+        "200":
+          description: Página de cupos
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaginaCupos"
+        "400":
+          description: Rango inválido (máximo 31 días)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Nivel no permitido o sesión sin aal2
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Empresa no encontrada (company_not_found) o dato ajeno a la empresa
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    post:
+      summary: Abrir un cupo futuro a nombre de la empresa (mismas reglas; advertencia si la capacidad supera al personal) (superadmin y operaciones; aal2)
+      tags:
+        - admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NuevoCupoAdmin"
+            example:
+              inicio: 2030-01-07T13:00:00.000Z
+              fin: 2030-01-07T16:00:00.000Z
+              capacidad: 2
+              motivo: Cupo pedido por la empresa
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "201":
+          description: Cupo creado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CupoEmpresa"
+        "400":
+          description: Datos inválidos o sin motivo (5 a 500 caracteres)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Nivel no permitido o sesión sin aal2
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Empresa no encontrada (company_not_found) o dato ajeno a la empresa
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Ya hay un cupo en esa franja (duplicate_slot)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /admin/empresas/{id}/cupos/{idCupo}:
+    delete:
+      summary: Borrar un cupo sin reservas (superadmin y operaciones; aal2)
+      tags:
+        - admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MotivoAdministrador"
+            example:
+              motivo: Cupo abierto por error
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "204":
+          description: Cupo borrado
+        "400":
+          description: Datos inválidos o sin motivo (5 a 500 caracteres)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Nivel no permitido o sesión sin aal2
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Empresa no encontrada (company_not_found) o dato ajeno a la empresa
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: El cupo tiene reservas (slot_has_bookings)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    patch:
+      summary: Cambiar la capacidad o el horario de un cupo (superadmin y operaciones; aal2)
+      tags:
+        - admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CambioCupoAdmin"
+            example:
+              capacidad: 3
+              motivo: La empresa sumó personal
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "200":
+          description: Cupo
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CupoEmpresa"
+        "400":
+          description: Datos inválidos o sin motivo (5 a 500 caracteres)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Nivel no permitido o sesión sin aal2
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Empresa no encontrada (company_not_found) o dato ajeno a la empresa
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Capacidad menor que los ocupados, cupo con reservas, pasado o franja repetida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /admin/empresas/{id}/logo:
+    put:
+      summary: Subir el logo a nombre de la empresa (JPG o PNG, sin metadatos) (superadmin y operaciones; aal2)
+      tags:
+        - admin
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - logo
+              properties:
+                logo:
+                  type: string
+                  format: binary
+                motivo:
+                  type: string
+                  minLength: 5
+                  maxLength: 500
+                  description: Por qué el administrador hace el cambio (5 a 500 caracteres); queda en la bitácora
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "200":
+          description: Perfil con el logo nuevo
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PerfilEmpresa"
+        "400":
+          description: Datos inválidos o sin motivo (5 a 500 caracteres)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Nivel no permitido o sesión sin aal2
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Empresa no encontrada (company_not_found) o dato ajeno a la empresa
           content:
             application/json:
               schema:
@@ -2715,6 +3279,577 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+  /admin/empresas/{id}/responsables:
+    get:
+      summary: Responsables de la empresa (todos los niveles; aal2)
+      tags:
+        - admin
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "200":
+          description: Responsables
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListaResponsables"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Nivel no permitido o sesión sin aal2
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Empresa no encontrada (company_not_found) o dato ajeno a la empresa
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    post:
+      summary: "Invitar a un responsable sin contraseña (D-1): Auth le envía el correo para fijarla (superadmin y operaciones; aal2)"
+      tags:
+        - admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InvitarResponsableAdmin"
+            example:
+              nombres: Marta
+              apellidos: Díaz
+              correo: marta@limpiezatotal.do
+              versionPolitica: "1.0"
+              motivo: Nueva encargada de la empresa
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "201":
+          description: Responsable invitado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResponsableInvitado"
+        "400":
+          description: Datos inválidos o sin motivo (5 a 500 caracteres)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Nivel no permitido o sesión sin aal2
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Empresa no encontrada (company_not_found) o dato ajeno a la empresa
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: No se pudo crear la cuenta con esos datos (account_not_created)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /admin/empresas/{id}/servicios:
+    get:
+      summary: Categorías que ofrece la empresa con su precio y duración (todos los niveles; aal2)
+      tags:
+        - admin
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "200":
+          description: Servicios
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListaServiciosEmpresa"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Nivel no permitido o sesión sin aal2
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Empresa no encontrada (company_not_found) o dato ajeno a la empresa
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /admin/empresas/{id}/servicios-adicionales:
+    get:
+      summary: Servicios adicionales que ofrece la empresa (todos los niveles; aal2)
+      tags:
+        - admin
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "200":
+          description: Adicionales
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListaAdicionalesEmpresa"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Nivel no permitido o sesión sin aal2
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Empresa no encontrada (company_not_found) o dato ajeno a la empresa
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /admin/empresas/{id}/servicios-adicionales/{idServicioAdicional}:
+    delete:
+      summary: Dejar de ofrecer un adicional (superadmin y operaciones; aal2)
+      tags:
+        - admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MotivoAdministrador"
+            example:
+              motivo: La empresa ya no ofrece el adicional
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "204":
+          description: Adicional retirado
+        "400":
+          description: Datos inválidos o sin motivo (5 a 500 caracteres)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Nivel no permitido o sesión sin aal2
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Empresa no encontrada (company_not_found) o dato ajeno a la empresa
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    put:
+      summary: Ofrecer un adicional o cambiar su precio o activo (superadmin y operaciones; aal2)
+      tags:
+        - admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PrecioAdicionalAdmin"
+            example:
+              precioCentavos: 55000
+              motivo: Nuevo precio acordado con la empresa
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "200":
+          description: Adicional
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdicionalEmpresa"
+        "400":
+          description: Datos inválidos o sin motivo (5 a 500 caracteres)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Nivel no permitido o sesión sin aal2
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Empresa no encontrada (company_not_found) o dato ajeno a la empresa
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /admin/empresas/{id}/servicios/{idCategoria}:
+    delete:
+      summary: Dejar de ofrecer una categoría (superadmin y operaciones; aal2)
+      tags:
+        - admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MotivoAdministrador"
+            example:
+              motivo: La empresa ya no ofrece el servicio
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "204":
+          description: Servicio retirado
+        "400":
+          description: Datos inválidos o sin motivo (5 a 500 caracteres)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Nivel no permitido o sesión sin aal2
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Empresa no encontrada (company_not_found) o dato ajeno a la empresa
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    put:
+      summary: Ofrecer una categoría o cambiar precio, duración, descripción o activo (las reservas existentes conservan su precio) (superadmin y operaciones; aal2)
+      tags:
+        - admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PrecioServicioAdmin"
+            example:
+              precioCentavos: 260000
+              motivo: Nuevo precio acordado con la empresa
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "200":
+          description: Servicio
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ServicioEmpresa"
+        "400":
+          description: Datos inválidos o sin motivo (5 a 500 caracteres)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Nivel no permitido o sesión sin aal2
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Empresa no encontrada (company_not_found) o dato ajeno a la empresa
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /admin/empresas/{id}/suspender:
     post:
       summary: Suspender una empresa certificada (queda de solo lectura, D-30) (superadmin y operaciones; aal2)
@@ -2769,6 +3904,386 @@ paths:
                 $ref: "#/components/schemas/Error"
         "409":
           description: "La empresa no está certificada (company_not_certified) o tiene reservas activas y falta la política: company_has_active_bookings con `detalles.reservas` (código, estado, fecha)"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /admin/empresas/{id}/verificacion/documentos:
+    post:
+      summary: "Subir los tres documentos a nombre de la empresa pendiente: abre la verificación y avisa a operaciones (superadmin y operaciones; aal2)"
+      tags:
+        - admin
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - rnc
+                - poliza
+                - representante_legal
+              properties:
+                rnc:
+                  type: string
+                  format: binary
+                poliza:
+                  type: string
+                  format: binary
+                representante_legal:
+                  type: string
+                  format: binary
+                motivo:
+                  type: string
+                  minLength: 5
+                  maxLength: 500
+                  description: Por qué el administrador hace el cambio (5 a 500 caracteres); queda en la bitácora
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "201":
+          description: Envío registrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VerificacionEmpresa"
+        "400":
+          description: Datos inválidos o sin motivo (5 a 500 caracteres)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Nivel no permitido o sesión sin aal2
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Empresa no encontrada (company_not_found) o dato ajeno a la empresa
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: La empresa no está pendiente (company_not_pending)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /admin/empresas/{id}/zonas:
+    get:
+      summary: Zonas de cobertura de la empresa (todos los niveles; aal2)
+      tags:
+        - admin
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "200":
+          description: Zonas
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListaZonas"
+        "400":
+          description: Petición inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Nivel no permitido o sesión sin aal2
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Empresa no encontrada (company_not_found) o dato ajeno a la empresa
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    post:
+      summary: Agregar una zona a la empresa (con idSector o texto) (superadmin y operaciones; aal2)
+      tags:
+        - admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NuevaZonaAdmin"
+            example:
+              idSector: 00000000-0000-4000-8000-000000000001
+              motivo: La empresa amplía su cobertura
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "201":
+          description: Zona creada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ZonaEmpresa"
+        "400":
+          description: Datos inválidos o sin motivo (5 a 500 caracteres)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Nivel no permitido o sesión sin aal2
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Empresa no encontrada (company_not_found) o dato ajeno a la empresa
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /admin/empresas/{id}/zonas/{idZona}:
+    delete:
+      summary: Borrar una zona sin personal (superadmin y operaciones; aal2)
+      tags:
+        - admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MotivoAdministrador"
+            example:
+              motivo: La empresa dejó de cubrir la zona
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "204":
+          description: Zona borrada
+        "400":
+          description: Datos inválidos o sin motivo (5 a 500 caracteres)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Nivel no permitido o sesión sin aal2
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Empresa no encontrada (company_not_found) o dato ajeno a la empresa
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: La zona tiene personal (zone_has_staff)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    patch:
+      summary: Editar una zona de la empresa (superadmin y operaciones; aal2)
+      tags:
+        - admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CambioZonaAdmin"
+            example:
+              zona: Piantini
+              motivo: Corrección pedida por la empresa
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "200":
+          description: Zona
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ZonaEmpresa"
+        "400":
+          description: Datos inválidos o sin motivo (5 a 500 caracteres)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Nivel no permitido o sesión sin aal2
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Empresa no encontrada (company_not_found) o dato ajeno a la empresa
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
           content:
             application/json:
               schema:
@@ -4101,6 +5616,82 @@ paths:
                 $ref: "#/components/schemas/Error"
         "409":
           description: "En ejecución, completada o cancelada: la vía es el ticket"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /admin/responsables/{id}:
+    patch:
+      summary: Cambiar nombres, apellidos o teléfono de un responsable (suspender, reactivar y borrar siguen por /admin/cuentas/responsable/{id}) (superadmin y operaciones; aal2)
+      tags:
+        - admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CambioResponsableAdmin"
+            example:
+              telefono: 809-555-0111
+              motivo: El responsable cambió de número
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "200":
+          description: Cuenta
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Cuenta"
+        "400":
+          description: Datos inválidos o sin motivo (5 a 500 caracteres)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Nivel no permitido o sesión sin aal2
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Responsable no encontrado (account_not_found)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflicto
           content:
             application/json:
               schema:
@@ -14575,6 +16166,23 @@ components:
           minimum: 1
           maximum: 50
       additionalProperties: false
+    CambioCupoAdmin:
+      type: object
+      properties:
+        inicio: {}
+        fin: {}
+        capacidad:
+          type: integer
+          minimum: 1
+          maximum: 50
+        motivo:
+          type: string
+          minLength: 5
+          maxLength: 500
+          description: Por qué el administrador hace el cambio (5 a 500 caracteres); queda en la bitácora
+      required:
+        - motivo
+      additionalProperties: false
     CambioDireccion:
       type: object
       properties:
@@ -14681,6 +16289,60 @@ components:
             - vacaciones
       required:
         - estadoDisponibilidad
+      additionalProperties: false
+    CambioEmpresaAdmin:
+      type: object
+      properties:
+        razonSocial:
+          description: Queda resaltado en la bitácora (fila propia)
+          type: string
+          minLength: 1
+          maxLength: 200
+        rnc:
+          description: Queda resaltado en la bitácora (fila propia); uno de otra empresa es 409 duplicate_company
+          type: string
+          pattern: ^(\d{9}|\d{11})$
+        correoEmpresarial:
+          description: Uno de otra empresa es 409 duplicate_company
+          type: string
+          maxLength: 254
+          format: email
+          pattern: ^(?:[A-Za-z0-9_'+\-]+\.)*[A-Za-z0-9_'+\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\-]*\.)+[A-Za-z]{2,}$
+        direccionFiscal:
+          type: string
+          minLength: 1
+          maxLength: 300
+        nombreComercial:
+          type: string
+          minLength: 2
+          maxLength: 200
+        descripcion:
+          anyOf:
+            - type: string
+              maxLength: 2000
+            - type: "null"
+        telefonoContacto:
+          type: string
+          pattern: ^\+?[0-9 ()-]{7,20}$
+        banco:
+          anyOf:
+            - type: string
+              minLength: 2
+              maxLength: 100
+            - type: "null"
+        numeroCuenta:
+          description: Se escribe completo y se guarda cifrado (DEC-11); al leerlo solo se ven los últimos 4 dígitos
+          anyOf:
+            - type: string
+              pattern: ^[0-9-]{4,34}$
+            - type: "null"
+        motivo:
+          type: string
+          minLength: 5
+          maxLength: 500
+          description: Por qué el administrador hace el cambio (5 a 500 caracteres); queda en la bitácora
+      required:
+        - motivo
       additionalProperties: false
     CambioHogarAdmin:
       type: object
@@ -14814,6 +16476,7 @@ components:
               maxLength: 100
             - type: "null"
         numeroCuenta:
+          description: Se escribe completo y se guarda cifrado (DEC-11); al leerlo solo se ven los últimos 4 dígitos
           anyOf:
             - type: string
               pattern: ^[0-9-]{4,34}$
@@ -14906,6 +16569,31 @@ components:
       required:
         - preferencias
       additionalProperties: false
+    CambioResponsableAdmin:
+      type: object
+      properties:
+        nombres:
+          type: string
+          minLength: 1
+          maxLength: 100
+        apellidos:
+          type: string
+          minLength: 1
+          maxLength: 100
+        telefono:
+          description: null lo borra
+          anyOf:
+            - type: string
+              pattern: ^\+?[0-9 ()-]{7,20}$
+            - type: "null"
+        motivo:
+          type: string
+          minLength: 5
+          maxLength: 500
+          description: Por qué el administrador hace el cambio (5 a 500 caracteres); queda en la bitácora
+      required:
+        - motivo
+      additionalProperties: false
     CambioSector:
       type: object
       properties:
@@ -14983,6 +16671,30 @@ components:
           format: uuid
           pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
           description: Sector del catálogo (GET /catalogo/sectores); con él, zona y provincia toman sus valores
+      additionalProperties: false
+    CambioZonaAdmin:
+      type: object
+      properties:
+        zona:
+          type: string
+          minLength: 2
+          maxLength: 100
+        provincia:
+          type: string
+          minLength: 2
+          maxLength: 100
+        idSector:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+          description: Sector del catálogo (GET /catalogo/sectores); con él, zona y provincia toman sus valores
+        motivo:
+          type: string
+          minLength: 5
+          maxLength: 500
+          description: Por qué el administrador hace el cambio (5 a 500 caracteres); queda en la bitácora
+      required:
+        - motivo
       additionalProperties: false
     CancelarReserva:
       type: object
@@ -15883,6 +17595,23 @@ components:
         - totalPersonal
         - verificaciones
       additionalProperties: false
+    EmpresaCreada:
+      type: object
+      properties:
+        empresa:
+          $ref: "#/components/schemas/PerfilEmpresa"
+        idResponsable:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        correoEnviado:
+          type: boolean
+          description: Si Auth envió el correo para fijar la contraseña; si no, la persona lo pide con "olvidé mi contraseña"
+      required:
+        - empresa
+        - idResponsable
+        - correoEnviado
+      additionalProperties: false
     EmpresaDestacada:
       type: object
       properties:
@@ -16587,6 +18316,38 @@ components:
         - contrasena
         - versionPolitica
       additionalProperties: false
+    InvitarResponsableAdmin:
+      type: object
+      properties:
+        nombres:
+          type: string
+          minLength: 1
+          maxLength: 100
+        apellidos:
+          type: string
+          minLength: 1
+          maxLength: 100
+        correo:
+          type: string
+          maxLength: 254
+          format: email
+          pattern: ^(?:[A-Za-z0-9_'+\-]+\.)*[A-Za-z0-9_'+\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\-]*\.)+[A-Za-z]{2,}$
+        versionPolitica:
+          type: string
+          minLength: 1
+          maxLength: 50
+        motivo:
+          type: string
+          minLength: 5
+          maxLength: 500
+          description: Por qué el administrador hace el cambio (5 a 500 caracteres); queda en la bitácora
+      required:
+        - nombres
+        - apellidos
+        - correo
+        - versionPolitica
+        - motivo
+      additionalProperties: false
     LeerTodas:
       type: object
       properties:
@@ -17106,6 +18867,91 @@ components:
         - ciudad
         - motivo
       additionalProperties: false
+    NuevaEmpresaAdmin:
+      type: object
+      properties:
+        razonSocial:
+          type: string
+          minLength: 1
+          maxLength: 200
+        nombreComercial:
+          type: string
+          minLength: 1
+          maxLength: 200
+        rnc:
+          type: string
+          pattern: ^(\d{9}|\d{11})$
+        correoEmpresarial:
+          type: string
+          maxLength: 254
+          format: email
+          pattern: ^(?:[A-Za-z0-9_'+\-]+\.)*[A-Za-z0-9_'+\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\-]*\.)+[A-Za-z]{2,}$
+        telefonoContacto:
+          type: string
+          pattern: ^\+?[0-9 ()-]{7,20}$
+        direccionFiscal:
+          type: string
+          minLength: 1
+          maxLength: 300
+        descripcion:
+          type: string
+          maxLength: 2000
+        idSectores:
+          minItems: 1
+          maxItems: 50
+          type: array
+          items:
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+          description: "Zonas de cobertura: sectores del catálogo (GET /catalogo/sectores); uno inexistente o inactivo es 404"
+        responsable:
+          type: object
+          properties:
+            nombres:
+              type: string
+              minLength: 1
+              maxLength: 100
+            apellidos:
+              type: string
+              minLength: 1
+              maxLength: 100
+            correo:
+              type: string
+              maxLength: 254
+              format: email
+              pattern: ^(?:[A-Za-z0-9_'+\-]+\.)*[A-Za-z0-9_'+\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\-]*\.)+[A-Za-z]{2,}$
+            telefono:
+              type: string
+              pattern: ^\+?[0-9 ()-]{7,20}$
+            versionPolitica:
+              type: string
+              minLength: 1
+              maxLength: 50
+              description: Versión de la política de privacidad que la persona aceptó al pedir el alta (queda con canal alta_por_administrador)
+          required:
+            - nombres
+            - apellidos
+            - correo
+            - versionPolitica
+          additionalProperties: false
+          description: "Responsable principal: su cuenta nace sin contraseña y recibe el correo para fijarla (D-1)"
+        motivo:
+          type: string
+          minLength: 5
+          maxLength: 500
+          description: Por qué el administrador hace el cambio (5 a 500 caracteres); queda en la bitácora
+      required:
+        - razonSocial
+        - nombreComercial
+        - rnc
+        - correoEmpresarial
+        - telefonoContacto
+        - direccionFiscal
+        - idSectores
+        - responsable
+        - motivo
+      additionalProperties: false
     NuevaIncidencia:
       type: object
       properties:
@@ -17211,6 +19057,32 @@ components:
           pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
           description: Sector del catálogo (GET /catalogo/sectores); con él, zona y provincia toman sus valores
       additionalProperties: false
+    NuevaZonaAdmin:
+      type: object
+      properties:
+        zona:
+          description: Obligatoria si no llega idSector (texto libre mientras los clientes pasan a la lista, D-4)
+          type: string
+          minLength: 2
+          maxLength: 100
+        provincia:
+          description: Obligatoria si no llega idSector
+          type: string
+          minLength: 2
+          maxLength: 100
+        idSector:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+          description: Sector del catálogo (GET /catalogo/sectores); con él, zona y provincia toman sus valores
+        motivo:
+          type: string
+          minLength: 5
+          maxLength: 500
+          description: Por qué el administrador hace el cambio (5 a 500 caracteres); queda en la bitácora
+      required:
+        - motivo
+      additionalProperties: false
     NuevoAdministrador:
       type: object
       properties:
@@ -17263,6 +19135,26 @@ components:
         - inicio
         - fin
         - capacidad
+      additionalProperties: false
+    NuevoCupoAdmin:
+      type: object
+      properties:
+        inicio: {}
+        fin: {}
+        capacidad:
+          type: integer
+          minimum: 1
+          maximum: 50
+        motivo:
+          type: string
+          minLength: 5
+          maxLength: 500
+          description: Por qué el administrador hace el cambio (5 a 500 caracteres); queda en la bitácora
+      required:
+        - inicio
+        - fin
+        - capacidad
+        - motivo
       additionalProperties: false
     NuevoHogarAdmin:
       type: object
@@ -19548,6 +21440,25 @@ components:
           description: "false pausa el adicional: no se puede reservar"
           type: boolean
       additionalProperties: false
+    PrecioAdicionalAdmin:
+      type: object
+      properties:
+        precioCentavos:
+          description: Obligatorio al ofrecer el adicional por primera vez
+          type: integer
+          minimum: 0
+          maximum: 100000000
+        activo:
+          description: "false pausa el adicional: no se puede reservar"
+          type: boolean
+        motivo:
+          type: string
+          minLength: 5
+          maxLength: 500
+          description: Por qué el administrador hace el cambio (5 a 500 caracteres); queda en la bitácora
+      required:
+        - motivo
+      additionalProperties: false
     PrecioServicio:
       type: object
       properties:
@@ -19570,6 +21481,36 @@ components:
         activo:
           description: "false pausa la oferta: deja de salir en la comparación y no se puede reservar"
           type: boolean
+      additionalProperties: false
+    PrecioServicioAdmin:
+      type: object
+      properties:
+        precioCentavos:
+          description: Obligatorio al ofrecer la categoría por primera vez
+          type: integer
+          minimum: 0
+          maximum: 100000000
+        duracionMinutos:
+          description: Obligatorio al ofrecer la categoría por primera vez
+          type: integer
+          minimum: 15
+          maximum: 1440
+        descripcion:
+          description: Lo que incluye el servicio; los hogares lo ven en la ficha de la empresa
+          anyOf:
+            - type: string
+              maxLength: 500
+            - type: "null"
+        activo:
+          description: "false pausa la oferta: deja de salir en la comparación y no se puede reservar"
+          type: boolean
+        motivo:
+          type: string
+          minLength: 5
+          maxLength: 500
+          description: Por qué el administrador hace el cambio (5 a 500 caracteres); queda en la bitácora
+      required:
+        - motivo
       additionalProperties: false
     Preferencias:
       type: object
@@ -20966,6 +22907,50 @@ components:
             - type: string
               description: Fecha ISO 8601
             - type: "null"
+      required:
+        - idResponsable
+        - nombres
+        - apellidos
+        - correo
+        - telefono
+        - estado
+        - fechaInvitacion
+        - fechaActivacion
+      additionalProperties: false
+    ResponsableInvitado:
+      type: object
+      properties:
+        idResponsable:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        nombres:
+          type: string
+        apellidos:
+          type: string
+        correo:
+          type: string
+        telefono:
+          type:
+            - string
+            - "null"
+        estado:
+          type: string
+          enum:
+            - invitado
+            - activo
+            - suspendido
+        fechaInvitacion:
+          type: string
+          description: Fecha ISO 8601
+        fechaActivacion:
+          anyOf:
+            - type: string
+              description: Fecha ISO 8601
+            - type: "null"
+        correoEnviado:
+          type: boolean
+          description: Si Auth envió el correo para fijar la contraseña; si no, la persona lo pide con "olvidé mi contraseña"
       required:
         - idResponsable
         - nombres

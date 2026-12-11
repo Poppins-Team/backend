@@ -36,6 +36,10 @@ const ANNEX_B_WRITES: readonly RegExp[] = [
   /^\/admin\/sectores(\/|$)/,
   // G3: alta, edición, direcciones, teléfonos y métodos de pago del hogar.
   /^\/admin\/cuentas\/hogar(\/|$)/,
+  // G4: alta y datos de la empresa, logo, documentos, zonas, servicios, adicionales, cupos y responsables.
+  /^\/admin\/empresas$/,
+  /^\/admin\/empresas\/:id(\/(logo|verificacion|zonas|servicios|servicios-adicionales|cupos|responsables)(\/|$)|$)/,
+  /^\/admin\/responsables\//,
 ];
 
 describe('PB-31 · escrituras del administrador con motivo', () => {

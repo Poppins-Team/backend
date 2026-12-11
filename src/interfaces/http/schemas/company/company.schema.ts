@@ -5,14 +5,18 @@ const phone = z.string().trim().regex(/^\+?[0-9 ()-]{7,20}$/, 'Teléfono inváli
 const iso = z.string().describe('Fecha ISO 8601');
 const status = z.enum(['pendiente', 'certificada', 'suspendida']);
 
+/** Lo que la empresa edita de su perfil (BACKEND-3 G4: el administrador usa lo mismo más los datos del registro). */
+export const companyProfileChangeShape = {
+  nombreComercial: z.string().trim().min(2).max(200).optional(),
+  descripcion: z.string().trim().max(2000).nullable().optional(),
+  telefonoContacto: phone.optional(),
+  banco: z.string().trim().min(2).max(100).nullable().optional(),
+  numeroCuenta: z.string().trim().regex(/^[0-9-]{4,34}$/, 'Número de cuenta inválido').nullable().optional()
+    .describe('Se escribe completo y se guarda cifrado (DEC-11); al leerlo solo se ven los últimos 4 dígitos'),
+};
+
 export const companyProfileChangeSchema = z
-  .strictObject({
-    nombreComercial: z.string().trim().min(2).max(200).optional(),
-    descripcion: z.string().trim().max(2000).nullable().optional(),
-    telefonoContacto: phone.optional(),
-    banco: z.string().trim().min(2).max(100).nullable().optional(),
-    numeroCuenta: z.string().trim().regex(/^[0-9-]{4,34}$/, 'Número de cuenta inválido').nullable().optional(),
-  })
+  .strictObject(companyProfileChangeShape)
   .refine((b) => Object.keys(b).length > 0, { message: 'Indique al menos un campo' })
   .meta({ id: 'CambioPerfilEmpresa' });
 

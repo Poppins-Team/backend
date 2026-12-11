@@ -150,6 +150,7 @@ export function createAccountService(deps: AccountServiceDeps): AccountService {
 
       try {
         await deps.unitOfWork.run(async (tx) => {
+          if (input.beforeProfile) await input.beforeProfile(tx);
           await deps.accounts.insertProfile({
             role: input.role, profileId, authId, email, firstNames: input.firstNames.trim(), lastNames: input.lastNames.trim(),
             ...(input.level ? { level: input.level } : {}),
