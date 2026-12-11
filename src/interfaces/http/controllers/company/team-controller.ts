@@ -4,12 +4,13 @@ import { ValidationError } from '../../../../shared/errors.js';
 import { uploadedFile } from '../../middlewares/uploads.js';
 import { resourceId } from '../../params.js';
 import { getActor } from '../../request-context.js';
+import { OWN_COMPANY, type CompanyScope } from './company-scope.js';
 import {
   ownAvailabilitySchema, staffChangeSchema, staffCredentialsSchema, inviteManagerSchema, newStaffSchema, STAFF_DOCUMENT_FIELDS, STAFF_PHOTO_FIELD,
 } from '../../schemas/company/team.schema.js';
 import { parseBody } from '../../validation.js';
 
-const toManager = (m: Manager) => ({
+export const toManager = (m: Manager) => ({
   idResponsable: m.managerId, nombres: m.firstNames, apellidos: m.lastNames, correo: m.email, telefono: m.phone,
   estado: m.accountStatus, fechaInvitacion: m.invitedAt.toISOString(), fechaActivacion: m.activatedAt?.toISOString() ?? null,
 });
@@ -34,8 +35,9 @@ const staffDocuments = (req: Request) => STAFF_DOCUMENT_FIELDS.flatMap((type) =>
 
 type Handler = (svc: TeamService) => RequestHandler;
 
-export const listManagersController: Handler = (svc) => async (_req, res) => {
-  res.json((await svc.listManagers(getActor(res))).map(toManager));
+/** BACKEND-3 G4: con `at` la lista sirve también a `GET /admin/empresas/:id/responsables`. */
+export const listManagersController = (svc: TeamService, at: CompanyScope = OWN_COMPANY): RequestHandler => async (req, res) => {
+  res.json((await svc.listManagers(getActor(res), await at.onBehalf(req, res))).map(toManager));
 };
 
 export const inviteManagerController: Handler = (svc) => async (req, res) => {

@@ -5,7 +5,9 @@ import type { ReviewModerationService, ReviewService } from './reviews/contract.
 import type { CatalogAdminService, CatalogService, CompanyManagementService, SectorService } from './catalog/contract.js';
 import type { ReportsService } from './reports/contract.js';
 import type { AuditLogService } from './audit/contract.js';
-import type { CompanyBookingService, CompanyInsightsService, ScheduleService, TeamService } from './company_operations/contract.js';
+import type {
+  AdminCompaniesService, CompanyBookingService, CompanyInsightsService, ScheduleService, TeamService,
+} from './company_operations/contract.js';
 import type { ReadinessQuery, HealthQuery } from './health/contract.js';
 import type {
   AccountService, AdminAccountsService, AdminHouseholdsService, Authenticate, Authorize, CheckActiveSession, HouseholdDataService, ReverseGeocodingService, ProfileService, RegistrationService,
@@ -42,6 +44,8 @@ export interface UseCases {
     reports: ReportsService; catalog: CatalogAdminService; auditLog: AuditLogService;
     /** BACKEND-3 G3. */
     households: AdminHouseholdsService;
+    /** BACKEND-3 G4. */
+    companies: AdminCompaniesService;
   };
   payments: { methods: PaymentMethodService; checkout: CheckoutService; history: PaymentHistoryService; simulator: GatewaySimulator };
   notifications: { preferences: PreferencesService; inbox: NotificationService; devices: DeviceService };

@@ -3,8 +3,9 @@ import type {
   AddonView, CategoryView, CompanyCard, CompanyProfile, CompanySort, FeaturedCompany, ReviewView, SlotView,
 } from '../../domain/catalog/repositories/comparison-queries.js';
 import type {
-  CompanyOperationalStatus, CompanyProfileAdmin, CompanyProfileChanges, CompanyZone, OfferedAddon, OfferedService, ServiceChanges,
+  CompanyAllProfileChanges, CompanyOperationalStatus, CompanyProfileAdmin, CompanyZone, OfferedAddon, OfferedService, ServiceChanges,
 } from '../../domain/catalog/repositories/company-admin.js';
+import type { OnBehalfOfCompany } from '../../domain/administration/on-behalf.js';
 import type { AddonRecord, CategoryInput, CategoryRecord } from '../../domain/catalog/repositories/catalog-admin.js';
 import type { SectorFilter, SectorInput, SectorRecord } from '../../domain/catalog/repositories/sectors.js';
 import type { Transaction } from '../../domain/common/unit-of-work.js';
@@ -53,8 +54,9 @@ export interface CatalogService {
 }
 
 export type {
-  CompanyOperationalStatus, CompanyProfileChanges, CompanyZone, OfferedAddon, OfferedService,
+  CompanyAllProfileChanges, CompanyLegalChanges, CompanyOperationalStatus, CompanyProfileChanges, CompanyZone, OfferedAddon, OfferedService,
 } from '../../domain/catalog/repositories/company-admin.js';
+export type { OnBehalfOfCompany };
 
 /** Perfil de la empresa para su responsable: el logo va como URL firmada de corta duración (RS-16). */
 export interface CompanyProfileView extends Omit<CompanyProfileAdmin, 'logoPath'> {
@@ -70,25 +72,28 @@ export interface CompanyDocumentUpload {
 /**
  * Gestión de la empresa por su responsable (CP4.1, RF-08). Todo se resuelve contra `actor.companyId`: lo de otra
  * empresa es 404 (RS-07). Las puertas de D-30 (empresa pendiente o suspendida) las aplica la autorización de la ruta.
+ *
+ * BACKEND-3 G4 (§3.1): el administrador usa estos mismos casos de uso con `onBehalf` (la empresa y el motivo); cada
+ * escritura suya deja la bitácora en la misma transacción. Solo él cambia los datos del registro (`CompanyLegalChanges`).
  */
 export interface CompanyManagementService {
-  getProfile(actor: ActorContext): Promise<CompanyProfileView>;
-  updateProfile(actor: ActorContext, changes: CompanyProfileChanges): Promise<CompanyProfileView>;
-  setLogo(actor: ActorContext, content: Buffer): Promise<CompanyProfileView>;
-  listZones(actor: ActorContext): Promise<CompanyZone[]>;
+  getProfile(actor: ActorContext, onBehalf?: OnBehalfOfCompany): Promise<CompanyProfileView>;
+  updateProfile(actor: ActorContext, changes: CompanyAllProfileChanges, onBehalf?: OnBehalfOfCompany): Promise<CompanyProfileView>;
+  setLogo(actor: ActorContext, content: Buffer, onBehalf?: OnBehalfOfCompany): Promise<CompanyProfileView>;
+  listZones(actor: ActorContext, onBehalf?: OnBehalfOfCompany): Promise<CompanyZone[]>;
   /** D-4: con `sectorId`, la zona y la provincia salen del catálogo; sin él, las dos son obligatorias. */
-  addZone(actor: ActorContext, zone: ZoneInput): Promise<CompanyZone>;
-  updateZone(actor: ActorContext, zoneId: string, changes: ZoneInput): Promise<CompanyZone>;
-  deleteZone(actor: ActorContext, zoneId: string): Promise<void>;
-  listServices(actor: ActorContext): Promise<OfferedService[]>;
-  putService(actor: ActorContext, categoryId: string, s: ServiceChanges): Promise<OfferedService>;
-  deleteService(actor: ActorContext, categoryId: string): Promise<void>;
-  listAddons(actor: ActorContext): Promise<OfferedAddon[]>;
-  putAddon(actor: ActorContext, addonId: string, a: { priceCents?: number; active?: boolean }): Promise<OfferedAddon>;
-  deleteAddon(actor: ActorContext, addonId: string): Promise<void>;
-  verification(actor: ActorContext): Promise<{ status: CompanyOperationalStatus; history: VerificationRecord[] }>;
+  addZone(actor: ActorContext, zone: ZoneInput, onBehalf?: OnBehalfOfCompany): Promise<CompanyZone>;
+  updateZone(actor: ActorContext, zoneId: string, changes: ZoneInput, onBehalf?: OnBehalfOfCompany): Promise<CompanyZone>;
+  deleteZone(actor: ActorContext, zoneId: string, onBehalf?: OnBehalfOfCompany): Promise<void>;
+  listServices(actor: ActorContext, onBehalf?: OnBehalfOfCompany): Promise<OfferedService[]>;
+  putService(actor: ActorContext, categoryId: string, s: ServiceChanges, onBehalf?: OnBehalfOfCompany): Promise<OfferedService>;
+  deleteService(actor: ActorContext, categoryId: string, onBehalf?: OnBehalfOfCompany): Promise<void>;
+  listAddons(actor: ActorContext, onBehalf?: OnBehalfOfCompany): Promise<OfferedAddon[]>;
+  putAddon(actor: ActorContext, addonId: string, a: { priceCents?: number; active?: boolean }, onBehalf?: OnBehalfOfCompany): Promise<OfferedAddon>;
+  deleteAddon(actor: ActorContext, addonId: string, onBehalf?: OnBehalfOfCompany): Promise<void>;
+  verification(actor: ActorContext, onBehalf?: OnBehalfOfCompany): Promise<{ status: CompanyOperationalStatus; history: VerificationRecord[] }>;
   /** Reenvío mientras está pendiente o tras un rechazo; una empresa certificada no reenvía (409). */
-  resubmitDocuments(actor: ActorContext, documents: readonly CompanyDocumentUpload[]): Promise<{ status: CompanyOperationalStatus; history: VerificationRecord[] }>;
+  resubmitDocuments(actor: ActorContext, documents: readonly CompanyDocumentUpload[], onBehalf?: OnBehalfOfCompany): Promise<{ status: CompanyOperationalStatus; history: VerificationRecord[] }>;
 }
 
 /**
@@ -153,4 +158,7 @@ export interface SectorService {
  * Contrato del módulo catalog (D-4): el sector activo de `idSector`, para guardar el texto junto al id en zonas y
  * direcciones. Un sector que no existe o está inactivo → 404 `sector_not_found`.
  */
+/** BACKEND-3 G4: ¿existe la empresa? (las rutas del administrador responden 404 si no). */
+export type CompanyExists = (companyId: string) => Promise<boolean>;
+
 export type ResolveSector = (sectorId: string, tx?: Transaction) => Promise<{ sectorId: string; name: string; province: string }>;

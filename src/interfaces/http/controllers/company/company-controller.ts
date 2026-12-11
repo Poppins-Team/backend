@@ -7,6 +7,7 @@ import { ValidationError } from '../../../../shared/errors.js';
 import { uploadedFile } from '../../middlewares/uploads.js';
 import { resourceId } from '../../params.js';
 import { getActor } from '../../request-context.js';
+import { OWN_COMPANY, type CompanyScope } from './company-scope.js';
 import {
   companyProfileChangeSchema, zoneChangeSchema, newZoneSchema, addonPriceSchema, servicePriceSchema, LOGO_FIELD,
 } from '../../schemas/company/company.schema.js';
@@ -20,7 +21,7 @@ export const maskAccount = (n: string | null): string | null => {
   return digits.length === 0 ? null : `•••• ${digits.slice(-4)}`;
 };
 
-const toProfile = (p: CompanyProfileView) => ({
+export const toProfile = (p: CompanyProfileView) => ({
   idEmpresa: p.companyId, razonSocial: p.legalName, rnc: p.rnc, correoEmpresarial: p.businessEmail, direccionFiscal: p.fiscalAddress,
   nombreComercial: p.tradeName, descripcion: p.description, telefonoContacto: p.phone, logoUrl: p.logoUrl,
   banco: p.bank, numeroCuentaEnmascarado: maskAccount(p.accountNumber), estado: p.status, fechaCertificacion: p.certifiedAt?.toISOString() ?? null,
@@ -39,100 +40,116 @@ const toVerification = (v: { status: CompanyOperationalStatus; history: Verifica
   })),
 });
 
-type Handler = (svc: CompanyManagementService) => RequestHandler;
+/** BACKEND-3 G4: con `at` el mismo controlador sirve a la ruta del administrador (a nombre de la empresa de `:id`). */
+type Handler = (svc: CompanyManagementService, at?: CompanyScope) => RequestHandler;
 
-export const getCompanyProfileController: Handler = (svc) => async (_req, res) => {
-  res.json(toProfile(await svc.getProfile(getActor(res))));
+export const getCompanyProfileController: Handler = (svc, at = OWN_COMPANY) => async (req, res) => {
+  const onBehalf = await at.onBehalf(req, res);
+  res.json(toProfile(await svc.getProfile(getActor(res), onBehalf)));
 };
 
-export const updateCompanyProfileController: Handler = (svc) => async (req, res) => {
+export const updateCompanyProfileController: Handler = (svc, at = OWN_COMPANY) => async (req, res) => {
   const b = parseBody(companyProfileChangeSchema, req);
+  const onBehalf = await at.onBehalf(req, res);
   res.json(toProfile(await svc.updateProfile(getActor(res), {
     ...(b.nombreComercial !== undefined ? { tradeName: b.nombreComercial } : {}),
     ...(b.descripcion !== undefined ? { description: b.descripcion } : {}),
     ...(b.telefonoContacto !== undefined ? { phone: b.telefonoContacto } : {}),
     ...(b.banco !== undefined ? { bank: b.banco } : {}),
     ...(b.numeroCuenta !== undefined ? { accountNumber: b.numeroCuenta } : {}),
-  })));
+  }, onBehalf)));
 };
 
-export const setCompanyLogoController: Handler = (svc) => async (req, res) => {
+export const setCompanyLogoController: Handler = (svc, at = OWN_COMPANY) => async (req, res) => {
+  const onBehalf = await at.onBehalf(req, res);
   const content = uploadedFile(req, LOGO_FIELD);
   if (!content) throw new ValidationError('Adjunte la imagen en el campo logo', undefined, 'logo_required');
-  res.json(toProfile(await svc.setLogo(getActor(res), content)));
+  res.json(toProfile(await svc.setLogo(getActor(res), content, onBehalf)));
 };
 
-export const listZonesController: Handler = (svc) => async (_req, res) => {
-  res.json((await svc.listZones(getActor(res))).map(toZone));
+export const listZonesController: Handler = (svc, at = OWN_COMPANY) => async (req, res) => {
+  const onBehalf = await at.onBehalf(req, res);
+  res.json((await svc.listZones(getActor(res), onBehalf)).map(toZone));
 };
 
-export const addZoneController: Handler = (svc) => async (req, res) => {
+export const addZoneController: Handler = (svc, at = OWN_COMPANY) => async (req, res) => {
   const b = parseBody(newZoneSchema, req);
+  const onBehalf = await at.onBehalf(req, res);
   res.status(201).json(toZone(await svc.addZone(getActor(res), {
     ...(b.zona !== undefined ? { zone: b.zona } : {}), ...(b.provincia !== undefined ? { province: b.provincia } : {}), ...(b.idSector !== undefined ? { sectorId: b.idSector } : {}),
-  })));
+  }, onBehalf)));
 };
 
-export const updateZoneController: Handler = (svc) => async (req, res) => {
-  const id = resourceId(req);
+export const updateZoneController: Handler = (svc, at = OWN_COMPANY) => async (req, res) => {
+  const id = resourceId(req, at.param);
   const b = parseBody(zoneChangeSchema, req);
+  const onBehalf = await at.onBehalf(req, res);
   res.json(toZone(await svc.updateZone(getActor(res), id, {
     ...(b.zona !== undefined ? { zone: b.zona } : {}), ...(b.provincia !== undefined ? { province: b.provincia } : {}),
     ...(b.idSector !== undefined ? { sectorId: b.idSector } : {}),
-  })));
+  }, onBehalf)));
 };
 
-export const deleteZoneController: Handler = (svc) => async (req, res) => {
-  await svc.deleteZone(getActor(res), resourceId(req));
+export const deleteZoneController: Handler = (svc, at = OWN_COMPANY) => async (req, res) => {
+  const onBehalf = await at.onBehalf(req, res);
+  await svc.deleteZone(getActor(res), resourceId(req, at.param), onBehalf);
   res.status(204).end();
 };
 
-export const listServicesController: Handler = (svc) => async (_req, res) => {
-  res.json((await svc.listServices(getActor(res))).map(toService));
+export const listServicesController: Handler = (svc, at = OWN_COMPANY) => async (req, res) => {
+  const onBehalf = await at.onBehalf(req, res);
+  res.json((await svc.listServices(getActor(res), onBehalf)).map(toService));
 };
 
-export const putServiceController: Handler = (svc) => async (req, res) => {
-  const id = resourceId(req);
+export const putServiceController: Handler = (svc, at = OWN_COMPANY) => async (req, res) => {
+  const id = resourceId(req, at.param);
   const b = parseBody(servicePriceSchema, req);
+  const onBehalf = await at.onBehalf(req, res);
   res.json(toService(await svc.putService(getActor(res), id, {
     ...(b.precioCentavos !== undefined ? { priceCents: b.precioCentavos } : {}),
     ...(b.duracionMinutos !== undefined ? { durationMinutes: b.duracionMinutos } : {}),
     ...(b.descripcion !== undefined ? { description: b.descripcion } : {}),
     ...(b.activo !== undefined ? { active: b.activo } : {}),
-  })));
+  }, onBehalf)));
 };
 
-export const deleteServiceController: Handler = (svc) => async (req, res) => {
-  await svc.deleteService(getActor(res), resourceId(req));
+export const deleteServiceController: Handler = (svc, at = OWN_COMPANY) => async (req, res) => {
+  const onBehalf = await at.onBehalf(req, res);
+  await svc.deleteService(getActor(res), resourceId(req, at.param), onBehalf);
   res.status(204).end();
 };
 
-export const listAddonsController: Handler = (svc) => async (_req, res) => {
-  res.json((await svc.listAddons(getActor(res))).map(toAddon));
+export const listAddonsController: Handler = (svc, at = OWN_COMPANY) => async (req, res) => {
+  const onBehalf = await at.onBehalf(req, res);
+  res.json((await svc.listAddons(getActor(res), onBehalf)).map(toAddon));
 };
 
-export const putAddonController: Handler = (svc) => async (req, res) => {
-  const id = resourceId(req);
+export const putAddonController: Handler = (svc, at = OWN_COMPANY) => async (req, res) => {
+  const id = resourceId(req, at.param);
   const b = parseBody(addonPriceSchema, req);
+  const onBehalf = await at.onBehalf(req, res);
   res.json(toAddon(await svc.putAddon(getActor(res), id, {
     ...(b.precioCentavos !== undefined ? { priceCents: b.precioCentavos } : {}),
     ...(b.activo !== undefined ? { active: b.activo } : {}),
-  })));
+  }, onBehalf)));
 };
 
-export const deleteAddonController: Handler = (svc) => async (req, res) => {
-  await svc.deleteAddon(getActor(res), resourceId(req));
+export const deleteAddonController: Handler = (svc, at = OWN_COMPANY) => async (req, res) => {
+  const onBehalf = await at.onBehalf(req, res);
+  await svc.deleteAddon(getActor(res), resourceId(req, at.param), onBehalf);
   res.status(204).end();
 };
 
-export const getVerificationController: Handler = (svc) => async (_req, res) => {
-  res.json(toVerification(await svc.verification(getActor(res))));
+export const getVerificationController: Handler = (svc, at = OWN_COMPANY) => async (req, res) => {
+  const onBehalf = await at.onBehalf(req, res);
+  res.json(toVerification(await svc.verification(getActor(res), onBehalf)));
 };
 
-export const resubmitDocumentsController: Handler = (svc) => async (req, res) => {
+export const resubmitDocumentsController: Handler = (svc, at = OWN_COMPANY) => async (req, res) => {
+  const onBehalf = await at.onBehalf(req, res);
   const documents = DOCUMENT_FIELDS.flatMap((type) => {
     const content = uploadedFile(req, type);
     return content ? [{ type, content }] : [];
   });
-  res.status(201).json(toVerification(await svc.resubmitDocuments(getActor(res), documents)));
+  res.status(201).json(toVerification(await svc.resubmitDocuments(getActor(res), documents, onBehalf)));
 };
