@@ -29,7 +29,7 @@ const call = (r: RouteDefinition, level: string) => {
 };
 
 describe('PB-45 · reservas del administrador por nivel', () => {
-  it('PB-45 · soporte y finanzas → 403 en las 7 escrituras de G6; superadmin y operaciones pasan la autorización (la reserva no existe: 404) [Anexo B, manage_bookings]', async () => {
+  it('PR-113-010 · PB-45 · soporte y finanzas → 403 en las 7 escrituras de G6; superadmin y operaciones pasan la autorización (la reserva no existe: 404) [Anexo B, manage_bookings]', async () => {
     expect(writes.map((r) => `${r.method} ${r.path}`).sort()).toEqual([...G6_WRITES].sort());
     for (const r of writes) {
       expect(r.reason, `${r.method} ${r.path} sin motivo`).toBe(true);
@@ -45,7 +45,7 @@ describe('PB-45 · reservas del administrador por nivel', () => {
     }
   });
 
-  it('PB-45 · la lectura nueva (personal sugerido) es view_bookings: todos los niveles pasan la autorización', async () => {
+  it('PR-113-011 · PB-45 · la lectura nueva (personal sugerido) es view_bookings: todos los niveles pasan la autorización [BACKEND-3 PB-45]', async () => {
     const suggested = routes.find((r) => r.method === 'get' && r.path === '/admin/reservas/:id/personal-sugerido')!;
     for (const level of ['superadmin', 'operaciones', 'soporte', 'finanzas']) {
       expect((await call(suggested, level)).status, level).toBe(404);

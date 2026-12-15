@@ -137,7 +137,7 @@ function call(r: RouteDefinition, token: string) {
 const actor = (name: string) => BATTERY_ACTORS.find((a) => a.name === name)!;
 
 describe('PB-51 · matriz del Anexo B', () => {
-  it('PB-51 · la tabla cubre exactamente las rutas nuevas de la orden y cada una existe en el router', () => {
+  it('PR-113-014 · PB-51 · la tabla cubre exactamente las rutas nuevas de la orden y cada una existe en el router [BACKEND-3 PB-51]', () => {
     const fromCode = real.filter((r) => BACKEND3_EXACT.has(key(r)) || BACKEND3_PATTERNS.some((p) => p.test(r.path))).map(key).sort();
     expect(fromCode).toEqual(Object.keys(ANNEX_B).sort());
     expect(probed).toHaveLength(Object.keys(ANNEX_B).length);
@@ -148,7 +148,7 @@ describe('PB-51 · matriz del Anexo B', () => {
     }
   });
 
-  it('PB-51 · con los cuatro niveles: solo los del Anexo B reciben 2xx; los demás, 403 [Anexo B, §3.4]', async () => {
+  it('PR-113-015 · PB-51 · con los cuatro niveles: solo los del Anexo B reciben 2xx; los demás, 403 [Anexo B, §3.4]', async () => {
     const failures: string[] = [];
     for (const r of probed) {
       const allowed = ANNEX_B[key(r)]!;
@@ -162,7 +162,7 @@ describe('PB-51 · matriz del Anexo B', () => {
     expect(failures).toEqual([]);
   }, 60_000);
 
-  it('PB-51 · hogar, responsable y personal reciben 403 en todas; un superadmin sin aal2 también [RS-06, D-34]', async () => {
+  it('PR-113-016 · PB-51 · hogar, responsable y personal reciben 403 en todas; un superadmin sin aal2 también [RS-06, D-34]', async () => {
     const failures: string[] = [];
     for (const r of probed) {
       for (const a of [actor('hogar'), actor('responsable'), actor('personal'), ADMIN_AAL1]) {
