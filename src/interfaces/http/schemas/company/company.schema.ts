@@ -68,6 +68,8 @@ export const companyServiceSchema = z
   .object({
     idCategoria: z.uuid(), nombre: z.string(), precioCentavos: z.number().int(), duracionMinutos: z.number().int(),
     descripcion: z.string().nullable().optional(), activo: z.boolean().optional(),
+    precioReferencialCentavos: z.number().int().nullable(),
+    duracionReferencialMinutos: z.number().int().nullable(),
   })
   .meta({ id: 'ServicioEmpresa' });
 

@@ -180,10 +180,15 @@ export class TicketsPg extends PgRepository implements Tickets, AdminTickets, Ad
       this.query<{
         id_ticket: string; codigo_ticket: string; tipo: TicketType; prioridad: TicketPriority; estado_ticket: TicketState; id_reserva: string | null;
         sla_vencimiento: Date | null; fecha_creacion: Date; fecha_actualizacion: Date; id_usuario: string | null; id_administrador: string | null;
+        id_empresa: string | null; nombre_comercial: string;
       }>(undefined,
         `select t.id_ticket, t.codigo_ticket, t.tipo, t.prioridad, t.estado_ticket, t.id_reserva, t.sla_vencimiento, t.fecha_creacion,
-                t.fecha_actualizacion, t.id_usuario, t.id_administrador
-           from public.ticket_soporte t ${where}
+                t.fecha_actualizacion, t.id_usuario, t.id_administrador, em.id_empresa, em.nombre_comercial
+           from public.ticket_soporte t
+           left join public.responsable_empresa re on re.id_responsable = t.id_responsable
+           left join public.reserva rv on rv.id_reserva = t.id_reserva
+           left join public.empresa em on em.id_empresa = coalesce(re.id_empresa, rv.id_empresa)
+          ${where}
           order by ${order}
           limit $13 offset $14`, [...params, page.limit, page.offset]),
       this.query<{ n: number }>(undefined, `select count(*)::int as n from public.ticket_soporte t ${where}`, params),
@@ -194,6 +199,7 @@ export class TicketsPg extends PgRepository implements Tickets, AdminTickets, Ad
         ticketId: row.id_ticket, code: row.codigo_ticket, type: row.tipo, priority: row.prioridad, state: row.estado_ticket, bookingId: row.id_reserva,
         slaDue: row.sla_vencimiento, createdAt: row.fecha_creacion, updatedAt: row.fecha_actualizacion,
         openedBy: row.id_usuario !== null ? 'hogar' as const : 'empresa' as const, assignedAdminId: row.id_administrador,
+        company: row.id_empresa ? { companyId: row.id_empresa, tradeName: row.nombre_comercial } : null,
       })),
     };
   }
@@ -203,9 +209,17 @@ export class TicketsPg extends PgRepository implements Tickets, AdminTickets, Ad
     if (!detail) return null;
     const who = (await this.query<{ id_usuario: string | null; id_responsable: string | null; id_administrador: string | null }>(tx,
       'select id_usuario, id_responsable, id_administrador from public.ticket_soporte where id_ticket = $1', [ticketId])).rows[0]!;
+    const company = (await this.query<{ id_empresa: string | null; nombre_comercial: string }>(tx,
+      `select em.id_empresa, em.nombre_comercial
+         from public.ticket_soporte t
+         left join public.responsable_empresa re on re.id_responsable = t.id_responsable
+         left join public.reserva rv on rv.id_reserva = t.id_reserva
+         left join public.empresa em on em.id_empresa = coalesce(re.id_empresa, rv.id_empresa)
+        where t.id_ticket = $1`, [ticketId])).rows[0]!;
     return {
       ...detail, openedBy: who.id_usuario !== null ? 'hogar' : 'empresa', householdId: who.id_usuario, managerId: who.id_responsable,
       assignedAdminId: who.id_administrador,
+      company: company.id_empresa ? { companyId: company.id_empresa, tradeName: company.nombre_comercial } : null,
     };
   }
 

@@ -65,6 +65,10 @@ export interface OfferedService {
   durationMinutes: number;
   /** Pausada por la empresa: no sale en la comparación ni se puede reservar (M-015). */
   active: boolean;
+  /** Precio referencial de la categoría en centavos, o null si no tiene referencia. */
+  referencePriceCents: number | null;
+  /** Duración referencial de la categoría en minutos, o null si no tiene referencia. */
+  referenceDurationMinutes: number | null;
 }
 
 export interface OfferedAddon {

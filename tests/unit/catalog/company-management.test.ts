@@ -44,7 +44,7 @@ function companies(): CompanyAdmin {
       return 'deleted';
     },
     zoneBelongs: async (id, zoneId) => zones.get(zoneId)?.companyId === id,
-    services: async () => [{ categoryId: 'cat-1', categoryName: 'General', description: null, priceCents: 100_000, durationMinutes: 120, active: true }],
+    services: async () => [{ categoryId: 'cat-1', categoryName: 'General', description: null, priceCents: 100_000, durationMinutes: 120, active: true, referencePriceCents: null, referenceDurationMinutes: null }],
     upsertService: async (_id, categoryId) => (categoryId === 'cat-1' ? 'ok' : 'no_category'),
     deleteService: async (_id, categoryId) => categoryId === 'cat-1',
     addons: async () => [{ addonId: 'ad-1', name: 'Nevera', priceCents: 30_000, active: true }],

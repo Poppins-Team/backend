@@ -30,6 +30,7 @@ export const toProfile = (p: CompanyProfileView) => ({
 const toZone = (z: CompanyZone) => ({ idZona: z.zoneId, zona: z.zone, provincia: z.province, personal: z.staffCount, idSector: z.sectorId ?? null });
 const toService = (s: OfferedService) => ({
   idCategoria: s.categoryId, nombre: s.categoryName, descripcion: s.description, precioCentavos: s.priceCents, duracionMinutos: s.durationMinutes, activo: s.active,
+  precioReferencialCentavos: s.referencePriceCents, duracionReferencialMinutos: s.referenceDurationMinutes,
 });
 const toAddon = (a: OfferedAddon) => ({ idServicioAdicional: a.addonId, nombre: a.name, precioCentavos: a.priceCents, activo: a.active });
 const toVerification = (v: { status: CompanyOperationalStatus; history: VerificationRecord[] }) => ({

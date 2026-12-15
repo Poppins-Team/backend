@@ -91,6 +91,7 @@ const ticketSummary = {
   idTicket: z.uuid(), codigo: z.string(), tipo: ticketTypes, prioridad: priorities, estado: ticketStates, idReserva: z.uuid().nullable(),
   slaVencimiento: iso.nullable(), fechaCreacion: iso, fechaActualizacion: iso,
   abiertoPor: z.enum(['hogar', 'empresa']), idAdministradorAsignado: z.uuid().nullable(),
+  empresa: z.strictObject({ idEmpresa: z.uuid(), nombreComercial: z.string() }).nullable(),
 };
 
 export const adminTicketsPageSchema = z

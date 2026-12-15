@@ -132,6 +132,24 @@ export class TestDataFactory {
     return { ...account, companyId: company.companyId, zoneId: company.zoneId };
   }
 
+  /** Personal anonimizado (cuenta borrada): correo como 'eliminado+...@poppins.invalid' (D-22). */
+  async insertAnonimizedStaff(company: TestCompany): Promise<TestStaff> {
+    const profileId = randomUUID();
+    const email = `eliminado+anonimizado+${profileId}@poppins.invalid`;
+    const { idAuth } = await this.ctx.auth.create({
+      email: email, password: `Prueba-${randomBytes(9).toString('base64url')}-7a`, confirmedEmail: true,
+      appMetadata: { rol: 'personal', id_perfil: profileId, prueba: this.runId },
+    });
+    this.ctx.registry.addAuthUser(idAuth);
+    await this.insert('public.personal', 'id_personal',
+      `insert into public.personal (id_personal, id_zona_empresa, id_auth, nombres, apellidos, correo, estado_cuenta, estado_verificacion)
+       values ($1, $2, $3, 'Usuario', '', $4, 'suspendida', 'aprobada') returning id_personal`,
+      [profileId, company.zoneId, idAuth, email]);
+    return {
+      role: 'personal', authId: idAuth, profileId, email, password: '', companyId: company.companyId, zoneId: company.zoneId,
+    };
+  }
+
   /** Administrador del nivel pedido. `superadmin` necesita M-002 aplicada. Su sesión es `aal2` (ver `session`). */
   async admin(level: AdminLevel): Promise<TestAdmin> {
     const account = await this.account('administrador');
@@ -148,6 +166,16 @@ export class TestDataFactory {
     return this.insert('public.categoria_servicio', 'id_categoria',
       `insert into public.categoria_servicio (nombre, descripcion, codigo) values ($1, 'Categoría de prueba', $2) returning id_categoria`,
       [`${this.mark} Limpieza ${n}`, `t${this.mark.replace(/[^a-z0-9]/gi, '').toLowerCase().slice(-12)}${n}`]);
+  }
+
+  /** Categoría marcada de la corrida con precio y duración referencial (BE-005). */
+  async createCategoryWithRef(priceCents: number | null, durationMinutes: number | null): Promise<string> {
+    const n = this.next();
+    return this.insert('public.categoria_servicio', 'id_categoria',
+      `insert into public.categoria_servicio (nombre, descripcion, codigo, precio_referencial, duracion_referencial)
+       values ($1, 'Categoría de prueba con referencia', $2, $3, $4) returning id_categoria`,
+      [`${this.mark} Limpieza con referencia ${n}`, `t${this.mark.replace(/[^a-z0-9]/gi, '').toLowerCase().slice(-12)}${n}`,
+        priceCents === null ? null : centsToNumeric(priceCents), durationMinutes]);
   }
 
   async slot(company: TestCompany, options: { capacity?: number; startsAt?: Date } = {}): Promise<TestSlot> {

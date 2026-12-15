@@ -19404,6 +19404,10 @@ components:
           type: integer
           minimum: -9007199254740991
           maximum: 9007199254740991
+        totalPersonal:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
         correoEmpresarial:
           type: string
         telefono:
@@ -19461,10 +19465,6 @@ components:
               - correo
               - estado
             additionalProperties: false
-        totalPersonal:
-          type: integer
-          minimum: -9007199254740991
-          maximum: 9007199254740991
         verificaciones:
           type: array
           items:
@@ -19540,6 +19540,7 @@ components:
         - verificacionPendiente
         - calificacionPromedio
         - totalResenas
+        - totalPersonal
         - correoEmpresarial
         - telefono
         - direccionFiscal
@@ -19547,7 +19548,6 @@ components:
         - tasaComision
         - zonas
         - responsables
-        - totalPersonal
         - verificaciones
       additionalProperties: false
     EmpresaCreada:
@@ -21978,6 +21978,10 @@ components:
                 type: integer
                 minimum: -9007199254740991
                 maximum: 9007199254740991
+              totalPersonal:
+                type: integer
+                minimum: 0
+                maximum: 9007199254740991
             required:
               - idEmpresa
               - razonSocial
@@ -21989,6 +21993,7 @@ components:
               - verificacionPendiente
               - calificacionPromedio
               - totalResenas
+              - totalPersonal
             additionalProperties: false
         pagina:
           type: integer
@@ -23049,6 +23054,21 @@ components:
                     format: uuid
                     pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
                   - type: "null"
+              empresa:
+                anyOf:
+                  - type: object
+                    properties:
+                      idEmpresa:
+                        type: string
+                        format: uuid
+                        pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                      nombreComercial:
+                        type: string
+                    required:
+                      - idEmpresa
+                      - nombreComercial
+                    additionalProperties: false
+                  - type: "null"
             required:
               - idTicket
               - codigo
@@ -23061,6 +23081,7 @@ components:
               - fechaActualizacion
               - abiertoPor
               - idAdministradorAsignado
+              - empresa
             additionalProperties: false
         pagina:
           type: integer
@@ -23123,6 +23144,16 @@ components:
                   - type: string
                     description: Fecha ISO 8601
                   - type: "null"
+              documentos:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    tipo:
+                      type: string
+                  required:
+                    - tipo
+                  additionalProperties: false
             required:
               - tipo
               - idVerificacion
@@ -23133,6 +23164,7 @@ components:
               - estado
               - fechaEnvio
               - fechaDecision
+              - documentos
             additionalProperties: false
         pagina:
           type: integer
@@ -23532,6 +23564,11 @@ components:
           type:
             - string
             - "null"
+        fechaCreacion:
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+          description: Fecha de alta de la cuenta ("Miembro desde")
         estadoCuenta:
           type: string
           enum:
@@ -23602,6 +23639,7 @@ components:
         - apellidos
         - correo
         - telefono
+        - fechaCreacion
         - estadoCuenta
       additionalProperties: false
     Personal:
@@ -26801,11 +26839,25 @@ components:
             - "null"
         activo:
           type: boolean
+        precioReferencialCentavos:
+          anyOf:
+            - type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+            - type: "null"
+        duracionReferencialMinutos:
+          anyOf:
+            - type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+            - type: "null"
       required:
         - idCategoria
         - nombre
         - precioCentavos
         - duracionMinutos
+        - precioReferencialCentavos
+        - duracionReferencialMinutos
       additionalProperties: false
     ServiciosAdicionales:
       type: object
@@ -27062,6 +27114,21 @@ components:
               format: uuid
               pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
             - type: "null"
+        empresa:
+          anyOf:
+            - type: object
+              properties:
+                idEmpresa:
+                  type: string
+                  format: uuid
+                  pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                nombreComercial:
+                  type: string
+              required:
+                - idEmpresa
+                - nombreComercial
+              additionalProperties: false
+            - type: "null"
         idUsuario:
           anyOf:
             - type: string
@@ -27099,6 +27166,7 @@ components:
         - fechaActualizacion
         - abiertoPor
         - idAdministradorAsignado
+        - empresa
         - idUsuario
         - idResponsable
         - resolucion

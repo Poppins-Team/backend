@@ -186,7 +186,7 @@ describe('perfil propio', () => {
     const updates: { role: string; changes: OwnProfileChanges }[] = [];
     const tickets: NewTicket[] = [];
     const profiles: OwnProfiles = {
-      get: async (role, profileId) => ({ role, profileId, firstNames: 'N', lastNames: 'A', email: 'e@x.invalid', accountStatus: 'active', phone: null }),
+      get: async (role, profileId) => ({ role, profileId, firstNames: 'N', lastNames: 'A', email: 'e@x.invalid', accountStatus: 'active', phone: null, createdAt: new Date() }),
       update: async (role, _id, changes) => { updates.push({ role, changes }); },
     };
     const consentAccounts = new InMemoryAccounts();

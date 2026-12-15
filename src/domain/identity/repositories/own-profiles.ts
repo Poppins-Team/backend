@@ -11,6 +11,8 @@ export interface OwnProfileView {
   email: string;
   accountStatus: AccountStatus;
   phone: string | null;
+  /** Miembro desde (B0): fecha de alta de la cuenta. */
+  createdAt: Date;
   company?: { companyId: string; tradeName: string; status: CompanyStatus };
   verificationStatus?: StaffVerificationStatus;
   /** Solo personal (B5.9, B5.13): disponibilidad y motivo de la última decisión de verificación. */

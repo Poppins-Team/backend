@@ -35,6 +35,7 @@ export const noDataSchema = z.strictObject({}).meta({ id: 'SinDatos' });
 const companySummary = {
   idEmpresa: z.uuid(), razonSocial: z.string(), nombreComercial: z.string(), rnc: z.string(), estado: companyStates,
   fechaCertificacion: iso.nullable(), fechaCreacion: iso, verificacionPendiente: z.boolean(), calificacionPromedio: z.number(), totalResenas: z.number().int(),
+  totalPersonal: z.number().int().min(0),
 };
 const documentRef = z.object({ idDocumento: z.uuid(), tipo: z.string() });
 const verification = z.object({
@@ -67,6 +68,7 @@ export const verificationsPageSchema = z
     elementos: z.array(z.object({
       tipo: subjects, idVerificacion: z.uuid(), idSujeto: z.uuid(), nombre: z.string(), idEmpresa: z.uuid(), empresa: z.string(),
       estado: verificationStates, fechaEnvio: iso, fechaDecision: iso.nullable(),
+      documentos: z.array(z.strictObject({ tipo: z.string() })),
     })),
     pagina: z.number().int(), limite: z.number().int(), total: z.number().int(),
   })

@@ -108,8 +108,11 @@ describe('registro de punta a punta contra Supabase real', () => {
     expect(me.status).toBe(200);
     expect(me.body).toEqual({
       rol: 'hogar', idPerfil: res.body.idPerfil, nombres: 'Ana', apellidos: 'Registro', correo: address, telefono: '809-555-1234', estadoCuenta: 'activa',
-      versionPoliticaVigente: run.config.privacyPolicyVersion, versionPoliticaAceptada: policy(),
+      versionPoliticaVigente: run.config.privacyPolicyVersion, versionPoliticaAceptada: policy(), fechaCreacion: expect.any(String),
     });
+    // Verify fechaCreacion matches fecha_creacion from database
+    const dbRow = (await run.pool.query<{ fecha_creacion: Date }>('select fecha_creacion from public.usuario where id_usuario = $1', [res.body.idPerfil])).rows[0]!;
+    expect(new Date(me.body.fechaCreacion).getTime()).toBe(dbRow.fecha_creacion.getTime());
     const patched = await request(app).patch('/api/v1/yo').set('Authorization', `Bearer ${accessToken}`).send({ apellidos: 'Cambiado', telefono: null });
     expect(patched.status).toBe(200);
     expect(patched.body).toMatchObject({ apellidos: 'Cambiado', telefono: null });
@@ -177,5 +180,43 @@ describe('registro de punta a punta contra Supabase real', () => {
     expect(res.body.codigoTicket).toMatch(/^TK-[0-9A-HJKMNP-TV-Z]{6}$/);
     expect(ticket).toMatchObject({ tipo: 'otro', prioridad: 'baja', estado_ticket: 'abierto' });
     expect((await run.pool.query('select count(*)::int as n from public.mensaje_ticket where id_ticket = $1', [ticket.id_ticket])).rows[0]).toEqual({ n: 1 });
+  }, 120_000);
+
+  it('PR-121-007 · GET /yo devuelve fechaCreacion igual a fecha_creacion de su tabla para los cuatro roles [BE-001]', async () => {
+    // Test for hogar (usuario)
+    const household = await run.factory.household();
+    const { accessToken: hogarToken } = await run.factory.session(household);
+    const hogarMe = await request(app).get('/api/v1/yo').set('Authorization', `Bearer ${hogarToken}`);
+    expect(hogarMe.status).toBe(200);
+    expect(hogarMe.body.fechaCreacion).toBeDefined();
+    const hogarDb = (await run.pool.query<{ fecha_creacion: Date }>('select fecha_creacion from public.usuario where id_usuario = $1', [household.profileId])).rows[0]!;
+    expect(new Date(hogarMe.body.fechaCreacion).getTime()).toBe(hogarDb.fecha_creacion.getTime());
+
+    // Test for responsable (responsable_empresa)
+    const company = await run.factory.certifiedCompany();
+    const { accessToken: responsableToken } = await run.factory.session(company.manager);
+    const responsableMe = await request(app).get('/api/v1/yo').set('Authorization', `Bearer ${responsableToken}`);
+    expect(responsableMe.status).toBe(200);
+    expect(responsableMe.body.fechaCreacion).toBeDefined();
+    const responsableDb = (await run.pool.query<{ fecha_creacion: Date }>('select fecha_creacion from public.responsable_empresa where id_responsable = $1', [company.manager.profileId])).rows[0]!;
+    expect(new Date(responsableMe.body.fechaCreacion).getTime()).toBe(responsableDb.fecha_creacion.getTime());
+
+    // Test for personal
+    const staff = await run.factory.verifiedStaff(company);
+    const { accessToken: personalToken } = await run.factory.session(staff);
+    const personalMe = await request(app).get('/api/v1/yo').set('Authorization', `Bearer ${personalToken}`);
+    expect(personalMe.status).toBe(200);
+    expect(personalMe.body.fechaCreacion).toBeDefined();
+    const personalDb = (await run.pool.query<{ fecha_creacion: Date }>('select fecha_creacion from public.personal where id_personal = $1', [staff.profileId])).rows[0]!;
+    expect(new Date(personalMe.body.fechaCreacion).getTime()).toBe(personalDb.fecha_creacion.getTime());
+
+    // Test for administrador
+    const admin = await run.factory.admin('operaciones');
+    const { accessToken: adminToken } = await run.factory.session(admin);
+    const adminMe = await request(app).get('/api/v1/yo').set('Authorization', `Bearer ${adminToken}`);
+    expect(adminMe.status).toBe(200);
+    expect(adminMe.body.fechaCreacion).toBeDefined();
+    const adminDb = (await run.pool.query<{ fecha_creacion: Date }>('select fecha_creacion from public.administrador where id_administrador = $1', [admin.profileId])).rows[0]!;
+    expect(new Date(adminMe.body.fechaCreacion).getTime()).toBe(adminDb.fecha_creacion.getTime());
   }, 120_000);
 });

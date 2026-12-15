@@ -27,7 +27,7 @@ const uow = { run: <T>(work: (tx: never) => Promise<T>) => work({ type: 'transac
 const ticketDetail = (): AdminTicketDetail => ({
   ticketId: 't-1', code: 'TK-AAAAAA', type: 'cobro_incorrecto', priority: 'alta', state: ticket.state, bookingId: null, slaDue: null,
   createdAt: new Date(), updatedAt: new Date(), resolution: ticket.resolution, resolvedAt: null, messages: [], openedBy: 'hogar',
-  householdId: 'h-1', managerId: null, assignedAdminId: ticket.assigned,
+  householdId: 'h-1', managerId: null, assignedAdminId: ticket.assigned, company: null,
 });
 const incidentView = (): AdminIncident => ({
   incidentId: 'i-1', bookingId: 'r-1', bookingCode: 'PP-X', type: 'otro', description: '<b>texto</b>', state: incident!.state, createdAt: new Date(),

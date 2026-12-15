@@ -1,23 +1,30 @@
+import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import type { Express } from 'express';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../../../src/app.js';
 import { createContainer, type Container } from '../../../src/composition/container.js';
+import { FieldCipher } from '../../../src/infrastructure/db/field-cipher.js';
+import { DOCUMENT_PATH_CONTEXT } from '../../../src/infrastructure/repositories/administration/company-verifications.pg.js';
+import { STAFF_DOCUMENT_PATH_CONTEXT } from '../../../src/infrastructure/repositories/administration/staff-verifications.pg.js';
 import { ADMIN_CAPABILITIES } from '../../../src/domain/identity/authorization.js';
 import { ADMIN_LEVELS } from '../../../src/domain/identity/roles.js';
 import { nullLogger } from '../../../src/shared/log.js';
 import type { TestAccount } from '../../support/factories.js';
+import { minimalPdf, pngImage } from '../../support/files.js';
 import { startTestRun, type TestRunContext } from '../../support/test-run-context.js';
 
 /** B3 (ORDEN-CC-BACKEND-2): permisos por nivel, capacidades en GET /yo, filtros, búsqueda y orden de las listas del administrador. */
 let run: TestRunContext;
 let container: Container;
 let app: Express;
+let cipher: FieldCipher;
 
 beforeAll(async () => {
   run = await startTestRun();
   container = createContainer(run.config);
   app = createApp({ cases: container.cases, http: container.http, logger: nullLogger });
+  cipher = new FieldCipher(run.config.encryptionKey);
 }, 60_000);
 
 afterAll(async () => {
@@ -60,6 +67,35 @@ describe('B3 · permisos y capacidades', () => {
 });
 
 describe('B3 · filtros, búsqueda y orden (Anexo C)', () => {
+  it('PR-121-013 · BE-002 · totalPersonal: GET /admin/empresas trae el conteo de personal excluyendo anonimizados; una empresa con 0 personal, otra con 2+ y una con personal anonimizado [BE-002]', async () => {
+    const superadmin = await bearer(await run.factory.admin('superadmin'));
+    const companyWithStaff = await run.factory.certifiedCompany({ zone: 'Zona A' });
+    const companyWithoutStaff = await run.factory.certifiedCompany({ zone: 'Zona B' });
+
+    // Agregar 2 personas de personal a la empresa con staff
+    await run.factory.verifiedStaff(companyWithStaff);
+    await run.factory.verifiedStaff(companyWithStaff);
+
+    // Agregar personal anonimizado (correo como 'eliminado+...@poppins.invalid')
+    await run.factory.insertAnonimizedStaff(companyWithStaff);
+
+    // Verificar el listado de empresas
+    const res = await request(app).get(api('/admin/empresas')).set(superadmin).query({ limite: 50 });
+    expect(res.status).toBe(200);
+
+    // Buscar las empresas por ID
+    const companyA = res.body.elementos.find((e: { idEmpresa: string }) => e.idEmpresa === companyWithStaff.companyId);
+    const companyB = res.body.elementos.find((e: { idEmpresa: string }) => e.idEmpresa === companyWithoutStaff.companyId);
+
+    // La empresa con staff tiene 2 personas (el anonimizado no cuenta)
+    expect(companyA.totalPersonal).toBe(2);
+    expect(companyA.totalPersonal).toBeGreaterThanOrEqual(2);
+
+    // La empresa sin staff tiene 0
+    expect(companyB.totalPersonal).toBe(0);
+    expect(companyB.totalPersonal).toBeGreaterThanOrEqual(0);
+  }, 180_000);
+
   it('PB-11 · cuentas y empresas: dos filtros más orden devuelven las filas y el total exactos; un filtro u orden fuera de la lista es 400 [BE-002]', async () => {
     const superadmin = await bearer(await run.factory.admin('superadmin'));
     const a = await run.factory.certifiedCompany({ zone: 'Zona A' });
@@ -212,5 +248,103 @@ describe('B3 · filtros, búsqueda y orden (Anexo C)', () => {
     // La tabla sigue ahí y la búsqueda normal funciona.
     const normal = await request(app).get(api('/admin/empresas')).set(superadmin).query({ q: run.factory.mark.toUpperCase() });
     expect(normal.body.total).toBeGreaterThan(0);
+  }, 180_000);
+});
+
+/** BE-003 · documentos de cada envío en GET /admin/verificaciones. */
+describe('BE-003 · documentos de verificaciones', () => {
+  it('PR-121-024 · listVerifications: una empresa envía 3 documentos y personal 2; cada fila trae exactamente sus tipos [BE-003]', async () => {
+    const superadmin = await bearer(await run.factory.admin('superadmin'));
+    const company = await run.factory.certifiedCompany();
+
+    // Crear verificación de empresa con 3 documentos
+    const companyVerificationId = (await run.pool.query<{ id: string }>(
+      'insert into public.verificacion_empresa (id_empresa) values ($1) returning id_verificacion_empresa as id',
+      [company.companyId])).rows[0]!.id;
+    run.registry.addRow('public.verificacion_empresa', companyVerificationId);
+
+    // Subir documentos al storage y encriptar las rutas
+    // Tipos válidos: 'rnc', 'poliza', 'representante_legal' (de acuerdo al enum tipo_documento_verificacion)
+    const doc1Path = `empresas/${company.companyId}/rnc-${randomUUID()}.pdf`;
+    const doc2Path = `empresas/${company.companyId}/poliza-${randomUUID()}.pdf`;
+    const doc3Path = `empresas/${company.companyId}/representante-${randomUUID()}.pdf`;
+
+    await container.adapters.storage.upload('documentos-verificacion', doc1Path, minimalPdf(), 'application/pdf');
+    await container.adapters.storage.upload('documentos-verificacion', doc2Path, minimalPdf(), 'application/pdf');
+    await container.adapters.storage.upload('documentos-verificacion', doc3Path, minimalPdf(), 'application/pdf');
+
+    run.registry.addFile('documentos-verificacion', doc1Path);
+    run.registry.addFile('documentos-verificacion', doc2Path);
+    run.registry.addFile('documentos-verificacion', doc3Path);
+
+    await run.pool.query(
+      `insert into public.documento_verificacion_empresa (id_verificacion_empresa, tipo, archivo_url) values
+       ($1, 'rnc', $2),
+       ($1, 'poliza', $3),
+       ($1, 'representante_legal', $4)`,
+      [companyVerificationId, cipher.encrypt(doc1Path, DOCUMENT_PATH_CONTEXT), cipher.encrypt(doc2Path, DOCUMENT_PATH_CONTEXT), cipher.encrypt(doc3Path, DOCUMENT_PATH_CONTEXT)]);
+    run.registry.addRow('public.documento_verificacion_empresa', companyVerificationId);
+
+    // Crear personal con verificación pendiente
+    const staff = await run.factory.verifiedStaff(company);
+    await run.pool.query("update public.personal set estado_verificacion = 'pendiente' where id_personal = $1", [staff.profileId]);
+    const staffVerificationId = (await run.pool.query<{ id: string }>(
+      'insert into public.verificacion_personal (id_personal) values ($1) returning id_verificacion_personal as id',
+      [staff.profileId])).rows[0]!.id;
+    run.registry.addRow('public.verificacion_personal', staffVerificationId);
+
+    // Subir documentos de personal
+    // Tipos válidos para personal: 'cedula', 'antecedentes_penales' (de acuerdo al enum tipo_documento_verificacion)
+    const doc4Path = `empresas/${company.companyId}/personal/${randomUUID()}.png`;
+    const doc5Path = `empresas/${company.companyId}/personal/${randomUUID()}.png`;
+
+    await container.adapters.storage.upload('documentos-verificacion', doc4Path, await pngImage(), 'image/png');
+    await container.adapters.storage.upload('documentos-verificacion', doc5Path, await pngImage(), 'image/png');
+
+    run.registry.addFile('documentos-verificacion', doc4Path);
+    run.registry.addFile('documentos-verificacion', doc5Path);
+
+    await run.pool.query(
+      `insert into public.documento_verificacion_personal (id_verificacion_personal, tipo, archivo_url) values
+       ($1, 'cedula', $2),
+       ($1, 'antecedentes_penales', $3)`,
+      [staffVerificationId, cipher.encrypt(doc4Path, STAFF_DOCUMENT_PATH_CONTEXT), cipher.encrypt(doc5Path, STAFF_DOCUMENT_PATH_CONTEXT)]);
+    run.registry.addRow('public.documento_verificacion_personal', staffVerificationId);
+
+    // Obtener la lista de verificaciones
+    const res = await request(app).get(api('/admin/verificaciones')).set(superadmin).query({ idEmpresa: company.companyId, limite: 50 });
+    expect(res.status).toBe(200);
+    expect(res.body.total).toBe(2);
+
+    // Buscar la verificación de empresa
+    const companyVerif = res.body.elementos.find((e: { idVerificacion: string }) => e.idVerificacion === companyVerificationId);
+    expect(companyVerif).toBeDefined();
+    expect(companyVerif.documentos).toBeInstanceOf(Array);
+    expect(companyVerif.documentos).toHaveLength(3);
+    // El orden es alfabético: poliza < rnc < representante_legal (pero representante_legal empieza con 'r' también)
+    // Verificar usando toEqual ligeramente diferente o verificar que contiene los tipos esperados
+    const tipoEmpresaSet = new Set(companyVerif.documentos.map((d: { tipo: string }) => d.tipo));
+    expect(tipoEmpresaSet).toEqual(new Set(['poliza', 'rnc', 'representante_legal']));
+
+    // Buscar la verificación de personal
+    const staffVerif = res.body.elementos.find((e: { idVerificacion: string }) => e.idVerificacion === staffVerificationId);
+    expect(staffVerif).toBeDefined();
+    expect(staffVerif.documentos).toBeInstanceOf(Array);
+    expect(staffVerif.documentos).toHaveLength(2);
+    const tipoPersonalSet = new Set(staffVerif.documentos.map((d: { tipo: string }) => d.tipo));
+    expect(tipoPersonalSet).toEqual(new Set(['cedula', 'antecedentes_penales']));
+
+    // Verificar que no hay rutas de almacenamiento ni URLs en la respuesta
+    for (const elem of res.body.elementos) {
+      for (const doc of elem.documentos) {
+        expect(doc).not.toHaveProperty('idDocumento');
+        expect(doc).not.toHaveProperty('archivo_url');
+        expect(JSON.stringify(doc)).not.toMatch(/http/);
+      }
+    }
+    // RS-15: ni la ruta cifrada ni la real de ningún documento aparece en ninguna parte de la respuesta.
+    const body = JSON.stringify(res.body);
+    for (const p of [doc1Path, doc2Path, doc3Path, doc4Path, doc5Path]) expect(body).not.toContain(p);
+    expect(body).not.toMatch(/archivo_url|https?:/);
   }, 180_000);
 });

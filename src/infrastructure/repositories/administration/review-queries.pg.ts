@@ -16,18 +16,21 @@ const COMPANY_SELECT = `
   select e.id_empresa, e.razon_social, e.nombre_comercial, e.rnc, e.estado_operativo, e.fecha_certificacion, e.fecha_creacion,
          e.calificacion_promedio, e.total_resenas,
          coalesce((select v.estado_verificacion = 'pendiente' from public.verificacion_empresa v where v.id_empresa = e.id_empresa
-                    order by v.fecha_envio desc, v.id_verificacion_empresa desc limit 1), false) as verificacion_pendiente
+                    order by v.fecha_envio desc, v.id_verificacion_empresa desc limit 1), false) as verificacion_pendiente,
+         (select count(*)::int from public.personal p join public.zona_empresa z on z.id_zona_empresa = p.id_zona_empresa
+            where z.id_empresa = e.id_empresa and p.correo not like 'eliminado+%@poppins.invalid') as total_personal
     from public.empresa e`;
 
 interface CompanyRow {
   id_empresa: string; razon_social: string; nombre_comercial: string; rnc: string; estado_operativo: CompanyOperationalState;
   fecha_certificacion: Date | null; fecha_creacion: Date; calificacion_promedio: string; total_resenas: number; verificacion_pendiente: boolean;
+  total_personal: number;
 }
 
 const toCompany = (r: CompanyRow): AdminCompanySummary => ({
   companyId: r.id_empresa, legalName: r.razon_social, tradeName: r.nombre_comercial, rnc: r.rnc, state: r.estado_operativo,
   certifiedAt: r.fecha_certificacion, createdAt: r.fecha_creacion, pendingVerification: r.verificacion_pendiente,
-  rating: Number(r.calificacion_promedio), reviewCount: r.total_resenas,
+  rating: Number(r.calificacion_promedio), reviewCount: r.total_resenas, staffCount: r.total_personal,
 });
 
 interface VerificationRow {
@@ -123,8 +126,15 @@ export class AdminReviewQueriesPg extends PgRepository implements AdminReviewQue
     const [rows, count] = await Promise.all([
       this.query<{
         sujeto: VerificationSubject; id: string; id_sujeto: string; nombre_sujeto: string; id_empresa: string; nombre_comercial: string;
-        estado_verificacion: VerificationState; fecha_envio: Date; fecha_decision: Date | null;
-      }>(undefined, `select u.* from (${union}) u ${where} order by ${order} limit $7 offset $8`, [...params, page.limit, page.offset]),
+        estado_verificacion: VerificationState; fecha_envio: Date; fecha_decision: Date | null; tipos_documentos: string[];
+      }>(undefined, `select u.*, coalesce((
+          select array_agg(x.tipo order by x.tipo)
+            from (select d.tipo::text as tipo from public.documento_verificacion_empresa d
+                   where u.sujeto = 'empresa' and d.id_verificacion_empresa = u.id
+                  union all
+                  select d.tipo::text from public.documento_verificacion_personal d
+                   where u.sujeto = 'personal' and d.id_verificacion_personal = u.id) x), '{}') as tipos_documentos
+      from (${union}) u ${where} order by ${order} limit $7 offset $8`, [...params, page.limit, page.offset]),
       this.query<{ n: number }>(undefined, `select count(*)::int as n from (${union}) u ${where}`, params),
     ]);
     return {
@@ -132,6 +142,7 @@ export class AdminReviewQueriesPg extends PgRepository implements AdminReviewQue
       items: rows.rows.map((r) => ({
         subject: r.sujeto, verificationId: r.id, subjectId: r.id_sujeto, subjectName: r.nombre_sujeto, companyId: r.id_empresa,
         companyName: r.nombre_comercial, state: r.estado_verificacion, submittedAt: r.fecha_envio, decidedAt: r.fecha_decision,
+        documentTypes: r.tipos_documentos ?? [],
       })),
     };
   }

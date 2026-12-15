@@ -24,6 +24,7 @@ interface Row {
   estado_disponibilidad?: string;
   observaciones?: string | null;
   nivel_permiso?: string;
+  fecha_creacion: Date;
 }
 
 export class OwnProfilesPg extends PgRepository implements OwnProfiles {
@@ -35,14 +36,14 @@ export class OwnProfilesPg extends PgRepository implements OwnProfiles {
     switch (role) {
       case 'hogar': {
         const row = (await this.query<Row>(undefined,
-          `select u.id_usuario as profile_id, u.nombres, u.apellidos, u.correo, u.estado_cuenta,
+          `select u.id_usuario as profile_id, u.nombres, u.apellidos, u.correo, u.estado_cuenta, u.fecha_creacion,
                   (select t.numero from public.telefono_usuario t where t.id_usuario = u.id_usuario and t.es_principal) as telefono
              from public.usuario u where u.id_usuario = $1`, [profileId])).rows[0];
         return row ? { ...this.base(role, row), accountStatus: accountStatusFrom(role, row.estado_cuenta) } : null;
       }
       case 'responsable': {
         const row = (await this.query<Row>(undefined,
-          `select r.id_responsable as profile_id, r.nombres, r.apellidos, r.correo, r.telefono, r.estado_cuenta,
+          `select r.id_responsable as profile_id, r.nombres, r.apellidos, r.correo, r.telefono, r.estado_cuenta, r.fecha_creacion,
                   e.id_empresa as company_id, e.nombre_comercial, e.estado_operativo
              from public.responsable_empresa r join public.empresa e on e.id_empresa = r.id_empresa
             where r.id_responsable = $1`, [profileId])).rows[0];
@@ -50,7 +51,7 @@ export class OwnProfilesPg extends PgRepository implements OwnProfiles {
       }
       case 'personal': {
         const row = (await this.query<Row>(undefined,
-          `select p.id_personal as profile_id, p.nombres, p.apellidos, p.correo, p.estado_cuenta, p.estado_verificacion, p.estado_disponibilidad::text,
+          `select p.id_personal as profile_id, p.nombres, p.apellidos, p.correo, p.estado_cuenta, p.estado_verificacion, p.estado_disponibilidad::text, p.fecha_creacion,
                   (select v.observaciones from public.verificacion_personal v where v.id_personal = p.id_personal and v.estado_verificacion <> 'pendiente'
                     order by v.fecha_decision desc nulls last, v.fecha_envio desc limit 1) as observaciones,
                   e.id_empresa as company_id, e.nombre_comercial, e.estado_operativo,
@@ -70,7 +71,7 @@ export class OwnProfilesPg extends PgRepository implements OwnProfiles {
       }
       case 'administrador': {
         const row = (await this.query<Row>(undefined,
-          `select id_administrador as profile_id, nombres, apellidos, correo, null::text as telefono, nivel_permiso
+          `select id_administrador as profile_id, nombres, apellidos, correo, null::text as telefono, nivel_permiso, fecha_creacion
              from public.administrador where id_administrador = $1`, [profileId])).rows[0];
         return row ? { ...this.base(role, row), accountStatus: 'active', level: toEnum(row.nivel_permiso, ADMIN_LEVELS, 'nivel_permiso_admin') } : null;
       }
@@ -115,7 +116,7 @@ export class OwnProfilesPg extends PgRepository implements OwnProfiles {
   }
 
   private base(role: Role, row: Row) {
-    return { role, profileId: row.profile_id, firstNames: row.nombres, lastNames: row.apellidos, email: row.correo, phone: row.telefono };
+    return { role, profileId: row.profile_id, firstNames: row.nombres, lastNames: row.apellidos, email: row.correo, phone: row.telefono, createdAt: row.fecha_creacion };
   }
 
   private company(row: Row) {

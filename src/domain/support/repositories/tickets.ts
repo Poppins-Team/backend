@@ -129,6 +129,8 @@ export interface AdminTicketSummary extends TicketSummary {
   /** Quién lo abrió. */
   openedBy: 'hogar' | 'empresa';
   assignedAdminId: string | null;
+  /** Empresa relacionada: la del responsable o de la reserva (o null si no hay empresa). */
+  company: { companyId: string; tradeName: string } | null;
 }
 
 export interface AdminTicketDetail extends TicketDetail {
@@ -136,6 +138,8 @@ export interface AdminTicketDetail extends TicketDetail {
   householdId: string | null;
   managerId: string | null;
   assignedAdminId: string | null;
+  /** Empresa relacionada: la del responsable o de la reserva (o null si no hay empresa). */
+  company: { companyId: string; tradeName: string } | null;
 }
 
 /**

@@ -124,4 +124,62 @@ describe('soporte y moderación contra Supabase real', () => {
     expect(resolved.body).toMatchObject({ idIncidencia: incidentId, estado: 'resuelta', fechaResolucion: expect.any(String), personal: { idPersonal: booking.staffProfileId } });
     expect(await auditActions(support.profileId, incidentId)).toEqual(['cambiar_estado_incidencia']);
   }, 180_000);
+
+  it('PR-121-034 · la empresa del ticket sale del responsable o de la reserva (null sin ninguna) y coincide con el filtro idEmpresa [BE-004]', async () => {
+    const support = await run.factory.admin('soporte');
+    const h = await bearer(support);
+    const household = await run.factory.household();
+    const company = await run.factory.certifiedCompany();
+    const booking = await run.factory.booking('confirmada', { household, company });
+
+    // (a) Ticket de un responsable → trae su empresa
+    const openedByManager = await request(app).post(api('/admin/tickets')).set(h).send({
+      tipo: 'otro', prioridad: 'baja', asunto: 'Consulta', mensaje: 'Pregunta del responsable',
+      idResponsable: company.manager.profileId, motivo: 'PR-121-034: ticket de responsable',
+    });
+    expect(openedByManager.status).toBe(201);
+    const managerTicketId = openedByManager.body.idTicket;
+    run.registry.addRow('public.ticket_soporte', managerTicketId);
+    expect(openedByManager.body.empresa).toMatchObject({
+      idEmpresa: company.companyId,
+      nombreComercial: expect.any(String),
+    });
+
+    // (b) Ticket de un hogar con una reserva de la empresa X → trae X
+    const openedByHousehold = await request(app).post(api('/admin/tickets')).set(h).send({
+      tipo: 'cobro_incorrecto', prioridad: 'alta', asunto: 'Cobro', mensaje: 'Doblado',
+      idUsuario: household.profileId, idReserva: booking.bookingId, motivo: 'PR-121-034: ticket con reserva',
+    });
+    expect(openedByHousehold.status).toBe(201);
+    const householdTicketWithBookingId = openedByHousehold.body.idTicket;
+    run.registry.addRow('public.ticket_soporte', householdTicketWithBookingId);
+    expect(openedByHousehold.body.empresa).toMatchObject({
+      idEmpresa: company.companyId,
+      nombreComercial: expect.any(String),
+    });
+
+    // (c) Ticket de un hogar sin reserva → null
+    const openedByHouseholdSimple = await request(app).post(api('/admin/tickets')).set(h).send({
+      tipo: 'calidad', prioridad: 'media', asunto: 'Consulta', mensaje: 'Pregunta',
+      idUsuario: household.profileId, motivo: 'PR-121-034: ticket sin reserva',
+    });
+    expect(openedByHouseholdSimple.status).toBe(201);
+    const householdTicketNoBookingId = openedByHouseholdSimple.body.idTicket;
+    run.registry.addRow('public.ticket_soporte', householdTicketNoBookingId);
+    expect(openedByHouseholdSimple.body.empresa).toBe(null);
+
+    // (d) GET /admin/tickets?idEmpresa=<X> incluye exactamente los tickets cuyo campo empresa es X
+    const list = await request(app).get(api('/admin/tickets')).set(h).query({ idEmpresa: company.companyId });
+    expect(list.status).toBe(200);
+    const ids = list.body.elementos.map((t: { idTicket: string }) => t.idTicket);
+    expect(ids).toEqual(expect.arrayContaining([managerTicketId, householdTicketWithBookingId]));
+    expect(ids).not.toContain(householdTicketNoBookingId);
+    // Todo lo que devuelve el filtro trae esa misma empresa en `empresa` (el filtro y el campo usan la misma regla).
+    for (const t of list.body.elementos as Array<{ empresa: { idEmpresa: string } | null }>) expect(t.empresa?.idEmpresa).toBe(company.companyId);
+    // La lista (sin filtro) trae el mismo dato para el ticket sin empresa.
+    const all = await request(app).get(api('/admin/tickets')).set(h).query({ codigo: openedByHouseholdSimple.body.codigo });
+    expect(all.status).toBe(200);
+    expect(all.body.elementos).toHaveLength(1);
+    expect(all.body.elementos[0]).toMatchObject({ idTicket: householdTicketNoBookingId, empresa: null });
+  }, 240_000);
 });

@@ -18,15 +18,7 @@ const paging = (q: { pagina?: number | undefined; limite?: number | undefined })
   ...(q.pagina !== undefined ? { page: q.pagina } : {}), ...(q.limite !== undefined ? { limit: q.limite } : {}),
 });
 
-const toTicketSummary = (t: AdminTicketSummary) => ({
-  idTicket: t.ticketId, codigo: t.code, tipo: t.type, prioridad: t.priority, estado: t.state, idReserva: t.bookingId, slaVencimiento: iso(t.slaDue),
-  fechaCreacion: t.createdAt.toISOString(), fechaActualizacion: t.updatedAt.toISOString(), abiertoPor: t.openedBy, idAdministradorAsignado: t.assignedAdminId,
-});
 const toMessage = (m: TicketMessage) => ({ idMensaje: m.messageId, autor: m.author, contenido: m.content, fecha: m.createdAt.toISOString() });
-const toTicket = (t: AdminTicketDetail) => ({
-  ...toTicketSummary(t), idUsuario: t.householdId, idResponsable: t.managerId, resolucion: t.resolution, fechaResolucion: iso(t.resolvedAt),
-  mensajes: t.messages.map(toMessage),
-});
 const toReview = (r: ReviewView) => ({
   idResena: r.reviewId, idReserva: r.bookingId, idEmpresa: r.companyId, empresa: r.companyName, calificacion: r.rating, comentario: r.comment,
   etiquetas: r.tags, estadoModeracion: r.moderation, fechaCreacion: r.createdAt.toISOString(),
@@ -36,6 +28,16 @@ const toIncident = (i: AdminIncident) => ({
   idIncidencia: i.incidentId, idReserva: i.bookingId, codigoReserva: i.bookingCode, tipo: i.type, descripcion: i.description, estado: i.state,
   fechaCreacion: i.createdAt.toISOString(), fechaResolucion: iso(i.resolvedAt),
   personal: { idPersonal: i.staffId, nombre: i.staffName }, empresa: { idEmpresa: i.companyId, nombreComercial: i.companyName },
+});
+
+const toTicketSummary = (t: AdminTicketSummary) => ({
+  idTicket: t.ticketId, codigo: t.code, tipo: t.type, prioridad: t.priority, estado: t.state, idReserva: t.bookingId, slaVencimiento: iso(t.slaDue),
+  fechaCreacion: t.createdAt.toISOString(), fechaActualizacion: t.updatedAt.toISOString(), abiertoPor: t.openedBy, idAdministradorAsignado: t.assignedAdminId,
+  empresa: t.company ? { idEmpresa: t.company.companyId, nombreComercial: t.company.tradeName } : null,
+});
+const toTicket = (t: AdminTicketDetail) => ({
+  ...toTicketSummary(t), idUsuario: t.householdId, idResponsable: t.managerId, resolucion: t.resolution, fechaResolucion: iso(t.resolvedAt),
+  mensajes: t.messages.map(toMessage),
 });
 
 type Support = (svc: AdminSupportService) => RequestHandler;
