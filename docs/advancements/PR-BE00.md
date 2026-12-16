@@ -73,6 +73,23 @@ Sin migraciones: ningún requerimiento pidió tablas, columnas ni índices.
 - Los 87 títulos que no seguían la convención se renombraron en un commit aparte (solo títulos). Los bloques de BACKEND-2 y BACKEND-3 quedan en los cps 130 a 149.
 - Antes de esta rama, la línea base tenía solo Q1 en rojo por los títulos sin convención y PR-13-017.
 
+## Rendimiento de las listas (§8.5)
+
+Medido contra la **base local** (el script aborta si el host no es `127.0.0.1` o `localhost`), con `dev` (6803231) en un worktree temporal frente a esta rama, en el mismo proceso y alternando las peticiones para que la máquina afecte a los dos por igual. Datos sembrados: 22 empresas con 3 personas cada una, 20 envíos de empresa (3 documentos) y 20 de personal (2), 20 tickets (6 de hogares con reserva) y 60 entradas de bitácora. Cada lista con `limite=20`, 6 peticiones de calentamiento y 40 medidas, superadmin con aal2. Se hicieron dos corridas; en la primera, la página de la bitácora tenía un solo tipo de entidad, y en la segunda mezcla dos, que es el caso representativo.
+
+| Lista | Consultas por petición, antes → después | Mediana (ms), antes → después | p95 (ms), antes → después |
+|---|---|---|---|
+| BE-002 `GET /admin/empresas` | 3 → 3 | 10.8 → 10.9 · 10.1 → 10.8 | 13.7 → 12.7 · 12.7 → 12.8 |
+| BE-003 `GET /admin/verificaciones` | 3 → 3 | 10.6 → 10.9 · 11.9 → 12.5 | 12.6 → 13.6 · 16.1 → 14.1 |
+| BE-004 `GET /admin/tickets` | 3 → 3 | 11.4 → 11.9 · 10.6 → 11.1 | 13.1 → 15.3 · 12.7 → 13.1 |
+| BE-016 `GET /admin/bitacora` | 3 → 4 (un tipo de entidad) · 3 → 5 (dos tipos) | 11.4 → 12.4 · 10.8 → 12.6 | 12.8 → 15.1 · 12.8 → 14.8 |
+
+(En cada celda con dos valores, el primero es la corrida 1 y el segundo la corrida 2. Las consultas incluyen las fijas de la petición, como la sesión.)
+
+- **BE-002, BE-003 y BE-004:** misma cantidad de consultas y diferencia de unos 0.5 ms en la mediana, dentro del ruido de la medición. Siguen siendo una sola consulta por página, sin N+1.
+- **BE-016:** suma una consulta por cada tipo de entidad presente en la página (se lanzan en paralelo, no una por entrada), como pide la orden. Con la página mezclada, la mediana pasa de 10.8 a 12.6 ms (+1.8 ms). En una base remota cada consulta en paralelo costaría aproximadamente un viaje de ida y vuelta más (la prueba de carga estima ~65 ms hasta ca-central-1), así que es la lista con diferencia medible. El máximo con las nueve entidades que reconoce la etiqueta son nueve consultas por id, todas por clave primaria.
+- Con la base local no se mide la latencia de red; si Randy quiere ese número, hay que repetirlo contra el entorno de pruebas remoto no principal.
+
 ## Hallazgos
 
 - **Prueba de carga (previo a BE00):** el montaje de `tests/load` creaba 10 cupos de 2 h con inicios separados 1 h para la misma empresa; desde M-018 (`ex_cupo_sin_solape`) la base los rechaza y las tres pruebas PR-82 quedaban omitidas (P1, P2, RNF-01 y RD-03 sin prueba). Se corrigió el montaje (e151f37).
@@ -87,4 +104,4 @@ Sin migraciones: ningún requerimiento pidió tablas, columnas ni índices.
 5. **BE-009 y BE-010:** un `q` formado solo por `%` es 400 (se trata como texto literal y no coincide con nada útil).
 6. **BE-016:** decisiones de privacidad de la etiqueta de la bitácora (registros anonimizados o borrados no muestran datos personales).
 7. **BE-010:** las etiquetas legibles de los tipos de ticket se tomaron del prototipo.
-8. **Rendimiento (§8.5):** la orden pide medir los tiempos de las listas BE-002, BE-003, BE-004 y BE-016 antes y después. Todas se resuelven en una sola consulta por página, sin N+1, pero **los tiempos antes y después no se midieron** todavía.
+8. **BE-016:** ¿se acepta el costo de una consulta más por tipo de entidad en la bitácora (ver "Rendimiento de las listas")?
