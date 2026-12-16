@@ -28,14 +28,17 @@ export class NotificationsPg extends PgRepository implements Notifications {
     await this.query(undefined, 'update public.notificacion set estado_envio = $2 where id_notificacion = $1', [notificationId, state]);
   }
 
-  async listFor(recipient: Recipient, page: { limit: number; offset: number }): Promise<{ items: NotificationRecord[]; total: number; unread: number }> {
+  async listFor(recipient: Recipient, page: { limit: number; offset: number; read?: boolean }): Promise<{ items: NotificationRecord[]; total: number; unread: number }> {
     const column = COLUMN[recipient.type];
     const [rows, count] = await Promise.all([
       this.query<{ id_notificacion: string; tipo_evento: NotificationKind; mensaje: string; leido: boolean; estado_envio: string | null; fecha_creacion: Date }>(undefined,
         `select id_notificacion, tipo_evento, mensaje, leido, estado_envio, fecha_creacion from public.notificacion
-          where ${column} = $1 order by leido, fecha_creacion desc, id_notificacion limit $2 offset $3`, [recipient.id, page.limit, page.offset]),
+          where ${column} = $1 and ($4::boolean is null or leido = $4::boolean)
+          order by leido, fecha_creacion desc, id_notificacion limit $2 offset $3`, [recipient.id, page.limit, page.offset, page.read ?? null]),
+      // `n` respeta el filtro; `sin_leer` cuenta todas las no leídas de la cuenta.
       this.query<{ n: number; sin_leer: number }>(undefined,
-        `select count(*)::int as n, count(*) filter (where not leido)::int as sin_leer from public.notificacion where ${column} = $1`, [recipient.id]),
+        `select count(*) filter (where $2::boolean is null or leido = $2::boolean)::int as n, count(*) filter (where not leido)::int as sin_leer
+           from public.notificacion where ${column} = $1`, [recipient.id, page.read ?? null]),
     ]);
     return {
       total: count.rows[0]?.n ?? 0, unread: count.rows[0]?.sin_leer ?? 0,

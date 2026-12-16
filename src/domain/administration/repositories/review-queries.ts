@@ -16,6 +16,7 @@ export interface AdminCompanySummary {
   pendingVerification: boolean;
   rating: number;
   reviewCount: number;
+  staffCount: number;
 }
 
 /** Un documento de un envío: solo su id y su tipo (la ruta se pide aparte con URL firmada y bitácora, RS-15/16). */
@@ -57,6 +58,8 @@ export interface AdminVerificationSummary {
   state: VerificationState;
   submittedAt: Date;
   decidedAt: Date | null;
+  /** Tipos de documentos del envío (BACKEND-3 BE-003). */
+  documentTypes: string[];
 }
 
 export interface AdminStaffVerificationDetail {

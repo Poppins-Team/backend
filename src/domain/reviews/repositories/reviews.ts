@@ -54,7 +54,7 @@ export interface AdminReviewFilter extends DateRange {
 /** Moderación de reseñas por soporte (módulo reviews, mandato **LE**, CP6.4). */
 export interface ReviewModeration {
   /** Soporte (CP6.4): reseñas por estado de moderación. */
-  listForAdmin(filter: AdminReviewFilter, page: { limit: number; offset: number }): Promise<{ items: ReviewView[]; total: number }>;
+  listForAdmin(filter: AdminReviewFilter, page: { limit: number; offset: number }): Promise<{ items: ReviewView[]; total: number; summary: { average: number | null } }>;
   getForAdmin(reviewId: string, tx?: Transaction): Promise<ReviewView | null>;
   /** Fija la moderación (`visible` u `oculta`); el trigger recalcula la reputación (M-004). False si no existe. */
   moderate(reviewId: string, state: 'visible' | 'oculta', tx: Transaction): Promise<boolean>;

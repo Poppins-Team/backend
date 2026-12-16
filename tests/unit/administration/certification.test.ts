@@ -154,7 +154,7 @@ describe('certificación y verificación', () => {
     expect(audits[1]!.detail).toEqual({ motivo: 'Quejas' });
   });
 
-  it('PB-15 · suspender con reservas activas: sin política → 409 company_has_active_bookings con la lista y nada cambia; mantener guarda la política; cancelar cancela solo las confirmadas y deja la cuenta en la bitácora [DEC-04]', async () => {
+  it('PR-134-006 · PB-15 · suspender con reservas activas: sin política → 409 company_has_active_bookings con la lista y nada cambia; mantener guarda la política; cancelar cancela solo las confirmadas y deja la cuenta en la bitácora [DEC-04]', async () => {
     const booking = (bookingId: string, state: 'confirmada' | 'en_camino' | 'en_ejecucion'): ActiveBooking & { companyId: string } =>
       ({ companyId: 'e-cert', bookingId, code: `PP-${bookingId}`, state, startsAt: new Date('2026-12-10T14:00:00Z'), createdAt: new Date('2026-12-01T10:00:00Z'), staffId: null });
     activeBookings = [booking('1', 'confirmada'), booking('2', 'en_camino'), booking('3', 'en_ejecucion')];

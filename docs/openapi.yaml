@@ -5865,6 +5865,81 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+  /admin/reembolsos/{id}/reintentar:
+    post:
+      summary: Reintentar un reembolso agotado; lo vuelve a encolar con estado en_cola. El eventId es el id del evento en la outbox (el mismo que devuelve GET /admin/reembolsos/pendientes). Superadmin y finanzas; aal2 (superadmin y finanzas; aal2)
+      tags:
+        - admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MotivoAdministrador"
+            example:
+              motivo: Error temporal de la pasarela al procesar el reembolso
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "202":
+          description: Reembolso reintentado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReembolsoEnCola"
+        "400":
+          description: Datos inválidos o sin motivo (5 a 500 caracteres)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Nivel no permitido o sesión sin aal2
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Reembolso pendiente no encontrado (refund_not_found)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: "El reembolso no está agotado: ya está en cola o se procesó (refund_not_exhausted)"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /admin/reembolsos/pendientes:
     get:
       summary: Reembolsos que el worker aún no pudo procesar ante la pasarela (superadmin y finanzas; aal2)
@@ -9767,6 +9842,23 @@ paths:
             enum:
               - por_liquidar
               - liquidada
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+            minLength: 2
+            maxLength: 100
+        - name: desde
+          in: query
+          required: false
+          schema:
+            description: Desde esta fecha (incluida)
+        - name: hasta
+          in: query
+          required: false
+          schema:
+            description: Hasta esta fecha (excluida)
         - name: pagina
           in: query
           required: false
@@ -10791,6 +10883,32 @@ paths:
           schema:
             type: string
             pattern: ^[A-Za-z0-9._-]{8,64}$
+        - name: calificacion
+          in: query
+          required: false
+          schema:
+            maxItems: 5
+            type: array
+            items:
+              type: integer
+              minimum: 1
+              maximum: 5
+        - name: orden
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - fecha
+              - calificacion
+        - name: direccion
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - asc
+              - desc
         - name: pagina
           in: query
           required: false
@@ -10933,7 +11051,7 @@ paths:
                 $ref: "#/components/schemas/Error"
   /empresa/reservas:
     get:
-      summary: "Reservas de la empresa: confirmadas y posteriores (nunca agendadas; sin aceptar ni rechazar)"
+      summary: "Reservas de la empresa: agendadas (solo consulta, BE-008), confirmadas y posteriores (sin aceptar ni rechazar)"
       tags:
         - empresa
       parameters:
@@ -10947,9 +11065,10 @@ paths:
           in: query
           required: false
           schema:
-            description: "Nunca agendada: esas aún no tienen pago"
+            description: "BE-008: agendada (aún sin pago) es solo de consulta; sin filtro, la lista la incluye"
             type: string
             enum:
+              - agendada
               - confirmada
               - en_camino
               - en_ejecucion
@@ -11010,6 +11129,15 @@ paths:
             type: integer
             minimum: 1
             maximum: 50
+        - name: sinPersonal
+          in: query
+          required: false
+          schema:
+            description: "true: solo las reservas sin personal asignado; false: solo las asignadas"
+            type: string
+            enum:
+              - "true"
+              - "false"
       responses:
         "200":
           description: Página de reservas
@@ -11914,7 +12042,7 @@ paths:
                 $ref: "#/components/schemas/Error"
   /empresa/tickets:
     get:
-      summary: "Tickets de la empresa: los propios y los de sus reservas"
+      summary: "Tickets de la empresa: los propios y los de sus reservas (filtros: estado y búsqueda por código o tipo)"
       tags:
         - empresa
       parameters:
@@ -11924,6 +12052,24 @@ paths:
           schema:
             type: string
             pattern: ^[A-Za-z0-9._-]{8,64}$
+        - name: estado
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - abierto
+              - en_proceso
+              - respondido
+              - resuelto
+        - name: q
+          in: query
+          required: false
+          schema:
+            description: Código del ticket o nombre del tipo (texto literal, sin mayúsculas ni tildes)
+            type: string
+            minLength: 1
+            maxLength: 100
         - name: pagina
           in: query
           required: false
@@ -15516,6 +15662,15 @@ paths:
             type: integer
             minimum: 1
             maximum: 50
+        - name: leida
+          in: query
+          required: false
+          schema:
+            description: "true: solo las leídas; false: solo las no leídas; sin él, todas"
+            type: string
+            enum:
+              - "true"
+              - "false"
       responses:
         "200":
           description: Página de notificaciones
@@ -19404,6 +19559,10 @@ components:
           type: integer
           minimum: -9007199254740991
           maximum: 9007199254740991
+        totalPersonal:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
         correoEmpresarial:
           type: string
         telefono:
@@ -19461,10 +19620,6 @@ components:
               - correo
               - estado
             additionalProperties: false
-        totalPersonal:
-          type: integer
-          minimum: -9007199254740991
-          maximum: 9007199254740991
         verificaciones:
           type: array
           items:
@@ -19540,6 +19695,7 @@ components:
         - verificacionPendiente
         - calificacionPromedio
         - totalResenas
+        - totalPersonal
         - correoEmpresarial
         - telefono
         - direccionFiscal
@@ -19547,7 +19703,6 @@ components:
         - tasaComision
         - zonas
         - responsables
-        - totalPersonal
         - verificaciones
       additionalProperties: false
     EmpresaCreada:
@@ -21747,6 +21902,10 @@ components:
                     format: uuid
                     pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
                   - type: "null"
+              etiqueta:
+                type:
+                  - string
+                  - "null"
               fecha:
                 type: string
                 description: Fecha ISO 8601
@@ -21772,6 +21931,7 @@ components:
               - accion
               - entidad
               - idEntidad
+              - etiqueta
               - fecha
               - valorAnterior
               - valorNuevo
@@ -21978,6 +22138,10 @@ components:
                 type: integer
                 minimum: -9007199254740991
                 maximum: 9007199254740991
+              totalPersonal:
+                type: integer
+                minimum: 0
+                maximum: 9007199254740991
             required:
               - idEmpresa
               - razonSocial
@@ -21989,6 +22153,7 @@ components:
               - verificacionPendiente
               - calificacionPromedio
               - totalResenas
+              - totalPersonal
             additionalProperties: false
         pagina:
           type: integer
@@ -22322,11 +22487,42 @@ components:
           type: integer
           minimum: -9007199254740991
           maximum: 9007199254740991
+        resumen:
+          type: object
+          properties:
+            brutoCentavos:
+              type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+            comisionCentavos:
+              type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+            netoCentavos:
+              type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+            reembolsadoCentavos:
+              type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+            cantidad:
+              type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+          required:
+            - brutoCentavos
+            - comisionCentavos
+            - netoCentavos
+            - reembolsadoCentavos
+            - cantidad
+          additionalProperties: false
       required:
         - elementos
         - pagina
         - limite
         - total
+        - resumen
       additionalProperties: false
     PaginaPagosEmpresa:
       type: object
@@ -22396,6 +22592,16 @@ components:
               - fechaLiquidacion
               - fechaTransaccion
             additionalProperties: false
+        resumen:
+          type: object
+          properties:
+            netoPorLiquidarCentavos:
+              type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+          required:
+            - netoPorLiquidarCentavos
+          additionalProperties: false
         pagina:
           type: integer
           minimum: -9007199254740991
@@ -22410,6 +22616,7 @@ components:
           maximum: 9007199254740991
       required:
         - elementos
+        - resumen
         - pagina
         - limite
         - total
@@ -22582,11 +22789,27 @@ components:
           type: integer
           minimum: -9007199254740991
           maximum: 9007199254740991
+        resumen:
+          type: object
+          properties:
+            promedio:
+              type:
+                - number
+                - "null"
+            total:
+              type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+          required:
+            - promedio
+            - total
+          additionalProperties: false
       required:
         - elementos
         - pagina
         - limite
         - total
+        - resumen
       additionalProperties: false
     PaginaResenasEmpresa:
       type: object
@@ -22637,6 +22860,50 @@ components:
               - estadoModeracion
               - fecha
             additionalProperties: false
+        resumen:
+          type: object
+          properties:
+            promedio:
+              type: number
+            total:
+              type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+            porEstrellas:
+              type: object
+              properties:
+                "1":
+                  type: integer
+                  minimum: -9007199254740991
+                  maximum: 9007199254740991
+                "2":
+                  type: integer
+                  minimum: -9007199254740991
+                  maximum: 9007199254740991
+                "3":
+                  type: integer
+                  minimum: -9007199254740991
+                  maximum: 9007199254740991
+                "4":
+                  type: integer
+                  minimum: -9007199254740991
+                  maximum: 9007199254740991
+                "5":
+                  type: integer
+                  minimum: -9007199254740991
+                  maximum: 9007199254740991
+              required:
+                - "1"
+                - "2"
+                - "3"
+                - "4"
+                - "5"
+              additionalProperties: false
+          required:
+            - promedio
+            - total
+            - porEstrellas
+          additionalProperties: false
         pagina:
           type: integer
           minimum: -9007199254740991
@@ -22651,6 +22918,7 @@ components:
           maximum: 9007199254740991
       required:
         - elementos
+        - resumen
         - pagina
         - limite
         - total
@@ -22865,6 +23133,7 @@ components:
               estado:
                 type: string
                 enum:
+                  - agendada
                   - confirmada
                   - en_camino
                   - en_ejecucion
@@ -23049,6 +23318,21 @@ components:
                     format: uuid
                     pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
                   - type: "null"
+              empresa:
+                anyOf:
+                  - type: object
+                    properties:
+                      idEmpresa:
+                        type: string
+                        format: uuid
+                        pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                      nombreComercial:
+                        type: string
+                    required:
+                      - idEmpresa
+                      - nombreComercial
+                    additionalProperties: false
+                  - type: "null"
             required:
               - idTicket
               - codigo
@@ -23061,6 +23345,7 @@ components:
               - fechaActualizacion
               - abiertoPor
               - idAdministradorAsignado
+              - empresa
             additionalProperties: false
         pagina:
           type: integer
@@ -23123,6 +23408,16 @@ components:
                   - type: string
                     description: Fecha ISO 8601
                   - type: "null"
+              documentos:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    tipo:
+                      type: string
+                  required:
+                    - tipo
+                  additionalProperties: false
             required:
               - tipo
               - idVerificacion
@@ -23133,6 +23428,7 @@ components:
               - estado
               - fechaEnvio
               - fechaDecision
+              - documentos
             additionalProperties: false
         pagina:
           type: integer
@@ -23532,6 +23828,11 @@ components:
           type:
             - string
             - "null"
+        fechaCreacion:
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+          description: Fecha de alta de la cuenta ("Miembro desde")
         estadoCuenta:
           type: string
           enum:
@@ -23602,6 +23903,7 @@ components:
         - apellidos
         - correo
         - telefono
+        - fechaCreacion
         - estadoCuenta
       additionalProperties: false
     Personal:
@@ -23978,6 +24280,15 @@ components:
       required:
         - montoCentavos
         - motivo
+      additionalProperties: false
+    ReembolsoEnCola:
+      type: object
+      properties:
+        estado:
+          type: string
+          const: en_cola
+      required:
+        - estado
       additionalProperties: false
     RegistrarDispositivo:
       type: object
@@ -26200,6 +26511,7 @@ components:
         estado:
           type: string
           enum:
+            - agendada
             - confirmada
             - en_camino
             - en_ejecucion
@@ -26305,6 +26617,7 @@ components:
               maximum: 9007199254740991
             - type: "null"
         notas:
+          description: "BE-008: null mientras la reserva esté agendada"
           type:
             - string
             - "null"
@@ -26379,6 +26692,7 @@ components:
                 - reembolsadoCentavos
               additionalProperties: false
             - type: "null"
+          description: "BE-008: null mientras la reserva esté agendada"
         fechaAsignacion:
           anyOf:
             - type: string
@@ -26401,6 +26715,21 @@ components:
               description: Fecha ISO 8601
             - type: "null"
           description: Hora en que el personal confirmó el inicio de la limpieza
+        fechaCreacion:
+          type: string
+          description: Fecha de creación de la reserva
+        fechaEnCamino:
+          anyOf:
+            - type: string
+              description: Fecha ISO 8601
+            - type: "null"
+          description: Fecha del hito en_camino más reciente (si hubo reasignación)
+        horaFin:
+          anyOf:
+            - type: string
+              description: Fecha ISO 8601
+            - type: "null"
+          description: Hora de finalización real del servicio
         motivoCancelacion:
           type:
             - string
@@ -26444,6 +26773,9 @@ components:
         - fechaConfirmacionRecepcion
         - horaLlegada
         - horaInicio
+        - fechaCreacion
+        - fechaEnCamino
+        - horaFin
         - motivoCancelacion
         - personalSugerido
       additionalProperties: false
@@ -26801,11 +27133,25 @@ components:
             - "null"
         activo:
           type: boolean
+        precioReferencialCentavos:
+          anyOf:
+            - type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+            - type: "null"
+        duracionReferencialMinutos:
+          anyOf:
+            - type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+            - type: "null"
       required:
         - idCategoria
         - nombre
         - precioCentavos
         - duracionMinutos
+        - precioReferencialCentavos
+        - duracionReferencialMinutos
       additionalProperties: false
     ServiciosAdicionales:
       type: object
@@ -27062,6 +27408,21 @@ components:
               format: uuid
               pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
             - type: "null"
+        empresa:
+          anyOf:
+            - type: object
+              properties:
+                idEmpresa:
+                  type: string
+                  format: uuid
+                  pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                nombreComercial:
+                  type: string
+              required:
+                - idEmpresa
+                - nombreComercial
+              additionalProperties: false
+            - type: "null"
         idUsuario:
           anyOf:
             - type: string
@@ -27099,6 +27460,7 @@ components:
         - fechaActualizacion
         - abiertoPor
         - idAdministradorAsignado
+        - empresa
         - idUsuario
         - idResponsable
         - resolucion

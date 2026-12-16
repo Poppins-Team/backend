@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createSlaNotices } from '../../../src/application/support/sla-notices.js';
 
 describe('aviso de SLA por vencer (DEC-07)', () => {
-  it('PB-19 · avisa una sola vez por ticket y en la misma transacción que la marca', async () => {
+  it('PR-134-012 · PB-19 · avisa una sola vez por ticket y en la misma transacción que la marca [B4]', async () => {
     const warned = new Set<string>();
     const events: string[] = [];
     const now = new Date('2026-12-10T10:00:00Z');

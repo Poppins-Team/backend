@@ -21,8 +21,11 @@ export interface NotificationRecord {
 export interface Notifications {
   insert(n: { recipient: Recipient; event: NotificationKind; message: string }): Promise<string>;
   setDeliveryState(notificationId: string, state: string): Promise<void>;
-  /** Las del destinatario, las no leídas primero y después las más recientes. */
-  listFor(recipient: Recipient, page: { limit: number; offset: number }): Promise<{ items: NotificationRecord[]; total: number; unread: number }>;
+  /**
+   * Las del destinatario, las no leídas primero y después las más recientes. `read` filtra la página y `total`;
+   * `unread` cuenta siempre todas las no leídas de la cuenta, sin importar el filtro.
+   */
+  listFor(recipient: Recipient, page: { limit: number; offset: number; read?: boolean }): Promise<{ items: NotificationRecord[]; total: number; unread: number }>;
   /** False si no existe o es de otro destinatario. */
   markRead(recipient: Recipient, notificationId: string): Promise<boolean>;
   markAllRead(recipient: Recipient): Promise<number>;

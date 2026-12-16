@@ -15,7 +15,7 @@ export function createNotificationService(deps: { notifications: Notifications }
   return {
     async list(actor, q) {
       const page = normalizePagination({ ...(q.page !== undefined ? { page: q.page } : {}), ...(q.limit !== undefined ? { limit: q.limit } : {}) });
-      const r = await deps.notifications.listFor(recipientOf(actor), { limit: page.limit, offset: page.offset });
+      const r = await deps.notifications.listFor(recipientOf(actor), { limit: page.limit, offset: page.offset, ...(q.read !== undefined ? { read: q.read } : {}) });
       return { ...r, page: page.page, limit: page.limit };
     },
 

@@ -39,7 +39,7 @@ const netOf = async (paymentId: string) =>
   Math.round(Number((await run.pool.query<{ monto_neto: string }>('select monto_neto from public.pago where id_pago = $1', [paymentId])).rows[0]!.monto_neto) * 100);
 
 describe('BACKEND-3 · G8 ajustes de dinero', () => {
-  it('PB-49 · cargo y abono entran en la siguiente liquidación de la empresa; el anulado no; uno liquidado no se anula; la conciliación y el reporte los muestran aparte [BACKEND-3 G8]', async () => {
+  it('PR-148-001 · PB-49 · cargo y abono entran en la siguiente liquidación de la empresa; el anulado no; uno liquidado no se anula; la conciliación y el reporte los muestran aparte [BACKEND-3 G8]', async () => {
     const financeAccount = await run.factory.admin('finanzas');
     const finance = await bearer(financeAccount);
     const company = await run.factory.certifiedCompany();
@@ -136,7 +136,7 @@ describe('BACKEND-3 · G8 ajustes de dinero', () => {
     expect(next.body).toMatchObject({ liquidados: 1, ajustes: [] });
   }, 240_000);
 
-  it('G9 · consulta 11: idsEmpresa liquida los ajustes de una empresa sin pagos; un total negativo se devuelve tal cual; sin idsPago ni idsEmpresa → 400; empresa inexistente → 404 [BACKEND-3 G9]', async () => {
+  it('PR-148-002 · G9 · consulta 11: idsEmpresa liquida los ajustes de una empresa sin pagos; un total negativo se devuelve tal cual; sin idsPago ni idsEmpresa → 400; empresa inexistente → 404 [BACKEND-3 G9]', async () => {
     const finance = await bearer(await run.factory.admin('finanzas'));
     const company = await run.factory.certifiedCompany();
     const created = await request(app).post(api('/admin/ajustes')).set(finance)
@@ -158,7 +158,7 @@ describe('BACKEND-3 · G8 ajustes de dinero', () => {
     expect([missing.status, missing.body.error.codigo]).toEqual([404, 'company_not_found']);
   }, 120_000);
 
-  it('PB-49 · una empresa con ajustes no se borra: has_history con ajuste_financiero [BACKEND-3 §3.6, G8]', async () => {
+  it('PR-148-003 · PB-49 · una empresa con ajustes no se borra: has_history con ajuste_financiero [BACKEND-3 §3.6, G8]', async () => {
     const company = await run.factory.certifiedCompany();
     const superadmin = await bearer(await run.factory.admin('superadmin'));
     const created = await request(app).post(api('/admin/ajustes')).set(superadmin)

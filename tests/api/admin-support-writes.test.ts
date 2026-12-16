@@ -37,7 +37,7 @@ function app() {
 const token = (name: string) => `Bearer ${[...BATTERY_ACTORS, ADMIN_AAL1].find((a) => a.name === name)!.token}`;
 
 describe('PB-48 · escrituras de soporte con motivo', () => {
-  it('PB-48 · moderar una reseña sin motivo → 400 (campo motivo); con motivo, el caso de uso recibe el estado y el motivo [BACKEND-3 G7.4, §3.4]', async () => {
+  it('PR-113-004 · PB-48 · moderar una reseña sin motivo → 400 (campo motivo); con motivo, el caso de uso recibe el estado y el motivo [BACKEND-3 G7.4, §3.4]', async () => {
     const { app: a, calls } = app();
     const support = token('administrador-soporte');
     const missing = await request(a).post(`/api/v1/admin/resenas/${REVIEW}/moderar`).set('Authorization', support).send({ estado: 'oculta' });
@@ -59,7 +59,7 @@ describe('PB-48 · escrituras de soporte con motivo', () => {
       .send({ estado: 'oculta', motivo: 'Lenguaje ofensivo hacia el personal' })).status).toBe(403);
   });
 
-  it('PB-48 · ticket a nombre de un hogar o de un responsable (uno solo) y aviso con su destino; finanzas no envía avisos [BACKEND-3 G7.1, G7.5, Anexo B]', async () => {
+  it('PR-113-005 · PB-48 · ticket a nombre de un hogar o de un responsable (uno solo) y aviso con su destino; finanzas no envía avisos [BACKEND-3 G7.1, G7.5, Anexo B]', async () => {
     const { app: a, calls } = app();
     const ops = token('administrador-operaciones');
     const ticket = { tipo: 'otro', prioridad: 'baja', asunto: 'Consulta', mensaje: 'Pregunta por teléfono', motivo: 'El hogar llamó a soporte' };

@@ -1,6 +1,7 @@
 import { fixedSettings } from '../../support/settings.js';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { AuditEvent, OutboxEvent } from '../../../src/application/audit/contract.js';
+import type { RequeueOutcome } from '../../../src/domain/audit/repositories/outbox.js';
 import { createAdminPaymentsService } from '../../../src/application/payments/admin-payments.js';
 import type { ActorContext } from '../../../src/domain/identity/actor.js';
 import type { AdminPaymentDetail, PaymentState, ReconciliationRow, SettlementState } from '../../../src/domain/payments/repositories/admin-payments.js';
@@ -21,6 +22,8 @@ let remote: Map<string, { resultado: 'aprobado' | 'rechazado' | 'pendiente'; mon
 let events: OutboxEvent[];
 let audits: AuditEvent[];
 let commission: Map<string, number | null>;
+let requeued: Array<[string, string]>;
+let requeueAnswer: RequeueOutcome;
 
 const detail = (id: string): AdminPaymentDetail => {
   const p = payments.get(id)!;
@@ -34,7 +37,7 @@ const detail = (id: string): AdminPaymentDetail => {
 function service() {
   return createAdminPaymentsService({
     queries: {
-      list: async () => ({ items: [], total: 0 }),
+      list: async () => ({ items: [], total: 0, summary: { grossCents: 0, commissionCents: 0, netCents: 0, refundedCents: 0, count: 0 } }),
       detail: async (id) => (payments.has(id) ? detail(id) : null),
       pendingRefunds: async () => ({ items: [], total: 0 }),
       forReconciliation: async () => [...payments.entries()].filter(([, p]) => p.state === 'aprobado' || p.state === 'reembolsado')
@@ -78,6 +81,7 @@ function service() {
       setCommission: async (id, rate) => { commission.set(id, rate); },
     },
     enqueue: async (e) => { events.push(e); },
+    requeueEvent: async (id, type) => { requeued.push([id, type]); return requeueAnswer; },
     audit: async (e) => { audits.push(e); },
     unitOfWork: { run: (work) => work({ type: 'transaction' } as never) },
     timeZone: 'America/Santo_Domingo',
@@ -99,6 +103,8 @@ beforeEach(() => {
   events = [];
   audits = [];
   commission = new Map([['e-1', null]]);
+  requeued = [];
+  requeueAnswer = { result: 'requeued', aggregateId: 'r-9' };
 });
 
 describe('pagos para la administración', () => {
@@ -182,5 +188,23 @@ describe('pagos para la administración', () => {
     expect(commission.get('e-1')).toBeNull();
     expect(audits.map((a) => a.detail)).toEqual([{ tasaComision: '12.5' }, { tasaComision: 'general' }]);
     expect(await codeOf(service().setCommission(finance, 'e-x', 10))).toBe('404:company_not_found');
+  });
+});
+
+describe('reintento de reembolsos agotados (BE-017)', () => {
+  it('PR-125-011 · reintentar un reembolso agotado lo reencola como reembolso_requerido, devuelve en_cola y deja la bitácora con el motivo y el id del evento sobre la reserva [BE-017]', async () => {
+    expect(await service().retryRefund(finance, 'ev-1', 'La pasarela estuvo caída')).toEqual({ state: 'en_cola' });
+    expect(requeued).toEqual([['ev-1', 'reembolso_requerido']]);
+    expect(audits).toEqual([expect.objectContaining({
+      action: 'reintentar_reembolso', entity: 'reserva', entityId: 'r-9', reason: 'La pasarela estuvo caída', detail: { idEvento: 'ev-1' },
+    })]);
+  });
+
+  it('PR-125-012 · un evento inexistente es 404 refund_not_found y uno que no está agotado es 409 refund_not_exhausted, ambos sin bitácora [BE-017]', async () => {
+    requeueAnswer = { result: 'not_found' };
+    expect(await codeOf(service().retryRefund(finance, 'ev-x', 'Motivo válido'))).toBe('404:refund_not_found');
+    requeueAnswer = { result: 'not_exhausted' };
+    expect(await codeOf(service().retryRefund(finance, 'ev-2', 'Motivo válido'))).toBe('409:refund_not_exhausted');
+    expect(audits).toEqual([]);
   });
 });

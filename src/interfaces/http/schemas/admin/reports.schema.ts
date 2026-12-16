@@ -77,7 +77,7 @@ export const auditLogPageSchema = z
   .object({
     elementos: z.array(z.object({
       idBitacora: z.uuid(), idAdministrador: z.uuid(), administrador: z.string(), accion: z.string(), entidad: z.string(),
-      idEntidad: z.uuid().nullable(), fecha: iso,
+      idEntidad: z.uuid().nullable(), etiqueta: z.string().nullable(), fecha: iso,
       valorAnterior: z.string().nullable().describe('Valor de configuración antes del cambio (nulo si la acción no cambia un valor)'),
       valorNuevo: z.string().nullable().describe('Valor de configuración después del cambio'),
       motivo: z.string().nullable().optional().describe('BACKEND-3: el motivo que escribió el administrador (nulo en las acciones que no lo piden)'),

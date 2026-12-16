@@ -27,7 +27,7 @@ const G8_ROUTES = ['get /admin/ajustes', 'post /admin/ajustes', 'post /admin/aju
 const STAFF_READS = ['get /admin/empresas/:id/personal', 'get /admin/personal/:id'];
 
 describe('PB-50 · ajustes de dinero por nivel', () => {
-  it('PB-50 · operaciones y soporte → 403 en las 3 rutas de ajustes; superadmin y finanzas pasan la autorización [Anexo B, finance_adjustments]', async () => {
+  it('PR-113-012 · PB-50 · operaciones y soporte → 403 en las 3 rutas de ajustes; superadmin y finanzas pasan la autorización [Anexo B, finance_adjustments]', async () => {
     const adjustments = find(G8_ROUTES);
     expect(adjustments.map((r) => `${r.method} ${r.path}`).sort()).toEqual([...G8_ROUTES].sort());
     for (const r of adjustments) {
@@ -47,7 +47,7 @@ describe('PB-50 · ajustes de dinero por nivel', () => {
     }
   });
 
-  it('Adenda G8 · leer el personal (lista de la empresa y detalle) es view_accounts: finanzas → 403; superadmin, operaciones y soporte pasan', async () => {
+  it('PR-113-013 · Adenda G8 · leer el personal (lista de la empresa y detalle) es view_accounts: finanzas → 403; superadmin, operaciones y soporte pasan [BACKEND-3 G8]', async () => {
     const reads = find(STAFF_READS);
     expect(reads).toHaveLength(2);
     for (const r of reads) {

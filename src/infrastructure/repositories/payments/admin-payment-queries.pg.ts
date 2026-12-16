@@ -7,6 +7,7 @@ import { orderClause } from '../../../shared/list-query.js';
 import type { Mandate } from '../../../shared/mandate.js';
 import { numericToCents } from '../../db/money-pg.js';
 import { PgRepository } from '../pg-repository.js';
+import { INCOME_SUMS, INCOME_STATES } from '../income-sql.js';
 
 /** Pagos, intentos y reembolsos pendientes para el administrador (módulo payments, §5.3): solo lectura. */
 export const MANDATE: Mandate = 'L';
@@ -31,12 +32,24 @@ const toSummary = (r: Row): AdminPaymentSummary => ({
   transactionDate: r.fecha_transaccion, createdAt: r.fecha_creacion,
 });
 
+interface SummaryRow {
+  pagos: number; bruto: string; reembolsado: string; comision: string; neto: string;
+}
+
+const toSummaryTotals = (r: SummaryRow): { grossCents: number; commissionCents: number; netCents: number; refundedCents: number; count: number } => ({
+  grossCents: numericToCents(r.bruto),
+  commissionCents: numericToCents(r.comision),
+  netCents: numericToCents(r.neto),
+  refundedCents: numericToCents(r.reembolsado),
+  count: r.pagos,
+});
+
 export class AdminPaymentQueriesPg extends PgRepository implements AdminPaymentQueries {
   constructor(pool: Pool) {
     super(pool);
   }
 
-  async list(filter: AdminPaymentFilter, page: { limit: number; offset: number }): Promise<{ items: AdminPaymentSummary[]; total: number }> {
+  async list(filter: AdminPaymentFilter, page: { limit: number; offset: number }): Promise<{ items: AdminPaymentSummary[]; total: number; summary: { grossCents: number; commissionCents: number; netCents: number; refundedCents: number; count: number } }> {
     // El rango se aplica a la fecha de creación del pago (siempre existe; la de transacción no en un pendiente).
     const where = `where ($1::public.estado_pago is null or p.estado = $1::public.estado_pago)
                      and ($2::timestamptz is null or p.fecha_creacion >= $2::timestamptz)
@@ -47,11 +60,12 @@ export class AdminPaymentQueriesPg extends PgRepository implements AdminPaymentQ
     const params = [filter.state ?? null, filter.from ?? null, filter.to ?? null, filter.companyId ?? null, filter.settlementState ?? null, filter.bookingCode ?? null];
     const order = orderClause({ transactionDate: 'p.fecha_transaccion', amount: 'p.monto_cobrado' }, filter.sort, filter.direction,
       'p.fecha_creacion desc, p.id_pago', 'p.id_pago');
-    const [rows, count] = await Promise.all([
+    const [rows, count, summaryRow] = await Promise.all([
       this.query<Row>(undefined, `${SUMMARY} ${where} order by ${order} limit $7 offset $8`, [...params, page.limit, page.offset]),
       this.query<{ n: number }>(undefined, `select count(*)::int as n from public.pago p join public.reserva r on r.id_reserva = p.id_reserva ${where}`, params),
+      this.query<SummaryRow>(undefined, `select ${INCOME_SUMS} from public.pago p join public.reserva r on r.id_reserva = p.id_reserva ${where} and ${INCOME_STATES}`, params),
     ]);
-    return { items: rows.rows.map(toSummary), total: count.rows[0]?.n ?? 0 };
+    return { items: rows.rows.map(toSummary), total: count.rows[0]?.n ?? 0, summary: toSummaryTotals(summaryRow.rows[0] ?? { pagos: 0, bruto: '0', reembolsado: '0', comision: '0', neto: '0' }) };
   }
 
   async detail(paymentId: string): Promise<AdminPaymentDetail | null> {

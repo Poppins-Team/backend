@@ -1,5 +1,5 @@
 import type { ActorContext } from '../../domain/identity/actor.js';
-import type { OutboxEvent } from '../../domain/audit/repositories/outbox.js';
+import type { OutboxEvent, RequeueOutcome } from '../../domain/audit/repositories/outbox.js';
 import type { AuditLogEntry, AuditLogFilter } from '../../domain/audit/repositories/audit-log-queries.js';
 import type { Transaction } from '../../domain/common/unit-of-work.js';
 export type { OutboxEvent };
@@ -54,3 +54,6 @@ export interface OutboxProcessor {
 
 /** Encola un evento en la outbox dentro de la transacción del negocio; lo publica el worker (CP7.2). */
 export type EnqueueEvent = (event: OutboxEvent, tx: Transaction) => Promise<void>;
+
+/** Vuelve a encolar un evento agotado (BE-017). */
+export type RequeueEvent = (eventId: string, eventType: string, tx: Transaction) => Promise<RequeueOutcome>;

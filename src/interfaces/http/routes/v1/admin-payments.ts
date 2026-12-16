@@ -5,7 +5,7 @@ import {
 } from '../../controllers/admin/adjustments-controller.js';
 import {
   getPaymentAdminController, listPaymentsAdminController, pendingRefundsController, reconcileController, refundPaymentController,
-  setCommissionController, settlePaymentsController,
+  setCommissionController, settlePaymentsController, retryRefundController,
 } from '../../controllers/admin/payments-controller.js';
 import { adminWrite } from '../admin-write.js';
 import { route, type RouteDefinition } from '../route.js';
@@ -24,6 +24,7 @@ export function adminPaymentRoutes(cases: UseCases): RouteDefinition[] {
   const finance = levelsFor('finance_operations');
   const adjustments = cases.admin.adjustments;
   const adjust = adminWrite('finance_adjustments');
+  const retryRefundWrite = adminWrite('finance_operations');
   return [
     route({ method: 'get', path: '/admin/pagos', roles, levels: view, aal2: true, handler: listPaymentsAdminController(svc) }),
     route({ method: 'get', path: '/admin/pagos/conciliacion', roles, levels: finance, aal2: true, handler: reconcileController(svc) }),
@@ -35,5 +36,6 @@ export function adminPaymentRoutes(cases: UseCases): RouteDefinition[] {
     route({ method: 'get', path: '/admin/ajustes', roles, levels: levelsFor('finance_adjustments'), aal2: true, handler: listAdjustmentsController(adjustments) }),
     adjust({ method: 'post', path: '/admin/ajustes', handler: createAdjustmentController(adjustments) }),
     adjust({ method: 'post', path: '/admin/ajustes/:id/anular', handler: voidAdjustmentController(adjustments) }),
+    retryRefundWrite({ method: 'post', path: '/admin/reembolsos/:id/reintentar', handler: retryRefundController(svc) }),
   ];
 }

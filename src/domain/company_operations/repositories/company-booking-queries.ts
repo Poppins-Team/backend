@@ -1,7 +1,10 @@
 import type { Transaction } from '../../common/unit-of-work.js';
 
-/** Estados que la empresa ve (CP4.4): nunca `agendada` (aún sin pago). */
-export const COMPANY_VISIBLE_STATES = ['confirmada', 'en_camino', 'en_ejecucion', 'completada', 'cancelada'] as const;
+/**
+ * Estados que la empresa ve (CP4.4). BE-008, decisión de Randy del 15-dic-2026: también las `agendada` (aún sin pago), solo para
+ * consulta: sin dirección completa, sin pago, sin personal sugerido y sin acciones hasta que se confirmen (RS-18).
+ */
+export const COMPANY_VISIBLE_STATES = ['agendada', 'confirmada', 'en_camino', 'en_ejecucion', 'completada', 'cancelada'] as const;
 export type CompanyVisibleState = (typeof COMPANY_VISIBLE_STATES)[number];
 
 export interface CompanyBookingSummary {
@@ -27,6 +30,8 @@ export interface CompanyBookingFilter {
   query?: string;
   from?: Date;
   to?: Date;
+  /** true: solo las que no tienen personal asignado; false: solo las asignadas. */
+  unassigned?: boolean;
 }
 
 export interface CompanyBookingDetail extends CompanyBookingSummary {
@@ -42,6 +47,9 @@ export interface CompanyBookingDetail extends CompanyBookingSummary {
   /** DC-5: hora de llegada del personal y hora en que confirmó el inicio de la limpieza. */
   arrivedAt: Date | null;
   startedAt: Date | null;
+  createdAt: Date;
+  enRouteAt: Date | null;
+  finishedAt: Date | null;
   cancellationReason: string | null;
 }
 
@@ -62,7 +70,7 @@ export interface StaffCandidate {
 
 /** Reservas vistas por la empresa (módulo company_operations, mandato **L**). */
 export interface CompanyBookingQueries {
-  /** Visibles: `confirmada` y posteriores, y las `cancelada` que llegaron a tener un pago aprobado. */
+  /** Visibles: `agendada` (BE-008), `confirmada` y posteriores, y las `cancelada` que llegaron a tener un pago aprobado. */
   list(companyId: string, filter: CompanyBookingFilter, page: { limit: number; offset: number }): Promise<{ items: CompanyBookingSummary[]; total: number }>;
   detail(companyId: string, bookingId: string, tx?: Transaction): Promise<CompanyBookingDetail | null>;
   /** Personal de la empresa evaluado para la reserva; con `staffId`, solo ese (vacío si no es de la empresa). */

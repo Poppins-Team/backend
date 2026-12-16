@@ -18,7 +18,7 @@ function levelsSaid(text: string): string[] {
 }
 
 describe('contrato: niveles del administrador', () => {
-  it('G9 · cada ruta /admin documentada dice en su resumen exactamente los niveles que exige la ruta [BACKEND-3 G9]', () => {
+  it('PR-149-001 · G9 · cada ruta /admin documentada dice en su resumen exactamente los niveles que exige la ruta [BACKEND-3 G9]', () => {
     const admin = DOCUMENTED_ROUTES.filter((d) => d.path.startsWith('/admin'));
     expect(admin.length).toBeGreaterThan(100);
     const differences: string[] = [];
@@ -35,7 +35,7 @@ describe('contrato: niveles del administrador', () => {
     expect(differences).toEqual([]);
   });
 
-  it('G9 · GET /admin/empresas y GET /admin/empresas/{id} dicen view_companies (los cuatro niveles)', () => {
+  it('PR-149-002 · G9 · GET /admin/empresas y GET /admin/empresas/{id} dicen view_companies (los cuatro niveles) [G9]', () => {
     for (const path of ['/admin/empresas', '/admin/empresas/{id}']) {
       const d = DOCUMENTED_ROUTES.find((x) => x.method === 'get' && x.path === path)!;
       expect(d.summary).toContain('(view_companies: los cuatro niveles; aal2)');

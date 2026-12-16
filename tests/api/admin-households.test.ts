@@ -47,7 +47,7 @@ const token = (name: string) => `Bearer ${[...BATTERY_ACTORS, ADMIN_AAL1].find((
 const base = `/api/v1/admin/cuentas/hogar/${HOUSEHOLD}`;
 
 describe('PB-37 · datos del hogar desde el administrador', () => {
-  it('PB-37 · direcciones y teléfonos: mismos cuerpos que el hogar más motivo; el caso de uso recibe el hogar, los datos y el motivo; sin motivo → 400 [BACKEND-3 G3.3, G3.4, §3.4]', async () => {
+  it('PR-113-001 · PB-37 · direcciones y teléfonos: mismos cuerpos que el hogar más motivo; el caso de uso recibe el hogar, los datos y el motivo; sin motivo → 400 [BACKEND-3 G3.3, G3.4, §3.4]', async () => {
     const { app: a, calls } = app();
     const ops = token('administrador-operaciones');
     expect((await request(a).post(`${base}/direcciones`).set('Authorization', ops).send({ calle: 'Calle 1', ciudad: 'Santo Domingo', idSector: SECTOR })).status).toBe(400);
@@ -74,7 +74,7 @@ describe('PB-37 · datos del hogar desde el administrador', () => {
     ]);
   });
 
-  it('PB-37 · métodos de pago: solo tipo, marca, últimos 4 dígitos y vencimiento (nunca el token); no hay alta desde el administrador; borrar pide motivo [BACKEND-3 G3.5, RS-15, §8]', async () => {
+  it('PR-113-002 · PB-37 · métodos de pago: solo tipo, marca, últimos 4 dígitos y vencimiento (nunca el token); no hay alta desde el administrador; borrar pide motivo [BACKEND-3 G3.5, RS-15, §8]', async () => {
     const { app: a, calls } = app();
     const ops = token('administrador-operaciones');
     const list = await request(a).get(`${base}/metodos-pago`).set('Authorization', token('administrador-soporte'));
@@ -88,7 +88,7 @@ describe('PB-37 · datos del hogar desde el administrador', () => {
     expect(calls).toEqual([['deletePaymentMethod', HOUSEHOLD, METHOD, 'Tarjeta reportada como perdida']]);
   });
 
-  it('PB-37 · lecturas para superadmin, operaciones y soporte; escrituras solo superadmin y operaciones; sin aal2 → 403; otros roles → 403 [Anexo B, BACKEND-3 §3.4]', async () => {
+  it('PR-113-003 · PB-37 · lecturas para superadmin, operaciones y soporte; escrituras solo superadmin y operaciones; sin aal2 → 403; otros roles → 403 [Anexo B, BACKEND-3 §3.4]', async () => {
     const { app: a, calls } = app();
     const read = (who: string) => request(a).get(`${base}/direcciones`).set('Authorization', token(who));
     const write = (who: string) => request(a).post(`${base}/telefonos`).set('Authorization', token(who)).send({ numero: '809-555-0101', tipo: 'movil', motivo: 'Teléfono nuevo' });

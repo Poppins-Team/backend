@@ -1,6 +1,7 @@
 import type { Pool } from 'pg';
+import { escapeLike, likeContains, orderClause } from '../../../shared/list-query.js';
 import type {
-  CompanyInsightsQueries, CompanyMetrics, CompanyPayment, CompanyReview,
+  CompanyInsightsQueries, CompanyMetrics, CompanyPayment, CompanyReview, CompanyReviewSummary,
 } from '../../../domain/company_operations/repositories/company-insights.js';
 import type { Mandate } from '../../../shared/mandate.js';
 import { numericToCents } from '../../db/money-pg.js';
@@ -61,8 +62,14 @@ export class CompanyInsightsPg extends PgRepository implements CompanyInsightsQu
     };
   }
 
-  async payments(companyId: string, filter: { settlementState?: 'por_liquidar' | 'liquidada' }, page: { limit: number; offset: number }): Promise<{ items: CompanyPayment[]; total: number }> {
-    const where = 'where r.id_empresa = $1 and ($2::public.estado_liquidacion is null or p.estado_liquidacion = $2)';
+  async payments(companyId: string, filter: { settlementState?: 'por_liquidar' | 'liquidada'; query?: string; from?: Date; to?: Date }, page: { limit: number; offset: number }): Promise<{ items: CompanyPayment[]; total: number }> {
+    const params = [companyId, filter.settlementState ?? null,
+      filter.query === undefined ? null : escapeLike(filter.query),
+      filter.from ?? null, filter.to ?? null];
+    const where = `where r.id_empresa = $1 and ($2::public.estado_liquidacion is null or p.estado_liquidacion = $2)
+       and ($3::text is null or ${likeContains('r.codigo_reserva', 3)})
+       and ($4::timestamptz is null or r.fecha_hora >= $4::timestamptz)
+       and ($5::timestamptz is null or r.fecha_hora < $5::timestamptz)`;
     const [rows, count] = await Promise.all([
       this.query<{
         id_pago: string; id_reserva: string; codigo_reserva: string; fecha_hora: Date; estado: string; monto_cobrado: string;
@@ -72,9 +79,9 @@ export class CompanyInsightsPg extends PgRepository implements CompanyInsightsQu
         `select p.id_pago, r.id_reserva, r.codigo_reserva, r.fecha_hora, p.estado, p.monto_cobrado, p.comision_poppins, p.monto_neto,
                 p.monto_reembolsado, p.estado_liquidacion, p.fecha_liquidacion, p.fecha_transaccion
            from public.pago p join public.reserva r on r.id_reserva = p.id_reserva
-          ${where} order by r.fecha_hora desc, p.id_pago limit $3 offset $4`, [companyId, filter.settlementState ?? null, page.limit, page.offset]),
+          ${where} order by r.fecha_hora desc, p.id_pago limit $6 offset $7`, [...params, page.limit, page.offset]),
       this.query<{ n: number }>(undefined,
-        `select count(*)::int as n from public.pago p join public.reserva r on r.id_reserva = p.id_reserva ${where}`, [companyId, filter.settlementState ?? null]),
+        `select count(*)::int as n from public.pago p join public.reserva r on r.id_reserva = p.id_reserva ${where}`, params),
     ]);
     return {
       total: count.rows[0]?.n ?? 0,
@@ -87,8 +94,33 @@ export class CompanyInsightsPg extends PgRepository implements CompanyInsightsQu
     };
   }
 
-  async reviews(companyId: string, page: { limit: number; offset: number }): Promise<{ items: CompanyReview[]; total: number }> {
-    const [rows, count] = await Promise.all([
+  /** BE-014: sus condiciones son las de isSettleable y de lockPending. */
+  async pendingSettlement(companyId: string): Promise<{ paymentsNetCents: number; chargesCents: number; creditsCents: number }> {
+    const r = await this.query<{ neto_pagos: string; cargos: string; abonos: string }>(undefined,
+      `select (select coalesce(sum(p.monto_neto), 0)
+                 from public.pago p join public.reserva r on r.id_reserva = p.id_reserva
+                 where r.id_empresa = $1 and p.estado = 'aprobado' and r.estado_reserva = 'completada' and p.estado_liquidacion = 'por_liquidar') as neto_pagos,
+              (select coalesce(sum(a.monto), 0)
+                 from public.ajuste_financiero a
+                 where a.id_empresa = $1 and a.tipo = 'cargo' and a.estado_liquidacion = 'por_liquidar' and not a.anulado) as cargos,
+              (select coalesce(sum(a.monto), 0)
+                 from public.ajuste_financiero a
+                 where a.id_empresa = $1 and a.tipo = 'abono' and a.estado_liquidacion = 'por_liquidar' and not a.anulado) as abonos`,
+      [companyId]);
+    const row = r.rows[0]!;
+    return {
+      paymentsNetCents: numericToCents(row.neto_pagos),
+      chargesCents: numericToCents(row.cargos),
+      creditsCents: numericToCents(row.abonos),
+    };
+  }
+
+  async reviews(companyId: string, filter: { ratings?: number[]; sort?: 'fecha' | 'calificacion'; direction?: 'asc' | 'desc' }, page: { limit: number; offset: number }): Promise<{ items: CompanyReview[]; total: number; summary: CompanyReviewSummary }> {
+    const ratingsParam = filter.ratings && filter.ratings.length > 0 ? filter.ratings : null;
+    const whereList = 'where r.id_empresa = $1 and ($2::int[] is null or rs.calificacion = any($2::int[]))';
+    const order = orderClause({ fecha: 'rs.fecha_creacion', calificacion: 'rs.calificacion' }, filter.sort, filter.direction, 'rs.fecha_creacion desc, rs.id_resena', 'rs.fecha_creacion desc, rs.id_resena');
+
+    const [rows, count, summaryRow] = await Promise.all([
       this.query<{
         id_resena: string; id_reserva: string; codigo_reserva: string; calificacion: number; comentario: string | null; etiquetas: string[];
         estado_moderacion: CompanyReview['moderation']; fecha_creacion: Date;
@@ -96,16 +128,39 @@ export class CompanyInsightsPg extends PgRepository implements CompanyInsightsQu
         `select rs.id_resena, r.id_reserva, r.codigo_reserva, rs.calificacion, rs.comentario, rs.estado_moderacion, rs.fecha_creacion,
                 array(select re.etiqueta::text from public.resena_etiqueta re where re.id_resena = rs.id_resena order by 1) as etiquetas
            from public.resena rs join public.reserva r on r.id_reserva = rs.id_reserva
-          where r.id_empresa = $1 order by rs.fecha_creacion desc, rs.id_resena limit $2 offset $3`, [companyId, page.limit, page.offset]),
+          ${whereList} order by ${order} limit $3 offset $4`, [companyId, ratingsParam, page.limit, page.offset]),
       this.query<{ n: number }>(undefined,
-        'select count(*)::int as n from public.resena rs join public.reserva r on r.id_reserva = rs.id_reserva where r.id_empresa = $1', [companyId]),
+        `select count(*)::int as n from public.resena rs join public.reserva r on r.id_reserva = rs.id_reserva ${whereList}`, [companyId, ratingsParam]),
+      this.query<{ total: number; promedio: string; e1: number; e2: number; e3: number; e4: number; e5: number }>(undefined,
+        `select count(*)::int as total,
+                coalesce(round(avg(rs.calificacion)::numeric, 2), 0) as promedio,
+                count(*) filter (where rs.calificacion = 1)::int as e1,
+                count(*) filter (where rs.calificacion = 2)::int as e2,
+                count(*) filter (where rs.calificacion = 3)::int as e3,
+                count(*) filter (where rs.calificacion = 4)::int as e4,
+                count(*) filter (where rs.calificacion = 5)::int as e5
+           from public.resena rs join public.reserva r on r.id_reserva = rs.id_reserva
+          where r.id_empresa = $1 and rs.estado_moderacion <> 'oculta'`, [companyId]),
     ]);
+
+    const s = summaryRow.rows[0]!;
     return {
       total: count.rows[0]?.n ?? 0,
       items: rows.rows.map((x) => ({
         reviewId: x.id_resena, bookingId: x.id_reserva, bookingCode: x.codigo_reserva, rating: x.calificacion, comment: x.comentario,
         tags: x.etiquetas, moderation: x.estado_moderacion, createdAt: x.fecha_creacion,
       })),
+      summary: {
+        average: Number(s.promedio),
+        total: s.total,
+        byStars: {
+          1: s.e1,
+          2: s.e2,
+          3: s.e3,
+          4: s.e4,
+          5: s.e5,
+        },
+      },
     };
   }
 }

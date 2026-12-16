@@ -1,12 +1,14 @@
 import type { RequestHandler } from 'express';
 import type { AdminPaymentDetail, AdminPaymentSummary, AdminPaymentsService } from '../../../../application/payments/contract.js';
+import type { AdminPaymentSummaryTotals } from '../../../../domain/payments/repositories/admin-payments.js';
 import { resourceId } from '../../params.js';
 import { toAdjustment } from './adjustments-controller.js';
 import { getActor } from '../../request-context.js';
 import {
-  commissionSchema, reconciliationQuerySchema, pageQuerySchema, adminPaymentsQuerySchema, settlementSchema, refundSchema,
+  commissionSchema, reconciliationQuerySchema, pageQuerySchema, adminPaymentsQuerySchema, settlementSchema, refundSchema, retryRefundSchema,
 } from '../../schemas/admin/payments.schema.js';
 import { parseBody, parseQuery } from '../../validation.js';
+import { getAdminReason } from '../../request-context.js';
 
 const iso = (d: Date | null) => d?.toISOString() ?? null;
 const paging = (q: { pagina?: number | undefined; limite?: number | undefined }) => ({
@@ -17,6 +19,10 @@ const toSummary = (p: AdminPaymentSummary) => ({
   idPago: p.paymentId, idReserva: p.bookingId, codigoReserva: p.bookingCode, idEmpresa: p.companyId, empresa: p.companyName, estado: p.state,
   estadoLiquidacion: p.settlementState, metodoPago: p.methodType, montoCobradoCentavos: p.chargedCents, comisionCentavos: p.commissionCents,
   netoCentavos: p.netCents, reembolsadoCentavos: p.refundedCents, fechaTransaccion: iso(p.transactionDate), fechaCreacion: p.createdAt.toISOString(),
+});
+
+const toSummaryTotals = (s: AdminPaymentSummaryTotals) => ({
+  brutoCentavos: s.grossCents, comisionCentavos: s.commissionCents, netoCentavos: s.netCents, reembolsadoCentavos: s.refundedCents, cantidad: s.count,
 });
 
 const toDetail = (p: AdminPaymentDetail) => ({
@@ -35,7 +41,7 @@ export const listPaymentsAdminController: Handler = (svc) => async (req, res) =>
     ...(q.orden ? { sort: q.orden === 'monto' ? 'amount' as const : 'transactionDate' as const } : {}), ...(q.direccion ? { direction: q.direccion } : {}),
     ...paging(q),
   });
-  res.json({ elementos: p.items.map(toSummary), pagina: p.page, limite: p.limit, total: p.total });
+  res.json({ elementos: p.items.map(toSummary), pagina: p.page, limite: p.limit, total: p.total, resumen: toSummaryTotals(p.summary) });
 };
 
 export const getPaymentAdminController: Handler = (svc) => async (req, res) => {
@@ -92,4 +98,12 @@ export const setCommissionController: Handler = (svc) => async (req, res) => {
   const b = parseBody(commissionSchema, req);
   const r = await svc.setCommission(getActor(res), id, b.tasaComision);
   res.json({ idEmpresa: r.companyId, tasaComision: r.commissionRate });
+};
+
+export const retryRefundController: Handler = (svc) => async (req, res) => {
+  const eventId = resourceId(req);
+  parseBody(retryRefundSchema, req);
+  const reason = getAdminReason(res);
+  const result = await svc.retryRefund(getActor(res), eventId, reason);
+  res.status(202).json({ estado: result.state });
 };

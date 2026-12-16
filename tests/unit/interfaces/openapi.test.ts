@@ -20,7 +20,7 @@ function resolveRef(doc: unknown, ref: string): unknown {
 }
 
 describe('openapi', () => {
-  it('PB-52 · ningún $ref de docs/openapi.yaml apunta a algo inexistente (ni a #/$defs, que el documento no tiene) [B0, BE-001]', () => {
+  it('PR-130-001 · PB-52 · ningún $ref de docs/openapi.yaml apunta a algo inexistente (ni a #/$defs, que el documento no tiene) [B0, BE-001]', () => {
     const doc = parse(fs.readFileSync('docs/openapi.yaml', 'utf8')) as Record<string, unknown>;
     const refs = refsOf(doc);
     expect(refs.length).toBeGreaterThan(50);

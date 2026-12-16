@@ -18,6 +18,7 @@ const VERIFICATION_STATE = { pending: 'pendiente', verified: 'aprobada', rejecte
 export function toMeResponse(v: OwnProfileView) {
   return {
     rol: v.role, idPerfil: v.profileId, nombres: v.firstNames, apellidos: v.lastNames, correo: v.email, telefono: v.phone,
+    fechaCreacion: v.createdAt.toISOString(),
     estadoCuenta: (v.role === 'responsable' ? MANAGER_STATE : ACCOUNT_STATE)[v.accountStatus],
     ...(v.company ? { empresa: { idEmpresa: v.company.companyId, nombreComercial: v.company.tradeName, estado: COMPANY_STATE[v.company.status] } } : {}),
     ...(v.verificationStatus ? { estadoVerificacion: VERIFICATION_STATE[v.verificationStatus] } : {}),

@@ -75,7 +75,7 @@ describe('política de acceso', () => {
     for (const level of ADMIN_LEVELS) expect(decision(actor('administrador', { level }), req(['administrador']))).toBe('allow');
   });
 
-  it('PB-09 · capabilitiesOf devuelve exactamente las capacidades de cada nivel (lo que el portal lee en GET /yo) [B3]', () => {
+  it('PR-133-007 · PB-09 · capabilitiesOf devuelve exactamente las capacidades de cada nivel (lo que el portal lee en GET /yo) [B3]', () => {
     for (const level of ADMIN_LEVELS) {
       const own = capabilitiesOf(level);
       for (const capability of Object.keys(ADMIN_CAPABILITIES) as AdminCapability[]) {

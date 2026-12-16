@@ -39,7 +39,7 @@ async function auditBy(adminId: string): Promise<AuditRow[]> {
 }
 
 describe('BACKEND-3 · G3 hogares', () => {
-  it('PB-36 · alta de hogar por el administrador: cuenta sin contraseña, correo para fijarla (mismo camino que la recuperación), creado_por_administrador, consentimiento y bitácora con motivo; editar nombres, teléfono y correo [D-1, DEC-12, BACKEND-3 §3.4]', async () => {
+  it('PR-143-001 · PB-36 · alta de hogar por el administrador: cuenta sin contraseña, correo para fijarla (mismo camino que la recuperación), creado_por_administrador, consentimiento y bitácora con motivo; editar nombres, teléfono y correo [D-1, DEC-12, BACKEND-3 §3.4]', async () => {
     const operationsAdmin = await run.factory.admin('operaciones');
     const operations = await bearer(operationsAdmin);
     // El servicio guarda el correo en minúsculas; el id de la corrida lleva mayúsculas.
@@ -101,7 +101,7 @@ describe('BACKEND-3 · G3 hogares', () => {
     ]);
   }, 120_000);
 
-  it('PB-37 (integración) · direcciones, teléfonos y métodos de pago del hogar desde el administrador: mismas reglas que el hogar, bitácora con valores y motivo, lo de otro hogar es 404 y la tarjeta sale enmascarada [DEC-12, BACKEND-3 G3.3 a G3.6]', async () => {
+  it('PR-143-002 · PB-37 (integración) · direcciones, teléfonos y métodos de pago del hogar desde el administrador: mismas reglas que el hogar, bitácora con valores y motivo, lo de otro hogar es 404 y la tarjeta sale enmascarada [DEC-12, BACKEND-3 G3.3 a G3.6]', async () => {
     const operationsAdmin = await run.factory.admin('operaciones');
     const operations = await bearer(operationsAdmin);
     const household = await run.factory.household();

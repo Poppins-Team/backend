@@ -49,8 +49,12 @@ const summary = {
   netoCentavos: z.number().int(), reembolsadoCentavos: z.number().int(), fechaTransaccion: iso.nullable(), fechaCreacion: iso,
 };
 
+const summaryTotals = {
+  brutoCentavos: z.number().int(), comisionCentavos: z.number().int(), netoCentavos: z.number().int(), reembolsadoCentavos: z.number().int(), cantidad: z.number().int(),
+};
+
 export const adminPaymentsPageSchema = z
-  .object({ elementos: z.array(z.object(summary)), pagina: z.number().int(), limite: z.number().int(), total: z.number().int() })
+  .object({ elementos: z.array(z.object(summary)), pagina: z.number().int(), limite: z.number().int(), total: z.number().int(), resumen: z.object(summaryTotals) })
   .meta({ id: 'PaginaPagosAdmin' });
 
 export const adminPaymentSchema = z
@@ -103,3 +107,10 @@ export const reconciliationSchema = z
 export const companyCommissionSchema = z
   .object({ idEmpresa: z.uuid(), tasaComision: z.number().nullable() })
   .meta({ id: 'ComisionEmpresa' });
+
+/** Sin más datos que el motivo: el middleware ya lo quitó del cuerpo (§3.1), el controlador rechaza cualquier otro campo. */
+export const retryRefundSchema = z.strictObject({});
+
+export const refundEnColaSchema = z
+  .object({ estado: z.literal('en_cola') })
+  .meta({ id: 'ReembolsoEnCola' });

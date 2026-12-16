@@ -27,7 +27,7 @@ const uow = { run: <T>(work: (tx: never) => Promise<T>) => work({ type: 'transac
 const ticketDetail = (): AdminTicketDetail => ({
   ticketId: 't-1', code: 'TK-AAAAAA', type: 'cobro_incorrecto', priority: 'alta', state: ticket.state, bookingId: null, slaDue: null,
   createdAt: new Date(), updatedAt: new Date(), resolution: ticket.resolution, resolvedAt: null, messages: [], openedBy: 'hogar',
-  householdId: 'h-1', managerId: null, assignedAdminId: ticket.assigned,
+  householdId: 'h-1', managerId: null, assignedAdminId: ticket.assigned, company: null,
 });
 const incidentView = (): AdminIncident => ({
   incidentId: 'i-1', bookingId: 'r-1', bookingCode: 'PP-X', type: 'otro', description: '<b>texto</b>', state: incident!.state, createdAt: new Date(),
@@ -111,7 +111,7 @@ describe('soporte para la administración', () => {
     const comment = '<script>alert("x")</script> & "comillas"';
     const svc = createReviewModerationService({
       reviews: {
-        listForAdmin: async () => ({ items: [], total: 0 }),
+        listForAdmin: async () => ({ items: [], total: 0, summary: { average: null } }),
         getForAdmin: async (id) => (id === 'rs-1' && review ? {
           reviewId: 'rs-1', bookingId: 'r-1', companyId: 'e-1', companyName: 'E', rating: 1, comment, tags: [], moderation: review.moderation, createdAt: new Date(),
         } : null),

@@ -129,6 +129,48 @@ describe('métricas, pagos, reseñas y tickets de la empresa contra Supabase rea
     expect((await request(app).get(api(`/empresa/tickets/${own.body.idTicket}`)).set(await auth(other))).status).toBe(404);
   }, 120_000);
 
+  it('PR-122-025 · GET /empresa/tickets filtra por estado y q (código parcial, nombre legible del tipo, literal), total real y sin tickets de otra empresa [BE-010]', async () => {
+    const company = await run.factory.certifiedCompany();
+    const other = await run.factory.certifiedCompany();
+    const h = await auth(company);
+    const ho = await auth(other);
+    const open = (headers: Record<string, string>, tipo: string, idReserva: string) =>
+      request(app).post(api('/empresa/tickets')).set(headers).send({ tipo, idReserva, descripcion: 'Prueba de filtros' });
+    const billing = await open(h, 'cobro_incorrecto', (await run.factory.booking('completada', { company })).bookingId);
+    const quality = await open(h, 'calidad', (await run.factory.booking('completada', { company })).bookingId);
+    const foreign = await open(ho, 'cobro_incorrecto', (await run.factory.booking('completada', { company: other })).bookingId);
+    expect([billing.status, quality.status, foreign.status]).toEqual([201, 201, 201]);
+    // El ticket de calidad pasa a resuelto (por base: el estado lo mueve el soporte, no la empresa).
+    await run.pool.query("update public.ticket_soporte set estado_ticket = 'resuelto' where id_ticket = $1", [quality.body.idTicket]);
+    const get = (query: Record<string, string | number>, headers = h) => request(app).get(api('/empresa/tickets')).set(headers).query(query);
+    const ids = (res: { body: { elementos: Array<{ idTicket: string }> } }) => res.body.elementos.map((t) => t.idTicket).sort();
+
+    expect(ids(await get({}))).toEqual([billing.body.idTicket, quality.body.idTicket].sort());
+    const byState = await get({ estado: 'resuelto' });
+    expect(ids(byState)).toEqual([quality.body.idTicket]);
+    expect(byState.body.total).toBe(1);
+    expect((await get({ estado: 'abierto', limite: 1 })).body).toMatchObject({ total: 1, limite: 1 });
+    expect((await get({ estado: 'respondido' })).body.total).toBe(0);
+
+    // Por código: completo, parcial y en minúsculas.
+    expect(ids(await get({ q: billing.body.codigo }))).toEqual([billing.body.idTicket]);
+    expect(ids(await get({ q: billing.body.codigo.toLowerCase() }))).toEqual([billing.body.idTicket]);
+    expect(ids(await get({ q: billing.body.codigo.slice(-4) }))).toContain(billing.body.idTicket);
+    // Por nombre legible del tipo (sin tildes ni mayúsculas).
+    expect(ids(await get({ q: 'cobro' }))).toEqual([billing.body.idTicket]);
+    expect(ids(await get({ q: 'COBRO inc' }))).toEqual([billing.body.idTicket]);
+    expect(ids(await get({ q: 'Calidad' }))).toEqual([quality.body.idTicket]);
+    // Combinados.
+    expect(ids(await get({ q: 'calidad', estado: 'resuelto' }))).toEqual([quality.body.idTicket]);
+    expect((await get({ q: 'calidad', estado: 'abierto' })).body.total).toBe(0);
+    // Literal: los comodines no traen todo.
+    for (const q of ['%', '_', '%%', 'a\\']) expect((await get({ q })).body.total, `q=${q}`).toBe(0);
+    // Aislamiento: la otra empresa solo ve el suyo con cualquier combinación, y la primera nunca ve el ajeno.
+    expect(ids(await get({ q: 'cobro' }, ho))).toEqual([foreign.body.idTicket]);
+    expect(ids(await get({ estado: 'abierto' }, ho))).toEqual([foreign.body.idTicket]);
+    expect(ids(await get({ q: foreign.body.codigo }))).toEqual([]);
+  }, 180_000);
+
   it('PR-45-014 · una reseña reportada sigue contando en la reputación y deja de contar solo cuando el administrador la oculta (requiere M-004 aplicada) [CP4.5]', async () => {
     const company = await run.factory.certifiedCompany();
     const good = await run.factory.booking('completada', { company });
@@ -143,4 +185,200 @@ describe('métricas, pagos, reseñas y tickets de la empresa contra Supabase rea
     await run.pool.query("update public.resena set estado_moderacion = 'oculta' where id_resena = $1", [badReview]);
     expect(await reputation()).toEqual({ calificacion_promedio: '5.00', total_resenas: 1 });
   }, 120_000);
+
+  /** Tres pagos de una empresa en fechas distintas (días 3, 5 y 7), más uno de otra empresa que ningún filtro debe mostrar. */
+  async function paymentsAt() {
+    const company = await run.factory.certifiedCompany();
+    const day = (n: number) => { const d = new Date(Date.now() + n * 86_400_000); d.setUTCHours(14, 0, 0, 0); return d; };
+    const mk = async (company_: TestCompany, n: number) => run.factory.booking('completada', { company: company_, slot: await run.factory.slot(company_, { startsAt: day(n) }) });
+    const b3 = await mk(company, 3);
+    const b5 = await mk(company, 5);
+    const b7 = await mk(company, 7);
+    const foreign = await mk(await run.factory.certifiedCompany(), 5);
+    for (const b of [b3, b5, b7, foreign]) await setMoney(b, 100, 900);
+    return { company, h: await auth(company), day, b3, b5, b7, foreign };
+  }
+  const idsOf = (res: { body: { elementos: Array<{ idReserva: string }> } }) => res.body.elementos.map((p) => p.idReserva).sort();
+
+  it('PR-122-011 · q busca por fragmento del código sin distinguir mayúsculas y nunca trae pagos de otra empresa [BE-009]', async () => {
+    const { h, b3, b5, b7, foreign } = await paymentsAt();
+    const byFull = await request(app).get(api('/empresa/pagos')).set(h).query({ q: b5.code });
+    expect(byFull.status).toBe(200);
+    expect(idsOf(byFull)).toEqual([b5.bookingId]);
+    expect(byFull.body.total).toBe(1);
+    const lower = await request(app).get(api('/empresa/pagos')).set(h).query({ q: b5.code.toLowerCase() });
+    expect(idsOf(lower)).toEqual([b5.bookingId]);
+    // El prefijo común de la corrida trae los tres de la empresa y ninguno de la otra (aunque su código comparta el prefijo).
+    const prefix = b5.code.slice(0, b5.code.lastIndexOf('-') + 1);
+    expect(foreign.code.startsWith(prefix)).toBe(true);
+    const all = await request(app).get(api('/empresa/pagos')).set(h).query({ q: prefix });
+    expect(idsOf(all)).toEqual([b3.bookingId, b5.bookingId, b7.bookingId].sort());
+    expect(all.body.total).toBe(3);
+  }, 180_000);
+
+  it('PR-122-012 · desde incluye y hasta excluye sobre la fecha de la reserva, y total sigue el filtro [BE-009]', async () => {
+    const { h, day, b3, b5, b7 } = await paymentsAt();
+    const get = (query: Record<string, string>) => request(app).get(api('/empresa/pagos')).set(h).query(query);
+    // desde = fecha exacta de b5 (incluida), hasta = fecha exacta de b7 (excluida) → solo b5.
+    const range = await get({ desde: day(5).toISOString(), hasta: day(7).toISOString() });
+    expect(range.status).toBe(200);
+    expect(idsOf(range)).toEqual([b5.bookingId]);
+    expect(range.body.total).toBe(1);
+    expect(idsOf(await get({ desde: day(5).toISOString() }))).toEqual([b5.bookingId, b7.bookingId].sort());
+    expect(idsOf(await get({ hasta: day(5).toISOString() }))).toEqual([b3.bookingId]);
+  }, 180_000);
+
+  it('PR-122-013 · q trata %, _ y la barra invertida como texto literal: no devuelven todos los pagos (q de 1 carácter es 400) [BE-009]', async () => {
+    const { h } = await paymentsAt();
+    for (const q of ['%%', '__', 'a%', '\\\\']) {
+      const res = await request(app).get(api('/empresa/pagos')).set(h).query({ q });
+      expect(res.status, `q=${q}`).toBe(200);
+      expect(res.body.total, `q=${q}`).toBe(0);
+      expect(res.body.elementos).toEqual([]);
+    }
+  }, 180_000);
+
+  it('PR-122-014 · q, desde/hasta y estadoLiquidacion se combinan y total sigue los tres filtros [BE-009]', async () => {
+    const { h, day, b3, b5, b7 } = await paymentsAt();
+    await run.pool.query("update public.pago set estado_liquidacion = 'liquidada' where id_reserva = any($1::uuid[])", [[b3.bookingId, b5.bookingId]]);
+    const get = (query: Record<string, string>) => request(app).get(api('/empresa/pagos')).set(h).query(query);
+    const prefix = b5.code.slice(0, b5.code.lastIndexOf('-') + 1);
+    const both = await get({ q: prefix, desde: day(4).toISOString(), hasta: day(8).toISOString(), estadoLiquidacion: 'liquidada' });
+    expect(idsOf(both)).toEqual([b5.bookingId]);
+    expect(both.body.total).toBe(1);
+    const pending = await get({ q: prefix, desde: day(4).toISOString(), hasta: day(8).toISOString(), estadoLiquidacion: 'por_liquidar' });
+    expect(idsOf(pending)).toEqual([b7.bookingId]);
+    expect(pending.body.total).toBe(1);
+  }, 180_000);
+
+  /** Empresa con cinco reseñas: 5, 3, 1, una oculta de 2 (no cuenta) y una reportada de 4 (sí cuenta); más una reseña de otra empresa. */
+  async function reviewedCompany() {
+    const company = await run.factory.certifiedCompany();
+    const stranger = await run.factory.certifiedCompany();
+    const make = async (c: TestCompany, rating: number, status: 'visible' | 'oculta' = 'visible') =>
+      run.factory.review(await run.factory.booking('completada', { company: c }), rating, { comment: `r${rating}`, status });
+    const five = await make(company, 5);
+    const three = await make(company, 3);
+    const one = await make(company, 1);
+    const hidden = await make(company, 2, 'oculta');
+    const reported = await make(company, 4);
+    await run.pool.query("update public.resena set estado_moderacion = 'reportada' where id_resena = $1", [reported]);
+    await make(stranger, 1);
+    return { company, h: await auth(company), five, three, one, hidden, reported };
+  }
+
+  it('PR-123-004 · resumen cuenta visibles y reportadas (no ocultas), cuadra con la empresa y la lista sigue trayendo todas [BE-012]', async () => {
+    const { company, h } = await reviewedCompany();
+    const res = await request(app).get(api('/empresa/resenas')).set(h);
+    expect(res.status).toBe(200);
+    // 5, 3, 1 y 4 cuentan (promedio 13/4 = 3.25); la oculta de 2 no.
+    expect(res.body.resumen).toEqual({ promedio: 3.25, total: 4, porEstrellas: { 1: 1, 2: 0, 3: 1, 4: 1, 5: 1 } });
+    expect(Object.values(res.body.resumen.porEstrellas as Record<string, number>).reduce((a, b) => a + b, 0)).toBe(res.body.resumen.total);
+    const row = (await run.pool.query<{ calificacion_promedio: string; total_resenas: number }>(
+      'select calificacion_promedio, total_resenas from public.empresa where id_empresa = $1', [company.companyId])).rows[0]!;
+    expect(res.body.resumen.total).toBe(row.total_resenas);
+    expect(res.body.resumen.promedio).toBe(Number(row.calificacion_promedio));
+    // La lista incluye también la oculta, con su estado, y ninguna de la otra empresa.
+    expect(res.body.total).toBe(5);
+    expect(res.body.elementos).toHaveLength(5);
+    expect(res.body.elementos.map((r: { estadoModeracion: string }) => r.estadoModeracion).sort()).toEqual(['oculta', 'reportada', 'visible', 'visible', 'visible']);
+  }, 180_000);
+
+  it('PR-123-005 · calificacion filtra la lista y su total pero el resumen no cambia (varias calificaciones y una sola) [BE-012]', async () => {
+    const { h, one, hidden } = await reviewedCompany();
+    const wholeSummary = { promedio: 3.25, total: 4, porEstrellas: { 1: 1, 2: 0, 3: 1, 4: 1, 5: 1 } };
+    const low = await request(app).get(api('/empresa/resenas')).set(h).query({ calificacion: [1, 2] });
+    expect(low.status).toBe(200);
+    expect(low.body.elementos.map((r: { idResena: string }) => r.idResena).sort()).toEqual([one, hidden].sort());
+    expect(low.body.total).toBe(2);
+    expect(low.body.resumen).toEqual(wholeSummary);
+    const single = await request(app).get(api('/empresa/resenas')).set(h).query({ calificacion: 5 });
+    expect(single.body.total).toBe(1);
+    expect(single.body.resumen).toEqual(wholeSummary);
+    // Paginar tampoco cambia el resumen.
+    const paged = await request(app).get(api('/empresa/resenas')).set(h).query({ limite: 2, pagina: 2 });
+    expect(paged.body.elementos).toHaveLength(2);
+    expect(paged.body.resumen).toEqual(wholeSummary);
+  }, 180_000);
+
+  it('PR-123-006 · orden por calificación ascendente o descendente (desempata por fecha) y por defecto la más reciente primero [BE-012]', async () => {
+    const { h, five, three, one, hidden, reported } = await reviewedCompany();
+    const ids = async (query: Record<string, string>) =>
+      ((await request(app).get(api('/empresa/resenas')).set(h).query(query)).body.elementos as Array<{ idResena: string }>).map((r) => r.idResena);
+    expect(await ids({ orden: 'calificacion', direccion: 'desc' })).toEqual([five, reported, three, hidden, one]);
+    expect(await ids({ orden: 'calificacion', direccion: 'asc' })).toEqual([one, hidden, three, reported, five]);
+    // Creadas en el orden five, three, one, hidden, reported: por defecto la última creada va primero.
+    expect(await ids({})).toEqual([reported, hidden, one, three, five]);
+    expect(await ids({ orden: 'fecha', direccion: 'asc' })).toEqual([five, three, one, hidden, reported]);
+  }, 180_000);
+
+  it('PR-123-007 · una empresa sin reseñas devuelve resumen en cero con las cinco claves y otra empresa nunca aparece [BE-012]', async () => {
+    const empty = await run.factory.certifiedCompany();
+    await run.factory.review(await run.factory.booking('completada'), 5, { comment: 'de otra empresa' });
+    const res = await request(app).get(api('/empresa/resenas')).set(await auth(empty));
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ elementos: [], total: 0, resumen: { promedio: 0, total: 0, porEstrellas: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 } } });
+  }, 180_000);
+  it('PR-123-024 · resumen.netoPorLiquidarCentavos = neto de pagos elegibles − cargos + abonos (sin liquidados, no aprobados, no completados ni anulados), igual con cualquier filtro y igual al total de la liquidación [BE-014]', async () => {
+    const finance = { Authorization: `Bearer ${(await run.factory.session(await run.factory.admin('finanzas'))).accessToken}` };
+    const company = await run.factory.certifiedCompany();
+    const other = await run.factory.certifiedCompany();
+    const h = await auth(company);
+    const eligibleA = await run.factory.booking('completada', { company });
+    const eligibleB = await run.factory.booking('completada', { company });
+    const settled = await run.factory.booking('completada', { company });
+    const confirmed = await run.factory.booking('confirmada', { company });
+    const refused = await run.factory.booking('completada', { company });
+    const foreign = await run.factory.booking('completada', { company: other });
+    await setMoney(eligibleA, 150, 850);
+    await setMoney(eligibleB, 300, 1700);
+    await setMoney(settled, 90, 500);
+    await setMoney(confirmed, 45, 300);
+    await setMoney(refused, 60, 400);
+    await setMoney(foreign, 999, 9999);
+    await run.pool.query("update public.pago set estado_liquidacion = 'liquidada', fecha_liquidacion = now() where id_reserva = $1", [settled.bookingId]);
+    await run.pool.query("update public.pago set estado = 'rechazado' where id_reserva = $1", [refused.bookingId]);
+
+    const adjust = async (body: Record<string, unknown>) => {
+      const res = await request(app).post(api('/admin/ajustes')).set(finance).send(body);
+      expect(res.status).toBe(201);
+      run.registry.addRow('public.ajuste_financiero', res.body.idAjuste);
+      return res.body.idAjuste as string;
+    };
+    await adjust({ idEmpresa: company.companyId, tipo: 'cargo', montoCentavos: 10_000, motivo: 'Cargo de prueba BE-014' });
+    await adjust({ idEmpresa: company.companyId, tipo: 'abono', montoCentavos: 4_000, motivo: 'Abono de prueba BE-014' });
+    const voided = await adjust({ idEmpresa: company.companyId, tipo: 'cargo', montoCentavos: 99_900, motivo: 'Cargo que se anula' });
+    expect((await request(app).post(api(`/admin/ajustes/${voided}/anular`)).set(finance).send({ motivo: 'Creado por error' })).status).toBe(200);
+    await adjust({ idEmpresa: other.companyId, tipo: 'cargo', montoCentavos: 77_700, motivo: 'Cargo de otra empresa' });
+
+    // (850 + 1700) pesos = 255000 centavos − 10000 de cargo + 4000 de abono.
+    const expected = 255_000 - 10_000 + 4_000;
+    const pending = async (query: Record<string, string | number> = {}) => (await request(app).get(api('/empresa/pagos')).set(h).query(query)).body.resumen.netoPorLiquidarCentavos;
+    expect(await pending()).toBe(expected);
+    // No depende de ningún filtro ni de la paginación.
+    expect(await pending({ estadoLiquidacion: 'liquidada' })).toBe(expected);
+    expect(await pending({ q: eligibleA.code })).toBe(expected);
+    expect(await pending({ q: 'no-existe-este-codigo' })).toBe(expected);
+    expect(await pending({ desde: new Date(Date.now() + 365 * 86_400_000).toISOString() })).toBe(expected);
+    expect(await pending({ limite: 1, pagina: 2 })).toBe(expected);
+
+    // Es lo mismo que calcula la liquidación de esos pagos (la regla es una sola).
+    const settlement = await request(app).post(api('/admin/liquidaciones')).set(finance).send({ idsPago: [eligibleA.paymentId, eligibleB.paymentId] });
+    expect(settlement.status).toBe(200);
+    expect(settlement.body.empresas).toEqual([expect.objectContaining({ idEmpresa: company.companyId, totalCentavos: expected })]);
+    // Ya liquidado: no queda nada pendiente. La otra empresa conserva lo suyo (solo su cargo, negativo).
+    expect(await pending()).toBe(0);
+    expect((await request(app).get(api('/empresa/pagos')).set(await auth(other))).body.resumen.netoPorLiquidarCentavos).toBe(999_900 - 77_700);
+  }, 240_000);
+
+  it('PR-123-025 · una empresa con solo cargos pendientes devuelve un neto por liquidar negativo y sin nada pendiente devuelve 0 [BE-014]', async () => {
+    const finance = { Authorization: `Bearer ${(await run.factory.session(await run.factory.admin('finanzas'))).accessToken}` };
+    const company = await run.factory.certifiedCompany();
+    const empty = await run.factory.certifiedCompany();
+    const res = await request(app).post(api('/admin/ajustes')).set(finance).send({ idEmpresa: company.companyId, tipo: 'cargo', montoCentavos: 3_000, motivo: 'Solo cargo BE-014' });
+    expect(res.status).toBe(201);
+    run.registry.addRow('public.ajuste_financiero', res.body.idAjuste);
+    expect((await request(app).get(api('/empresa/pagos')).set(await auth(company))).body.resumen).toEqual({ netoPorLiquidarCentavos: -3_000 });
+    expect((await request(app).get(api('/empresa/pagos')).set(await auth(empty))).body.resumen).toEqual({ netoPorLiquidarCentavos: 0 });
+  }, 180_000);
 });

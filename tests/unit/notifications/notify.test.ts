@@ -76,7 +76,7 @@ describe('notificar', () => {
     }
   });
 
-  it('PB-14 · al reasignar, el personal anterior también recibe el aviso; sin personal anterior o si es el mismo, solo el nuevo y el hogar [DEC-03]', async () => {
+  it('PR-134-010 · PB-14 · al reasignar, el personal anterior también recibe el aviso; sin personal anterior o si es el mismo, solo el nuevo y el hogar [DEC-03]', async () => {
     await notify()({ eventType: 'personal_asignado', aggregate: 'reserva', aggregateId: 'r-1', payload: { idPersonal: 's-1', idPersonalAnterior: 's-viejo', reasignacion: true } });
     expect(who()).toEqual(['personal:s-1', 'personal:s-viejo', 'usuario:h-1']);
     expect(rows.find((r) => r.recipient.id === 's-viejo')?.message).toContain(BOOKING.code);
@@ -85,7 +85,7 @@ describe('notificar', () => {
     expect(who()).toEqual(['personal:s-1', 'usuario:h-1']);
   });
 
-  it('PB-17 · el aviso de revisión dice el motivo en palabras y nunca la dirección ni montos [DEC-06, RS-17]', async () => {
+  it('PR-134-011 · PB-17 · el aviso de revisión dice el motivo en palabras y nunca la dirección ni montos [DEC-06, RS-17]', async () => {
     await notify()({ eventType: 'reserva_requiere_revision', aggregate: 'reserva', aggregateId: 'r-1', payload: { motivo: 'sin_personal_24h' } });
     expect(rows[0]?.message).toBe('La reserva PP-ABC123 requiere revisión: sigue sin personal asignado a menos de 24 horas del servicio.');
     expect(pushes[0]?.data).toMatchObject({ tipo: 'reserva_requiere_revision', idReserva: 'r-1' });
