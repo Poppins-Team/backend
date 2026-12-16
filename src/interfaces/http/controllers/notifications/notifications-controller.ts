@@ -9,7 +9,10 @@ type Handler = (svc: NotificationService) => RequestHandler;
 
 export const listNotificationsController: Handler = (svc) => async (req, res) => {
   const q = parseQuery(notificationsQuerySchema, req);
-  const p = await svc.list(getActor(res), { ...(q.pagina !== undefined ? { page: q.pagina } : {}), ...(q.limite !== undefined ? { limit: q.limite } : {}) });
+  const p = await svc.list(getActor(res), {
+    ...(q.pagina !== undefined ? { page: q.pagina } : {}), ...(q.limite !== undefined ? { limit: q.limite } : {}),
+    ...(q.leida !== undefined ? { read: q.leida === 'true' } : {}),
+  });
   res.json({
     elementos: p.items.map((n) => ({
       idNotificacion: n.notificationId, tipo: n.event, mensaje: n.message, leida: n.read, estadoEnvio: n.deliveryState, fecha: n.createdAt.toISOString(),

@@ -1,11 +1,13 @@
 import { z } from 'zod';
 import { NOTIFICATION_KINDS } from '../../../../application/notifications/contract.js';
+import { booleanFlag } from '../admin/list-filters.js';
 
 /** Notificaciones propias (CP7.1). */
 export const notificationsQuerySchema = z
   .strictObject({
     pagina: z.coerce.number().int().min(1).max(10_000).optional(),
     limite: z.coerce.number().int().min(1).max(50).optional(),
+    leida: booleanFlag.optional().describe('true: solo las leídas; false: solo las no leídas; sin él, todas'),
   })
   .meta({ id: 'ConsultaNotificaciones' });
 

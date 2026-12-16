@@ -83,7 +83,14 @@ export function createCompanyInsightsService(deps: CompanyInsightsDeps): Company
 
     async payments(actor, q) {
       const p = page(q);
-      const result = await deps.queries.payments(companyOf(actor), q.settlementState ? { settlementState: q.settlementState } : {}, { limit: p.limit, offset: p.offset });
+      const result = await deps.queries.payments(companyOf(actor),
+        {
+          ...(q.settlementState ? { settlementState: q.settlementState } : {}),
+          ...(q.query ? { query: q.query } : {}),
+          ...(q.from ? { from: q.from } : {}),
+          ...(q.to ? { to: q.to } : {}),
+        },
+        { limit: p.limit, offset: p.offset });
       return { ...result, page: p.page, limit: p.limit };
     },
 

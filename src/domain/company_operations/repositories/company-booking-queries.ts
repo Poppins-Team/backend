@@ -27,6 +27,8 @@ export interface CompanyBookingFilter {
   query?: string;
   from?: Date;
   to?: Date;
+  /** true: solo las que no tienen personal asignado; false: solo las asignadas. */
+  unassigned?: boolean;
 }
 
 export interface CompanyBookingDetail extends CompanyBookingSummary {

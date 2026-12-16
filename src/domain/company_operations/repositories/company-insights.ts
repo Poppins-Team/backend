@@ -47,6 +47,6 @@ export interface CompanyReview {
 /** Vistas cruzadas de la empresa (módulo company_operations, mandato **L**: pagos, reseñas y reservas). */
 export interface CompanyInsightsQueries {
   metrics(companyId: string, range: { from: Date; to: Date }, toleranceMinutes: number): Promise<CompanyMetrics>;
-  payments(companyId: string, filter: { settlementState?: 'por_liquidar' | 'liquidada' }, page: { limit: number; offset: number }): Promise<{ items: CompanyPayment[]; total: number }>;
+  payments(companyId: string, filter: { settlementState?: 'por_liquidar' | 'liquidada'; query?: string; from?: Date; to?: Date }, page: { limit: number; offset: number }): Promise<{ items: CompanyPayment[]; total: number }>;
   reviews(companyId: string, page: { limit: number; offset: number }): Promise<{ items: CompanyReview[]; total: number }>;
 }

@@ -65,7 +65,8 @@ export interface Tickets {
   getForHousehold(householdId: string, ticketId: string, tx?: Transaction): Promise<TicketDetail | null>;
   addHouseholdMessage(ticketId: string, householdId: string, content: string, tx: Transaction): Promise<TicketMessage>;
   /** Tickets de la empresa: los que abrieron sus responsables y los de sus reservas (§6.5, CP4.5). */
-  listForCompany(companyId: string, page: { limit: number; offset: number }): Promise<{ items: TicketSummary[]; total: number }>;
+  /** `codeLike` ya viene escapado (texto literal); `types` son los tipos cuyo nombre legible coincide con la búsqueda. */
+  listForCompany(companyId: string, filter: { state?: TicketState; codeLike?: string; types?: TicketType[] }, page: { limit: number; offset: number }): Promise<{ items: TicketSummary[]; total: number }>;
   /** Null si no existe o no es de la empresa (RS-07). */
   getForCompany(companyId: string, ticketId: string, tx?: Transaction): Promise<TicketDetail | null>;
   addManagerMessage(ticketId: string, managerId: string, content: string, tx: Transaction): Promise<TicketMessage>;

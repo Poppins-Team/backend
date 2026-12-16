@@ -14,6 +14,16 @@ export const newMessageSchema = z
   })
   .meta({ id: 'NuevoMensajeTicket' });
 
+/** Consulta de tickets de la empresa (BE-010): estado y búsqueda por código o nombre del tipo, además de la paginación. */
+export const companyTicketsQuerySchema = z
+  .strictObject({
+    estado: z.enum(['abierto', 'en_proceso', 'respondido', 'resuelto']).optional(),
+    q: z.string().trim().min(1).max(100).optional().describe('Código del ticket o nombre del tipo (texto literal, sin mayúsculas ni tildes)'),
+    pagina: z.coerce.number().int().min(1).max(10_000).optional(),
+    limite: z.coerce.number().int().min(1).max(50).optional(),
+  })
+  .meta({ id: 'ConsultaTicketsEmpresa' });
+
 export const ticketsQuerySchema = z
   .strictObject({
     pagina: z.coerce.number().int().min(1).max(10_000).optional(),

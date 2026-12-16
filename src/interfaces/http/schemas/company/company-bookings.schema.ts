@@ -15,6 +15,11 @@ export const companyBookingsQuerySchema = z
     q: searchText.optional().describe('Código de la reserva o nombre del cliente (texto literal)'),
     pagina: z.coerce.number().int().min(1).max(10_000).optional(),
     limite: z.coerce.number().int().min(1).max(50).optional(),
+    sinPersonal: booleanFlag.optional().describe('true: solo las reservas sin personal asignado; false: solo las asignadas'),
+  })
+  .refine((data) => !(data.sinPersonal === 'true' && data.idPersonal), {
+    message: 'No se puede combinar sinPersonal=true con idPersonal',
+    path: ['sinPersonal'],
   })
   .meta({ id: 'ConsultaReservasEmpresa' });
 

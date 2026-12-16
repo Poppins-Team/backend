@@ -1,4 +1,5 @@
 import type { Pool } from 'pg';
+import { escapeLike, likeContains } from '../../../shared/list-query.js';
 import type {
   CompanyInsightsQueries, CompanyMetrics, CompanyPayment, CompanyReview,
 } from '../../../domain/company_operations/repositories/company-insights.js';
@@ -61,8 +62,14 @@ export class CompanyInsightsPg extends PgRepository implements CompanyInsightsQu
     };
   }
 
-  async payments(companyId: string, filter: { settlementState?: 'por_liquidar' | 'liquidada' }, page: { limit: number; offset: number }): Promise<{ items: CompanyPayment[]; total: number }> {
-    const where = 'where r.id_empresa = $1 and ($2::public.estado_liquidacion is null or p.estado_liquidacion = $2)';
+  async payments(companyId: string, filter: { settlementState?: 'por_liquidar' | 'liquidada'; query?: string; from?: Date; to?: Date }, page: { limit: number; offset: number }): Promise<{ items: CompanyPayment[]; total: number }> {
+    const params = [companyId, filter.settlementState ?? null,
+      filter.query === undefined ? null : escapeLike(filter.query),
+      filter.from ?? null, filter.to ?? null];
+    const where = `where r.id_empresa = $1 and ($2::public.estado_liquidacion is null or p.estado_liquidacion = $2)
+       and ($3::text is null or ${likeContains('r.codigo_reserva', 3)})
+       and ($4::timestamptz is null or r.fecha_hora >= $4::timestamptz)
+       and ($5::timestamptz is null or r.fecha_hora < $5::timestamptz)`;
     const [rows, count] = await Promise.all([
       this.query<{
         id_pago: string; id_reserva: string; codigo_reserva: string; fecha_hora: Date; estado: string; monto_cobrado: string;
@@ -72,9 +79,9 @@ export class CompanyInsightsPg extends PgRepository implements CompanyInsightsQu
         `select p.id_pago, r.id_reserva, r.codigo_reserva, r.fecha_hora, p.estado, p.monto_cobrado, p.comision_poppins, p.monto_neto,
                 p.monto_reembolsado, p.estado_liquidacion, p.fecha_liquidacion, p.fecha_transaccion
            from public.pago p join public.reserva r on r.id_reserva = p.id_reserva
-          ${where} order by r.fecha_hora desc, p.id_pago limit $3 offset $4`, [companyId, filter.settlementState ?? null, page.limit, page.offset]),
+          ${where} order by r.fecha_hora desc, p.id_pago limit $6 offset $7`, [...params, page.limit, page.offset]),
       this.query<{ n: number }>(undefined,
-        `select count(*)::int as n from public.pago p join public.reserva r on r.id_reserva = p.id_reserva ${where}`, [companyId, filter.settlementState ?? null]),
+        `select count(*)::int as n from public.pago p join public.reserva r on r.id_reserva = p.id_reserva ${where}`, params),
     ]);
     return {
       total: count.rows[0]?.n ?? 0,

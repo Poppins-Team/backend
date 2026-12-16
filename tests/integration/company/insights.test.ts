@@ -129,6 +129,48 @@ describe('métricas, pagos, reseñas y tickets de la empresa contra Supabase rea
     expect((await request(app).get(api(`/empresa/tickets/${own.body.idTicket}`)).set(await auth(other))).status).toBe(404);
   }, 120_000);
 
+  it('PR-122-025 · GET /empresa/tickets filtra por estado y q (código parcial, nombre legible del tipo, literal), total real y sin tickets de otra empresa [BE-010]', async () => {
+    const company = await run.factory.certifiedCompany();
+    const other = await run.factory.certifiedCompany();
+    const h = await auth(company);
+    const ho = await auth(other);
+    const open = (headers: Record<string, string>, tipo: string, idReserva: string) =>
+      request(app).post(api('/empresa/tickets')).set(headers).send({ tipo, idReserva, descripcion: 'Prueba de filtros' });
+    const billing = await open(h, 'cobro_incorrecto', (await run.factory.booking('completada', { company })).bookingId);
+    const quality = await open(h, 'calidad', (await run.factory.booking('completada', { company })).bookingId);
+    const foreign = await open(ho, 'cobro_incorrecto', (await run.factory.booking('completada', { company: other })).bookingId);
+    expect([billing.status, quality.status, foreign.status]).toEqual([201, 201, 201]);
+    // El ticket de calidad pasa a resuelto (por base: el estado lo mueve el soporte, no la empresa).
+    await run.pool.query("update public.ticket_soporte set estado_ticket = 'resuelto' where id_ticket = $1", [quality.body.idTicket]);
+    const get = (query: Record<string, string | number>, headers = h) => request(app).get(api('/empresa/tickets')).set(headers).query(query);
+    const ids = (res: { body: { elementos: Array<{ idTicket: string }> } }) => res.body.elementos.map((t) => t.idTicket).sort();
+
+    expect(ids(await get({}))).toEqual([billing.body.idTicket, quality.body.idTicket].sort());
+    const byState = await get({ estado: 'resuelto' });
+    expect(ids(byState)).toEqual([quality.body.idTicket]);
+    expect(byState.body.total).toBe(1);
+    expect((await get({ estado: 'abierto', limite: 1 })).body).toMatchObject({ total: 1, limite: 1 });
+    expect((await get({ estado: 'respondido' })).body.total).toBe(0);
+
+    // Por código: completo, parcial y en minúsculas.
+    expect(ids(await get({ q: billing.body.codigo }))).toEqual([billing.body.idTicket]);
+    expect(ids(await get({ q: billing.body.codigo.toLowerCase() }))).toEqual([billing.body.idTicket]);
+    expect(ids(await get({ q: billing.body.codigo.slice(-4) }))).toContain(billing.body.idTicket);
+    // Por nombre legible del tipo (sin tildes ni mayúsculas).
+    expect(ids(await get({ q: 'cobro' }))).toEqual([billing.body.idTicket]);
+    expect(ids(await get({ q: 'COBRO inc' }))).toEqual([billing.body.idTicket]);
+    expect(ids(await get({ q: 'Calidad' }))).toEqual([quality.body.idTicket]);
+    // Combinados.
+    expect(ids(await get({ q: 'calidad', estado: 'resuelto' }))).toEqual([quality.body.idTicket]);
+    expect((await get({ q: 'calidad', estado: 'abierto' })).body.total).toBe(0);
+    // Literal: los comodines no traen todo.
+    for (const q of ['%', '_', '%%', 'a\\']) expect((await get({ q })).body.total, `q=${q}`).toBe(0);
+    // Aislamiento: la otra empresa solo ve el suyo con cualquier combinación, y la primera nunca ve el ajeno.
+    expect(ids(await get({ q: 'cobro' }, ho))).toEqual([foreign.body.idTicket]);
+    expect(ids(await get({ estado: 'abierto' }, ho))).toEqual([foreign.body.idTicket]);
+    expect(ids(await get({ q: foreign.body.codigo }))).toEqual([]);
+  }, 180_000);
+
   it('PR-45-014 · una reseña reportada sigue contando en la reputación y deja de contar solo cuando el administrador la oculta (requiere M-004 aplicada) [CP4.5]', async () => {
     const company = await run.factory.certifiedCompany();
     const good = await run.factory.booking('completada', { company });
@@ -143,4 +185,69 @@ describe('métricas, pagos, reseñas y tickets de la empresa contra Supabase rea
     await run.pool.query("update public.resena set estado_moderacion = 'oculta' where id_resena = $1", [badReview]);
     expect(await reputation()).toEqual({ calificacion_promedio: '5.00', total_resenas: 1 });
   }, 120_000);
+
+  /** Tres pagos de una empresa en fechas distintas (días 3, 5 y 7), más uno de otra empresa que ningún filtro debe mostrar. */
+  async function paymentsAt() {
+    const company = await run.factory.certifiedCompany();
+    const day = (n: number) => { const d = new Date(Date.now() + n * 86_400_000); d.setUTCHours(14, 0, 0, 0); return d; };
+    const mk = async (company_: TestCompany, n: number) => run.factory.booking('completada', { company: company_, slot: await run.factory.slot(company_, { startsAt: day(n) }) });
+    const b3 = await mk(company, 3);
+    const b5 = await mk(company, 5);
+    const b7 = await mk(company, 7);
+    const foreign = await mk(await run.factory.certifiedCompany(), 5);
+    for (const b of [b3, b5, b7, foreign]) await setMoney(b, 100, 900);
+    return { company, h: await auth(company), day, b3, b5, b7, foreign };
+  }
+  const idsOf = (res: { body: { elementos: Array<{ idReserva: string }> } }) => res.body.elementos.map((p) => p.idReserva).sort();
+
+  it('PR-122-011 · q busca por fragmento del código sin distinguir mayúsculas y nunca trae pagos de otra empresa [BE-009]', async () => {
+    const { h, b3, b5, b7, foreign } = await paymentsAt();
+    const byFull = await request(app).get(api('/empresa/pagos')).set(h).query({ q: b5.code });
+    expect(byFull.status).toBe(200);
+    expect(idsOf(byFull)).toEqual([b5.bookingId]);
+    expect(byFull.body.total).toBe(1);
+    const lower = await request(app).get(api('/empresa/pagos')).set(h).query({ q: b5.code.toLowerCase() });
+    expect(idsOf(lower)).toEqual([b5.bookingId]);
+    // El prefijo común de la corrida trae los tres de la empresa y ninguno de la otra (aunque su código comparta el prefijo).
+    const prefix = b5.code.slice(0, b5.code.lastIndexOf('-') + 1);
+    expect(foreign.code.startsWith(prefix)).toBe(true);
+    const all = await request(app).get(api('/empresa/pagos')).set(h).query({ q: prefix });
+    expect(idsOf(all)).toEqual([b3.bookingId, b5.bookingId, b7.bookingId].sort());
+    expect(all.body.total).toBe(3);
+  }, 180_000);
+
+  it('PR-122-012 · desde incluye y hasta excluye sobre la fecha de la reserva, y total sigue el filtro [BE-009]', async () => {
+    const { h, day, b3, b5, b7 } = await paymentsAt();
+    const get = (query: Record<string, string>) => request(app).get(api('/empresa/pagos')).set(h).query(query);
+    // desde = fecha exacta de b5 (incluida), hasta = fecha exacta de b7 (excluida) → solo b5.
+    const range = await get({ desde: day(5).toISOString(), hasta: day(7).toISOString() });
+    expect(range.status).toBe(200);
+    expect(idsOf(range)).toEqual([b5.bookingId]);
+    expect(range.body.total).toBe(1);
+    expect(idsOf(await get({ desde: day(5).toISOString() }))).toEqual([b5.bookingId, b7.bookingId].sort());
+    expect(idsOf(await get({ hasta: day(5).toISOString() }))).toEqual([b3.bookingId]);
+  }, 180_000);
+
+  it('PR-122-013 · q trata %, _ y la barra invertida como texto literal: no devuelven todos los pagos (q de 1 carácter es 400) [BE-009]', async () => {
+    const { h } = await paymentsAt();
+    for (const q of ['%%', '__', 'a%', '\\\\']) {
+      const res = await request(app).get(api('/empresa/pagos')).set(h).query({ q });
+      expect(res.status, `q=${q}`).toBe(200);
+      expect(res.body.total, `q=${q}`).toBe(0);
+      expect(res.body.elementos).toEqual([]);
+    }
+  }, 180_000);
+
+  it('PR-122-014 · q, desde/hasta y estadoLiquidacion se combinan y total sigue los tres filtros [BE-009]', async () => {
+    const { h, day, b3, b5, b7 } = await paymentsAt();
+    await run.pool.query("update public.pago set estado_liquidacion = 'liquidada' where id_reserva = any($1::uuid[])", [[b3.bookingId, b5.bookingId]]);
+    const get = (query: Record<string, string>) => request(app).get(api('/empresa/pagos')).set(h).query(query);
+    const prefix = b5.code.slice(0, b5.code.lastIndexOf('-') + 1);
+    const both = await get({ q: prefix, desde: day(4).toISOString(), hasta: day(8).toISOString(), estadoLiquidacion: 'liquidada' });
+    expect(idsOf(both)).toEqual([b5.bookingId]);
+    expect(both.body.total).toBe(1);
+    const pending = await get({ q: prefix, desde: day(4).toISOString(), hasta: day(8).toISOString(), estadoLiquidacion: 'por_liquidar' });
+    expect(idsOf(pending)).toEqual([b7.bookingId]);
+    expect(pending.body.total).toBe(1);
+  }, 180_000);
 });

@@ -89,7 +89,7 @@ import {
   paymentHistoryPageSchema, paymentHistoryQuerySchema, paymentPageQuerySchema, paymentStatusSchema, startPaymentSchema, receivedNotificationSchema, paymentSessionSchema,
 } from '../schemas/payments/payments.schema.js';
 import {
-  newTicketSchema, newMessageSchema, ticketsQuerySchema, ticketMessageSchema,
+  newTicketSchema, newMessageSchema, ticketsQuerySchema, companyTicketsQuerySchema, ticketMessageSchema,
   ticketSchema, ticketsPageSchema,
 } from '../schemas/support/tickets.schema.js';
 
@@ -422,7 +422,7 @@ const COMPANY_INSIGHTS_ROUTES: readonly DocumentedRoute[] = [
     body: reportReviewBodySchema, example: { motivo: 'Contiene insultos hacia el personal' },
     responses: { ...nf('Reseña'), 409: { description: 'Ya reportada u oculta', schema: errorSchema } },
   }),
-  companyRoute('get', '/empresa/tickets', 'Tickets de la empresa: los propios y los de sus reservas', [200, 'Página de tickets', ticketsPageSchema], { query: ticketsQuerySchema }),
+  companyRoute('get', '/empresa/tickets', 'Tickets de la empresa: los propios y los de sus reservas (filtros: estado y búsqueda por código o tipo)', [200, 'Página de tickets', ticketsPageSchema], { query: companyTicketsQuerySchema }),
   companyRoute('post', '/empresa/tickets', 'Abrir un ticket propio (reserva opcional de la empresa)', [201, 'Ticket creado', ticketSchema], {
     body: newTicketSchema, example: { tipo: 'cobro_incorrecto', descripcion: 'La liquidación de la semana no cuadra' },
     responses: nf('Reserva'),

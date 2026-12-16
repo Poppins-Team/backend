@@ -69,7 +69,7 @@ export interface CompanyInsightsService {
   metrics(actor: ActorContext, q: { from?: Date; to?: Date }): Promise<{ from: Date; to: Date; toleranceMinutes: number; metrics: CompanyMetrics }>;
   /** Las mismas métricas en CSV (UTF-8, separado por comas). */
   metricsCsv(actor: ActorContext, q: { from?: Date; to?: Date }): Promise<string>;
-  payments(actor: ActorContext, q: { settlementState?: 'por_liquidar' | 'liquidada'; page?: number; limit?: number }): Promise<{ items: CompanyPayment[]; total: number; page: number; limit: number }>;
+  payments(actor: ActorContext, q: { settlementState?: 'por_liquidar' | 'liquidada'; query?: string; from?: Date; to?: Date; page?: number; limit?: number }): Promise<{ items: CompanyPayment[]; total: number; page: number; limit: number }>;
   reviews(actor: ActorContext, q: { page?: number; limit?: number }): Promise<{ items: CompanyReview[]; total: number; page: number; limit: number }>;
   reportReview(actor: ActorContext, reviewId: string, reason?: string): Promise<void>;
 }

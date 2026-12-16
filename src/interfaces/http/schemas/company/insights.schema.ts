@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { dateRange } from '../admin/list-filters.js';
 
 /** Métricas, pagos y reseñas de la empresa (CP4.5). */
 const iso = z.string().describe('Fecha ISO 8601');
@@ -29,7 +30,12 @@ export const metricsSchema = z
   .meta({ id: 'MetricasEmpresa' });
 
 export const companyPaymentsQuerySchema = z
-  .strictObject({ estadoLiquidacion: z.enum(['por_liquidar', 'liquidada']).optional(), ...page })
+  .strictObject({
+    estadoLiquidacion: z.enum(['por_liquidar', 'liquidada']).optional(),
+    q: z.string().trim().min(2).max(100).optional(),
+    desde: dateRange.desde, hasta: dateRange.hasta,
+    ...page,
+  })
   .meta({ id: 'ConsultaPagosEmpresa' });
 
 export const companyPaymentsPageSchema = z

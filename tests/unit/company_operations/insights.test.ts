@@ -25,8 +25,8 @@ function insights(reportResult: 'reported' | 'not_found' | 'not_visible' = 'repo
   const svc = createCompanyInsightsService({
     queries: {
       metrics: async (_c, r, tolerance) => { calls.push({ ...r, tolerance }); return metrics; },
-      payments: async () => ({ items: [], total: 0 }),
-      reviews: async () => ({ items: [], total: 0 }),
+      payments: async () => ({ items: [], total: 0, page: 1, limit: 20 }),
+      reviews: async () => ({ items: [], total: 0, page: 1, limit: 20 }),
     },
     reportReview: async () => reportResult,
     audit: async (e) => { audits.push(e); },

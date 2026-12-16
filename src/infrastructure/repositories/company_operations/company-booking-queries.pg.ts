@@ -49,11 +49,12 @@ export class CompanyBookingQueriesPg extends PgRepository implements CompanyBook
        and ($5::uuid is null or r.id_personal = $5::uuid)
        and ($6::timestamptz is null or r.fecha_hora >= $6::timestamptz)
        and ($7::timestamptz is null or r.fecha_hora < $7::timestamptz)
-       and ($8::text is null or ${likeContains("r.codigo_reserva || ' ' || coalesce((select u.nombres || ' ' || u.apellidos from public.usuario u where u.id_usuario = r.id_usuario), '')", 8)})`;
+       and ($8::text is null or ${likeContains("r.codigo_reserva || ' ' || coalesce((select u.nombres || ' ' || u.apellidos from public.usuario u where u.id_usuario = r.id_usuario), '')", 8)})
+       and ($9::boolean is null or (r.id_personal is null) = $9::boolean)`;
     const params = [companyId, filter.state ?? null, filter.requiresReview ?? null, filter.categoryId ?? null, filter.staffId ?? null,
-      filter.from ?? null, filter.to ?? null, filter.query === undefined ? null : escapeLike(filter.query)];
+      filter.from ?? null, filter.to ?? null, filter.query === undefined ? null : escapeLike(filter.query), filter.unassigned ?? null];
     const [rows, count] = await Promise.all([
-      this.query<SummaryRow>(undefined, `${SUMMARY_SELECT} ${where} order by r.fecha_hora desc, r.id_reserva limit $9 offset $10`, [...params, page.limit, page.offset]),
+      this.query<SummaryRow>(undefined, `${SUMMARY_SELECT} ${where} order by r.fecha_hora desc, r.id_reserva limit $10 offset $11`, [...params, page.limit, page.offset]),
       this.query<{ n: number }>(undefined, `select count(*)::int as n from public.reserva r ${where}`, params),
     ]);
     return { items: rows.rows.map(toSummary), total: count.rows[0]?.n ?? 0 };

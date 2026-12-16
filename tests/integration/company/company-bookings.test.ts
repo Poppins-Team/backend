@@ -183,4 +183,56 @@ describe('reservas de la empresa contra Supabase real', () => {
     // La cancelada sigue visible para la empresa (tuvo pago), sin dirección completa.
     expect((await request(app).get(api('/empresa/reservas')).set(h).query({ estado: 'cancelada' })).body.total).toBe(1);
   }, 120_000);
+
+  /** Reservas de una empresa nueva: dos sin personal y dos con personal asignado (confirmada no trae personal; la fábrica lo recibe aparte). */
+  async function mixedBookings() {
+    const company = await run.factory.certifiedCompany();
+    const h = await auth(company);
+    const unassigned = [await run.factory.booking('confirmada', { company }), await run.factory.booking('confirmada', { company })];
+    const assigned = [
+      await run.factory.booking('confirmada', { company, staff: await run.factory.verifiedStaff(company) }),
+      await run.factory.booking('confirmada', { company, staff: await run.factory.verifiedStaff(company) }),
+    ];
+    return { company, h, unassigned: unassigned.map((b) => b.bookingId), assigned: assigned.map((b) => b.bookingId) };
+  }
+  const idsOf = (res: { body: { elementos: Array<{ idReserva: string }> } }) => res.body.elementos.map((b) => b.idReserva).sort();
+
+  it('PR-122-006 · sinPersonal=true devuelve solo las reservas sin personal y su total coincide [BE-007]', async () => {
+    const { h, unassigned } = await mixedBookings();
+    const list = await request(app).get(api('/empresa/reservas')).set(h).query({ sinPersonal: 'true' });
+    expect(list.status).toBe(200);
+    expect(idsOf(list)).toEqual([...unassigned].sort());
+    expect(list.body.total).toBe(2);
+  }, 120_000);
+
+  it('PR-122-007 · sinPersonal=false devuelve solo las asignadas y su total coincide [BE-007]', async () => {
+    const { h, assigned } = await mixedBookings();
+    const list = await request(app).get(api('/empresa/reservas')).set(h).query({ sinPersonal: 'false' });
+    expect(list.status).toBe(200);
+    expect(idsOf(list)).toEqual([...assigned].sort());
+    expect(list.body.total).toBe(2);
+  }, 120_000);
+
+  it('PR-122-008 · sin el parámetro sinPersonal devuelve todas las visibles [BE-007]', async () => {
+    const { h, unassigned, assigned } = await mixedBookings();
+    const list = await request(app).get(api('/empresa/reservas')).set(h);
+    expect(list.status).toBe(200);
+    expect(idsOf(list)).toEqual([...unassigned, ...assigned].sort());
+    expect(list.body.total).toBe(4);
+  }, 120_000);
+
+  it('PR-122-009 · sinPersonal combinado con idCategoria respeta ambos filtros [BE-007]', async () => {
+    const { h, unassigned, assigned } = await mixedBookings();
+    // Todas las reservas de la fábrica usan la misma categoría; la lista con esa categoría y sinPersonal sigue el filtro.
+    const categoryId = (await run.pool.query<{ id_categoria: string }>('select id_categoria from public.reserva where id_reserva = $1', [unassigned[0]])).rows[0]!.id_categoria;
+    const same = await request(app).get(api('/empresa/reservas')).set(h).query({ sinPersonal: 'true', idCategoria: categoryId });
+    expect(idsOf(same)).toEqual([...unassigned].sort());
+    expect(same.body.total).toBe(2);
+    const sameAssigned = await request(app).get(api('/empresa/reservas')).set(h).query({ sinPersonal: 'false', idCategoria: categoryId });
+    expect(idsOf(sameAssigned)).toEqual([...assigned].sort());
+    // Otra categoría: ninguna coincide aunque haya reservas sin personal.
+    const other = await request(app).get(api('/empresa/reservas')).set(h).query({ sinPersonal: 'true', idCategoria: '00000000-0000-4000-8000-000000000999' });
+    expect(other.status).toBe(200);
+    expect(other.body.total).toBe(0);
+  }, 120_000);
 });

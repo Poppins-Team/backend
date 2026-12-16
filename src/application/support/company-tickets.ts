@@ -1,7 +1,9 @@
 import type { Transaction, UnitOfWork } from '../../domain/common/unit-of-work.js';
 import type { ActorContext } from '../../domain/identity/actor.js';
 import type { Tickets } from '../../domain/support/repositories/tickets.js';
+import { ticketTypesMatching } from '../../domain/support/ticket-type-labels.js';
 import { Conflict, Forbidden, NotFound } from '../../shared/errors.js';
+import { escapeLike } from '../../shared/list-query.js';
 import { normalizePagination } from '../../shared/pagination.js';
 import type { EnqueueEvent, RecordAudit } from '../audit/contract.js';
 import type { CompanyTicketService, OpenTicket, TicketOnBehalf } from './contract.js';
@@ -68,7 +70,12 @@ export function createCompanyTicketService(deps: CompanyTicketDeps): CompanyTick
 
     async list(actor, q) {
       const page = normalizePagination({ ...(q.page !== undefined ? { page: q.page } : {}), ...(q.limit !== undefined ? { limit: q.limit } : {}) });
-      const result = await deps.tickets.listForCompany(ids(actor).companyId, { limit: page.limit, offset: page.offset });
+      // El nombre legible del tipo se resuelve aquí (no en SQL): el repositorio solo recibe el código escapado y los tipos que coinciden.
+      const filter = {
+        ...(q.state ? { state: q.state } : {}),
+        ...(q.query ? { codeLike: escapeLike(q.query), types: ticketTypesMatching(q.query) } : {}),
+      };
+      const result = await deps.tickets.listForCompany(ids(actor).companyId, filter, { limit: page.limit, offset: page.offset });
       return { ...result, page: page.page, limit: page.limit };
     },
 

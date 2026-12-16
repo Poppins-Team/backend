@@ -33,6 +33,8 @@ export const companyPaymentsController: Handler = (svc) => async (req, res) => {
   const q = parseQuery(companyPaymentsQuerySchema, req);
   const page = await svc.payments(getActor(res), {
     ...(q.estadoLiquidacion ? { settlementState: q.estadoLiquidacion } : {}),
+    ...(q.q ? { query: q.q } : {}),
+    ...(q.desde ? { from: q.desde } : {}), ...(q.hasta ? { to: q.hasta } : {}),
     ...(q.pagina !== undefined ? { page: q.pagina } : {}), ...(q.limite !== undefined ? { limit: q.limite } : {}),
   });
   res.json({

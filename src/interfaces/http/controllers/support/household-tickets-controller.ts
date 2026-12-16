@@ -1,8 +1,8 @@
 import type { RequestHandler } from 'express';
-import type { HouseholdTicketService } from '../../../../application/support/contract.js';
+import type { CompanyTicketService, HouseholdTicketService } from '../../../../application/support/contract.js';
 import { getActor } from '../../request-context.js';
 import { resourceId } from '../../params.js';
-import { ticketsQuerySchema, newMessageSchema, newTicketSchema } from '../../schemas/support/tickets.schema.js';
+import { companyTicketsQuerySchema, ticketsQuerySchema, newMessageSchema, newTicketSchema } from '../../schemas/support/tickets.schema.js';
 import { parseBody, parseQuery } from '../../validation.js';
 
 interface TicketResponse {
@@ -112,6 +112,21 @@ export function listTicketsController(service: HouseholdTicketService): RequestH
       total: page.total,
     };
 
+    res.json(response);
+  };
+}
+
+/** `GET /empresa/tickets`: igual que la del hogar, más `estado` y `q` (BE-010). */
+export function listCompanyTicketsController(service: CompanyTicketService): RequestHandler {
+  return async (req, res) => {
+    const q = parseQuery(companyTicketsQuerySchema, req);
+    const page = await service.list(getActor(res), {
+      ...(q.estado !== undefined ? { state: q.estado } : {}),
+      ...(q.q !== undefined ? { query: q.q } : {}),
+      ...(q.pagina !== undefined ? { page: q.pagina } : {}),
+      ...(q.limite !== undefined ? { limit: q.limite } : {}),
+    });
+    const response: PageTicketsResponse = { elementos: page.items.map(toSummaryResponse), pagina: page.page, limite: page.limit, total: page.total };
     res.json(response);
   };
 }

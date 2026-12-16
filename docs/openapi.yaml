@@ -9767,6 +9767,23 @@ paths:
             enum:
               - por_liquidar
               - liquidada
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+            minLength: 2
+            maxLength: 100
+        - name: desde
+          in: query
+          required: false
+          schema:
+            description: Desde esta fecha (incluida)
+        - name: hasta
+          in: query
+          required: false
+          schema:
+            description: Hasta esta fecha (excluida)
         - name: pagina
           in: query
           required: false
@@ -11010,6 +11027,15 @@ paths:
             type: integer
             minimum: 1
             maximum: 50
+        - name: sinPersonal
+          in: query
+          required: false
+          schema:
+            description: "true: solo las reservas sin personal asignado; false: solo las asignadas"
+            type: string
+            enum:
+              - "true"
+              - "false"
       responses:
         "200":
           description: Página de reservas
@@ -11914,7 +11940,7 @@ paths:
                 $ref: "#/components/schemas/Error"
   /empresa/tickets:
     get:
-      summary: "Tickets de la empresa: los propios y los de sus reservas"
+      summary: "Tickets de la empresa: los propios y los de sus reservas (filtros: estado y búsqueda por código o tipo)"
       tags:
         - empresa
       parameters:
@@ -11924,6 +11950,24 @@ paths:
           schema:
             type: string
             pattern: ^[A-Za-z0-9._-]{8,64}$
+        - name: estado
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - abierto
+              - en_proceso
+              - respondido
+              - resuelto
+        - name: q
+          in: query
+          required: false
+          schema:
+            description: Código del ticket o nombre del tipo (texto literal, sin mayúsculas ni tildes)
+            type: string
+            minLength: 1
+            maxLength: 100
         - name: pagina
           in: query
           required: false
@@ -15516,6 +15560,15 @@ paths:
             type: integer
             minimum: 1
             maximum: 50
+        - name: leida
+          in: query
+          required: false
+          schema:
+            description: "true: solo las leídas; false: solo las no leídas; sin él, todas"
+            type: string
+            enum:
+              - "true"
+              - "false"
       responses:
         "200":
           description: Página de notificaciones

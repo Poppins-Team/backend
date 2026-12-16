@@ -4,7 +4,7 @@ import type { Transaction } from '../../../domain/common/unit-of-work.js';
 import type {
   AdminTicketChanges, AdminTicketDetail, AdminTicketFilter, AdminTickets, AdminTicketSummary, NewTicket, TicketDetail, TicketMessage, TicketPriority, TicketAuthor, TicketSla, TicketSummary, Tickets, TicketState, TicketType,
 } from '../../../domain/support/repositories/tickets.js';
-import { orderClause } from '../../../shared/list-query.js';
+import { likeContains, orderClause } from '../../../shared/list-query.js';
 import type { Mandate } from '../../../shared/mandate.js';
 import { Conflict } from '../../../shared/errors.js';
 import { PgRepository } from '../pg-repository.js';
@@ -121,7 +121,7 @@ export class TicketsPg extends PgRepository implements Tickets, AdminTickets, Ad
     return { messageId: row.id_mensaje, author: 'hogar', content, createdAt: row.fecha_creacion };
   }
 
-  async listForCompany(companyId: string, page: { limit: number; offset: number }): Promise<{ items: TicketSummary[]; total: number }> {
+  async listForCompany(companyId: string, filter: { state?: TicketState; codeLike?: string; types?: TicketType[] }, page: { limit: number; offset: number }): Promise<{ items: TicketSummary[]; total: number }> {
     const r = await this.query<{
       id_ticket: string; codigo_ticket: string; tipo: string; prioridad: string; estado_ticket: TicketState;
       id_reserva: string | null; sla_vencimiento: Date | null; fecha_creacion: Date; fecha_actualizacion: Date; total: string;
@@ -130,8 +130,10 @@ export class TicketsPg extends PgRepository implements Tickets, AdminTickets, Ad
               t.fecha_actualizacion, count(*) over () as total
          from public.ticket_soporte t
         where ${companyOwns('$1')}
+          and ($4::public.estado_ticket is null or t.estado_ticket = $4::public.estado_ticket)
+          and ($5::text is null or ${likeContains('t.codigo_ticket', 5)} or t.tipo::text = any($6::text[]))
         order by t.fecha_creacion desc, t.id_ticket
-        limit $2 offset $3`, [companyId, page.limit, page.offset]);
+        limit $2 offset $3`, [companyId, page.limit, page.offset, filter.state ?? null, filter.codeLike ?? null, filter.types ?? []]);
     return {
       total: r.rows[0] ? Number(r.rows[0].total) : 0,
       items: r.rows.map((row) => ({
