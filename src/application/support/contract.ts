@@ -1,7 +1,7 @@
 import type { Transaction } from '../../domain/common/unit-of-work.js';
 import type { ActorContext } from '../../domain/identity/actor.js';
 import type {
-  AdminTicketDetail, AdminTicketFilter, AdminTicketSummary, TicketAuthor, TicketDetail, TicketMessage, TicketPriority, TicketSummary, TicketType,
+  AdminTicketDetail, AdminTicketFilter, AdminTicketSummary, TicketAuthor, TicketDetail, TicketMessage, TicketPriority, TicketState, TicketSummary, TicketType,
 } from '../../domain/support/repositories/tickets.js';
 import type { AdminIncident, AdminIncidentFilter, IncidentState } from '../../domain/support/repositories/incidents.js';
 export type { TicketAuthor, TicketDetail, TicketMessage, TicketSummary, TicketType };
@@ -42,7 +42,7 @@ export type OpenTicket = (input: OpenTicketInput, tx: Transaction) => Promise<{ 
 export interface CompanyTicketService {
   /** Con `onBehalf` (solo un administrador): a nombre de ese responsable; su reserva debe ser de la empresa del responsable. */
   open(actor: ActorContext, input: { type: TicketType; bookingId?: string; description: string }, onBehalf?: TicketOnBehalf): Promise<TicketDetail>;
-  list(actor: ActorContext, page: { page?: number; limit?: number }): Promise<{ items: TicketSummary[]; total: number; page: number; limit: number }>;
+  list(actor: ActorContext, q: { page?: number; limit?: number; state?: TicketState; query?: string }): Promise<{ items: TicketSummary[]; total: number; page: number; limit: number }>;
   get(actor: ActorContext, ticketId: string): Promise<TicketDetail>;
   addMessage(actor: ActorContext, ticketId: string, content: string): Promise<TicketMessage>;
 }

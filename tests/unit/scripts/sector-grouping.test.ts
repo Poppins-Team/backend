@@ -11,7 +11,7 @@ const province = (i: number) => (i < 12 ? 'Distrito Nacional' : i < 15 ? 'Santo 
 const city = (i: number) => (i < 12 ? 'Santo Domingo' : i < 15 ? 'Santo Domingo Este' : 'Santiago');
 
 describe('PB-35 · sectores desde el texto libre', () => {
-  it('PB-35 · los 19 sectores demo de zonas y direcciones (con variantes de mayúsculas, acentos, espacios y prefijos) dan 19 sectores con su provincia; ciudades enteras y textos vacíos quedan aparte [BACKEND-3 G2.3, DEC-08]', () => {
+  it('PR-142-004 · PB-35 · los 19 sectores demo de zonas y direcciones (con variantes de mayúsculas, acentos, espacios y prefijos) dan 19 sectores con su provincia; ciudades enteras y textos vacíos quedan aparte [BACKEND-3 G2.3, DEC-08]', () => {
     const zones = DEMO_SECTORS.map((s, i) => ({ text: s, province: province(i) }));
     // Las mismas zonas escritas por otras empresas, con las variantes que la normalización de BACKEND-2 une.
     zones.push({ text: 'ensanche piantini', province: 'Distrito Nacional' }, { text: '  NACO ', province: 'distrito nacional' }, { text: 'Serralles', province: 'Distrito Nacional' });
@@ -39,7 +39,7 @@ describe('PB-35 · sectores desde el texto libre', () => {
     expect(notASector('Distrito Nacional')).toMatch(/ciudad o provincia/);
   });
 
-  it('PB-35 · una dirección sin provincia conocida toma la de la única zona con ese sector; si el nombre está en dos provincias, se marca para revisar [BACKEND-3 G2.3]', () => {
+  it('PR-142-005 · PB-35 · una dirección sin provincia conocida toma la de la única zona con ese sector; si el nombre está en dos provincias, se marca para revisar [BACKEND-3 G2.3]', () => {
     const { proposals } = groupSectorTexts(
       [{ text: 'Villa Olga', province: 'Santiago' }, { text: 'Los Prados', province: 'Distrito Nacional' }, { text: 'Los Prados', province: 'Santiago' }],
       [{ text: 'Villa Olga', city: 'Pueblo Desconocido' }, { text: 'Cancino', city: 'Pueblo Desconocido' }],
@@ -51,7 +51,7 @@ describe('PB-35 · sectores desde el texto libre', () => {
     ]);
   });
 
-  it('PB-35 · el CSV aprobado se lee (BOM, comillas, filas vacías) y cada texto encuentra su sector por nombre normalizado y provincia [BACKEND-3 G2.3]', () => {
+  it('PR-142-006 · PB-35 · el CSV aprobado se lee (BOM, comillas, filas vacías) y cada texto encuentra su sector por nombre normalizado y provincia [BACKEND-3 G2.3]', () => {
     const csv = '\uFEFFnombre,provincia,normalizado,variantes,zonas,direcciones,revisar\r\n'
       + 'Piantini,Distrito Nacional,piantini,"Piantini | ensanche piantini",2,2,\r\n'
       + '"Los Prados, Norte",Santiago,"los prados, norte",x,1,0,\r\n\r\n';

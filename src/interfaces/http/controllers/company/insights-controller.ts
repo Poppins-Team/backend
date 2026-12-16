@@ -33,6 +33,8 @@ export const companyPaymentsController: Handler = (svc) => async (req, res) => {
   const q = parseQuery(companyPaymentsQuerySchema, req);
   const page = await svc.payments(getActor(res), {
     ...(q.estadoLiquidacion ? { settlementState: q.estadoLiquidacion } : {}),
+    ...(q.q ? { query: q.q } : {}),
+    ...(q.desde ? { from: q.desde } : {}), ...(q.hasta ? { to: q.hasta } : {}),
     ...(q.pagina !== undefined ? { page: q.pagina } : {}), ...(q.limite !== undefined ? { limit: q.limite } : {}),
   });
   res.json({
@@ -41,18 +43,30 @@ export const companyPaymentsController: Handler = (svc) => async (req, res) => {
       montoCobradoCentavos: p.chargedCents, comisionCentavos: p.commissionCents, netoCentavos: p.netCents, reembolsadoCentavos: p.refundedCents,
       estadoLiquidacion: p.settlementState, fechaLiquidacion: p.settledAt?.toISOString() ?? null, fechaTransaccion: p.transactionDate?.toISOString() ?? null,
     })),
+    resumen: { netoPorLiquidarCentavos: page.summary.pendingNetCents },
     pagina: page.page, limite: page.limit, total: page.total,
   });
 };
 
 export const companyReviewsController: Handler = (svc) => async (req, res) => {
   const q = parseQuery(companyReviewsQuerySchema, req);
-  const page = await svc.reviews(getActor(res), { ...(q.pagina !== undefined ? { page: q.pagina } : {}), ...(q.limite !== undefined ? { limit: q.limite } : {}) });
+  const page = await svc.reviews(getActor(res), {
+    ...(q.calificacion ? { ratings: q.calificacion } : {}),
+    ...(q.orden ? { sort: q.orden } : {}),
+    ...(q.direccion ? { direction: q.direccion } : {}),
+    ...(q.pagina !== undefined ? { page: q.pagina } : {}),
+    ...(q.limite !== undefined ? { limit: q.limite } : {}),
+  });
   res.json({
     elementos: page.items.map((r) => ({
       idResena: r.reviewId, idReserva: r.bookingId, codigoReserva: r.bookingCode, calificacion: r.rating, comentario: r.comment,
       etiquetas: r.tags, estadoModeracion: r.moderation, fecha: r.createdAt.toISOString(),
     })),
+    resumen: {
+      promedio: page.summary.average,
+      total: page.summary.total,
+      porEstrellas: page.summary.byStars,
+    },
     pagina: page.page, limite: page.limit, total: page.total,
   });
 };

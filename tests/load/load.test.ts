@@ -110,7 +110,11 @@ beforeAll(async () => {
   }
   const target = companies[0]!;
   const slots: TestSlot[] = [];
-  for (let i = 0; i < BOOKING_SLOTS; i++) slots.push(await run.factory.slot(target, { capacity: 100_000 }));
+  // M-018 (ex_cupo_sin_solape): los cupos de una empresa no se solapan; cada uno dura 2 h, así que se separan 3 h y lejos
+  // de los que crea la fábrica por defecto (48 h + n).
+  for (let i = 0; i < BOOKING_SLOTS; i++) {
+    slots.push(await run.factory.slot(target, { capacity: 100_000, startsAt: new Date(Date.now() + (400 + i * 3) * 3_600_000) }));
+  }
   loadSlots = slots.map((s) => s.slotId);
   const households: TestHousehold[] = [];
   for (let i = 0; i < HOUSEHOLDS; i++) households.push(await run.factory.household({ sector: ZONE }));

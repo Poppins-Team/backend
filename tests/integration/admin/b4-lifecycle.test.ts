@@ -37,7 +37,7 @@ async function slotAt(company: TestCompany, days: number): Promise<TestSlot> {
 }
 
 describe('B4 · suspensión con reservas vivas', () => {
-  it('PB-15 · suspender una empresa con reservas: sin política → 409 con la lista; cancelar cancela las confirmadas; mantener deja operar solo las anteriores [DEC-04]', async () => {
+  it('PR-134-001 · PB-15 · suspender una empresa con reservas: sin política → 409 con la lista; cancelar cancela las confirmadas; mantener deja operar solo las anteriores [DEC-04]', async () => {
     const admin = await bearer(await run.factory.admin('superadmin'));
     const cancelCo = await run.factory.certifiedCompany();
     const keepCo = await run.factory.certifiedCompany();
@@ -72,7 +72,7 @@ describe('B4 · suspensión con reservas vivas', () => {
     expect(blocked.body.error.codigo).toBe('company_suspended');
   }, 240_000);
 
-  it('PB-16 · suspender o eliminar personal con reservas: 409 con la lista; solo el administrador fuerza y la reserva queda para revisión [DEC-05]', async () => {
+  it('PR-134-002 · PB-16 · suspender o eliminar personal con reservas: 409 con la lista; solo el administrador fuerza y la reserva queda para revisión [DEC-05]', async () => {
     const admin = await bearer(await run.factory.admin('superadmin'));
     const company = await run.factory.certifiedCompany();
     const staff = await run.factory.verifiedStaff(company);
@@ -94,7 +94,7 @@ describe('B4 · suspensión con reservas vivas', () => {
     expect(await state(booking)).toMatchObject({ estado_reserva: 'confirmada', requiere_revision: true, motivo_revision: 'personal_forzado' });
   }, 240_000);
 
-  it('PB-17 · una reserva atrasada se marca una sola vez sin cambiar su estado, y la marca se limpia al avanzar; el filtro requiereRevision la encuentra [DEC-06]', async () => {
+  it('PR-134-003 · PB-17 · una reserva atrasada se marca una sola vez sin cambiar su estado, y la marca se limpia al avanzar; el filtro requiereRevision la encuentra [DEC-06]', async () => {
     const admin = await bearer(await run.factory.admin('operaciones'));
     const company = await run.factory.certifiedCompany();
     // Dentro de 10 horas y sin personal: ya pasó el límite de 24 horas.
@@ -118,7 +118,7 @@ describe('B4 · suspensión con reservas vivas', () => {
     expect(await state(booking)).toMatchObject({ requiere_revision: false, motivo_revision: null });
   }, 240_000);
 
-  it('PB-18 · cambiar slaHoras recalcula el vencimiento de los tickets abiertos de esa prioridad [DEC-07]', async () => {
+  it('PR-134-004 · PB-18 · cambiar slaHoras recalcula el vencimiento de los tickets abiertos de esa prioridad [DEC-07]', async () => {
     const superadmin = await bearer(await run.factory.admin('superadmin'));
     const household = await run.factory.household();
     const opened = await request(app).post(api('/hogar/tickets')).set(await bearer(household)).send({ tipo: 'calidad', descripcion: 'Quedó sucio' });

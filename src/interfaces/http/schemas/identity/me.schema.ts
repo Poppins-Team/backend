@@ -9,6 +9,7 @@ export const ownProfileSchema = z
     apellidos: z.string(),
     correo: z.string(),
     telefono: z.string().nullable(),
+    fechaCreacion: z.iso.datetime({ offset: true }).describe('Fecha de alta de la cuenta ("Miembro desde")'),
     estadoCuenta: z.enum(['activa', 'suspendida', 'invitado', 'activo', 'suspendido']).describe('hogar, personal y administrador: activa o suspendida; responsable: invitado, activo o suspendido'),
     empresa: z.object({ idEmpresa: z.uuid(), nombreComercial: z.string(), estado: z.enum(['pendiente', 'certificada', 'suspendida']) }).optional(),
     estadoVerificacion: z.enum(['pendiente', 'aprobada', 'rechazada']).optional(),

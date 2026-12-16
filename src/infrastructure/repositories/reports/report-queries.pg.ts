@@ -3,6 +3,7 @@ import type { CountRow, IncomeReport, IncomeRow, RatingTrendRow, ReportQueries }
 import type { Mandate } from '../../../shared/mandate.js';
 import { numericToCents } from '../../db/money-pg.js';
 import { PgRepository } from '../pg-repository.js';
+import { INCOME_SUMS, INCOME_STATES } from '../income-sql.js';
 
 /** Reportes del administrador (módulo reports, §5.3): vistas cruzadas de solo lectura. */
 export const MANDATE: Mandate = 'L';
@@ -16,12 +17,9 @@ const toIncome = (r: IncomeSqlRow): IncomeRow => ({
   commissionCents: numericToCents(r.comision), netCents: numericToCents(r.neto),
 });
 
-const SUMS = `count(*)::int as pagos, coalesce(sum(p.monto_cobrado), 0)::numeric(14,2) as bruto,
-  coalesce(sum(p.monto_reembolsado), 0)::numeric(14,2) as reembolsado, coalesce(sum(p.comision_poppins), 0)::numeric(14,2) as comision,
-  coalesce(sum(p.monto_neto), 0)::numeric(14,2) as neto`;
 const CHARGED = `from public.pago p
   join public.reserva r on r.id_reserva = p.id_reserva
- where p.estado in ('aprobado', 'reembolsado') and p.fecha_transaccion >= $1 and p.fecha_transaccion < $2`;
+ where ${INCOME_STATES} and p.fecha_transaccion >= $1 and p.fecha_transaccion < $2`;
 
 export class ReportQueriesPg extends PgRepository implements ReportQueries {
   constructor(pool: Pool) {
@@ -30,9 +28,9 @@ export class ReportQueriesPg extends PgRepository implements ReportQueries {
 
   async income(from: Date, to: Date): Promise<IncomeReport> {
     const [byCategory, byMethod, totals, adjustments] = await Promise.all([
-      this.query<IncomeSqlRow>(undefined, `select r.categoria_nombre as clave, ${SUMS} ${CHARGED} group by r.categoria_nombre order by r.categoria_nombre`, [from, to]),
-      this.query<IncomeSqlRow>(undefined, `select p.metodo_pago::text as clave, ${SUMS} ${CHARGED} group by p.metodo_pago order by 1`, [from, to]),
-      this.query<IncomeSqlRow>(undefined, `select 'total' as clave, ${SUMS} ${CHARGED}`, [from, to]),
+      this.query<IncomeSqlRow>(undefined, `select r.categoria_nombre as clave, ${INCOME_SUMS} ${CHARGED} group by r.categoria_nombre order by r.categoria_nombre`, [from, to]),
+      this.query<IncomeSqlRow>(undefined, `select p.metodo_pago::text as clave, ${INCOME_SUMS} ${CHARGED} group by p.metodo_pago order by 1`, [from, to]),
+      this.query<IncomeSqlRow>(undefined, `select 'total' as clave, ${INCOME_SUMS} ${CHARGED}`, [from, to]),
       // BACKEND-3 G8: ajustes sin anular creados en el rango, aparte de los cobros.
       this.query<{ tipo: string; n: number; monto: string }>(undefined,
         `select a.tipo, count(*)::int as n, coalesce(sum(a.monto), 0)::numeric(14,2) as monto

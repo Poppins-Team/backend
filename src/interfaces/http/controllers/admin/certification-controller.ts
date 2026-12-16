@@ -19,7 +19,7 @@ const paging = (q: { pagina?: number | undefined; limite?: number | undefined })
 const toSummary = (c: AdminCompanySummary) => ({
   idEmpresa: c.companyId, razonSocial: c.legalName, nombreComercial: c.tradeName, rnc: c.rnc, estado: c.state,
   fechaCertificacion: iso(c.certifiedAt), fechaCreacion: c.createdAt.toISOString(), verificacionPendiente: c.pendingVerification,
-  calificacionPromedio: c.rating, totalResenas: c.reviewCount,
+  calificacionPromedio: c.rating, totalResenas: c.reviewCount, totalPersonal: c.staffCount,
 });
 
 const toRecord = (v: VerificationRecord) => ({
@@ -104,6 +104,7 @@ export const listVerificationsController: Handler = (svc) => async (req, res) =>
     elementos: p.items.map((v) => ({
       tipo: v.subject, idVerificacion: v.verificationId, idSujeto: v.subjectId, nombre: v.subjectName, idEmpresa: v.companyId, empresa: v.companyName,
       estado: v.state, fechaEnvio: v.submittedAt.toISOString(), fechaDecision: iso(v.decidedAt),
+      documentos: v.documentTypes.map((tipo) => ({ tipo })),
     })),
     pagina: p.page, limite: p.limit, total: p.total,
   });

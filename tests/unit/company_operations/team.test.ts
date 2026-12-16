@@ -179,7 +179,7 @@ describe('equipo de la empresa', () => {
     expect(events.map((e) => e.eventType)).toEqual(['verificacion_pendiente']);
   });
 
-  it('PB-23 · PR-42-006b · con una verificación pendiente el reenvío reemplaza los documentos de esa verificación: no abre otra, no avisa de nuevo y borra los archivos anteriores [D-31, RF-12]', async () => {
+  it('PR-42-016 · PB-23 · con una verificación pendiente el reenvío reemplaza los documentos de esa verificación: no abre otra, no avisa de nuevo y borra los archivos anteriores [D-31, RF-12]', async () => {
     const svc = service();
     const created = await svc.createStaff(actor, { ...newStaff }, await docs());
     const firstFiles = [...storage.files.keys()];

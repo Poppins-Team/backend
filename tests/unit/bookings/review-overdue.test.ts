@@ -12,7 +12,7 @@ const candidate = (over: Partial<ReviewCandidate>): ReviewCandidate => ({
 });
 
 describe('reservas atrasadas (DEC-06, E-04)', () => {
-  it('PB-17 · overdueReason reconoce los cuatro casos y nada más', () => {
+  it('PR-134-007 · PB-17 · overdueReason reconoce los cuatro casos y nada más [B4]', () => {
     expect(overdueReason(candidate({}), at(-24 * 60 - 1))).toBeNull();
     expect(overdueReason(candidate({}), at(-24 * 60))).toBe('sin_personal_24h');
     expect(overdueReason(candidate({ staffId: 's1' }), at(-12 * 60 - 1))).toBeNull();
@@ -24,7 +24,7 @@ describe('reservas atrasadas (DEC-06, E-04)', () => {
     expect(overdueReason(candidate({ state: 'en_ejecucion', estimatedMinutes: null }), at(120 + 181))).toBe('excede_duracion');
   });
 
-  it('PB-17 · marca una sola vez, no cambia el estado y avisa por evento', async () => {
+  it('PR-134-008 · PB-17 · marca una sola vez, no cambia el estado y avisa por evento [B4]', async () => {
     const marks = new Map<string, ReviewReason>();
     const events: Array<{ eventType: string; aggregateId: string; payload?: unknown }> = [];
     const rows = [

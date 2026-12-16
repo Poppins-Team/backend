@@ -54,7 +54,7 @@ const ANNEX_B_WRITES: readonly RegExp[] = [
 ];
 
 describe('PB-31 · escrituras del administrador con motivo', () => {
-  it('PB-31 · sin motivo → 400 (campo motivo); motivo corto o largo → 400; sin aal2 → 403 aunque falte el motivo; nivel sin la capacidad → 403 [BACKEND-3 §3.4]', async () => {
+  it('PR-113-006 · PB-31 · sin motivo → 400 (campo motivo); motivo corto o largo → 400; sin aal2 → 403 aunque falte el motivo; nivel sin la capacidad → 403 [BACKEND-3 §3.4]', async () => {
     const { app, seen } = probeApp();
     const missing = await request(app).post('/api/v1/admin/prueba-motivo').set('Authorization', superadmin).send({ nombre: 'Naco' });
     expect(missing.status).toBe(400);
@@ -81,7 +81,7 @@ describe('PB-31 · escrituras del administrador con motivo', () => {
     expect(seen).toEqual([]);
   });
 
-  it('PB-31 · con aal2, la capacidad y el motivo: el caso de uso recibe el motivo sin espacios y el cuerpo sin él (el resto se valida con el esquema de siempre); también en DELETE [BACKEND-3 §3.1, §3.4]', async () => {
+  it('PR-113-007 · PB-31 · con aal2, la capacidad y el motivo: el caso de uso recibe el motivo sin espacios y el cuerpo sin él (el resto se valida con el esquema de siempre); también en DELETE [BACKEND-3 §3.1, §3.4]', async () => {
     const { app, seen } = probeApp();
     const operations = BATTERY_ACTORS.find((a) => a.name === 'administrador-operaciones')!;
     const created = await request(app).post('/api/v1/admin/prueba-motivo').set('Authorization', `Bearer ${operations.token}`)
@@ -96,7 +96,7 @@ describe('PB-31 · escrituras del administrador con motivo', () => {
     ]);
   });
 
-  it('PB-31 · adminWrite fija aal2, sesión activa, niveles de la capacidad y motivo; las escrituras del Anexo B usan la ayuda [BACKEND-3 G1.2]', () => {
+  it('PR-113-008 · PB-31 · adminWrite fija aal2, sesión activa, niveles de la capacidad y motivo; las escrituras del Anexo B usan la ayuda [BACKEND-3 G1.2]', () => {
     const route = adminWrite('finance_adjustments')({ method: 'post', path: '/admin/x', handler: (_req, res) => { res.end(); } });
     expect(route).toMatchObject({ roles: ['administrador'], levels: ['superadmin', 'finanzas'], aal2: true, sensitive: true, reason: true });
     const handler: RouteDefinition['handler'] = (_req, res) => { res.end(); };

@@ -132,4 +132,105 @@ describe('pagos para la administración contra Supabase real', () => {
     expect((await run.pool.query<{ tasa_comision: string }>('select tasa_comision from public.empresa where id_empresa = $1', [company.companyId])).rows[0]!.tasa_comision).toBe('12.50');
     expect(await auditActions(finance.profileId, company.companyId)).toEqual(['cambiar_comision']);
   }, 180_000);
+
+  it('PR-123-032 · list con filtro idEmpresa devuelve resumen con totales del conjunto filtrado (solo aprobado y reembolsado suman); el resumen no cambia con la página [BE-015]', async () => {
+    const companyA = await run.factory.certifiedCompany();
+    const companyB = await run.factory.certifiedCompany();
+    // Pagos aprobados de A
+    const a1 = await run.factory.booking('completada', { company: companyA, priceCents: 100_000 });
+    const a2 = await run.factory.booking('completada', { company: companyA, priceCents: 200_000 });
+    await knownToGateway(a1);
+    await knownToGateway(a2);
+    // Pago reembolsado de A
+    const a3 = await run.factory.booking('completada', { company: companyA, priceCents: 50_000 });
+    await knownToGateway(a3);
+    await run.pool.query("update public.pago set estado = 'reembolsado', monto_reembolsado = monto_cobrado where id_pago = $1", [a3.paymentId]);
+    // Comisión y neto conocidos (en pesos, como se guardan): los tres que suman.
+    for (const [booking, commission, net] of [[a1, 150, 850], [a2, 300, 1700], [a3, 75, 425]] as const) {
+      await run.pool.query('update public.pago set comision_poppins = $2, monto_neto = $3 where id_pago = $1', [booking.paymentId, commission, net]);
+    }
+    // Pago rechazado de A (no debe sumar)
+    const a4 = await run.factory.booking('completada', { company: companyA, priceCents: 75_000 });
+    await knownToGateway(a4);
+    await run.pool.query("update public.pago set estado = 'rechazado' where id_pago = $1", [a4.paymentId]);
+    // Pago de B (no debe aparecer con filtro idEmpresa=A)
+    const b1 = await run.factory.booking('completada', { company: companyB, priceCents: 300_000 });
+    await knownToGateway(b1);
+
+    const finance = await run.factory.admin('finanzas');
+    const h = await bearer(finance);
+
+    // Primera página (limite=1)
+    const page1 = await request(app).get(api('/admin/pagos')).set(h).query({ idEmpresa: companyA.companyId, limite: 1, pagina: 1 });
+    expect(page1.status).toBe(200);
+    expect(page1.body.resumen).toEqual({
+      brutoCentavos: 350_000, // 100k + 200k + 50k (aprobados y reembolsado)
+      comisionCentavos: 52_500, // 15k + 30k + 7.5k
+      netoCentavos: 297_500, // 85k + 170k + 42.5k
+      reembolsadoCentavos: 50_000,
+      cantidad: 3,
+    });
+    expect(page1.body.elementos.length).toBe(1);
+    expect(page1.body.total).toBe(4); // incluye el rechazado en la lista paginada
+
+    // Segunda página (el resumen debe ser igual)
+    const page2 = await request(app).get(api('/admin/pagos')).set(h).query({ idEmpresa: companyA.companyId, limite: 1, pagina: 2 });
+    expect(page2.status).toBe(200);
+    expect(page2.body.resumen).toEqual(page1.body.resumen);
+  }, 180_000);
+
+  it('PR-123-033 · sin filtros, resumen coincide con GET /admin/reportes/ingresos para el mismo rango [BE-015]', async () => {
+    const company = await run.factory.certifiedCompany();
+    const b1 = await run.factory.booking('completada', { company, priceCents: 100_000 });
+    const b2 = await run.factory.booking('completada', { company, priceCents: 200_000 });
+    await knownToGateway(b1);
+    await knownToGateway(b2);
+
+    const finance = await run.factory.admin('finanzas');
+    const h = await bearer(finance);
+
+    const from = new Date(Date.now() - 60_000).toISOString();
+    const to = new Date(Date.now() + 60_000).toISOString();
+
+    // La base se comparte con otras pruebas en paralelo: se repite la lectura hasta que ambas vean el mismo conjunto de pagos.
+    let pagosRes = await request(app).get(api('/admin/pagos')).set(h).query({ desde: from, hasta: to });
+    let reportRes = await request(app).get(api('/admin/reportes/ingresos')).set(h).query({ desde: from, hasta: to });
+    for (let attempt = 0; attempt < 5 && pagosRes.body.resumen?.cantidad !== reportRes.body.totales?.pagos; attempt += 1) {
+      pagosRes = await request(app).get(api('/admin/pagos')).set(h).query({ desde: from, hasta: to });
+      reportRes = await request(app).get(api('/admin/reportes/ingresos')).set(h).query({ desde: from, hasta: to });
+    }
+    expect(pagosRes.status).toBe(200);
+    expect(reportRes.status).toBe(200);
+    expect(pagosRes.body.resumen.cantidad).toBeGreaterThanOrEqual(2);
+
+    // El resumen de pagos debe coincidir con los totales del reporte de ingresos
+    expect(pagosRes.body.resumen.brutoCentavos).toBe(reportRes.body.totales.brutoCentavos);
+    expect(pagosRes.body.resumen.comisionCentavos).toBe(reportRes.body.totales.comisionCentavos);
+    expect(pagosRes.body.resumen.netoCentavos).toBe(reportRes.body.totales.netoCentavos);
+    expect(pagosRes.body.resumen.reembolsadoCentavos).toBe(reportRes.body.totales.reembolsadoCentavos);
+    expect(pagosRes.body.resumen.cantidad).toBe(reportRes.body.totales.pagos);
+  }, 180_000);
+
+  it('PR-123-034 · filtro estado=rechazado devuelve resumen en ceros (esos estados no suman por el criterio) [BE-015]', async () => {
+    const company = await run.factory.certifiedCompany();
+    const b1 = await run.factory.booking('completada', { company, priceCents: 100_000 });
+    await knownToGateway(b1);
+    await run.pool.query("update public.pago set estado = 'rechazado' where id_pago = $1", [b1.paymentId]);
+
+    const finance = await run.factory.admin('finanzas');
+    const h = await bearer(finance);
+
+    const res = await request(app).get(api('/admin/pagos')).set(h).query({ estado: 'rechazado', idEmpresa: company.companyId });
+    expect(res.status).toBe(200);
+    expect(res.body.resumen).toEqual({
+      brutoCentavos: 0,
+      comisionCentavos: 0,
+      netoCentavos: 0,
+      reembolsadoCentavos: 0,
+      cantidad: 0,
+    });
+    // La lista sí muestra el pago rechazado
+    expect(res.body.elementos.length).toBe(1);
+    expect(res.body.elementos[0].estado).toBe('rechazado');
+  }, 180_000);
 });

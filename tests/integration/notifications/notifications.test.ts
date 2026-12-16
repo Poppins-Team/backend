@@ -78,4 +78,48 @@ describe('notificaciones contra Supabase real', () => {
     expect((await request(app).patch(api(`/notificaciones/${first}/leida`)).set(await bearer(other))).status).toBe(404);
     expect((await request(app).post(api('/notificaciones/leer-todas')).set(h)).body).toEqual({ actualizadas: 1 });
   }, 180_000);
+
+  it('PR-122-034 · leida filtra la bandeja: false trae solo las no leídas (total == sinLeer), true solo las leídas y sinLeer no cambia; sin el parámetro todo igual; nunca las de otra cuenta [BE-011]', async () => {
+    const household = await run.factory.household();
+    const booking = await run.factory.booking('confirmada', { household });
+    for (const eventType of ['reserva_confirmada', 'pago_procesado', 'reembolso_procesado'] as const) {
+      await container.internal.notify({ eventType, aggregate: 'reserva', aggregateId: booking.bookingId, payload: {} });
+    }
+    const stranger = await run.factory.household();
+    const strangerBooking = await run.factory.booking('confirmada', { household: stranger });
+    await container.internal.notify({ eventType: 'reserva_confirmada', aggregate: 'reserva', aggregateId: strangerBooking.bookingId, payload: {} });
+    const h = await bearer(household);
+
+    const all = await request(app).get(api('/notificaciones')).set(h);
+    expect(all.body).toMatchObject({ total: 3, sinLeer: 3 });
+    const readId: string = all.body.elementos[0].idNotificacion;
+    expect((await request(app).patch(api(`/notificaciones/${readId}/leida`)).set(h)).status).toBe(204);
+
+    const unread = await request(app).get(api('/notificaciones')).set(h).query({ leida: 'false' });
+    expect(unread.status).toBe(200);
+    expect(unread.body).toMatchObject({ total: 2, sinLeer: 2 });
+    expect(unread.body.elementos).toHaveLength(2);
+    expect(unread.body.elementos.every((n: { leida: boolean }) => n.leida === false)).toBe(true);
+
+    const read = await request(app).get(api('/notificaciones')).set(h).query({ leida: 'true' });
+    expect(read.status).toBe(200);
+    expect(read.body).toMatchObject({ total: 1, sinLeer: 2 });
+    expect(read.body.elementos.map((n: { idNotificacion: string }) => n.idNotificacion)).toEqual([readId]);
+
+    // Sin el parámetro: los mismos tres elementos, total 3 y sinLeer 2 (el filtro no cambia nada si no se pide).
+    const again = await request(app).get(api('/notificaciones')).set(h);
+    expect(again.body).toMatchObject({ total: 3, sinLeer: 2 });
+    expect(again.body.elementos).toHaveLength(3);
+    // La paginación respeta el filtro.
+    const paged = await request(app).get(api('/notificaciones')).set(h).query({ leida: 'false', limite: 1, pagina: 2 });
+    expect(paged.body).toMatchObject({ total: 2, sinLeer: 2, pagina: 2 });
+    expect(paged.body.elementos).toHaveLength(1);
+
+    // La cuenta ajena solo ve la suya en cualquier filtro.
+    const hs = await bearer(stranger);
+    for (const leida of [undefined, 'true', 'false']) {
+      const res = await request(app).get(api('/notificaciones')).set(hs).query(leida ? { leida } : {});
+      expect(res.body.total, `leida=${leida}`).toBe(leida === 'true' ? 0 : 1);
+    }
+  }, 180_000);
 });

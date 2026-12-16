@@ -44,7 +44,7 @@ export type Notify = (event: DomainEvent) => Promise<{ notified: number }>;
 
 /** Notificaciones propias (CP7.1): todos los roles; lo ajeno es 404 (RS-07). */
 export interface NotificationService {
-  list(actor: ActorContext, q: { page?: number; limit?: number }): Promise<{ items: NotificationRecord[]; unread: number; page: number; limit: number; total: number }>;
+  list(actor: ActorContext, q: { page?: number; limit?: number; read?: boolean }): Promise<{ items: NotificationRecord[]; unread: number; page: number; limit: number; total: number }>;
   markRead(actor: ActorContext, notificationId: string): Promise<void>;
   markAllRead(actor: ActorContext): Promise<{ updated: number }>;
 }

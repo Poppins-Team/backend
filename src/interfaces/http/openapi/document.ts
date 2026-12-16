@@ -43,6 +43,7 @@ import {
 import {
   commissionSchema, companyCommissionSchema, reconciliationSchema, reconciliationQuerySchema, pageQuerySchema, adminPaymentsQuerySchema,
   settlementSchema, adminPaymentSchema, adminPaymentsPageSchema, pendingRefundsPageSchema, refundSchema, settlementResultSchema,
+  refundEnColaSchema,
 } from '../schemas/admin/payments.schema.js';
 import {
   assignTicketSchema, adminCancelBookingSchema, adminIncidentsQuerySchema, adminReviewsQuerySchema, adminTicketsQuerySchema,
@@ -89,7 +90,7 @@ import {
   paymentHistoryPageSchema, paymentHistoryQuerySchema, paymentPageQuerySchema, paymentStatusSchema, startPaymentSchema, receivedNotificationSchema, paymentSessionSchema,
 } from '../schemas/payments/payments.schema.js';
 import {
-  newTicketSchema, newMessageSchema, ticketsQuerySchema, ticketMessageSchema,
+  newTicketSchema, newMessageSchema, ticketsQuerySchema, companyTicketsQuerySchema, ticketMessageSchema,
   ticketSchema, ticketsPageSchema,
 } from '../schemas/support/tickets.schema.js';
 
@@ -390,7 +391,7 @@ const SCHEDULE_ROUTES: readonly DocumentedRoute[] = [
 ];
 /** Empresa: reservas confirmadas, asignación y cancelación (CP4.4, RF-08, D-29, RS-18). */
 const COMPANY_BOOKING_ROUTES: readonly DocumentedRoute[] = [
-  companyRoute('get', '/empresa/reservas', 'Reservas de la empresa: confirmadas y posteriores (nunca agendadas; sin aceptar ni rechazar)', [200, 'Página de reservas', companyBookingsPageSchema], {
+  companyRoute('get', '/empresa/reservas', 'Reservas de la empresa: agendadas (solo consulta, BE-008), confirmadas y posteriores (sin aceptar ni rechazar)', [200, 'Página de reservas', companyBookingsPageSchema], {
     query: companyBookingsQuerySchema,
   }),
   companyRoute('get', '/empresa/reservas/{id}', 'Detalle con desglose, comisión y neto, y personal sugerido; dirección completa desde confirmada (RS-18)', [200, 'Reserva', companyBookingSchema], {
@@ -422,7 +423,7 @@ const COMPANY_INSIGHTS_ROUTES: readonly DocumentedRoute[] = [
     body: reportReviewBodySchema, example: { motivo: 'Contiene insultos hacia el personal' },
     responses: { ...nf('Reseña'), 409: { description: 'Ya reportada u oculta', schema: errorSchema } },
   }),
-  companyRoute('get', '/empresa/tickets', 'Tickets de la empresa: los propios y los de sus reservas', [200, 'Página de tickets', ticketsPageSchema], { query: ticketsQuerySchema }),
+  companyRoute('get', '/empresa/tickets', 'Tickets de la empresa: los propios y los de sus reservas (filtros: estado y búsqueda por código o tipo)', [200, 'Página de tickets', ticketsPageSchema], { query: companyTicketsQuerySchema }),
   companyRoute('post', '/empresa/tickets', 'Abrir un ticket propio (reserva opcional de la empresa)', [201, 'Ticket creado', ticketSchema], {
     body: newTicketSchema, example: { tipo: 'cobro_incorrecto', descripcion: 'La liquidación de la semana no cuadra' },
     responses: nf('Reserva'),
@@ -613,6 +614,16 @@ const ADMIN_PAYMENT_ROUTES: readonly DocumentedRoute[] = [
       400: { description: 'Sin idsPago ni idsEmpresa, o datos inválidos', schema: errorSchema },
       404: { description: 'Una empresa de idsEmpresa no existe (company_not_found)', schema: errorSchema },
       ...conflict('Algún pago no es liquidable (lista en detalles)'),
+    },
+  }),
+  adminRoute('post', '/admin/reembolsos/{id}/reintentar', 'Reintentar un reembolso agotado; lo vuelve a encolar con estado en_cola. El eventId es el id del evento en la outbox (el mismo que devuelve GET /admin/reembolsos/pendientes). Superadmin y finanzas; aal2', FINANCE, [202, 'Reembolso reintentado', refundEnColaSchema], {
+    body: adminReasonBodySchema, example: { motivo: 'Error temporal de la pasarela al procesar el reembolso' },
+    responses: {
+      400: { description: 'Datos inválidos o sin motivo (5 a 500 caracteres)', schema: errorSchema },
+      404: { description: 'Reembolso pendiente no encontrado (refund_not_found)', schema: errorSchema },
+      409: { description: 'El reembolso no está agotado: ya está en cola o se procesó (refund_not_exhausted)', schema: errorSchema },
+      401: { description: 'Sin sesión válida', schema: errorSchema },
+      403: { description: 'Nivel no permitido o sesión sin aal2', schema: errorSchema },
     },
   }),
   adminRoute('patch', '/admin/empresas/{id}/comision', 'Comisión propia de la empresa (porcentaje) o null para la general (D-26)', FINANCE, [200, 'Comisión', companyCommissionSchema], {

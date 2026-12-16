@@ -1,13 +1,13 @@
 # Pruebas realizadas — Backend Poppins (ORDEN-CC-BACKEND-1)
 
-Resumen: 530 pruebas · 530 pasan · 30 defectos encontrados y corregidos · cobertura 94.44 % líneas
-Última actualización: CP11.0 · sobre cbffe9a · 2026-11-30
+Resumen: 623 pruebas · 623 pasan · 30 defectos encontrados y corregidos · cobertura 96.3 % líneas
+Última actualización: CP12.5 · sobre e151f37 · 2026-12-16
 
 ## Matriz requisito → pruebas
 
 | Requisito | Pruebas | Estado |
 |---|---|---|
-| RF-01 | — | ❌ sin prueba |
+| RF-01 | PR-24-013, PR-24-014 | ✅ |
 | RF-02 | PR-31-001, PR-31-003, PR-31-007, PR-31-010, PR-31-011 | ✅ |
 | RF-03 | PR-31-005, PR-31-008 | ✅ |
 | RF-04 | PR-31-006, PR-33-005, PR-43-001, PR-43-002, PR-43-010 | ✅ |
@@ -16,8 +16,8 @@ Resumen: 530 pruebas · 530 pasan · 30 defectos encontrados y corregidos · cob
 | RF-07 | PR-36-001, PR-36-004, PR-36-010, PR-36-014 | ✅ |
 | RF-08 | PR-41-011, PR-41-014, PR-42-010, PR-43-004, PR-43-012, PR-44-001 | ✅ |
 | RF-09 | PR-32-006, PR-71-001, PR-71-002, PR-71-006 | ✅ |
-| RF-10 | — | ❌ sin prueba |
-| RF-11 | — | ❌ sin prueba |
+| RF-10 | PR-73-002, PR-73-003 | ✅ |
+| RF-11 | PR-51-015, PR-51-018, PR-51-020 | ✅ |
 | RF-12 | PR-42-006, PR-42-015, PR-61-001, PR-61-003, PR-61-007, PR-61-009 | ✅ |
 | RF-13 | PR-35-001, PR-35-004, PR-35-005, PR-35-010, PR-35-014, PR-35-016, PR-35-017, PR-35-022, PR-35-025, PR-35-034, PR-45-007, PR-45-013, PR-64-001, PR-64-008, PR-64-010 | ✅ |
 | RNF-01 | PR-82-005 | ✅ |
@@ -27,23 +27,23 @@ Resumen: 530 pruebas · 530 pasan · 30 defectos encontrados y corregidos · cob
 | RS-03 | PR-14-015, PR-14-021, PR-23-010, PR-23-015, PR-23-021, PR-106-016, PR-107-009, PR-107-010, PR-107-011, PR-107-012 | ✅ |
 | RS-04 | PR-14-014, PR-14-015, PR-14-020, PR-14-021, PR-21-011, PR-21-014, PR-21-021, PR-21-024, PR-23-019, PR-81-004, PR-81-005 | ✅ |
 | RS-05 | PR-22-003, PR-22-013 | ✅ |
-| RS-06 | PR-00-003, PR-00-004, PR-14-012, PR-14-018, PR-21-008, PR-21-016, PR-22-001, PR-22-012, PR-23-004, PR-81-003, PR-81-007 | ✅ |
+| RS-06 | PR-00-003, PR-00-004, PR-14-012, PR-14-018, PR-21-008, PR-21-016, PR-22-001, PR-22-012, PR-23-004, PR-81-003, PR-81-007, PR-113-016 | ✅ |
 | RS-07 | PR-21-009, PR-22-008, PR-22-009, PR-22-010, PR-22-014, PR-23-011, PR-31-004, PR-31-008, PR-32-003, PR-32-004, PR-33-003, PR-33-008, PR-34-006, PR-34-007, PR-34-008, PR-34-009, PR-34-010, PR-34-028, PR-35-002, PR-35-003, PR-35-012, PR-35-014, PR-35-016, PR-35-025, PR-35-035, PR-36-003, PR-36-012, PR-36-014, PR-41-003, PR-41-013, PR-42-005, PR-42-012, PR-44-002, PR-44-010, PR-45-005, PR-45-006, PR-45-007, PR-45-012, PR-51-008, PR-51-009, PR-51-018, PR-61-002, PR-64-002, PR-71-005, PR-71-007, PR-102-002, PR-103-003 | ✅ |
 | RS-08 | PR-12-005, PR-13-002, PR-13-015, PR-13-021, PR-23-021, PR-24-008, PR-24-010, PR-81-012 | ✅ |
 | RS-09 | PR-00-001, PR-13-016, PR-31-009, PR-81-001, PR-81-002 | ✅ |
 | RS-10 | PR-35-013, PR-36-013, PR-64-005, PR-64-007 | ✅ |
 | RS-11 | PR-12-001, PR-12-002, PR-12-003, PR-12-004, PR-12-015, PR-45-004 | ✅ |
-| RS-12 | PR-12-009, PR-24-012, PR-81-009 | ✅ |
+| RS-12 | PR-12-009, PR-24-012, PR-34-027, PR-81-009 | ✅ |
 | RS-13 | PR-13-001, PR-13-005, PR-13-006, PR-13-007, PR-13-018, PR-13-019, PR-13-020, PR-33-006, PR-82-001, PR-82-003 | ✅ |
-| RS-14 | PR-00-001, PR-00-007, PR-13-004, PR-13-016, PR-13-017, PR-13-024 | ✅ |
-| RS-15 | PR-12-014, PR-13-009, PR-13-010, PR-13-011, PR-13-023, PR-24-014, PR-32-005, PR-35-036, PR-51-016, PR-61-006, PR-61-008, PR-81-011, PR-103-003, PR-104-004 | ✅ |
+| RS-14 | PR-00-001, PR-00-007, PR-13-004, PR-13-016, PR-13-017, PR-13-024 | ❌ |
+| RS-15 | PR-12-014, PR-13-009, PR-13-010, PR-13-011, PR-13-023, PR-24-014, PR-32-005, PR-35-036, PR-51-016, PR-61-006, PR-61-008, PR-81-011, PR-103-003, PR-104-004, PR-113-002 | ✅ |
 | RS-16 | PR-14-017, PR-14-024, PR-14-025, PR-24-001, PR-24-002, PR-24-004, PR-24-014, PR-41-001, PR-41-012, PR-51-016, PR-61-006, PR-61-008 | ✅ |
 | RS-17 | PR-14-009, PR-23-014, PR-23-020, PR-71-003, PR-71-007, PR-72-004, PR-106-003, PR-107-001 | ✅ |
-| RS-18 | PR-15-005, PR-44-006, PR-44-010, PR-51-010, PR-73-006, PR-104-001, PR-104-004, PR-108-011 | ✅ |
+| RS-18 | PR-15-005, PR-44-006, PR-44-010, PR-51-010, PR-73-006, PR-104-001, PR-104-004, PR-108-011, PR-122-042, PR-122-045, PR-122-048 | ✅ |
 | RS-19 | PR-15-004, PR-15-005, PR-73-001, PR-73-002, PR-73-003, PR-73-004, PR-73-005 | ✅ |
 | RS-20 | PR-14-006, PR-14-007, PR-33-002, PR-33-007, PR-34-012, PR-34-013, PR-34-014, PR-34-015, PR-34-018, PR-34-019, PR-34-020, PR-34-024, PR-34-025, PR-34-026, PR-34-029, PR-82-002 | ✅ |
 | RS-21 | PR-00-004, PR-00-006, PR-15-012, PR-65-007, PR-81-010, PR-105-009 | ✅ |
-| RS-22 | PR-12-007, PR-12-008, PR-12-010, PR-12-011, PR-12-017, PR-12-022, PR-13-002, PR-13-004, PR-13-017, PR-13-020, PR-13-022, PR-13-024, PR-13-025, PR-14-004, PR-21-002 | ✅ |
+| RS-22 | PR-12-007, PR-12-008, PR-12-010, PR-12-011, PR-12-017, PR-12-022, PR-13-002, PR-13-004, PR-13-017, PR-13-020, PR-13-022, PR-13-024, PR-13-025, PR-14-004, PR-21-002 | ❌ |
 | RS-23 | PR-12-012, PR-12-013, PR-12-021 | ✅ |
 | RS-24 | PR-15-002, PR-105-005 | ✅ |
 | RS-25 | — (fuera de esta orden: operación del proyecto (§13): otra orden) | ➖ |
@@ -62,6 +62,7 @@ Resumen: 530 pruebas · 530 pasan · 30 defectos encontrados y corregidos · cob
 | RN-17 | PR-14-008, PR-63-001, PR-63-002, PR-63-006 | ✅ |
 | ?7.2 | PR-35-006 | ✅ |
 | §2 (sin DDL) | PR-00-006 | ✅ |
+| §3.4 | PR-113-001, PR-113-004, PR-113-007, PR-113-015 | ✅ |
 | §5.4 | PR-14-011 | ✅ |
 | §6.1 | PR-15-015, PR-15-016, PR-15-017 | ✅ |
 | §6.2 | PR-23-002, PR-23-003, PR-23-004, PR-23-008, PR-23-011, PR-23-013, PR-42-012, PR-42-014, PR-62-001, PR-62-002, PR-62-003, PR-62-005 | ✅ |
@@ -71,8 +72,8 @@ Resumen: 530 pruebas · 530 pasan · 30 defectos encontrados y corregidos · cob
 | §7.1 | PR-35-022, PR-35-025, PR-35-026, PR-35-032, PR-35-034, PR-44-001, PR-51-001, PR-51-002, PR-51-003, PR-51-006, PR-51-015, PR-64-006, PR-64-009 | ✅ |
 | §7.2 | PR-31-001, PR-33-004, PR-103-002 | ✅ |
 | §7.3 | PR-32-006, PR-63-001, PR-64-001, PR-64-008, PR-71-001 | ✅ |
-| §7.4 | PR-35-023, PR-35-027, PR-35-030, PR-44-005, PR-44-014, PR-64-006, PR-64-009 | ✅ |
-| §8 | PR-15-021 | ✅ |
+| §7.4 | PR-35-023, PR-35-027, PR-35-030, PR-44-005, PR-44-014, PR-63-009, PR-64-006, PR-64-009 | ✅ |
+| §8 | PR-15-021, PR-113-002 | ✅ |
 | §8.1 | PR-15-008, PR-15-009, PR-15-010, PR-15-011, PR-15-012, PR-15-013, PR-15-014, PR-15-019, PR-15-022 | ✅ |
 | §8.3 | PR-11-018, PR-11-019, PR-11-020, PR-91-003 | ✅ |
 | §11 CP1.5 | PR-15-001 | ✅ |
@@ -102,7 +103,36 @@ Resumen: 530 pruebas · 530 pasan · 30 defectos encontrados y corregidos · cob
 | A4 | PR-11-006, PR-11-009, PR-11-010, PR-11-012, PR-21-015, PR-45-010, PR-65-005, PR-105-007 | ✅ |
 | A5 | PR-11-007, PR-11-011, PR-81-002 | ✅ |
 | A6 | PR-11-001, PR-11-002, PR-11-003 | ✅ |
-| Anexo C | PR-15-006, PR-15-007, PR-45-002, PR-106-010 | ✅ |
+| Anexo B | PR-113-003, PR-113-005, PR-113-010, PR-113-012, PR-113-015, PR-125-006 | ✅ |
+| Anexo C | PR-15-006, PR-15-007, PR-15-023, PR-45-002, PR-106-010 | ✅ |
+| BACKEND-3 §3.1 | PR-113-007 | ✅ |
+| BACKEND-3 §3.4 | PR-113-003, PR-113-006 | ✅ |
+| BACKEND-3 G1.2 | PR-113-008 | ✅ |
+| BACKEND-3 G3.3 | PR-113-001 | ✅ |
+| BACKEND-3 G3.5 | PR-113-002 | ✅ |
+| BACKEND-3 G7.1 | PR-113-005 | ✅ |
+| BACKEND-3 G7.4 | PR-113-004 | ✅ |
+| BACKEND-3 G8 | PR-113-013 | ✅ |
+| BACKEND-3 PB-45 | PR-113-011 | ✅ |
+| BACKEND-3 PB-51 | PR-113-014 | ✅ |
+| BACKEND-3 PB-53 | PR-113-009 | ✅ |
+| BE-001 | PR-121-001, PR-121-002, PR-121-003, PR-121-004, PR-121-006, PR-121-007 | ✅ |
+| BE-002 | PR-121-011, PR-121-013 | ✅ |
+| BE-003 | PR-121-021, PR-121-022, PR-121-023, PR-121-024 | ✅ |
+| BE-004 | PR-121-031, PR-121-032, PR-121-033, PR-121-034 | ✅ |
+| BE-005 | PR-121-041, PR-121-042, PR-121-043 | ✅ |
+| BE-006 | PR-44-007, PR-124-001, PR-124-002, PR-124-003, PR-124-004, PR-124-005 | ✅ |
+| BE-007 | PR-122-001, PR-122-002, PR-122-003, PR-122-004, PR-122-005, PR-122-006, PR-122-007, PR-122-008, PR-122-009 | ✅ |
+| BE-008 | PR-122-040, PR-122-041, PR-122-042, PR-122-043, PR-122-044, PR-122-045, PR-122-046, PR-122-047, PR-122-048 | ✅ |
+| BE-009 | PR-122-011, PR-122-012, PR-122-013, PR-122-014, PR-122-015, PR-122-016, PR-122-017, PR-122-018 | ✅ |
+| BE-010 | PR-122-021, PR-122-022, PR-122-023, PR-122-024, PR-122-025 | ✅ |
+| BE-011 | PR-122-031, PR-122-032, PR-122-033, PR-122-034 | ✅ |
+| BE-012 | PR-123-001, PR-123-002, PR-123-003, PR-123-004, PR-123-005, PR-123-006, PR-123-007 | ✅ |
+| BE-013 | PR-123-011, PR-123-019 | ✅ |
+| BE-014 | PR-123-021, PR-123-022, PR-123-023, PR-123-024, PR-123-025 | ✅ |
+| BE-015 | PR-123-032, PR-123-033, PR-123-034, PR-123-035 | ✅ |
+| BE-016 | PR-124-011, PR-124-012, PR-124-013, PR-124-014 | ✅ |
+| BE-017 | PR-125-001, PR-125-002, PR-125-003, PR-125-004, PR-125-005, PR-125-006, PR-125-007, PR-125-008, PR-125-009, PR-125-010, PR-125-011, PR-125-012 | ✅ |
 | CO-2 | PR-102-003, PR-102-006 | ✅ |
 | CO-3 | PR-103-003, PR-103-004, PR-105-009 | ✅ |
 | CO-5 | PR-105-009 | ✅ |
@@ -110,7 +140,7 @@ Resumen: 530 pruebas · 530 pasan · 30 defectos encontrados y corregidos · cob
 | CO-7 | PR-106-012, PR-107-001, PR-107-002, PR-107-003, PR-107-004, PR-107-005, PR-107-006, PR-107-007, PR-107-008 | ✅ |
 | CO-7.1 | PR-107-009, PR-107-010, PR-107-011, PR-107-012, PR-107-013 | ✅ |
 | CO-8 | PR-108-002, PR-108-003, PR-108-004, PR-108-005, PR-108-006, PR-108-007, PR-108-008, PR-108-009, PR-108-010, PR-108-011, PR-108-012, PR-108-013 | ✅ |
-| CO-10 | PR-110-001, PR-110-002, PR-110-003 | ✅ |
+| CO-10 | PR-110-001, PR-110-002, PR-110-003, PR-111-001, PR-111-002, PR-111-003 | ✅ |
 | CP1.2 | PR-21-022 | ✅ |
 | CP2.1 | PR-21-003, PR-21-004, PR-21-005, PR-21-006, PR-21-010, PR-21-012, PR-21-013, PR-21-015, PR-21-016, PR-21-017, PR-21-019, PR-21-023 | ✅ |
 | CP2.2 | PR-22-004, PR-22-005, PR-22-006, PR-22-007, PR-22-015, PR-22-018 | ✅ |
@@ -124,7 +154,7 @@ Resumen: 530 pruebas · 530 pasan · 30 defectos encontrados y corregidos · cob
 | CP4.5 | PR-45-001, PR-45-003, PR-45-004, PR-45-005, PR-45-006, PR-45-010, PR-45-011, PR-45-012, PR-45-014 | ✅ |
 | CP5.1 | PR-51-004, PR-51-005, PR-51-009, PR-51-011, PR-51-012, PR-51-013, PR-51-014, PR-51-015, PR-51-017, PR-51-019, PR-51-020 | ✅ |
 | CP6.2 | PR-62-002 | ✅ |
-| CP6.3 | PR-34-021, PR-63-003, PR-63-004, PR-63-007, PR-63-008 | ✅ |
+| CP6.3 | PR-34-021, PR-63-003, PR-63-004, PR-63-007, PR-63-008, PR-63-009 | ✅ |
 | CP6.4 | PR-64-003, PR-64-004 | ✅ |
 | CP6.5 | PR-65-001, PR-65-002, PR-65-003, PR-65-004, PR-65-005, PR-65-006 | ✅ |
 | CP7.1 | PR-71-002, PR-71-003, PR-71-004, PR-71-006 | ✅ |
@@ -154,7 +184,7 @@ Resumen: 530 pruebas · 530 pasan · 30 defectos encontrados y corregidos · cob
 | D-30 | PR-21-004, PR-21-010, PR-22-005, PR-22-007, PR-22-016, PR-22-017, PR-24-004, PR-24-014, PR-41-005, PR-41-010, PR-61-001, PR-61-003, PR-61-007, PR-61-010 | ✅ |
 | D-31 | PR-42-002, PR-42-004, PR-42-006, PR-42-010, PR-42-015, PR-51-011, PR-51-012, PR-51-019, PR-61-004, PR-61-005 | ✅ |
 | D-33 | PR-21-007, PR-21-020, PR-24-007, PR-81-003 | ✅ |
-| D-34 | PR-15-019, PR-21-006, PR-21-016, PR-22-003, PR-22-013, PR-22-019 | ✅ |
+| D-34 | PR-15-019, PR-21-006, PR-21-016, PR-22-003, PR-22-013, PR-22-019, PR-113-016 | ✅ |
 | D-35 | PR-33-001, PR-33-005, PR-34-019, PR-34-020, PR-34-021, PR-72-010 | ✅ |
 | D-36 | PR-31-001 | ✅ |
 | D-37 | PR-31-002, PR-31-009 | ✅ |
@@ -165,7 +195,7 @@ Resumen: 530 pruebas · 530 pasan · 30 defectos encontrados y corregidos · cob
 | DC-2 | PR-101-001, PR-101-002, PR-101-003, PR-101-004, PR-101-005, PR-101-006 | ✅ |
 | DC-3 | PR-101-005 | ✅ |
 | DC-4 | PR-102-006 | ✅ |
-| DC-5 | PR-102-001, PR-102-004, PR-102-005 | ✅ |
+| DC-5 | PR-51-003, PR-102-001, PR-102-004, PR-102-005, PR-102-008 | ✅ |
 | DC-6 | PR-108-013 | ✅ |
 | DC-7 | PR-108-001, PR-108-002, PR-108-003, PR-108-006, PR-108-008, PR-108-009, PR-108-010, PR-108-011 | ✅ |
 | DC-8 | PR-106-001, PR-106-004, PR-106-013, PR-106-014, PR-106-015, PR-106-017 | ✅ |
@@ -174,11 +204,16 @@ Resumen: 530 pruebas · 530 pasan · 30 defectos encontrados y corregidos · cob
 | DC-12 | PR-107-001, PR-107-002, PR-107-006 | ✅ |
 | DC-13 | PR-106-003, PR-106-005 | ✅ |
 | DC-15 | PR-103-001, PR-103-002 | ✅ |
+| DEC-03 | PR-44-004 | ✅ |
 | DEF-81-01 | PR-81-005 | ✅ |
 | ER v2.1 | PR-00-002 | ✅ |
+| finance_adjustments | PR-113-012 | ✅ |
+| G3.4 | PR-113-001 | ✅ |
+| G7.5 | PR-113-005 | ✅ |
 | Ley 172-13 | PR-34-029 | ✅ |
 | M-004 | PR-64-005, PR-64-007 | ✅ |
 | M-010 | PR-103-004 | ✅ |
+| manage_bookings | PR-113-010 | ✅ |
 | OC-1 CO-1 | PR-101-004, PR-101-006 | ✅ |
 | OWASP | PR-65-001 | ✅ |
 | P1 | PR-82-004 | ✅ |
@@ -194,18 +229,18 @@ Resumen: 530 pruebas · 530 pasan · 30 defectos encontrados y corregidos · cob
 | Q6 | PR-12-004, PR-12-005, PR-12-006, PR-12-007, PR-12-008, PR-12-009, PR-12-016, PR-12-019 | ✅ |
 | S1 | PR-14-002, PR-21-001, PR-21-017, PR-21-018, PR-21-023, PR-22-011, PR-81-006, PR-81-008, PR-106-014 | ✅ |
 | S2 | PR-22-001, PR-22-002, PR-22-012, PR-22-015, PR-22-019, PR-41-010, PR-51-019, PR-61-008, PR-62-001, PR-62-003, PR-62-004, PR-62-005, PR-63-006, PR-64-009, PR-65-006, PR-65-007, PR-81-003, PR-81-004, PR-81-007, PR-104-003, PR-105-007, PR-106-014 | ✅ |
-| S3 | PR-22-009, PR-22-010, PR-22-014, PR-32-001, PR-32-004, PR-32-005, PR-33-008, PR-35-012, PR-35-035, PR-36-012, PR-41-013, PR-42-012, PR-43-011, PR-44-010, PR-45-012, PR-45-013, PR-51-008, PR-51-018, PR-71-005, PR-71-007, PR-102-002, PR-103-003, PR-104-002, PR-106-015 | ✅ |
+| S3 | PR-22-009, PR-22-010, PR-22-014, PR-32-001, PR-32-004, PR-32-005, PR-33-008, PR-35-012, PR-35-035, PR-36-012, PR-41-013, PR-42-012, PR-43-011, PR-44-010, PR-45-012, PR-45-013, PR-51-008, PR-51-018, PR-71-005, PR-71-007, PR-102-002, PR-103-003, PR-104-002, PR-106-015, PR-122-047 | ✅ |
 | S4 | PR-22-003, PR-22-013, PR-22-019 | ✅ |
 | S5 | PR-24-010, PR-33-008, PR-35-011, PR-36-013, PR-41-011, PR-42-004, PR-42-011, PR-51-013, PR-51-014, PR-51-021, PR-81-012, PR-105-004 | ✅ |
 | S6 | PR-31-009, PR-81-001, PR-81-002 | ✅ |
 | S7 | PR-12-001, PR-12-002, PR-12-003, PR-12-004 | ✅ |
-| S8 | PR-24-012, PR-81-009 | ✅ |
+| S8 | PR-24-012, PR-34-027, PR-81-009 | ✅ |
 | S9 | PR-33-003, PR-33-006, PR-35-033, PR-35-034, PR-36-011, PR-43-001, PR-43-002, PR-43-010, PR-43-011, PR-44-012, PR-44-013, PR-51-001, PR-51-002, PR-51-003, PR-51-004, PR-51-015, PR-51-017, PR-51-020, PR-51-021, PR-61-002, PR-61-004, PR-61-010, PR-63-002, PR-63-003, PR-64-002, PR-64-006, PR-64-009, PR-82-001, PR-82-002, PR-82-003, PR-102-001, PR-102-004 | ✅ |
 | S10 | PR-13-009, PR-13-023, PR-32-002, PR-32-005, PR-51-016, PR-81-011 | ✅ |
 | S11 | PR-14-025, PR-24-001, PR-24-002, PR-24-006, PR-24-011, PR-24-015, PR-42-011, PR-51-005, PR-51-006, PR-51-016, PR-51-017, PR-61-006, PR-61-008 | ✅ |
-| S12 | PR-24-013 | ✅ |
+| S12 | PR-24-010, PR-24-013 | ✅ |
 | S13 | PR-44-010, PR-51-010, PR-73-002, PR-73-006, PR-104-001, PR-104-004 | ✅ |
-| S14 | PR-14-006, PR-14-007, PR-14-008, PR-35-030, PR-44-014, PR-63-001, PR-63-002, PR-63-004, PR-63-006, PR-63-007, PR-82-002 | ✅ |
+| S14 | PR-14-006, PR-14-007, PR-14-008, PR-34-026, PR-34-029, PR-35-030, PR-44-014, PR-63-001, PR-63-002, PR-63-004, PR-63-006, PR-63-007, PR-63-009, PR-82-002 | ✅ |
 | S15 | PR-23-018, PR-61-001, PR-61-003, PR-61-005, PR-61-006, PR-61-007, PR-61-008, PR-61-009, PR-61-010, PR-62-001, PR-62-003, PR-62-004, PR-62-005, PR-63-001, PR-63-003, PR-63-004, PR-63-005, PR-63-006, PR-63-007, PR-63-008, PR-64-001, PR-64-004, PR-64-005, PR-64-006, PR-64-007, PR-64-008, PR-64-009, PR-64-010, PR-65-004, PR-65-006, PR-65-007, PR-81-010, PR-104-001, PR-104-004, PR-105-003, PR-105-007 | ✅ |
 | S16 | PR-12-008, PR-12-010, PR-12-013, PR-12-021, PR-106-009, PR-106-011, PR-107-008, PR-108-007 | ✅ |
 | S18 | PR-14-015, PR-14-021, PR-21-011, PR-21-014, PR-21-021, PR-21-024, PR-22-006, PR-23-012, PR-23-019, PR-62-003, PR-81-004, PR-81-005 | ✅ |
@@ -1597,3 +1632,141 @@ Además de las PB:
 **Medición inestable:** en la primera corrida de la parte 4 de G9 falló PR-12-020, porque la API tardó 6,3 s en arrancar y el límite es 5 s. Sola pasó tres veces (entre 2,3 y 2,5 s), y en la corrida completa repetida tardó 2,1 s.
 
 **Datos de prueba que quedaron:** ninguno de esta orden. En `tmp/test-runs/` siguen tres corridas anteriores (`prueba-20261206-GEF3V7`, `prueba-20261206-H4FYZT` y `prueba-20261210-VZAQG8`), que no se tocaron.
+
+### CP12.1 — BE00 F1 · campos de lectura (BE-001 a BE-005) · sobre e151f37 · 2026-12-16 · corrida —
+
+| ID | Tipo | Qué verifica | Requisitos | Archivo | Resultado | Duración |
+|---|---|---|---|---|---|---|
+| PR-121-001 | unitaria | mapea createdAt a fechaCreacion en ISO 8601 con zona para rol hogar | BE-001 | tests/unit/identity/me-response.test.ts | ✅ pasa | 3 ms |
+| PR-121-002 | unitaria | mapea createdAt a fechaCreacion en ISO 8601 con zona para rol responsable | BE-001 | tests/unit/identity/me-response.test.ts | ✅ pasa | 0 ms |
+| PR-121-003 | unitaria | mapea createdAt a fechaCreacion en ISO 8601 con zona para rol personal | BE-001 | tests/unit/identity/me-response.test.ts | ✅ pasa | 0 ms |
+| PR-121-004 | unitaria | mapea createdAt a fechaCreacion en ISO 8601 con zona para rol administrador | BE-001 | tests/unit/identity/me-response.test.ts | ✅ pasa | 0 ms |
+| PR-121-006 | api | ownProfileSchema requiere fechaCreacion y es fecha ISO 8601 con zona | BE-001 | tests/api/registration.test.ts | ✅ pasa | 4 ms |
+| PR-121-007 | integracion | GET /yo devuelve fechaCreacion igual a fecha_creacion de su tabla para los cuatro roles | BE-001 | tests/integration/identity/registration.test.ts | ✅ pasa | 637 ms |
+| PR-121-011 | api | GET /admin/empresas exige totalPersonal entero ≥ 0 en cada elemento | BE-002 | tests/api/be00-admin-schemas.test.ts | ✅ pasa | 7 ms |
+| PR-121-013 | integracion | BE-002 · totalPersonal: GET /admin/empresas trae el conteo de personal excluyendo anonimizados; una empresa con 0 personal, otra con 2+ y una con personal anonimizado | BE-002 | tests/integration/admin/b3-admin-lists.test.ts | ✅ pasa | 551 ms |
+| PR-121-021 | api | GET /admin/verificaciones exige documentos como array de objetos con campo tipo | BE-003 | tests/api/be00-admin-schemas.test.ts | ✅ pasa | 2 ms |
+| PR-121-022 | api | GET /admin/verificaciones falla si documentos[] tiene claves extra | BE-003 | tests/api/be00-admin-schemas.test.ts | ✅ pasa | 0 ms |
+| PR-121-023 | api | GET /admin/verificaciones falla si documentos no es array | BE-003 | tests/api/be00-admin-schemas.test.ts | ✅ pasa | 1 ms |
+| PR-121-024 | integracion | listVerifications: una empresa envía 3 documentos y personal 2; cada fila trae exactamente sus tipos | BE-003 | tests/integration/admin/b3-admin-lists.test.ts | ✅ pasa | 464 ms |
+| PR-121-031 | api | GET /admin/tickets acepta empresa como objeto o null | BE-004 | tests/api/be00-admin-schemas.test.ts | ✅ pasa | 1 ms |
+| PR-121-032 | api | GET /admin/tickets rechaza claves extra en empresa | BE-004 | tests/api/be00-admin-schemas.test.ts | ✅ pasa | 0 ms |
+| PR-121-033 | api | GET /admin/tickets rechaza empresa si no es objeto o null | BE-004 | tests/api/be00-admin-schemas.test.ts | ✅ pasa | 0 ms |
+| PR-121-034 | integracion | la empresa del ticket sale del responsable o de la reserva (null sin ninguna) y coincide con el filtro idEmpresa | BE-004 | tests/integration/admin/support.test.ts | ✅ pasa | 502 ms |
+| PR-121-041 | api | GET /empresa/servicios acepta precioReferencialCentavos y duracionReferencialMinutos como entero o null | BE-005 | tests/api/be00-admin-schemas.test.ts | ✅ pasa | 1 ms |
+| PR-121-042 | api | GET /empresa/servicios rechaza precioReferencialCentavos o duracionReferencialMinutos no enteros | BE-005 | tests/api/be00-admin-schemas.test.ts | ✅ pasa | 1 ms |
+| PR-121-043 | integracion | GET /empresa/servicios trae la referencia de la categoría (2500.00 pesos → 250000 centavos, 180 min) o null si no tiene | BE-005 | tests/integration/company/company-profile.test.ts | ✅ pasa | 196 ms |
+
+**Defectos encontrados y corregidos:** ninguno
+**Métricas del checkpoint:** —
+**Datos de prueba que quedaron:** ninguno
+
+### CP12.2 — BE00 F2 · filtros, búsqueda y visibilidad (BE-007 a BE-011) · sobre e151f37 · 2026-12-16 · corrida —
+
+| ID | Tipo | Qué verifica | Requisitos | Archivo | Resultado | Duración |
+|---|---|---|---|---|---|---|
+| PR-122-001 | api | sinPersonal=true + idPersonal=<uuid> → 400 con mensaje validación asociado al campo sinPersonal | BE-007 | tests/api/company-bookings.test.ts | ✅ pasa | 38 ms |
+| PR-122-002 | api | sinPersonal=si → 400 (validate boolean) | BE-007 | tests/api/company-bookings.test.ts | ✅ pasa | 7 ms |
+| PR-122-003 | api | sinPersonal=true solo → pasa al caso de uso con unassigned: true | BE-007 | tests/api/company-bookings.test.ts | ✅ pasa | 4 ms |
+| PR-122-004 | api | sinPersonal=false + idPersonal → pasa al caso de uso con unassigned: false | BE-007 | tests/api/company-bookings.test.ts | ✅ pasa | 4 ms |
+| PR-122-005 | api | sinPersonal ausente → sin unassigned en el filtro | BE-007 | tests/api/company-bookings.test.ts | ✅ pasa | 3 ms |
+| PR-122-006 | integracion | sinPersonal=true devuelve solo las reservas sin personal y su total coincide | BE-007 | tests/integration/company/company-bookings.test.ts | ✅ pasa | 687 ms |
+| PR-122-007 | integracion | sinPersonal=false devuelve solo las asignadas y su total coincide | BE-007 | tests/integration/company/company-bookings.test.ts | ✅ pasa | 683 ms |
+| PR-122-008 | integracion | sin el parámetro sinPersonal devuelve todas las visibles | BE-007 | tests/integration/company/company-bookings.test.ts | ✅ pasa | 702 ms |
+| PR-122-009 | integracion | sinPersonal combinado con idCategoria respeta ambos filtros | BE-007 | tests/integration/company/company-bookings.test.ts | ✅ pasa | 762 ms |
+| PR-122-011 | integracion | q busca por fragmento del código sin distinguir mayúsculas y nunca trae pagos de otra empresa | BE-009 | tests/integration/company/insights.test.ts | ✅ pasa | 958 ms |
+| PR-122-012 | integracion | desde incluye y hasta excluye sobre la fecha de la reserva, y total sigue el filtro | BE-009 | tests/integration/company/insights.test.ts | ✅ pasa | 923 ms |
+| PR-122-013 | integracion | q trata %, _ y la barra invertida como texto literal: no devuelven todos los pagos (q de 1 carácter es 400) | BE-009 | tests/integration/company/insights.test.ts | ✅ pasa | 935 ms |
+| PR-122-014 | integracion | q, desde/hasta y estadoLiquidacion se combinan y total sigue los tres filtros | BE-009 | tests/integration/company/insights.test.ts | ✅ pasa | 959 ms |
+| PR-122-015 | api | q de 1 carácter → 400 con mensaje validación asociado al campo q | BE-009 | tests/api/company-payments.test.ts | ✅ pasa | 34 ms |
+| PR-122-016 | api | q de 2 caracteres válidos, desde y hasta válidos → pasa al caso de uso con query, from y to | BE-009 | tests/api/company-payments.test.ts | ✅ pasa | 6 ms |
+| PR-122-017 | api | fecha desde inválida → 400 | BE-009 | tests/api/company-payments.test.ts | ✅ pasa | 4 ms |
+| PR-122-018 | api | q con caracteres especiales SQL (% y _) se tratan como texto literal | BE-009 | tests/api/company-payments.test.ts | ✅ pasa | 4 ms |
+| PR-122-021 | unitaria | busca por nombre legible sin distinguir mayúsculas ni tildes; sin coincidencia o con comodines → [] | BE-010 | tests/unit/support/ticket-type-labels.test.ts | ✅ pasa | 2 ms |
+| PR-122-022 | api | estado=cerrado → 400 con el campo estado y no llega al caso de uso | BE-010 | tests/api/company-tickets.test.ts | ✅ pasa | 34 ms |
+| PR-122-023 | api | estado=resuelto&q=ab llega al caso de uso con ambos; sin parámetros no hay filtro | BE-010 | tests/api/company-tickets.test.ts | ✅ pasa | 9 ms |
+| PR-122-024 | api | q vacío o de más de 100 caracteres → 400 | BE-010 | tests/api/company-tickets.test.ts | ✅ pasa | 7 ms |
+| PR-122-025 | integracion | GET /empresa/tickets filtra por estado y q (código parcial, nombre legible del tipo, literal), total real y sin tickets de otra empresa | BE-010 | tests/integration/company/insights.test.ts | ✅ pasa | 970 ms |
+| PR-122-031 | api | leida=no → 400 con el campo leida | BE-011 | tests/api/notifications.test.ts | ✅ pasa | 38 ms |
+| PR-122-032 | api | leida=false llega al caso de uso con read: false, leida=true con read: true | BE-011 | tests/api/notifications.test.ts | ✅ pasa | 9 ms |
+| PR-122-033 | api | sin leida no se pasa ningún filtro | BE-011 | tests/api/notifications.test.ts | ✅ pasa | 3 ms |
+| PR-122-034 | integracion | leida filtra la bandeja: false trae solo las no leídas (total == sinLeer), true solo las leídas y sinLeer no cambia; sin el parámetro todo igual; nunca las de otra cuenta | BE-011 | tests/integration/notifications/notifications.test.ts | ✅ pasa | 630 ms |
+| PR-122-040 | api | estado=agendada es válido y llega al caso de uso como state: agendada | BE-008 | tests/api/company-bookings.test.ts | ✅ pasa | 3 ms |
+| PR-122-041 | api | un estado fuera del enum sigue respondiendo 400 con el campo estado | BE-008 | tests/api/company-bookings.test.ts | ✅ pasa | 4 ms |
+| PR-122-042 | unitaria | el detalle de una agendada responde con solo el sector, sin indicaciones, sin pago y sin personal sugerido (ni consulta candidatos) | BE-008, RS-18 | tests/unit/company_operations/company-bookings.test.ts | ✅ pasa | 0 ms |
+| PR-122-043 | unitaria | asignar, reasignar y cancelar una agendada responden 409 con el código de siempre y no escriben nada | BE-008 | tests/unit/company_operations/company-bookings.test.ts | ✅ pasa | 1 ms |
+| PR-122-044 | integracion | la lista incluye las agendadas y estado=agendada las filtra con su total; una cancelada sin pago aprobado sigue oculta | BE-008 | tests/integration/company/company-bookings.test.ts | ✅ pasa | 295 ms |
+| PR-122-045 | integracion | el detalle de una agendada trae solo el sector, sin indicaciones, sin pago y sin personal sugerido; la confirmada del mismo hogar sí trae la dirección | BE-008, RS-18 | tests/integration/company/company-bookings.test.ts | ✅ pasa | 374 ms |
+| PR-122-046 | integracion | asignar, reasignar y cancelar una agendada responden 409 y la reserva no cambia ni encola nada | BE-008 | tests/integration/company/company-bookings.test.ts | ✅ pasa | 379 ms |
+| PR-122-047 | integracion | aislamiento: las agendadas de otra empresa no aparecen en la lista ni en el detalle, y sus acciones responden 404 | BE-008, S3 | tests/integration/company/company-bookings.test.ts | ✅ pasa | 524 ms |
+| PR-122-048 | integracion | la búsqueda q encuentra una agendada por su código pero no por el nombre del hogar, que se revela al confirmarse | BE-008, RS-18 | tests/integration/company/company-bookings.test.ts | ✅ pasa | 311 ms |
+
+**Defectos encontrados y corregidos:** ninguno
+**Métricas del checkpoint:** —
+**Datos de prueba que quedaron:** ninguno
+
+### CP12.3 — BE00 F3 · agregados (BE-012 a BE-015) · sobre e151f37 · 2026-12-16 · corrida —
+
+| ID | Tipo | Qué verifica | Requisitos | Archivo | Resultado | Duración |
+|---|---|---|---|---|---|---|
+| PR-123-001 | api | calificacion fuera de 1–5 o no entera y orden desconocido → 400 sin llegar al caso de uso | BE-012 | tests/api/company-reviews.test.ts | ✅ pasa | 62 ms |
+| PR-123-002 | api | calificacion acepta un valor o varios (sin repetidos) y llega como arreglo con orden y dirección | BE-012 | tests/api/company-reviews.test.ts | ✅ pasa | 12 ms |
+| PR-123-003 | api | la respuesta lleva resumen {promedio, total, porEstrellas} con las cinco claves, y el esquema lo exige | BE-012 | tests/api/company-reviews.test.ts | ✅ pasa | 4 ms |
+| PR-123-004 | integracion | resumen cuenta visibles y reportadas (no ocultas), cuadra con la empresa y la lista sigue trayendo todas | BE-012 | tests/integration/company/insights.test.ts | ✅ pasa | 1300 ms |
+| PR-123-005 | integracion | calificacion filtra la lista y su total pero el resumen no cambia (varias calificaciones y una sola) | BE-012 | tests/integration/company/insights.test.ts | ✅ pasa | 1270 ms |
+| PR-123-006 | integracion | orden por calificación ascendente o descendente (desempata por fecha) y por defecto la más reciente primero | BE-012 | tests/integration/company/insights.test.ts | ✅ pasa | 1382 ms |
+| PR-123-007 | integracion | una empresa sin reseñas devuelve resumen en cero con las cinco claves y otra empresa nunca aparece | BE-012 | tests/integration/company/insights.test.ts | ✅ pasa | 396 ms |
+| PR-123-011 | api | GET /admin/resenas exige resumen {promedio, total} y acepta promedio null con total 0 | BE-013 | tests/api/be00-admin-schemas.test.ts | ✅ pasa | 1 ms |
+| PR-123-019 | integracion | GET /admin/resenas incluye resumen con promedio y total calculados sobre el mismo filtro | BE-013 | tests/integration/admin/support.test.ts | ✅ pasa | 901 ms |
+| PR-123-021 | unitaria | isSettleable exige pago aprobado, reserva completada y liquidación por_liquidar (cada condición por separado) | BE-014 | tests/unit/payments/settlement.test.ts | ✅ pasa | 1 ms |
+| PR-123-022 | unitaria | settlementTotalCents = pagos − cargos + abonos, puede ser negativo y 0 si no hay nada | BE-014 | tests/unit/payments/settlement.test.ts | ✅ pasa | 0 ms |
+| PR-123-023 | api | la respuesta lleva resumen.netoPorLiquidarCentavos entero (también negativo) y el esquema lo exige | BE-014 | tests/api/company-payments.test.ts | ✅ pasa | 5 ms |
+| PR-123-024 | integracion | resumen.netoPorLiquidarCentavos = neto de pagos elegibles − cargos + abonos (sin liquidados, no aprobados, no completados ni anulados), igual con cualquier filtro y igual al total de la liquidación | BE-014 | tests/integration/company/insights.test.ts | ✅ pasa | 1640 ms |
+| PR-123-025 | integracion | una empresa con solo cargos pendientes devuelve un neto por liquidar negativo y sin nada pendiente devuelve 0 | BE-014 | tests/integration/company/insights.test.ts | ✅ pasa | 506 ms |
+| PR-123-032 | integracion | list con filtro idEmpresa devuelve resumen con totales del conjunto filtrado (solo aprobado y reembolsado suman); el resumen no cambia con la página | BE-015 | tests/integration/admin/payments.test.ts | ✅ pasa | 1248 ms |
+| PR-123-033 | integracion | sin filtros, resumen coincide con GET /admin/reportes/ingresos para el mismo rango | BE-015 | tests/integration/admin/payments.test.ts | ✅ pasa | 624 ms |
+| PR-123-034 | integracion | filtro estado=rechazado devuelve resumen en ceros (esos estados no suman por el criterio) | BE-015 | tests/integration/admin/payments.test.ts | ✅ pasa | 445 ms |
+| PR-123-035 | api | la respuesta incluye resumen con las cinco cifras enteras | BE-015 | tests/api/be00-admin-payments-schema.test.ts | ✅ pasa | 31 ms |
+
+**Defectos encontrados y corregidos:** ninguno
+**Métricas del checkpoint:** —
+**Datos de prueba que quedaron:** ninguno
+
+### CP12.4 — BE00 F4 · hitos y auditoría (BE-006, BE-016) · sobre e151f37 · 2026-12-16 · corrida —
+
+| ID | Tipo | Qué verifica | Requisitos | Archivo | Resultado | Duración |
+|---|---|---|---|---|---|---|
+| PR-124-001 | api | el detalle exige fechaCreacion y acepta null en fechaEnCamino y horaFin | BE-006 | tests/api/be00-admin-schemas.test.ts | ✅ pasa | 1 ms |
+| PR-124-002 | integracion | el detalle de una reserva confirmada trae fechaCreacion (la de la base) y fechaEnCamino y horaFin en null | BE-006 | tests/integration/company/company-bookings.test.ts | ✅ pasa | 562 ms |
+| PR-124-003 | integracion | recorrido real por el personal: los hitos del detalle salen en orden cronológico y coinciden con la base | BE-006 | tests/integration/company/company-bookings.test.ts | ✅ pasa | 491 ms |
+| PR-124-004 | integracion | con una reasignación y dos trayectos, fechaEnCamino es el más reciente | BE-006 | tests/integration/company/company-bookings.test.ts | ✅ pasa | 523 ms |
+| PR-124-005 | integracion | asignar, reasignar y cancelar responden con los tres campos nuevos | BE-006 | tests/integration/company/company-bookings.test.ts | ✅ pasa | 566 ms |
+| PR-124-011 | api | GET /admin/bitacora acepta etiqueta texto o null y la exige en cada entrada | BE-016 | tests/api/be00-admin-schemas.test.ts | ✅ pasa | 1 ms |
+| PR-124-012 | integracion | la bitácora trae la etiqueta legible de cada entidad (empresa, reserva, ticket, hogar, sector, categoría); lo demás es null; una página mezclada la resuelve completa | BE-016 | tests/integration/admin/reports.test.ts | ✅ pasa | 622 ms |
+| PR-124-013 | integracion | un registro borrado de entidad no personal usa el nombre guardado en su propia entrada; uno personal borrado o sin respaldo da null | BE-016 | tests/integration/admin/reports.test.ts | ✅ pasa | 303 ms |
+| PR-124-014 | integracion | una cuenta anonimizada sale con etiqueta null y la respuesta no trae su nombre ni su correo anteriores | BE-016 | tests/integration/admin/reports.test.ts | ✅ pasa | 358 ms |
+
+**Defectos encontrados y corregidos:** ninguno
+**Métricas del checkpoint:** —
+**Datos de prueba que quedaron:** ninguno
+
+### CP12.5 — BE00 F5 · operación nueva (BE-017) · sobre e151f37 · 2026-12-16 · corrida —
+
+| ID | Tipo | Qué verifica | Requisitos | Archivo | Resultado | Duración |
+|---|---|---|---|---|---|---|
+| PR-125-001 | unitaria | requeueEvent reencola un evento agotado (estado error) y devuelve el aggregateId | BE-017 | tests/unit/audit/requeue-event.test.ts | ✅ pasa | 2 ms |
+| PR-125-002 | unitaria | requeueEvent devuelve not_found para un id inexistente | BE-017 | tests/unit/audit/requeue-event.test.ts | ✅ pasa | 0 ms |
+| PR-125-003 | unitaria | requeueEvent devuelve not_exhausted para un evento que no está agotado (pendiente o publicado) | BE-017 | tests/unit/audit/requeue-event.test.ts | ✅ pasa | 0 ms |
+| PR-125-004 | unitaria | requeueEvent ignora eventos de otro tipo | BE-017 | tests/unit/audit/requeue-event.test.ts | ✅ pasa | 0 ms |
+| PR-125-005 | api | sin motivo, con motivo de 4 o de 501 caracteres → 400 sobre el campo motivo y no llega al caso de uso | BE-017 | tests/api/be017-retry-refund.test.ts | ✅ pasa | 58 ms |
+| PR-125-006 | api | sin aal2, operaciones y soporte → 403; sin token → 401; ninguno llega al caso de uso | BE-017, Anexo B | tests/api/be017-retry-refund.test.ts | ✅ pasa | 12 ms |
+| PR-125-007 | api | superadmin y finanzas obtienen 202 {estado:"en_cola"} y el caso de uso recibe el id y el motivo | BE-017 | tests/api/be017-retry-refund.test.ts | ✅ pasa | 10 ms |
+| PR-125-008 | api | refund_not_found del caso de uso → 404 con ese código; refund_not_exhausted → 409 con ese código | BE-017 | tests/api/be017-retry-refund.test.ts | ✅ pasa | 7 ms |
+| PR-125-009 | integracion | el reembolso agotado figura en pendientes; reintentar lo deja pendiente con 0 intentos y el worker lo publica pidiendo el reembolso siempre con la referencia RQ-<id>; repetir → 409; la bitácora guarda el motivo | BE-017 | tests/integration/payments/retry-refund.test.ts | ✅ pasa | 612 ms |
+| PR-125-010 | integracion | un id inexistente y un evento de otro tipo → 404 refund_not_found; sin reencolar nada | BE-017 | tests/integration/payments/retry-refund.test.ts | ✅ pasa | 400 ms |
+| PR-125-011 | unitaria | reintentar un reembolso agotado lo reencola como reembolso_requerido, devuelve en_cola y deja la bitácora con el motivo y el id del evento sobre la reserva | BE-017 | tests/unit/payments/admin-payments.test.ts | ✅ pasa | 0 ms |
+| PR-125-012 | unitaria | un evento inexistente es 404 refund_not_found y uno que no está agotado es 409 refund_not_exhausted, ambos sin bitácora | BE-017 | tests/unit/payments/admin-payments.test.ts | ✅ pasa | 0 ms |
+
+**Defectos encontrados y corregidos:** ninguno
+**Métricas del checkpoint:** —
+**Datos de prueba que quedaron:** ninguno

@@ -128,7 +128,7 @@ describe('catálogo general', () => {
     expect(audits.map((a) => a.action)).toEqual(['crear_categoria', 'editar_categoria', 'eliminar_categoria']);
   });
 
-  it('PB-04 · activar y desactivar una categoría tiene su propia acción en la bitácora, con el valor anterior y el nuevo [DEC-17, DB-013]', async () => {
+  it('PR-132-007 · PB-04 · activar y desactivar una categoría tiene su propia acción en la bitácora, con el valor anterior y el nuevo [DEC-17, DB-013]', async () => {
     const created = await catalog().createCategory(admin, { name: 'Mudanza', code: 'mudanza' });
     audits.length = 0;
     await catalog().updateCategory(admin, created.categoryId, { active: false });

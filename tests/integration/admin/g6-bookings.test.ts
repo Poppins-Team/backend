@@ -101,7 +101,7 @@ async function flag(bookingId: string): Promise<void> {
 }
 
 describe('BACKEND-3 · G6 reservas', () => {
-  it('PB-42 · reserva creada por el administrador: exige el ticket del hogar y un método guardado; cobra igual que el hogar, con creado_por_administrador y bitácora [D-2, BACKEND-3 G6]', async () => {
+  it('PR-146-001 · PB-42 · reserva creada por el administrador: exige el ticket del hogar y un método guardado; cobra igual que el hogar, con creado_por_administrador y bitácora [D-2, BACKEND-3 G6]', async () => {
     const adminAccount = await run.factory.admin('operaciones');
     const operations = await bearer(adminAccount);
     const o = await offer();
@@ -183,7 +183,7 @@ describe('BACKEND-3 · G6 reservas', () => {
     expect(precioCategoriaCentavos).toBe(200_000);
   }, 240_000);
 
-  it('PB-43 · reprogramar: sin ticket 400, ticket ajeno 409; con ticket y cupo libre 200, avisos y el mismo precio; personal sin disponibilidad → sin asignación para que la empresa asigne [D-3, DEC-13]', async () => {
+  it('PR-146-002 · PB-43 · reprogramar: sin ticket 400, ticket ajeno 409; con ticket y cupo libre 200, avisos y el mismo precio; personal sin disponibilidad → sin asignación para que la empresa asigne [D-3, DEC-13]', async () => {
     const adminAccount = await run.factory.admin('operaciones');
     const operations = await bearer(adminAccount);
     const company = await run.factory.certifiedCompany();
@@ -258,7 +258,7 @@ describe('BACKEND-3 · G6 reservas', () => {
     expect(late.body.error.codigo).toBe('reschedule_not_allowed');
   }, 240_000);
 
-  it('PB-44 · resolver la revisión: completar con la hora de fin y cancelar con reembolso parcial; la marca se quita; sin marca 409 [TRANS-005, TRANS-006]', async () => {
+  it('PR-146-003 · PB-44 · resolver la revisión: completar con la hora de fin y cancelar con reembolso parcial; la marca se quita; sin marca 409 [TRANS-005, TRANS-006]', async () => {
     const operations = await bearer(await run.factory.admin('operaciones'));
     const company = await run.factory.certifiedCompany();
 
@@ -296,7 +296,7 @@ describe('BACKEND-3 · G6 reservas', () => {
     expect((await request(app).post(cancelPath).set(operations).send({ accion: 'cancelar', montoReembolsoCentavos: 0, motivo: 'Otra vez' })).body.error.codigo).toBe('booking_not_in_review');
   }, 240_000);
 
-  it('G6 · asignar y reasignar con las validaciones de la empresa, personal sugerido, editar instrucciones y cancelar con motivo [§3.1, §3.4]', async () => {
+  it('PR-146-004 · G6 · asignar y reasignar con las validaciones de la empresa, personal sugerido, editar instrucciones y cancelar con motivo [§3.1, §3.4]', async () => {
     const adminAccount = await run.factory.admin('operaciones');
     const operations = await bearer(adminAccount);
     const company = await run.factory.certifiedCompany();

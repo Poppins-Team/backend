@@ -101,6 +101,14 @@ export interface ReconciliationRow {
   chargedCents: number;
 }
 
+export interface AdminPaymentSummaryTotals {
+  grossCents: number;
+  commissionCents: number;
+  netCents: number;
+  refundedCents: number;
+  count: number;
+}
+
 /** Lecturas de pagos para el administrador (módulo payments, mandato **L**, CP6.3). */
 export interface AdminPaymentFilter {
   state?: PaymentState;
@@ -115,7 +123,7 @@ export interface AdminPaymentFilter {
 }
 
 export interface AdminPaymentQueries {
-  list(filter: AdminPaymentFilter, page: { limit: number; offset: number }): Promise<{ items: AdminPaymentSummary[]; total: number }>;
+  list(filter: AdminPaymentFilter, page: { limit: number; offset: number }): Promise<{ items: AdminPaymentSummary[]; total: number; summary: AdminPaymentSummaryTotals }>;
   detail(paymentId: string): Promise<AdminPaymentDetail | null>;
   pendingRefunds(page: { limit: number; offset: number }): Promise<{ items: PendingRefund[]; total: number }>;
   /** Pagos cobrados (aprobados o reembolsados) con fecha de transacción en ese día de la zona del negocio. */

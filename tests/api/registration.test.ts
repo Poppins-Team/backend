@@ -1,6 +1,7 @@
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import type { ProfileService, RegistrationService } from '../../src/application/identity/contract.js';
+import { ownProfileSchema } from '../../src/interfaces/http/schemas/identity/me.schema.js';
 import { createTestApp } from '../support/http/test-app.js';
 import { minimalPdf } from '../support/files.js';
 
@@ -22,8 +23,8 @@ function app() {
     registerCompany: async (_i, docs) => { calls.push(`empresa:${docs.length}`); return { companyId: '00000000-0000-4000-8000-000000000002', managerId: '00000000-0000-4000-8000-000000000003' }; },
   };
   const profile: ProfileService = {
-    getOwn: async (a) => ({ role: a.role, profileId: a.profileId, firstNames: 'N', lastNames: 'A', email: 'e@x.invalid', accountStatus: 'active', phone: null }),
-    updateOwn: async (a) => { calls.push('patch'); return { role: a.role, profileId: a.profileId, firstNames: 'N', lastNames: 'A', email: 'e@x.invalid', accountStatus: 'active', phone: null }; },
+    getOwn: async (a) => ({ role: a.role, profileId: a.profileId, firstNames: 'N', lastNames: 'A', email: 'e@x.invalid', accountStatus: 'active', phone: null, createdAt: new Date() }),
+    updateOwn: async (a) => { calls.push('patch'); return { role: a.role, profileId: a.profileId, firstNames: 'N', lastNames: 'A', email: 'e@x.invalid', accountStatus: 'active', phone: null, createdAt: new Date() }; },
     updateOnBehalf: async () => { throw new Error('no se usa aquí'); },
     acceptPolicy: async () => undefined,
     requestErasure: async () => ({ ticketCode: 'TCK-1' }),
@@ -90,5 +91,32 @@ describe('registro y /yo por HTTP', () => {
     const limited = await request(express).post('/api/v1/registro/hogar').send(validHousehold);
     expect(limited.status).toBe(429);
     expect(limited.body.error.codigo).toBe('rate_limit_exceeded');
+  });
+
+  it('PR-121-006 · ownProfileSchema requiere fechaCreacion y es fecha ISO 8601 con zona [BE-001]', async () => {
+    // Without fechaCreacion → validation error
+    const withoutFechaCreacion = {
+      rol: 'hogar', idPerfil: '00000000-0000-4000-8000-000000000001', nombres: 'Ana', apellidos: 'Garcia',
+      correo: 'ana@x.invalid', telefono: '+18095551234', estadoCuenta: 'activa',
+    };
+    const result = ownProfileSchema.safeParse(withoutFechaCreacion);
+    expect(result.success).toBe(false);
+    expect(result.error!.issues.map((i) => i.path.join('.'))).toContain('fechaCreacion');
+
+    // Invalid date format → validation error
+    const invalidDate = {
+      rol: 'hogar', idPerfil: '00000000-0000-4000-8000-000000000001', nombres: 'Ana', apellidos: 'Garcia',
+      correo: 'ana@x.invalid', telefono: '+18095551234', estadoCuenta: 'activa', fechaCreacion: 'not-a-date',
+    };
+    const invalidResult = ownProfileSchema.safeParse(invalidDate);
+    expect(invalidResult.success).toBe(false);
+
+    // Valid ISO 8601 date → passes
+    const validResponse = {
+      rol: 'hogar', idPerfil: '00000000-0000-4000-8000-000000000001', nombres: 'Ana', apellidos: 'Garcia',
+      correo: 'ana@x.invalid', telefono: '+18095551234', estadoCuenta: 'activa', fechaCreacion: '2024-01-15T10:30:00.000Z',
+    };
+    const validResult = ownProfileSchema.safeParse(validResponse);
+    expect(validResult.success).toBe(true);
   });
 });

@@ -150,3 +150,10 @@ Una app que ya comparaba con el código viejo tiene que cambiarlo por el nuevo d
 | `zone_has_staff` | `zona_con_personal` |
 | `zone_not_found` | `zona_no_encontrada` |
 | `zone_required` | `zona_requerida` |
+
+## BE00 (códigos nuevos)
+
+| Ahora | Antes |
+|---|---|
+| `refund_not_found` | (nuevo) |
+| `refund_not_exhausted` | (nuevo) |

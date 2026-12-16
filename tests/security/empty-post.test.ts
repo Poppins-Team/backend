@@ -19,7 +19,7 @@ const ownerOf = (r: RouteDefinition) => (r.roles.includes('anonymous') ? undefin
   && (a.actor.role !== 'administrador' || levelsAllowed(r).includes(a.actor.level!))));
 
 describe('POST sin cuerpo', () => {
-  it('PB-53 · las acciones POST sin cuerpo documentado aceptan la petición vacía y {} (nunca 400 ni 415)', async () => {
+  it('PR-113-009 · PB-53 · las acciones POST sin cuerpo documentado aceptan la petición vacía y {} (nunca 400 ni 415) [BACKEND-3 PB-53]', async () => {
     const bodiless = new Set(DOCUMENTED_ROUTES.filter((d) => d.method === 'post' && !d.body && !d.files && !d.multiFiles).map((d) => d.path));
     const targets = routes.filter((r) => r.method === 'post' && bodiless.has(asOpenApi(r.path)) && (r.roles.includes('anonymous') || ownerOf(r)));
     expect(targets.length).toBeGreaterThan(10);

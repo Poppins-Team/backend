@@ -6,6 +6,7 @@ import type { Clock } from '../../shared/clock.js';
 import { toCsv, type CsvValue } from '../../shared/csv.js';
 import { Conflict, ValidationError, NotFound } from '../../shared/errors.js';
 import { normalizePagination } from '../../shared/pagination.js';
+import { settlementTotalCents } from '../../domain/payments/settlement.js';
 import type { RecordAudit } from '../audit/contract.js';
 import type { ReportReview } from '../reviews/contract.js';
 import type { CompanyInsightsService } from './contract.js';
@@ -83,13 +84,27 @@ export function createCompanyInsightsService(deps: CompanyInsightsDeps): Company
 
     async payments(actor, q) {
       const p = page(q);
-      const result = await deps.queries.payments(companyOf(actor), q.settlementState ? { settlementState: q.settlementState } : {}, { limit: p.limit, offset: p.offset });
-      return { ...result, page: p.page, limit: p.limit };
+      const companyId = companyOf(actor);
+      const [result, pending] = await Promise.all([
+        deps.queries.payments(companyId,
+          {
+            ...(q.settlementState ? { settlementState: q.settlementState } : {}),
+            ...(q.query ? { query: q.query } : {}),
+            ...(q.from ? { from: q.from } : {}),
+            ...(q.to ? { to: q.to } : {}),
+          },
+          { limit: p.limit, offset: p.offset }),
+        deps.queries.pendingSettlement(companyId),
+      ]);
+      const pendingNetCents = settlementTotalCents(pending.paymentsNetCents, pending.chargesCents, pending.creditsCents);
+      return { ...result, summary: { pendingNetCents }, page: p.page, limit: p.limit };
     },
 
     async reviews(actor, q) {
       const p = page(q);
-      const result = await deps.queries.reviews(companyOf(actor), { limit: p.limit, offset: p.offset });
+      const result = await deps.queries.reviews(companyOf(actor),
+        { ratings: q.ratings, sort: q.sort, direction: q.direction },
+        { limit: p.limit, offset: p.offset });
       return { ...result, page: p.page, limit: p.limit };
     },
 

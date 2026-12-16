@@ -18,6 +18,7 @@ let audits: AuditEvent[];
 let released: string[];
 let settled: number[];
 let suspension: { since: Date; policy: BookingPolicy | null } | null;
+let candidateCalls: number;
 
 const candidate = (id: string, over: Partial<StaffCandidate> = {}): StaffCandidate => ({
   staffId: id, firstNames: id, lastNames: 'X', verified: true, active: true, available: true, hasCategory: true, scheduleFits: true, busy: false, ...over,
@@ -28,9 +29,12 @@ function detail(): CompanyBookingDetail {
     bookingId: booking.bookingId, code: 'PP-AAAAAA', state: booking.state as CompanyBookingDetail['state'], startsAt: new Date(), categoryName: 'General',
     sector: 'Naco', totalCents: 100_000, staff: booking.staffId ? { staffId: booking.staffId, firstNames: 'A', lastNames: 'B' } : null,
     requiresReview: false, reviewReason: null, categoryId: 'cat-1', slot: { slotId: 'c-1', startsAt: new Date(), endsAt: new Date() },
-    address: { alias: 'Casa', street: 'Calle 1', sector: 'Naco', city: 'Santo Domingo', latitude: 18.4861, longitude: -69.9312 }, rooms: null, notes: null,
+    address: { alias: 'Casa', street: 'Calle 1', sector: 'Naco', city: 'Santo Domingo', latitude: 18.4861, longitude: -69.9312 }, rooms: null, notes: 'Portón verde, tocar dos veces',
     breakdown: { categoryPriceCents: 100_000, addons: [], subtotalCents: 100_000, itbisCents: 0, totalCents: 100_000 },
-    payment: null, assignedAt: null, receptionConfirmedAt: booking.receptionConfirmedAt, arrivedAt: null, startedAt: null, cancellationReason: booking.reason ?? null,
+    payment: { state: 'pendiente', chargedCents: 100_000, commissionCents: 15_000, netCents: 85_000, refundedCents: 0 },
+    assignedAt: null, receptionConfirmedAt: booking.receptionConfirmedAt, arrivedAt: null, startedAt: null,
+    createdAt: booking.createdAt, enRouteAt: null, finishedAt: null,
+    cancellationReason: booking.reason ?? null,
   };
 }
 
@@ -38,8 +42,8 @@ function service() {
   return createCompanyBookingService({
     queries: {
       list: async () => ({ items: [], total: 0 }),
-      detail: async (c, id) => (c === booking.companyId && id === booking.bookingId && booking.state !== 'agendada' ? detail() : null),
-      candidates: async (_c, _b, _tz, staffId) => (staffId ? (candidates.has(staffId) ? [candidates.get(staffId)!] : []) : [...candidates.values()]),
+      detail: async (c, id) => (c === booking.companyId && id === booking.bookingId ? detail() : null),
+      candidates: async (_c, _b, _tz, staffId) => (candidateCalls++, staffId ? (candidates.has(staffId) ? [candidates.get(staffId)!] : []) : [...candidates.values()]),
       lockStaff: async () => undefined,
       belongs: async () => true,
     },
@@ -77,6 +81,7 @@ const withState = (state: BookingState, over: Partial<CompanyBookingLock> = {}) 
 beforeEach(() => {
   booking = { bookingId: 'r-1', companyId: 'e-1', state: 'confirmada', staffId: null, receptionConfirmedAt: null, slotId: 'c-1', createdAt: new Date('2026-12-01T10:00:00Z') };
   suspension = null;
+  candidateCalls = 0;
   candidates = new Map([['s-ok', candidate('s-ok')]]);
   tracking = [];
   events = [];
@@ -94,16 +99,40 @@ describe('reservas de la empresa', () => {
     expect(view.staff?.staffId).toBe('s-ok');
   });
 
-  it('PR-44-002 · asignar: ya asignada → reserva_ya_asignada; no confirmada → reserva_no_asignable; agendada o ajena → 404 [CP4.4, RS-07]', async () => {
+  it('PR-44-002 · asignar: ya asignada → reserva_ya_asignada; no confirmada (también agendada, BE-008) → reserva_no_asignable; ajena → 404 [CP4.4, RS-07]', async () => {
     withState('confirmada', { staffId: 's-otro' });
     await expect(service().assign(actor, 'r-1', 's-ok')).rejects.toMatchObject({ httpStatus: 409, code: 'booking_already_assigned' });
     withState('en_camino', { staffId: null });
     await expect(service().assign(actor, 'r-1', 's-ok')).rejects.toMatchObject({ httpStatus: 409, code: 'booking_not_assignable' });
     withState('agendada');
-    await expect(service().assign(actor, 'r-1', 's-ok')).rejects.toMatchObject({ httpStatus: 404 });
-    await expect(service().get(actor, 'r-1')).rejects.toMatchObject({ httpStatus: 404 });
+    await expect(service().assign(actor, 'r-1', 's-ok')).rejects.toMatchObject({ httpStatus: 409, code: 'booking_not_assignable' });
     await expect(service().assign({ ...actor, companyId: 'e-2' }, 'r-1', 's-ok')).rejects.toMatchObject({ httpStatus: 404 });
+    await expect(service().get({ ...actor, companyId: 'e-2' }, 'r-1')).rejects.toMatchObject({ httpStatus: 404 });
     expect(tracking).toEqual([]);
+  });
+
+  it('PR-122-042 · el detalle de una agendada responde con solo el sector, sin indicaciones, sin pago y sin personal sugerido (ni consulta candidatos) [BE-008, RS-18]', async () => {
+    withState('agendada');
+    const view = await service().get(actor, 'r-1');
+    expect(view.state).toBe('agendada');
+    expect(view.address).toEqual({ alias: null, street: null, sector: 'Naco', city: null, latitude: null, longitude: null });
+    expect(view).toMatchObject({ notes: null, payment: null, suggestedStaff: [] });
+    expect(candidateCalls).toBe(0);
+    // La misma reserva confirmada sí trae todo: el recorte es por estado, no por la reserva.
+    withState('confirmada');
+    const confirmed = await service().get(actor, 'r-1');
+    expect(confirmed.address.street).toBe('Calle 1');
+    expect(confirmed.notes).not.toBeNull();
+    expect(confirmed.payment).not.toBeNull();
+  });
+
+  it('PR-122-043 · asignar, reasignar y cancelar una agendada responden 409 con el código de siempre y no escriben nada [BE-008]', async () => {
+    withState('agendada');
+    await expect(service().assign(actor, 'r-1', 's-ok')).rejects.toMatchObject({ httpStatus: 409, code: 'booking_not_assignable' });
+    await expect(service().reassign(actor, 'r-1', 's-ok', 'Se enfermó')).rejects.toMatchObject({ httpStatus: 409, code: 'reassignment_not_allowed' });
+    await expect(service().cancel(actor, 'r-1', 'Sin personal')).rejects.toMatchObject({ httpStatus: 409, code: 'cancellation_not_allowed' });
+    expect(booking).toMatchObject({ state: 'agendada', staffId: null });
+    expect([tracking, events, audits, released, settled].map((x) => x.length)).toEqual([0, 0, 0, 0, 0]);
   });
 
   it('PR-44-003 · el personal debe ser asignable: de otra empresa, no verificado, suspendido, no disponible u ocupado → 409 con su motivo [RN-04, CP4.4]', async () => {
@@ -142,7 +171,7 @@ describe('reservas de la empresa', () => {
     expect(audits).toEqual([expect.objectContaining({ action: 'reasignar_personal', entityId: 'r-1', detail: { motivo: 'Se enfermó', idPersonalAnterior: 's-viejo', idPersonalNuevo: 's-nuevo' } })]);
   });
 
-  it('PB-15 · empresa suspendida: con la política mantener opera solo las reservas creadas antes de la suspensión; con cancelar, sin política o con una reserva posterior → 403 company_suspended [DEC-04]', async () => {
+  it('PR-134-009 · PB-15 · empresa suspendida: con la política mantener opera solo las reservas creadas antes de la suspensión; con cancelar, sin política o con una reserva posterior → 403 company_suspended [DEC-04]', async () => {
     const suspended: ActorContext = { ...actor, companyStatus: 'suspended' };
     candidates.set('s-nuevo', candidate('s-nuevo'));
 
@@ -195,5 +224,13 @@ describe('reservas de la empresa', () => {
     const view = await service().get(actor, 'r-1');
     expect(view.address.street).toBe('Calle 1');
     expect(view.suggestedStaff.map((s) => s.staffId)).toEqual(['s-ok']);
+  });
+
+  it('PR-44-007 · el detalle trae los campos BE-006: fechaCreacion, fechaEnCamino, horaFin [BE-006]', async () => {
+    // Por defecto, un detalle confimado tiene fechaCreacion y null para los otros dos
+    const view = await service().get(actor, 'r-1');
+    expect(view.createdAt).toBeInstanceOf(Date);
+    expect(view.enRouteAt).toBeNull();
+    expect(view.finishedAt).toBeNull();
   });
 });

@@ -12,8 +12,12 @@ import { PgRepository } from '../pg-repository.js';
 /** Reservas de la empresa (módulo company_operations, §5.3): vista cruzada de solo lectura. */
 export const MANDATE: Mandate = 'L';
 
-/** Visibles para la empresa: nunca `agendada`; una `cancelada` solo si llegó a tener un pago aprobado (fue confirmada). */
-const VISIBLE = `(r.estado_reserva in ('confirmada', 'en_camino', 'en_ejecucion', 'completada')
+/**
+ * Visibles para la empresa: `agendada` solo para consulta (BE-008, decisión de Randy del 15-dic-2026; antes "nunca agendadas"); una
+ * `cancelada` solo si llegó a tener un pago aprobado (fue confirmada), así que una agendada cuya retención venció o cuyo pago se
+ * rechazó deja de verse al cancelarse.
+ */
+const VISIBLE = `(r.estado_reserva in ('agendada', 'confirmada', 'en_camino', 'en_ejecucion', 'completada')
   or (r.estado_reserva = 'cancelada' and exists (select 1 from public.pago pg where pg.id_reserva = r.id_reserva and pg.estado in ('aprobado', 'reembolsado'))))`;
 
 const SUMMARY_SELECT = `
@@ -43,17 +47,19 @@ export class CompanyBookingQueriesPg extends PgRepository implements CompanyBook
 
   async list(companyId: string, filter: CompanyBookingFilter, page: { limit: number; offset: number }): Promise<{ items: CompanyBookingSummary[]; total: number }> {
     // DEC-15: `query` busca por código de la reserva o por el nombre del cliente (texto literal, sin comodines del cliente).
+    // BE-008: en una agendada solo cuenta el código; el nombre del hogar no se revela hasta la confirmación (RS-18).
     const where = `where r.id_empresa = $1 and ${VISIBLE} and ($2::public.estado_reserva is null or r.estado_reserva = $2)
        and ($3::boolean is null or r.requiere_revision = $3::boolean)
        and ($4::uuid is null or r.id_categoria = $4::uuid)
        and ($5::uuid is null or r.id_personal = $5::uuid)
        and ($6::timestamptz is null or r.fecha_hora >= $6::timestamptz)
        and ($7::timestamptz is null or r.fecha_hora < $7::timestamptz)
-       and ($8::text is null or ${likeContains("r.codigo_reserva || ' ' || coalesce((select u.nombres || ' ' || u.apellidos from public.usuario u where u.id_usuario = r.id_usuario), '')", 8)})`;
+       and ($8::text is null or ${likeContains("r.codigo_reserva || ' ' || case when r.estado_reserva = 'agendada' then '' else coalesce((select u.nombres || ' ' || u.apellidos from public.usuario u where u.id_usuario = r.id_usuario), '') end", 8)})
+       and ($9::boolean is null or (r.id_personal is null) = $9::boolean)`;
     const params = [companyId, filter.state ?? null, filter.requiresReview ?? null, filter.categoryId ?? null, filter.staffId ?? null,
-      filter.from ?? null, filter.to ?? null, filter.query === undefined ? null : escapeLike(filter.query)];
+      filter.from ?? null, filter.to ?? null, filter.query === undefined ? null : escapeLike(filter.query), filter.unassigned ?? null];
     const [rows, count] = await Promise.all([
-      this.query<SummaryRow>(undefined, `${SUMMARY_SELECT} ${where} order by r.fecha_hora desc, r.id_reserva limit $9 offset $10`, [...params, page.limit, page.offset]),
+      this.query<SummaryRow>(undefined, `${SUMMARY_SELECT} ${where} order by r.fecha_hora desc, r.id_reserva limit $10 offset $11`, [...params, page.limit, page.offset]),
       this.query<{ n: number }>(undefined, `select count(*)::int as n from public.reserva r ${where}`, params),
     ]);
     return { items: rows.rows.map(toSummary), total: count.rows[0]?.n ?? 0 };
@@ -63,13 +69,14 @@ export class CompanyBookingQueriesPg extends PgRepository implements CompanyBook
     const row = (await this.query<SummaryRow & {
       id_categoria: string; id_cupo: string; cupo_inicio: Date; cupo_fin: Date; direccion_alias: string | null; direccion_calle: string;
       direccion_ciudad: string; direccion_latitud: string | null; direccion_longitud: string | null; cantidad_habitaciones: number | null; notas: string | null; precio_categoria: string; subtotal: string; itbis: string;
-      fecha_asignacion: Date | null; fecha_confirmacion_recepcion: Date | null; hora_llegada_real: Date | null; hora_inicio_real: Date | null; motivo_cancelacion: string | null;
+      fecha_asignacion: Date | null; fecha_confirmacion_recepcion: Date | null; hora_llegada_real: Date | null; hora_inicio_real: Date | null; fecha_creacion: Date; hora_fin_real: Date | null; fecha_en_camino: Date | null; motivo_cancelacion: string | null;
       pago_estado: string | null; monto_cobrado: string | null; comision_poppins: string | null; monto_neto: string | null; monto_reembolsado: string | null;
     }>(tx,
       `select r.id_reserva, r.codigo_reserva, r.estado_reserva, r.fecha_hora, r.categoria_nombre as categoria, r.direccion_sector, r.precio_total,
               r.id_personal, p.nombres, p.apellidos, r.requiere_revision, r.motivo_revision, r.id_categoria, r.id_cupo, cu.fecha_hora_inicio as cupo_inicio, cu.fecha_hora_fin as cupo_fin,
               r.direccion_alias, r.direccion_calle, r.direccion_ciudad, r.direccion_latitud, r.direccion_longitud, r.cantidad_habitaciones, r.notas, r.precio_categoria, r.subtotal, r.itbis,
-              r.fecha_asignacion, r.fecha_confirmacion_recepcion, r.hora_llegada_real, r.hora_inicio_real, r.motivo_cancelacion,
+              r.fecha_asignacion, r.fecha_confirmacion_recepcion, r.hora_llegada_real, r.hora_inicio_real, r.fecha_creacion, r.hora_fin_real, r.motivo_cancelacion,
+              (select max(s.fecha_evento) from public.seguimiento s where s.id_reserva = r.id_reserva and s.evento_seguimiento = 'en_camino') as fecha_en_camino,
               pg.estado as pago_estado, pg.monto_cobrado, pg.comision_poppins, pg.monto_neto, pg.monto_reembolsado
          from public.reserva r
          join public.categoria_servicio c on c.id_categoria = r.id_categoria
@@ -97,7 +104,9 @@ export class CompanyBookingQueriesPg extends PgRepository implements CompanyBook
         netCents: numericToCents(row.monto_neto!), refundedCents: numericToCents(row.monto_reembolsado!),
       },
       assignedAt: row.fecha_asignacion, receptionConfirmedAt: row.fecha_confirmacion_recepcion,
-      arrivedAt: row.hora_llegada_real, startedAt: row.hora_inicio_real, cancellationReason: row.motivo_cancelacion,
+      arrivedAt: row.hora_llegada_real, startedAt: row.hora_inicio_real,
+      createdAt: row.fecha_creacion, enRouteAt: row.fecha_en_camino, finishedAt: row.hora_fin_real,
+      cancellationReason: row.motivo_cancelacion,
     };
   }
 

@@ -70,7 +70,7 @@ describe('empresa: perfil, cobertura, servicios y verificación contra Supabase 
     expect(blocked.body.error.codigo).toBe('company_suspended');
   }, 120_000);
 
-  it('PB-25 · PR-41-011 · perfil: se editan nombre comercial, teléfono, banco y cuenta; la razón social y el RNC no (400); una certificada no reenvía documentos (409) [RF-08, S5]', async () => {
+  it('PR-41-011 · PB-25 · perfil: se editan nombre comercial, teléfono, banco y cuenta; la razón social y el RNC no (400); una certificada no reenvía documentos (409) [RF-08, S5]', async () => {
     const company = await run.factory.certifiedCompany();
     const h = await auth(company);
     const res = await request(app).patch(api('/empresa/perfil')).set(h)
@@ -144,5 +144,35 @@ describe('empresa: perfil, cobertura, servicios y verificación contra Supabase 
     expect((await request(app).delete(api(`/empresa/servicios/${category}`)).set(h)).status).toBe(404);
     expect((await request(app).delete(api(`/empresa/servicios-adicionales/${addon}`)).set(h)).status).toBe(204);
     expect((await request(app).put(api('/empresa/servicios/00000000-0000-4000-8000-000000000999')).set(h).send({ precioCentavos: 1, duracionMinutos: 60 })).status).toBe(404);
+  }, 120_000);
+
+  it('PR-121-043 · GET /empresa/servicios trae la referencia de la categoría (2500.00 pesos → 250000 centavos, 180 min) o null si no tiene [BE-005]', async () => {
+    const company = await run.factory.certifiedCompany();
+    const h = await auth(company);
+
+    // Crear categorías: una con referencia y otra sin referencia
+    const categoryWithRef = await run.factory.createCategoryWithRef(250000, 180); // 2500.00 pesos = 250000 centavos
+    const categoryWithoutRef = await run.factory.createCategoryWithRef(null, null);
+
+    // Ofrecer ambas categorías
+    const putWith = await request(app).put(api(`/empresa/servicios/${categoryWithRef}`)).set(h).send({ precioCentavos: 200_000, duracionMinutos: 180 });
+    const putWithout = await request(app).put(api(`/empresa/servicios/${categoryWithoutRef}`)).set(h).send({ precioCentavos: 150_000, duracionMinutos: 120 });
+    expect([putWith.status, putWithout.status]).toEqual([200, 200]);
+
+    // Listar servicios y verificar los campos de referencia
+    const response = await request(app).get(api('/empresa/servicios')).set(h);
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual(expect.arrayContaining([
+      expect.objectContaining({
+        idCategoria: categoryWithRef,
+        precioReferencialCentavos: 250000,
+        duracionReferencialMinutos: 180,
+      }),
+      expect.objectContaining({
+        idCategoria: categoryWithoutRef,
+        precioReferencialCentavos: null,
+        duracionReferencialMinutos: null,
+      }),
+    ]));
   }, 120_000);
 });

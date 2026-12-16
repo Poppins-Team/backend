@@ -35,6 +35,9 @@ const toView = (b: CompanyBookingView) => ({
   horaLlegada: b.arrivedAt?.toISOString() ?? null,
   horaInicio: b.startedAt?.toISOString() ?? null,
   motivoCancelacion: b.cancellationReason,
+  fechaCreacion: b.createdAt.toISOString(),
+  fechaEnCamino: b.enRouteAt?.toISOString() ?? null,
+  horaFin: b.finishedAt?.toISOString() ?? null,
   personalSugerido: b.suggestedStaff.map((s) => toStaff(s)),
 });
 
@@ -47,6 +50,7 @@ export const listCompanyBookingsController: Handler = (svc) => async (req, res) 
     ...(q.idCategoria ? { categoryId: q.idCategoria } : {}), ...(q.idPersonal ? { staffId: q.idPersonal } : {}),
     ...(q.desde ? { from: q.desde } : {}), ...(q.hasta ? { to: q.hasta } : {}), ...(q.q ? { query: q.q } : {}),
     ...(q.pagina !== undefined ? { page: q.pagina } : {}), ...(q.limite !== undefined ? { limit: q.limite } : {}),
+    ...(q.sinPersonal !== undefined ? { unassigned: q.sinPersonal === 'true' } : {}),
   });
   res.json({ elementos: page.items.map(toSummary), pagina: page.page, limite: page.limit, total: page.total });
 };

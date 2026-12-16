@@ -117,13 +117,17 @@ export class CompanyAdminPg extends PgRepository implements CompanyAdmin {
   }
 
   async services(companyId: string): Promise<OfferedService[]> {
-    const r = await this.query<{ id_categoria: string; nombre: string; descripcion: string | null; precio: string; duracion_estimada: number; activo: boolean }>(undefined,
-      `select se.id_categoria, c.nombre, se.descripcion, se.precio, se.duracion_estimada, se.activo
+    const r = await this.query<{ id_categoria: string; nombre: string; descripcion: string | null; precio: string; duracion_estimada: number; activo: boolean;
+      precio_referencial: string | null; duracion_referencial: number | null }>(undefined,
+      `select se.id_categoria, c.nombre, se.descripcion, se.precio, se.duracion_estimada, se.activo,
+              c.precio_referencial, c.duracion_referencial
          from public.servicio_empresa se join public.categoria_servicio c using (id_categoria)
         where se.id_empresa = $1 order by c.orden, c.nombre, se.id_categoria`, [companyId]);
     return r.rows.map((x) => ({
       categoryId: x.id_categoria, categoryName: x.nombre, description: x.descripcion, priceCents: numericToCents(x.precio),
       durationMinutes: x.duracion_estimada, active: x.activo,
+      referencePriceCents: x.precio_referencial === null ? null : numericToCents(x.precio_referencial),
+      referenceDurationMinutes: x.duracion_referencial,
     }));
   }
 

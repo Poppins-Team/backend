@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../../../src/app.js';
 import { createContainer, type Container } from '../../../src/composition/container.js';
 import { nullLogger } from '../../../src/shared/log.js';
+import { AuditLogPg } from '../../../src/infrastructure/repositories/audit/audit-log.pg.js';
 import type { TestAccount } from '../../support/factories.js';
 import { startTestRun, type TestRunContext } from '../../support/test-run-context.js';
 
@@ -106,5 +107,92 @@ describe('reportes, catálogo y bitácora contra Supabase real', () => {
     expect(log.body.elementos[0]).toMatchObject({
       idAdministrador: operations.profileId, accion: 'crear_servicio_adicional', entidad: 'servicio_adicional', idEntidad: created.body.idServicioAdicional,
     });
+  }, 180_000);
+
+  it('PR-124-012 · la bitácora trae la etiqueta legible de cada entidad (empresa, reserva, ticket, hogar, sector, categoría); lo demás es null; una página mezclada la resuelve completa [BE-016]', async () => {
+    const superadmin = await run.factory.admin('superadmin');
+    const author = await run.factory.admin('operaciones');
+    const audit = new AuditLogPg(run.pool);
+    const record = (entity: string, entityId: string | null, extra: { previousValue?: string; newValue?: string } = {}) =>
+      audit.insert({ adminId: author.profileId, action: 'prueba_be016', entity, entityId: entityId ?? undefined, reason: 'Prueba BE-016', ...extra });
+
+    const household = await run.factory.household();
+    const company = await run.factory.certifiedCompany();
+    const booking = await run.factory.booking('confirmada', { company, household });
+    const ticket = await request(app).post(api('/hogar/tickets')).set(await bearer(household)).send({ tipo: 'calidad', descripcion: 'Ticket para la bitácora' });
+    expect(ticket.status).toBe(201);
+    run.registry.addRow('public.ticket_soporte', ticket.body.idTicket);
+    const categoryId = await run.factory.category();
+    const sectorId = (await run.pool.query<{ id_sector: string }>(
+      'insert into public.sector (nombre, provincia) values ($1, $2) returning id_sector', [`Sector ${run.runId}`, 'Provincia de prueba'])).rows[0]!.id_sector;
+    run.registry.addRow('public.sector', sectorId);
+    const one = async (sql: string, id: string) => (await run.pool.query<{ label: string }>(sql, [id])).rows[0]!.label;
+
+    const expected: Array<[string, string, string]> = [
+      ['empresa', company.companyId, await one('select nombre_comercial as label from public.empresa where id_empresa = $1', company.companyId)],
+      ['reserva', booking.bookingId, booking.code],
+      ['ticket_soporte', ticket.body.idTicket, ticket.body.codigo],
+      ['usuario', household.profileId, await one("select nombres || ' ' || apellidos as label from public.usuario where id_usuario = $1", household.profileId)],
+      ['sector', sectorId, `Sector ${run.runId}`],
+      ['categoria_servicio', categoryId, await one('select nombre as label from public.categoria_servicio where id_categoria = $1', categoryId)],
+    ];
+    for (const [entity, id] of expected) await record(entity, id);
+    await record('pago', booking.paymentId); // entidad fuera de alcance
+    await record('parametro', null); // sin id
+
+    const log = await request(app).get(api('/admin/bitacora')).set(await bearer(superadmin)).query({ idAdministrador: author.profileId, limite: 50 });
+    expect(log.status).toBe(200);
+    expect(log.body.total).toBe(8);
+    const labelOf = (entity: string) => log.body.elementos.find((e: { entidad: string }) => e.entidad === entity).etiqueta;
+    for (const [entity, , label] of expected) expect(labelOf(entity), entity).toBe(label);
+    expect(labelOf('pago')).toBeNull();
+    expect(labelOf('parametro')).toBeNull();
+  }, 180_000);
+
+  it('PR-124-013 · un registro borrado de entidad no personal usa el nombre guardado en su propia entrada; uno personal borrado o sin respaldo da null [BE-016]', async () => {
+    const superadmin = await run.factory.admin('superadmin');
+    const author = await run.factory.admin('operaciones');
+    const audit = new AuditLogPg(run.pool);
+    const gone = () => '00000000-0000-4000-8000-' + String(Math.floor(Math.random() * 1e12)).padStart(12, '0');
+    const record = (entity: string, entityId: string, previousValue?: string, newValue?: string) =>
+      audit.insert({ adminId: author.profileId, action: 'prueba_be016', entity, entityId, reason: 'Prueba BE-016', ...(previousValue ? { previousValue } : {}), ...(newValue ? { newValue } : {}) });
+    const ids = { sector: gone(), company: gone(), booking: gone(), noBackup: gone(), user: gone(), staff: gone() };
+    await record('sector', ids.sector, JSON.stringify({ nombre: 'Sector que ya no existe', provincia: 'X' }));
+    await record('empresa', ids.company, JSON.stringify({ nombre: 'Anterior' }), JSON.stringify({ nombreComercial: 'Empresa borrada SRL', nombre: 'Otro' }));
+    await record('reserva', ids.booking, JSON.stringify({ codigoReserva: 'PP-BORRADA' }));
+    await record('categoria_servicio', ids.noBackup, 'texto que no es JSON');
+    await record('usuario', ids.user, undefined, JSON.stringify({ nombre: 'Persona Eliminada' }));
+    await record('personal', ids.staff, JSON.stringify({ nombre: 'Otra Persona' }));
+
+    const log = await request(app).get(api('/admin/bitacora')).set(await bearer(superadmin)).query({ idAdministrador: author.profileId, limite: 50 });
+    const labelOf = (id: string) => log.body.elementos.find((e: { idEntidad: string }) => e.idEntidad === id).etiqueta;
+    expect(labelOf(ids.sector)).toBe('Sector que ya no existe');
+    expect(labelOf(ids.company)).toBe('Empresa borrada SRL'); // el valor nuevo manda y nombreComercial va antes que nombre
+    expect(labelOf(ids.booking)).toBe('PP-BORRADA');
+    expect(labelOf(ids.noBackup)).toBeNull();
+    expect(labelOf(ids.user)).toBeNull(); // personal: nunca se usa el respaldo
+    expect(labelOf(ids.staff)).toBeNull();
+  }, 180_000);
+
+  it('PR-124-014 · una cuenta anonimizada sale con etiqueta null y la respuesta no trae su nombre ni su correo anteriores [BE-016]', async () => {
+    const superadmin = await run.factory.admin('superadmin');
+    const author = await run.factory.admin('operaciones');
+    const household = await run.factory.household();
+    // Nombre propio y fácil de reconocer (el de la fábrica comparte la marca de la corrida con otros nombres de la respuesta).
+    await run.pool.query("update public.usuario set nombres = 'Zoila-' || id_usuario, apellidos = 'Quispe-' || id_usuario where id_usuario = $1", [household.profileId]);
+    const [before] = (await run.pool.query<{ nombres: string; apellidos: string; correo: string }>(
+      'select nombres, apellidos, correo from public.usuario where id_usuario = $1', [household.profileId])).rows;
+    await new AuditLogPg(run.pool).insert({ adminId: author.profileId, action: 'prueba_be016', entity: 'usuario', entityId: household.profileId, reason: 'Prueba BE-016' });
+    // Anonimización como la hace el borrado de cuenta (D-22): el correo pasa a eliminado+...@poppins.invalid.
+    await run.pool.query("update public.usuario set nombres = 'Usuario', apellidos = 'eliminado', correo = 'eliminado+' || id_usuario || '@poppins.invalid' where id_usuario = $1", [household.profileId]);
+
+    const log = await request(app).get(api('/admin/bitacora')).set(await bearer(superadmin)).query({ idAdministrador: author.profileId });
+    expect(log.status).toBe(200);
+    expect(log.body.elementos).toHaveLength(1);
+    expect(log.body.elementos[0].etiqueta).toBeNull();
+    const body = JSON.stringify(log.body);
+    expect(body).not.toContain(before!.nombres);
+    expect(body).not.toContain(before!.apellidos);
+    expect(body).not.toContain(before!.correo);
   }, 180_000);
 });
