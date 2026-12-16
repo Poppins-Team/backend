@@ -1,6 +1,7 @@
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import type { CompanyPayment, CompanyInsightsService } from '../../src/application/company_operations/contract.js';
+import { companyPaymentsPageSchema } from '../../src/interfaces/http/schemas/company/insights.schema.js';
 import { companyInsightRoutes } from '../../src/interfaces/http/routes/v1/company-insights.js';
 import { BATTERY_ACTORS, buildBatteryApp, fakeCases } from '../support/security/access-battery.js';
 
@@ -43,7 +44,7 @@ describe('GET /empresa/pagos · filtros q y rango de fechas [BE-009]', () => {
     const svc: CompanyInsightsService = {
       metrics: async () => { throw new Error('no se usa aquí'); },
       metricsCsv: async () => { throw new Error('no se usa aquí'); },
-      payments: async (_actor, q) => { filter = q; return { items: [], total: 0, page: 1, limit: 20 }; },
+      payments: async (_actor, q) => { filter = q; return { items: [], summary: { pendingNetCents: 0 }, total: 0, page: 1, limit: 20 }; },
       reviews: async () => { throw new Error('no se usa aquí'); },
       reportReview: async () => { throw new Error('no se usa aquí'); },
     };
@@ -75,7 +76,7 @@ describe('GET /empresa/pagos · filtros q y rango de fechas [BE-009]', () => {
     const svc: CompanyInsightsService = {
       metrics: async () => { throw new Error('no se usa aquí'); },
       metricsCsv: async () => { throw new Error('no se usa aquí'); },
-      payments: async (_actor, q) => { filter = q; return { items: [] as CompanyPayment[], total: 0, page: 1, limit: 20 }; },
+      payments: async (_actor, q) => { filter = q; return { items: [] as CompanyPayment[], summary: { pendingNetCents: 0 }, total: 0, page: 1, limit: 20 }; },
       reviews: async () => { throw new Error('no se usa aquí'); },
       reportReview: async () => { throw new Error('no se usa aquí'); },
     };
@@ -85,5 +86,24 @@ describe('GET /empresa/pagos · filtros q y rango de fechas [BE-009]', () => {
     expect(resp.status).toBe(200);
     // El valor debe ser pasado sin escapar (el escape lo hace el repo)
     expect(filter).toEqual({ query: '%__a%' });
+  });
+});
+
+describe('GET /empresa/pagos · resumen del neto por liquidar [BE-014]', () => {
+  it('PR-123-023 · la respuesta lleva resumen.netoPorLiquidarCentavos entero (también negativo) y el esquema lo exige [BE-014]', async () => {
+    const svc: CompanyInsightsService = {
+      metrics: async () => { throw new Error('no se usa aquí'); },
+      metricsCsv: async () => { throw new Error('no se usa aquí'); },
+      payments: async () => ({ items: [], summary: { pendingNetCents: -3_000 }, total: 0, page: 1, limit: 20 }),
+      reviews: async () => { throw new Error('no se usa aquí'); },
+      reportReview: async () => { throw new Error('no se usa aquí'); },
+    };
+    const res = await request(app(svc)).get('/api/v1/empresa/pagos').set('Authorization', token('responsable'));
+    expect(res.status).toBe(200);
+    expect(res.body.resumen).toEqual({ netoPorLiquidarCentavos: -3_000 });
+    const page = { elementos: [], pagina: 1, limite: 20, total: 0 };
+    expect(companyPaymentsPageSchema.safeParse({ ...page, resumen: res.body.resumen }).success).toBe(true);
+    expect(companyPaymentsPageSchema.safeParse(page).success).toBe(false);
+    expect(companyPaymentsPageSchema.safeParse({ ...page, resumen: { netoPorLiquidarCentavos: 10.5 } }).success).toBe(false);
   });
 });

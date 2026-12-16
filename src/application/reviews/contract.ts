@@ -15,7 +15,7 @@ export type ReportReview = (companyId: string, reviewId: string, tx: Transaction
  * `visible` la devuelve. El trigger recalcula `calificacion_promedio` y `total_resenas` (M-004). Queda en la bitácora.
  */
 export interface ReviewModerationService {
-  list(actor: ActorContext, q: AdminReviewFilter & { page?: number; limit?: number }): Promise<{ items: ReviewView[]; total: number; page: number; limit: number }>;
+  list(actor: ActorContext, q: AdminReviewFilter & { page?: number; limit?: number }): Promise<{ items: ReviewView[]; total: number; page: number; limit: number; summary: { average: number | null } }>;
   /** BACKEND-3 G7: con `motivo` obligatorio, que va a la bitácora junto con el estado anterior y el nuevo. */
   moderate(actor: ActorContext, reviewId: string, state: 'visible' | 'oculta', reason: string): Promise<ReviewView>;
 }

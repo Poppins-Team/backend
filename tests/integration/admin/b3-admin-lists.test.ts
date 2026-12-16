@@ -170,9 +170,11 @@ describe('B3 · filtros, búsqueda y orden (Anexo C)', () => {
     const support = await bearer(await run.factory.admin('soporte'));
     const ratedTwo = await request(app).get(api('/admin/resenas')).set(support).query({ idEmpresa: company.companyId, calificacion: 2 });
     expect(ids(ratedTwo.body, 'idResena')).toEqual([reviewA]);
+    expect(ratedTwo.body.resumen).toEqual({ promedio: 2, total: 1 });
     const orderedByRating = await request(app).get(api('/admin/resenas')).set(support).query({ idEmpresa: company.companyId, orden: 'calificacion', direccion: 'desc' });
     expect(orderedByRating.body.elementos.map((e: { calificacion: number }) => e.calificacion)).toEqual([5, 2]);
     expect(orderedByRating.body.total).toBe(2);
+    expect(orderedByRating.body.resumen).toEqual({ promedio: 3.5, total: 2 });
 
     for (const [path, query] of [
       ['/admin/reservas', { orden: 'estado' }], ['/admin/reservas', { idCategoria: 'no-es-uuid' }], ['/admin/reservas', { campo: 'x' }],

@@ -71,7 +71,7 @@ export class ReviewsPg extends PgRepository implements Reviews, ReviewModeration
     return 'reported';
   }
 
-  async listForAdmin(filter: AdminReviewFilter, page: { limit: number; offset: number }): Promise<{ items: ReviewView[]; total: number }> {
+  async listForAdmin(filter: AdminReviewFilter, page: { limit: number; offset: number }): Promise<{ items: ReviewView[]; total: number; summary: { average: number | null } }> {
     const where = `where ($1::public.estado_moderacion_resena is null or rs.estado_moderacion = $1::public.estado_moderacion_resena)
                      and ($2::uuid is null or r.id_empresa = $2::uuid)
                      and ($3::integer is null or rs.calificacion = $3::integer)
@@ -80,12 +80,12 @@ export class ReviewsPg extends PgRepository implements Reviews, ReviewModeration
     const params = [filter.moderation ?? null, filter.companyId ?? null, filter.rating ?? null, filter.from ?? null, filter.to ?? null];
     const order = orderClause({ createdAt: 'rs.fecha_creacion', rating: 'rs.calificacion' }, filter.sort, filter.direction,
       'rs.fecha_creacion desc, rs.id_resena', 'rs.id_resena');
-    const [rows, count] = await Promise.all([
+    const [rows, stats] = await Promise.all([
       this.query<ReviewRow>(undefined, `${SELECT_REVIEW} ${where} order by ${order} limit $6 offset $7`, [...params, page.limit, page.offset]),
-      this.query<{ n: number }>(undefined,
-        `select count(*)::int as n from public.resena rs join public.reserva r on r.id_reserva = rs.id_reserva ${where}`, params),
+      this.query<{ n: number; promedio: string | null }>(undefined,
+        `select count(*)::int as n, round(avg(rs.calificacion)::numeric, 2) as promedio from public.resena rs join public.reserva r on r.id_reserva = rs.id_reserva ${where}`, params),
     ]);
-    return { items: rows.rows.map(toView), total: count.rows[0]?.n ?? 0 };
+    return { items: rows.rows.map(toView), total: stats.rows[0]?.n ?? 0, summary: { average: stats.rows[0]?.promedio ? Number(stats.rows[0].promedio) : null } };
   }
 
   async getForAdmin(reviewId: string, tx?: Transaction): Promise<ReviewView | null> {

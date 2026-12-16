@@ -24,6 +24,7 @@ const toReview = (r: ReviewView) => ({
   etiquetas: r.tags, estadoModeracion: r.moderation, fechaCreacion: r.createdAt.toISOString(),
   ...(r.reportReason ? { motivoReporte: r.reportReason } : {}), ...(r.reportedAt ? { fechaReporte: r.reportedAt.toISOString() } : {}),
 });
+const toSummary = (s: { average: number | null; total: number }) => ({ promedio: s.average, total: s.total });
 const toIncident = (i: AdminIncident) => ({
   idIncidencia: i.incidentId, idReserva: i.bookingId, codigoReserva: i.bookingCode, tipo: i.type, descripcion: i.description, estado: i.state,
   fechaCreacion: i.createdAt.toISOString(), fechaResolucion: iso(i.resolvedAt),
@@ -130,7 +131,7 @@ export const listReviewsAdminController: Moderation = (svc) => async (req, res) 
     ...(q.orden ? { sort: q.orden === 'calificacion' ? 'rating' as const : 'createdAt' as const } : {}), ...(q.direccion ? { direction: q.direccion } : {}),
     ...paging(q),
   });
-  res.json({ elementos: p.items.map(toReview), pagina: p.page, limite: p.limit, total: p.total });
+  res.json({ elementos: p.items.map(toReview), pagina: p.page, limite: p.limit, total: p.total, resumen: toSummary({ ...p.summary, total: p.total }) });
 };
 
 export const moderateReviewController: Moderation = (svc) => async (req, res) => {

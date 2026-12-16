@@ -34,7 +34,7 @@ const detail = (id: string): AdminPaymentDetail => {
 function service() {
   return createAdminPaymentsService({
     queries: {
-      list: async () => ({ items: [], total: 0 }),
+      list: async () => ({ items: [], total: 0, summary: { grossCents: 0, commissionCents: 0, netCents: 0, refundedCents: 0, count: 0 } }),
       detail: async (id) => (payments.has(id) ? detail(id) : null),
       pendingRefunds: async () => ({ items: [], total: 0 }),
       forReconciliation: async () => [...payments.entries()].filter(([, p]) => p.state === 'aprobado' || p.state === 'reembolsado')

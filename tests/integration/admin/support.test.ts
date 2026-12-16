@@ -182,4 +182,45 @@ describe('soporte y moderación contra Supabase real', () => {
     expect(all.body.elementos).toHaveLength(1);
     expect(all.body.elementos[0]).toMatchObject({ idTicket: householdTicketNoBookingId, empresa: null });
   }, 240_000);
+
+  it('PR-123-019 · GET /admin/resenas incluye resumen con promedio y total calculados sobre el mismo filtro [BE-013]', async () => {
+    const company = await run.factory.certifiedCompany();
+    const support = await bearer(await run.factory.admin('soporte'));
+
+    // Crear reseñas con calificaciones conocidas
+    const booking1 = await run.factory.booking('completada', { company });
+    const booking2 = await run.factory.booking('completada', { company });
+    const booking3 = await run.factory.booking('completada', { company });
+    await run.factory.review(booking1, 5, { comment: 'Excelente' });
+    await run.factory.review(booking2, 3, { comment: 'Regular' });
+    await run.factory.review(booking3, 4, { comment: 'Bueno' });
+
+    // Sin filtro: promedio de 5, 3, 4 = 4.00, total 3
+    const all = await request(app).get(api('/admin/resenas')).set(support).query({ idEmpresa: company.companyId });
+    expect(all.status).toBe(200);
+    expect(all.body.total).toBe(3);
+    expect(all.body.resumen).toEqual({ promedio: 4, total: 3 });
+
+    // Con filtro de calificación = 5: promedio 5, total 1
+    const onlyFive = await request(app).get(api('/admin/resenas')).set(support).query({ idEmpresa: company.companyId, calificacion: 5 });
+    expect(onlyFive.status).toBe(200);
+    expect(onlyFive.body.elementos).toHaveLength(1);
+    expect(onlyFive.body.elementos[0].calificacion).toBe(5);
+    expect(onlyFive.body.resumen).toEqual({ promedio: 5, total: 1 });
+
+    // Con filtro de calificación = 2 (sin resultados): promedio null, total 0
+    const none = await request(app).get(api('/admin/resenas')).set(support).query({ idEmpresa: company.companyId, calificacion: 2 });
+    expect(none.status).toBe(200);
+    expect(none.body.elementos).toHaveLength(0);
+    expect(none.body.total).toBe(0);
+    expect(none.body.resumen).toEqual({ promedio: null, total: 0 });
+
+    // pagina/limite no cambian el resumen
+    const firstPage = await request(app).get(api('/admin/resenas')).set(support).query({ idEmpresa: company.companyId, pagina: 1, limite: 2 });
+    expect(firstPage.body.total).toBe(3);
+    expect(firstPage.body.resumen).toEqual({ promedio: 4, total: 3 });
+    const secondPage = await request(app).get(api('/admin/resenas')).set(support).query({ idEmpresa: company.companyId, pagina: 2, limite: 2 });
+    expect(secondPage.body.total).toBe(3);
+    expect(secondPage.body.resumen).toEqual({ promedio: 4, total: 3 });
+  }, 180_000);
 });

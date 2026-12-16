@@ -1,5 +1,6 @@
 import type { RequestHandler } from 'express';
 import type { AdminPaymentDetail, AdminPaymentSummary, AdminPaymentsService } from '../../../../application/payments/contract.js';
+import type { AdminPaymentSummaryTotals } from '../../../../domain/payments/repositories/admin-payments.js';
 import { resourceId } from '../../params.js';
 import { toAdjustment } from './adjustments-controller.js';
 import { getActor } from '../../request-context.js';
@@ -19,6 +20,10 @@ const toSummary = (p: AdminPaymentSummary) => ({
   netoCentavos: p.netCents, reembolsadoCentavos: p.refundedCents, fechaTransaccion: iso(p.transactionDate), fechaCreacion: p.createdAt.toISOString(),
 });
 
+const toSummaryTotals = (s: AdminPaymentSummaryTotals) => ({
+  brutoCentavos: s.grossCents, comisionCentavos: s.commissionCents, netoCentavos: s.netCents, reembolsadoCentavos: s.refundedCents, cantidad: s.count,
+});
+
 const toDetail = (p: AdminPaymentDetail) => ({
   ...toSummary(p), referencia: p.reference, estadoReserva: p.bookingState, fechaLiquidacion: iso(p.settledAt),
   intentos: p.attempts.map((a) => ({ referencia: a.reference, resultado: a.result, motivo: a.reason, fecha: a.createdAt.toISOString() })),
@@ -35,7 +40,7 @@ export const listPaymentsAdminController: Handler = (svc) => async (req, res) =>
     ...(q.orden ? { sort: q.orden === 'monto' ? 'amount' as const : 'transactionDate' as const } : {}), ...(q.direccion ? { direction: q.direccion } : {}),
     ...paging(q),
   });
-  res.json({ elementos: p.items.map(toSummary), pagina: p.page, limite: p.limit, total: p.total });
+  res.json({ elementos: p.items.map(toSummary), pagina: p.page, limite: p.limit, total: p.total, resumen: toSummaryTotals(p.summary) });
 };
 
 export const getPaymentAdminController: Handler = (svc) => async (req, res) => {

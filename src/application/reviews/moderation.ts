@@ -20,7 +20,7 @@ export function createReviewModerationService(deps: ReviewModerationDeps): Revie
       const page = normalizePagination({ ...(q.page !== undefined ? { page: q.page } : {}), ...(q.limit !== undefined ? { limit: q.limit } : {}) });
       const { page: _page, limit: _limit, ...filter } = q;
       const r = await deps.reviews.listForAdmin(filter, { limit: page.limit, offset: page.offset });
-      return { ...r, page: page.page, limit: page.limit };
+      return { ...r, page: page.page, limit: page.limit, summary: r.summary };
     },
 
     async moderate(actor, reviewId, state, reason) {

@@ -250,4 +250,135 @@ describe('métricas, pagos, reseñas y tickets de la empresa contra Supabase rea
     expect(idsOf(pending)).toEqual([b7.bookingId]);
     expect(pending.body.total).toBe(1);
   }, 180_000);
+
+  /** Empresa con cinco reseñas: 5, 3, 1, una oculta de 2 (no cuenta) y una reportada de 4 (sí cuenta); más una reseña de otra empresa. */
+  async function reviewedCompany() {
+    const company = await run.factory.certifiedCompany();
+    const stranger = await run.factory.certifiedCompany();
+    const make = async (c: TestCompany, rating: number, status: 'visible' | 'oculta' = 'visible') =>
+      run.factory.review(await run.factory.booking('completada', { company: c }), rating, { comment: `r${rating}`, status });
+    const five = await make(company, 5);
+    const three = await make(company, 3);
+    const one = await make(company, 1);
+    const hidden = await make(company, 2, 'oculta');
+    const reported = await make(company, 4);
+    await run.pool.query("update public.resena set estado_moderacion = 'reportada' where id_resena = $1", [reported]);
+    await make(stranger, 1);
+    return { company, h: await auth(company), five, three, one, hidden, reported };
+  }
+
+  it('PR-123-004 · resumen cuenta visibles y reportadas (no ocultas), cuadra con la empresa y la lista sigue trayendo todas [BE-012]', async () => {
+    const { company, h } = await reviewedCompany();
+    const res = await request(app).get(api('/empresa/resenas')).set(h);
+    expect(res.status).toBe(200);
+    // 5, 3, 1 y 4 cuentan (promedio 13/4 = 3.25); la oculta de 2 no.
+    expect(res.body.resumen).toEqual({ promedio: 3.25, total: 4, porEstrellas: { 1: 1, 2: 0, 3: 1, 4: 1, 5: 1 } });
+    expect(Object.values(res.body.resumen.porEstrellas as Record<string, number>).reduce((a, b) => a + b, 0)).toBe(res.body.resumen.total);
+    const row = (await run.pool.query<{ calificacion_promedio: string; total_resenas: number }>(
+      'select calificacion_promedio, total_resenas from public.empresa where id_empresa = $1', [company.companyId])).rows[0]!;
+    expect(res.body.resumen.total).toBe(row.total_resenas);
+    expect(res.body.resumen.promedio).toBe(Number(row.calificacion_promedio));
+    // La lista incluye también la oculta, con su estado, y ninguna de la otra empresa.
+    expect(res.body.total).toBe(5);
+    expect(res.body.elementos).toHaveLength(5);
+    expect(res.body.elementos.map((r: { estadoModeracion: string }) => r.estadoModeracion).sort()).toEqual(['oculta', 'reportada', 'visible', 'visible', 'visible']);
+  }, 180_000);
+
+  it('PR-123-005 · calificacion filtra la lista y su total pero el resumen no cambia (varias calificaciones y una sola) [BE-012]', async () => {
+    const { h, one, hidden } = await reviewedCompany();
+    const wholeSummary = { promedio: 3.25, total: 4, porEstrellas: { 1: 1, 2: 0, 3: 1, 4: 1, 5: 1 } };
+    const low = await request(app).get(api('/empresa/resenas')).set(h).query({ calificacion: [1, 2] });
+    expect(low.status).toBe(200);
+    expect(low.body.elementos.map((r: { idResena: string }) => r.idResena).sort()).toEqual([one, hidden].sort());
+    expect(low.body.total).toBe(2);
+    expect(low.body.resumen).toEqual(wholeSummary);
+    const single = await request(app).get(api('/empresa/resenas')).set(h).query({ calificacion: 5 });
+    expect(single.body.total).toBe(1);
+    expect(single.body.resumen).toEqual(wholeSummary);
+    // Paginar tampoco cambia el resumen.
+    const paged = await request(app).get(api('/empresa/resenas')).set(h).query({ limite: 2, pagina: 2 });
+    expect(paged.body.elementos).toHaveLength(2);
+    expect(paged.body.resumen).toEqual(wholeSummary);
+  }, 180_000);
+
+  it('PR-123-006 · orden por calificación ascendente o descendente (desempata por fecha) y por defecto la más reciente primero [BE-012]', async () => {
+    const { h, five, three, one, hidden, reported } = await reviewedCompany();
+    const ids = async (query: Record<string, string>) =>
+      ((await request(app).get(api('/empresa/resenas')).set(h).query(query)).body.elementos as Array<{ idResena: string }>).map((r) => r.idResena);
+    expect(await ids({ orden: 'calificacion', direccion: 'desc' })).toEqual([five, reported, three, hidden, one]);
+    expect(await ids({ orden: 'calificacion', direccion: 'asc' })).toEqual([one, hidden, three, reported, five]);
+    // Creadas en el orden five, three, one, hidden, reported: por defecto la última creada va primero.
+    expect(await ids({})).toEqual([reported, hidden, one, three, five]);
+    expect(await ids({ orden: 'fecha', direccion: 'asc' })).toEqual([five, three, one, hidden, reported]);
+  }, 180_000);
+
+  it('PR-123-007 · una empresa sin reseñas devuelve resumen en cero con las cinco claves y otra empresa nunca aparece [BE-012]', async () => {
+    const empty = await run.factory.certifiedCompany();
+    await run.factory.review(await run.factory.booking('completada'), 5, { comment: 'de otra empresa' });
+    const res = await request(app).get(api('/empresa/resenas')).set(await auth(empty));
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ elementos: [], total: 0, resumen: { promedio: 0, total: 0, porEstrellas: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 } } });
+  }, 180_000);
+  it('PR-123-024 · resumen.netoPorLiquidarCentavos = neto de pagos elegibles − cargos + abonos (sin liquidados, no aprobados, no completados ni anulados), igual con cualquier filtro y igual al total de la liquidación [BE-014]', async () => {
+    const finance = { Authorization: `Bearer ${(await run.factory.session(await run.factory.admin('finanzas'))).accessToken}` };
+    const company = await run.factory.certifiedCompany();
+    const other = await run.factory.certifiedCompany();
+    const h = await auth(company);
+    const eligibleA = await run.factory.booking('completada', { company });
+    const eligibleB = await run.factory.booking('completada', { company });
+    const settled = await run.factory.booking('completada', { company });
+    const confirmed = await run.factory.booking('confirmada', { company });
+    const refused = await run.factory.booking('completada', { company });
+    const foreign = await run.factory.booking('completada', { company: other });
+    await setMoney(eligibleA, 150, 850);
+    await setMoney(eligibleB, 300, 1700);
+    await setMoney(settled, 90, 500);
+    await setMoney(confirmed, 45, 300);
+    await setMoney(refused, 60, 400);
+    await setMoney(foreign, 999, 9999);
+    await run.pool.query("update public.pago set estado_liquidacion = 'liquidada', fecha_liquidacion = now() where id_reserva = $1", [settled.bookingId]);
+    await run.pool.query("update public.pago set estado = 'rechazado' where id_reserva = $1", [refused.bookingId]);
+
+    const adjust = async (body: Record<string, unknown>) => {
+      const res = await request(app).post(api('/admin/ajustes')).set(finance).send(body);
+      expect(res.status).toBe(201);
+      run.registry.addRow('public.ajuste_financiero', res.body.idAjuste);
+      return res.body.idAjuste as string;
+    };
+    await adjust({ idEmpresa: company.companyId, tipo: 'cargo', montoCentavos: 10_000, motivo: 'Cargo de prueba BE-014' });
+    await adjust({ idEmpresa: company.companyId, tipo: 'abono', montoCentavos: 4_000, motivo: 'Abono de prueba BE-014' });
+    const voided = await adjust({ idEmpresa: company.companyId, tipo: 'cargo', montoCentavos: 99_900, motivo: 'Cargo que se anula' });
+    expect((await request(app).post(api(`/admin/ajustes/${voided}/anular`)).set(finance).send({ motivo: 'Creado por error' })).status).toBe(200);
+    await adjust({ idEmpresa: other.companyId, tipo: 'cargo', montoCentavos: 77_700, motivo: 'Cargo de otra empresa' });
+
+    // (850 + 1700) pesos = 255000 centavos − 10000 de cargo + 4000 de abono.
+    const expected = 255_000 - 10_000 + 4_000;
+    const pending = async (query: Record<string, string | number> = {}) => (await request(app).get(api('/empresa/pagos')).set(h).query(query)).body.resumen.netoPorLiquidarCentavos;
+    expect(await pending()).toBe(expected);
+    // No depende de ningún filtro ni de la paginación.
+    expect(await pending({ estadoLiquidacion: 'liquidada' })).toBe(expected);
+    expect(await pending({ q: eligibleA.code })).toBe(expected);
+    expect(await pending({ q: 'no-existe-este-codigo' })).toBe(expected);
+    expect(await pending({ desde: new Date(Date.now() + 365 * 86_400_000).toISOString() })).toBe(expected);
+    expect(await pending({ limite: 1, pagina: 2 })).toBe(expected);
+
+    // Es lo mismo que calcula la liquidación de esos pagos (la regla es una sola).
+    const settlement = await request(app).post(api('/admin/liquidaciones')).set(finance).send({ idsPago: [eligibleA.paymentId, eligibleB.paymentId] });
+    expect(settlement.status).toBe(200);
+    expect(settlement.body.empresas).toEqual([expect.objectContaining({ idEmpresa: company.companyId, totalCentavos: expected })]);
+    // Ya liquidado: no queda nada pendiente. La otra empresa conserva lo suyo (solo su cargo, negativo).
+    expect(await pending()).toBe(0);
+    expect((await request(app).get(api('/empresa/pagos')).set(await auth(other))).body.resumen.netoPorLiquidarCentavos).toBe(999_900 - 77_700);
+  }, 240_000);
+
+  it('PR-123-025 · una empresa con solo cargos pendientes devuelve un neto por liquidar negativo y sin nada pendiente devuelve 0 [BE-014]', async () => {
+    const finance = { Authorization: `Bearer ${(await run.factory.session(await run.factory.admin('finanzas'))).accessToken}` };
+    const company = await run.factory.certifiedCompany();
+    const empty = await run.factory.certifiedCompany();
+    const res = await request(app).post(api('/admin/ajustes')).set(finance).send({ idEmpresa: company.companyId, tipo: 'cargo', montoCentavos: 3_000, motivo: 'Solo cargo BE-014' });
+    expect(res.status).toBe(201);
+    run.registry.addRow('public.ajuste_financiero', res.body.idAjuste);
+    expect((await request(app).get(api('/empresa/pagos')).set(await auth(company))).body.resumen).toEqual({ netoPorLiquidarCentavos: -3_000 });
+    expect((await request(app).get(api('/empresa/pagos')).set(await auth(empty))).body.resumen).toEqual({ netoPorLiquidarCentavos: 0 });
+  }, 180_000);
 });

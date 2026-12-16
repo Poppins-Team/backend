@@ -44,9 +44,16 @@ export interface CompanyReview {
   createdAt: Date;
 }
 
+export interface CompanyReviewSummary {
+  average: number;
+  total: number;
+  byStars: Record<1 | 2 | 3 | 4 | 5, number>;
+}
+
 /** Vistas cruzadas de la empresa (módulo company_operations, mandato **L**: pagos, reseñas y reservas). */
 export interface CompanyInsightsQueries {
   metrics(companyId: string, range: { from: Date; to: Date }, toleranceMinutes: number): Promise<CompanyMetrics>;
   payments(companyId: string, filter: { settlementState?: 'por_liquidar' | 'liquidada'; query?: string; from?: Date; to?: Date }, page: { limit: number; offset: number }): Promise<{ items: CompanyPayment[]; total: number }>;
-  reviews(companyId: string, page: { limit: number; offset: number }): Promise<{ items: CompanyReview[]; total: number }>;
+  pendingSettlement(companyId: string): Promise<{ paymentsNetCents: number; chargesCents: number; creditsCents: number }>;
+  reviews(companyId: string, filter: { ratings?: number[]; sort?: 'fecha' | 'calificacion'; direction?: 'asc' | 'desc' }, page: { limit: number; offset: number }): Promise<{ items: CompanyReview[]; total: number; summary: CompanyReviewSummary }>;
 }

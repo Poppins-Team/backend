@@ -111,7 +111,7 @@ describe('soporte para la administración', () => {
     const comment = '<script>alert("x")</script> & "comillas"';
     const svc = createReviewModerationService({
       reviews: {
-        listForAdmin: async () => ({ items: [], total: 0 }),
+        listForAdmin: async () => ({ items: [], total: 0, summary: { average: null } }),
         getForAdmin: async (id) => (id === 'rs-1' && review ? {
           reviewId: 'rs-1', bookingId: 'r-1', companyId: 'e-1', companyName: 'E', rating: 1, comment, tags: [], moderation: review.moderation, createdAt: new Date(),
         } : null),

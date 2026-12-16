@@ -118,7 +118,10 @@ const review = z.object({
 });
 export const adminReviewSchema = review.meta({ id: 'ResenaAdmin' });
 export const adminReviewsPageSchema = z
-  .object({ elementos: z.array(review), pagina: z.number().int(), limite: z.number().int(), total: z.number().int() })
+  .object({
+    elementos: z.array(review), pagina: z.number().int(), limite: z.number().int(), total: z.number().int(),
+    resumen: z.object({ promedio: z.number().nullable(), total: z.int() }),
+  })
   .meta({ id: 'PaginaResenasAdmin' });
 
 const incident = z.object({

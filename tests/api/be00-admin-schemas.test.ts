@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { adminCompaniesPageSchema, verificationsPageSchema } from '../../src/interfaces/http/schemas/admin/certification.schema.js';
-import { adminTicketsPageSchema } from '../../src/interfaces/http/schemas/admin/support.schema.js';
+import { adminReviewsPageSchema, adminTicketsPageSchema } from '../../src/interfaces/http/schemas/admin/support.schema.js';
 import { companyServiceSchema } from '../../src/interfaces/http/schemas/company/company.schema.js';
 
 /**
@@ -140,5 +140,17 @@ describe('BE-005 · esquema de ServicioEmpresa con precio y duración referencia
     expect(companyServiceSchema.safeParse({ ...ok, precioReferencialCentavos: 250000.5 }).success).toBe(false);
     expect(companyServiceSchema.safeParse({ ...ok, duracionReferencialMinutos: 180.5 }).success).toBe(false);
     expect(companyServiceSchema.safeParse({ ...ok, precioReferencialCentavos: '250000' }).success).toBe(false);
+  });
+});
+
+describe('BE-013 · esquema de la página de reseñas del administrador con resumen', () => {
+  const reviewsPage = { elementos: [], pagina: 1, limite: 20, total: 0 };
+
+  it('PR-123-011 · GET /admin/resenas exige resumen {promedio, total} y acepta promedio null con total 0 [BE-013]', () => {
+    expect(adminReviewsPageSchema.safeParse({ ...reviewsPage, resumen: { promedio: null, total: 0 } }).success).toBe(true);
+    expect(adminReviewsPageSchema.safeParse({ ...reviewsPage, resumen: { promedio: 4.25, total: 8 } }).success).toBe(true);
+    expect(adminReviewsPageSchema.safeParse(reviewsPage).success).toBe(false);
+    expect(adminReviewsPageSchema.safeParse({ ...reviewsPage, resumen: { promedio: 4 } }).success).toBe(false);
+    expect(adminReviewsPageSchema.safeParse({ ...reviewsPage, resumen: { promedio: '4.00', total: 1 } }).success).toBe(false);
   });
 });

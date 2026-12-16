@@ -10808,6 +10808,32 @@ paths:
           schema:
             type: string
             pattern: ^[A-Za-z0-9._-]{8,64}$
+        - name: calificacion
+          in: query
+          required: false
+          schema:
+            maxItems: 5
+            type: array
+            items:
+              type: integer
+              minimum: 1
+              maximum: 5
+        - name: orden
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - fecha
+              - calificacion
+        - name: direccion
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - asc
+              - desc
         - name: pagina
           in: query
           required: false
@@ -22380,11 +22406,42 @@ components:
           type: integer
           minimum: -9007199254740991
           maximum: 9007199254740991
+        resumen:
+          type: object
+          properties:
+            brutoCentavos:
+              type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+            comisionCentavos:
+              type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+            netoCentavos:
+              type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+            reembolsadoCentavos:
+              type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+            cantidad:
+              type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+          required:
+            - brutoCentavos
+            - comisionCentavos
+            - netoCentavos
+            - reembolsadoCentavos
+            - cantidad
+          additionalProperties: false
       required:
         - elementos
         - pagina
         - limite
         - total
+        - resumen
       additionalProperties: false
     PaginaPagosEmpresa:
       type: object
@@ -22454,6 +22511,16 @@ components:
               - fechaLiquidacion
               - fechaTransaccion
             additionalProperties: false
+        resumen:
+          type: object
+          properties:
+            netoPorLiquidarCentavos:
+              type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+          required:
+            - netoPorLiquidarCentavos
+          additionalProperties: false
         pagina:
           type: integer
           minimum: -9007199254740991
@@ -22468,6 +22535,7 @@ components:
           maximum: 9007199254740991
       required:
         - elementos
+        - resumen
         - pagina
         - limite
         - total
@@ -22640,11 +22708,27 @@ components:
           type: integer
           minimum: -9007199254740991
           maximum: 9007199254740991
+        resumen:
+          type: object
+          properties:
+            promedio:
+              type:
+                - number
+                - "null"
+            total:
+              type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+          required:
+            - promedio
+            - total
+          additionalProperties: false
       required:
         - elementos
         - pagina
         - limite
         - total
+        - resumen
       additionalProperties: false
     PaginaResenasEmpresa:
       type: object
@@ -22695,6 +22779,50 @@ components:
               - estadoModeracion
               - fecha
             additionalProperties: false
+        resumen:
+          type: object
+          properties:
+            promedio:
+              type: number
+            total:
+              type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+            porEstrellas:
+              type: object
+              properties:
+                "1":
+                  type: integer
+                  minimum: -9007199254740991
+                  maximum: 9007199254740991
+                "2":
+                  type: integer
+                  minimum: -9007199254740991
+                  maximum: 9007199254740991
+                "3":
+                  type: integer
+                  minimum: -9007199254740991
+                  maximum: 9007199254740991
+                "4":
+                  type: integer
+                  minimum: -9007199254740991
+                  maximum: 9007199254740991
+                "5":
+                  type: integer
+                  minimum: -9007199254740991
+                  maximum: 9007199254740991
+              required:
+                - "1"
+                - "2"
+                - "3"
+                - "4"
+                - "5"
+              additionalProperties: false
+          required:
+            - promedio
+            - total
+            - porEstrellas
+          additionalProperties: false
         pagina:
           type: integer
           minimum: -9007199254740991
@@ -22709,6 +22837,7 @@ components:
           maximum: 9007199254740991
       required:
         - elementos
+        - resumen
         - pagina
         - limite
         - total

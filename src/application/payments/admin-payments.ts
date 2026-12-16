@@ -7,6 +7,7 @@ import type { Adjustment, FinancialAdjustments } from '../../domain/payments/rep
 import { Conflict, isAppError, NotFound } from '../../shared/errors.js';
 import { commissionOf } from '../../shared/money.js';
 import { normalizePagination } from '../../shared/pagination.js';
+import { isSettleable, settlementTotalCents } from '../../domain/payments/settlement.js';
 import type { EnqueueEvent, RecordAudit } from '../audit/contract.js';
 import type { CatalogCompanyStatus } from '../catalog/contract.js';
 import { RECONCILIATION_MAX, type AdminPaymentsService, type ReconciliationDifference, type SettlementCompany } from './contract.js';
@@ -103,7 +104,7 @@ export function createAdminPaymentsService(deps: AdminPaymentsDeps): AdminPaymen
       const onlyAdjustments = [...new Set(companyIds)];
       return deps.unitOfWork.run(async (tx) => {
         const found = await deps.changes.lockForSettlement(ids, tx);
-        const eligible = found.filter((p) => p.state === 'aprobado' && p.bookingState === 'completada' && p.settlementState === 'por_liquidar');
+        const eligible = found.filter((p) => isSettleable({ state: p.state, bookingState: p.bookingState, settlementState: p.settlementState }));
         const eligibleIds = new Set(eligible.map((p) => p.paymentId));
         const rejected = ids.filter((id) => !eligibleIds.has(id));
         if (rejected.length > 0) {
@@ -142,7 +143,7 @@ export function createAdminPaymentsService(deps: AdminPaymentsDeps): AdminPaymen
             await deps.audit({ actor, action: 'liquidar_ajuste', entity: 'ajuste_financiero', entityId: a.adjustmentId, detail: { idEmpresa: a.companyId } }, tx);
           }
         }
-        const companies = [...byCompany.values()].map((c) => ({ ...c, totalCents: c.paymentsNetCents - c.chargesCents + c.creditsCents }));
+        const companies = [...byCompany.values()].map((c) => ({ ...c, totalCents: settlementTotalCents(c.paymentsNetCents, c.chargesCents, c.creditsCents) }));
         return {
           settled: ids.length,
           adjustments: adjustments.map((a) => ({ ...a, settlementState: 'liquidada' as const, settledAt })),
