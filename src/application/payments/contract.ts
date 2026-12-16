@@ -148,6 +148,11 @@ export interface AdminPaymentsService {
   reconcile(actor: ActorContext, day: string): Promise<ReconciliationReport>;
   /** Comisión propia de la empresa (porcentaje) o null para volver a la general (D-26). */
   setCommission(actor: ActorContext, companyId: string, rate: number | null): Promise<{ companyId: string; commissionRate: number | null }>;
+  /**
+   * BE-017: reintentar un reembolso agotado (evento de outbox con estado 'error' y tipo 'reembolso_requerido').
+   * Devuelve `{ estado: 'en_cola' }` o lanza 404 (no encontrado) o 409 (no agotado).
+   */
+  retryRefund(actor: ActorContext, eventId: string, reason: string): Promise<{ state: 'en_cola' }>;
 }
 
 export interface NewAdjustmentInput {

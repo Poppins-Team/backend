@@ -107,3 +107,10 @@ export const reconciliationSchema = z
 export const companyCommissionSchema = z
   .object({ idEmpresa: z.uuid(), tasaComision: z.number().nullable() })
   .meta({ id: 'ComisionEmpresa' });
+
+/** Sin más datos que el motivo: el middleware ya lo quitó del cuerpo (§3.1), el controlador rechaza cualquier otro campo. */
+export const retryRefundSchema = z.strictObject({});
+
+export const refundEnColaSchema = z
+  .object({ estado: z.literal('en_cola') })
+  .meta({ id: 'ReembolsoEnCola' });

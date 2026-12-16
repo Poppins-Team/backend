@@ -29,6 +29,7 @@ import { NotificationPreferencesPg } from '../infrastructure/repositories/notifi
 import { ComparisonQueriesPg } from '../infrastructure/repositories/catalog/comparison-queries.pg.js';
 import { createOpenCompanyVerification } from '../application/administration/open-company-verification.js';
 import { createEnqueueEvent } from '../application/audit/enqueue-event.js';
+import { createRequeueEvent } from '../application/audit/requeue-event.js';
 import { createOpenTicket } from '../application/support/open-ticket.js';
 import { createHouseholdTicketService } from '../application/support/household-tickets.js';
 import { createBookingCancellationService } from '../application/bookings/cancellation.js';
@@ -193,6 +194,7 @@ export function createContainer(config: Config): Container {
   const paymentMethodsRepo = new PaymentMethodsPg(pool, cipher);
   const outbox = new OutboxPg(pool);
   const enqueueEvent = createEnqueueEvent({ outbox });
+  const requeueEvent = createRequeueEvent({ outbox });
   const paymentsRepo = new PaymentsPg(pool);
   const fileInspector = new FileInspectorSharp();
   const companyVerifications = new CompanyVerificationsPg(pool, cipher);
@@ -512,6 +514,7 @@ export function createContainer(config: Config): Container {
           gateway: adapters.gateway,
           companyStatus,
           enqueue: enqueueEvent,
+          requeueEvent,
           audit: recordAudit,
           unitOfWork,
           timeZone: BUSINESS_TIME_ZONE,

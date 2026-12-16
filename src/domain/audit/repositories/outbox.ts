@@ -36,3 +36,13 @@ export interface OutboxQueue {
   /** Suma un intento y guarda el error; con `retryAt` vuelve a la cola, sin él queda en `error` (agotado). */
   markFailed(id: string, error: string, retryAt: Date | null): Promise<void>;
 }
+
+export type RequeueOutcome = { result: 'requeued'; aggregateId: string } | { result: 'not_found' } | { result: 'not_exhausted' };
+
+/**
+ * BE-017: volver a encolar un evento agotado (`estado = 'error'`) de un tipo dado, a pedido de un administrador. Es del módulo
+ * `audit` (dueño de la tabla); el worker sigue siendo quien procesa y marca el evento.
+ */
+export interface OutboxRequeue {
+  requeueExhausted(eventId: string, eventType: string, tx: Transaction): Promise<RequeueOutcome>;
+}

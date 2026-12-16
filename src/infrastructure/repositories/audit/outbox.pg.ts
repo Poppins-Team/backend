@@ -1,5 +1,5 @@
 import type { Pool } from 'pg';
-import type { ClaimedEvent, Outbox, OutboxEvent, OutboxQueue } from '../../../domain/audit/repositories/outbox.js';
+import type { ClaimedEvent, Outbox, OutboxEvent, OutboxQueue, OutboxRequeue, RequeueOutcome } from '../../../domain/audit/repositories/outbox.js';
 import type { Transaction } from '../../../domain/common/unit-of-work.js';
 import type { Mandate } from '../../../shared/mandate.js';
 import { PgRepository } from '../pg-repository.js';
@@ -7,7 +7,7 @@ import { PgRepository } from '../pg-repository.js';
 /** `interno.outbox` (módulo audit): lo inserta cualquier caso de uso; el worker lo marca (CP7.2). */
 export const MANDATE: Mandate = 'LE';
 
-export class OutboxPg extends PgRepository implements Outbox, OutboxQueue {
+export class OutboxPg extends PgRepository implements Outbox, OutboxQueue, OutboxRequeue {
   constructor(pool: Pool) {
     super(pool);
   }
@@ -47,5 +47,18 @@ export class OutboxPg extends PgRepository implements Outbox, OutboxQueue {
               estado = case when $3::timestamptz is null then 'error' else 'pendiente' end,
               proximo_intento = coalesce($3::timestamptz, proximo_intento)
         where id = $1`, [id, error, retryAt]);
+  }
+
+  async requeueExhausted(eventId: string, eventType: string, tx: Transaction): Promise<RequeueOutcome> {
+    const r = await this.query<{ estado: string; id_agregado: string }>(tx,
+      `select estado, id_agregado from interno.outbox where id = $1 and tipo_evento = $2 for update`,
+      [eventId, eventType]);
+    if (r.rowCount === 0) return { result: 'not_found' };
+    const row = r.rows[0]!;
+    if (row.estado !== 'error') return { result: 'not_exhausted' };
+    await this.query(tx,
+      `update interno.outbox set estado = 'pendiente', intentos = 0, ultimo_error = null, proximo_intento = now() where id = $1`,
+      [eventId]);
+    return { result: 'requeued', aggregateId: row.id_agregado };
   }
 }

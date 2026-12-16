@@ -29,6 +29,7 @@ const VIEW_COMPANIES = [S, O, P, F];
 const VIEW_BOOKINGS = [S, O, P, F];
 const SUPPORT = [S, O, P]; // support_operations y send_notifications
 const ADJUSTMENTS = [S, F]; // finance_adjustments
+const FINANCE = [S, F]; // finance_operations
 
 const ANNEX_B: Readonly<Record<string, readonly AdminLevel[]>> = {
   // G2: /admin/sectores* (manage_sectors).
@@ -99,6 +100,8 @@ const ANNEX_B: Readonly<Record<string, readonly AdminLevel[]>> = {
   'get /admin/ajustes': ADJUSTMENTS,
   'post /admin/ajustes': ADJUSTMENTS,
   'post /admin/ajustes/:id/anular': ADJUSTMENTS,
+  // BE-017: reintentar un reembolso agotado (finance_operations).
+  'post /admin/reembolsos/:id/reintentar': FINANCE,
 };
 
 /** Rutas que esta orden agregó o pasó a `adminWrite`: deben estar todas en la tabla, y nada más. */
@@ -117,6 +120,7 @@ const BACKEND3_EXACT = new Set([
   'post /admin/reservas/:id/cancelar',
   'post /admin/tickets', 'post /admin/tickets/:id/reabrir', 'patch /admin/tickets/:id', 'post /admin/incidencias', 'post /admin/resenas/:id/moderar',
   'post /admin/notificaciones',
+  'post /admin/reembolsos/:id/reintentar',
 ]);
 
 const cases = fakeCases();

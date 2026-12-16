@@ -21,6 +21,7 @@ function app() {
     settle: async () => { throw new Error('no se usa aquí'); },
     reconcile: async () => { throw new Error('no se usa aquí'); },
     setCommission: async () => { throw new Error('no se usa aquí'); },
+    retryRefund: async () => ({ state: 'en_cola' }),
   };
   const cases = fakeCases();
   cases.admin.payments = svc;

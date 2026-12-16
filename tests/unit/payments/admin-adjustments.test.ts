@@ -47,6 +47,7 @@ function repo(): FinancialAdjustments {
 }
 
 const companyStatus = { lock: async (id: string) => (id.startsWith('e-') ? { state: 'certificada' as const, commissionRate: null } : null) };
+const requeueEvent = async () => ({ result: 'not_found' as const, aggregateId: '' });
 const service = () => createAdminAdjustmentsService({ adjustments: repo(), companyStatus, audit: async (e) => { audits.push(e); }, unitOfWork: tx });
 const codeOf = async (p: Promise<unknown>) => p.then(() => 'ok', (e: { code?: string; httpStatus?: number }) => `${e.httpStatus}:${e.code}`);
 
@@ -102,6 +103,7 @@ describe('ajustes de dinero (G8)', () => {
       gateway: {} as never,
       companyStatus: { ...companyStatus, setCommission: async () => undefined },
       enqueue: async () => undefined,
+      requeueEvent,
       audit: async (e) => { audits.push(e); },
       unitOfWork: tx,
       timeZone: 'America/Santo_Domingo',

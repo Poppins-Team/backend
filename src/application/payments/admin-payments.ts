@@ -8,7 +8,7 @@ import { Conflict, isAppError, NotFound } from '../../shared/errors.js';
 import { commissionOf } from '../../shared/money.js';
 import { normalizePagination } from '../../shared/pagination.js';
 import { isSettleable, settlementTotalCents } from '../../domain/payments/settlement.js';
-import type { EnqueueEvent, RecordAudit } from '../audit/contract.js';
+import type { EnqueueEvent, RecordAudit, RequeueEvent } from '../audit/contract.js';
 import type { CatalogCompanyStatus } from '../catalog/contract.js';
 import { RECONCILIATION_MAX, type AdminPaymentsService, type ReconciliationDifference, type SettlementCompany } from './contract.js';
 
@@ -18,6 +18,7 @@ export interface AdminPaymentsDeps {
   gateway: Pick<PaymentGateway, 'query' | 'refund'>;
   companyStatus: Pick<CatalogCompanyStatus, 'lock' | 'setCommission'>;
   enqueue: EnqueueEvent;
+  requeueEvent: RequeueEvent;
   audit: RecordAudit;
   unitOfWork: UnitOfWork;
   /** Zona del negocio: el "día" de la conciliación es el de Santo Domingo (D-17). */
@@ -196,6 +197,24 @@ export function createAdminPaymentsService(deps: AdminPaymentsDeps): AdminPaymen
         }, tx);
       });
       return { companyId, commissionRate: rate };
+    },
+
+    async retryRefund(actor, eventId, reason) {
+      return deps.unitOfWork.run(async (tx) => {
+        const result = await deps.requeueEvent(eventId, 'reembolso_requerido', tx);
+        if (result.result === 'not_found') {
+          throw new NotFound('Reembolso pendiente no encontrado', 'refund_not_found');
+        }
+        if (result.result === 'not_exhausted') {
+          throw new Conflict('El reembolso no está agotado: ya está en cola o se procesó', 'refund_not_exhausted');
+        }
+        // result.result === 'requeued'
+        await deps.audit({
+          actor, action: 'reintentar_reembolso', entity: 'reserva', entityId: result.aggregateId, reason,
+          detail: { idEvento: eventId },
+        }, tx);
+        return { state: 'en_cola' as const };
+      });
     },
   };
 }

@@ -5865,6 +5865,81 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+  /admin/reembolsos/{id}/reintentar:
+    post:
+      summary: Reintentar un reembolso agotado; lo vuelve a encolar con estado en_cola. El eventId es el id del evento en la outbox (el mismo que devuelve GET /admin/reembolsos/pendientes). Superadmin y finanzas; aal2 (superadmin y finanzas; aal2)
+      tags:
+        - admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MotivoAdministrador"
+            example:
+              motivo: Error temporal de la pasarela al procesar el reembolso
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{8,64}$
+      responses:
+        "202":
+          description: Reembolso reintentado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReembolsoEnCola"
+        "400":
+          description: Datos inválidos o sin motivo (5 a 500 caracteres)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sin sesión válida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Nivel no permitido o sesión sin aal2
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Reembolso pendiente no encontrado (refund_not_found)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: "El reembolso no está agotado: ya está en cola o se procesó (refund_not_exhausted)"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Cuerpo demasiado grande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Demasiadas peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /admin/reembolsos/pendientes:
     get:
       summary: Reembolsos que el worker aún no pudo procesar ante la pasarela (superadmin y finanzas; aal2)
@@ -24203,6 +24278,15 @@ components:
       required:
         - montoCentavos
         - motivo
+      additionalProperties: false
+    ReembolsoEnCola:
+      type: object
+      properties:
+        estado:
+          type: string
+          const: en_cola
+      required:
+        - estado
       additionalProperties: false
     RegistrarDispositivo:
       type: object

@@ -43,6 +43,7 @@ import {
 import {
   commissionSchema, companyCommissionSchema, reconciliationSchema, reconciliationQuerySchema, pageQuerySchema, adminPaymentsQuerySchema,
   settlementSchema, adminPaymentSchema, adminPaymentsPageSchema, pendingRefundsPageSchema, refundSchema, settlementResultSchema,
+  refundEnColaSchema,
 } from '../schemas/admin/payments.schema.js';
 import {
   assignTicketSchema, adminCancelBookingSchema, adminIncidentsQuerySchema, adminReviewsQuerySchema, adminTicketsQuerySchema,
@@ -613,6 +614,16 @@ const ADMIN_PAYMENT_ROUTES: readonly DocumentedRoute[] = [
       400: { description: 'Sin idsPago ni idsEmpresa, o datos inválidos', schema: errorSchema },
       404: { description: 'Una empresa de idsEmpresa no existe (company_not_found)', schema: errorSchema },
       ...conflict('Algún pago no es liquidable (lista en detalles)'),
+    },
+  }),
+  adminRoute('post', '/admin/reembolsos/{id}/reintentar', 'Reintentar un reembolso agotado; lo vuelve a encolar con estado en_cola. El eventId es el id del evento en la outbox (el mismo que devuelve GET /admin/reembolsos/pendientes). Superadmin y finanzas; aal2', FINANCE, [202, 'Reembolso reintentado', refundEnColaSchema], {
+    body: adminReasonBodySchema, example: { motivo: 'Error temporal de la pasarela al procesar el reembolso' },
+    responses: {
+      400: { description: 'Datos inválidos o sin motivo (5 a 500 caracteres)', schema: errorSchema },
+      404: { description: 'Reembolso pendiente no encontrado (refund_not_found)', schema: errorSchema },
+      409: { description: 'El reembolso no está agotado: ya está en cola o se procesó (refund_not_exhausted)', schema: errorSchema },
+      401: { description: 'Sin sesión válida', schema: errorSchema },
+      403: { description: 'Nivel no permitido o sesión sin aal2', schema: errorSchema },
     },
   }),
   adminRoute('patch', '/admin/empresas/{id}/comision', 'Comisión propia de la empresa (porcentaje) o null para la general (D-26)', FINANCE, [200, 'Comisión', companyCommissionSchema], {

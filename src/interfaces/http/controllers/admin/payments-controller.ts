@@ -5,9 +5,10 @@ import { resourceId } from '../../params.js';
 import { toAdjustment } from './adjustments-controller.js';
 import { getActor } from '../../request-context.js';
 import {
-  commissionSchema, reconciliationQuerySchema, pageQuerySchema, adminPaymentsQuerySchema, settlementSchema, refundSchema,
+  commissionSchema, reconciliationQuerySchema, pageQuerySchema, adminPaymentsQuerySchema, settlementSchema, refundSchema, retryRefundSchema,
 } from '../../schemas/admin/payments.schema.js';
 import { parseBody, parseQuery } from '../../validation.js';
+import { getAdminReason } from '../../request-context.js';
 
 const iso = (d: Date | null) => d?.toISOString() ?? null;
 const paging = (q: { pagina?: number | undefined; limite?: number | undefined }) => ({
@@ -97,4 +98,12 @@ export const setCommissionController: Handler = (svc) => async (req, res) => {
   const b = parseBody(commissionSchema, req);
   const r = await svc.setCommission(getActor(res), id, b.tasaComision);
   res.json({ idEmpresa: r.companyId, tasaComision: r.commissionRate });
+};
+
+export const retryRefundController: Handler = (svc) => async (req, res) => {
+  const eventId = resourceId(req);
+  parseBody(retryRefundSchema, req);
+  const reason = getAdminReason(res);
+  const result = await svc.retryRefund(getActor(res), eventId, reason);
+  res.status(202).json({ estado: result.state });
 };
