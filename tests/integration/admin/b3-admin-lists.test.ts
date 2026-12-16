@@ -37,7 +37,7 @@ const bearer = async (a: TestAccount) => ({ Authorization: `Bearer ${(await run.
 const ids = (body: { elementos: Record<string, unknown>[] }, key: string) => body.elementos.map((e) => e[key]);
 
 describe('B3 · permisos y capacidades', () => {
-  it('PB-09 · finanzas y soporte ven las empresas (200) pero no certifican (403); soporte y finanzas no cancelan reservas (403) y operaciones sí [DEC-09, §6.4]', async () => {
+  it('PR-133-001 · PB-09 · finanzas y soporte ven las empresas (200) pero no certifican (403); soporte y finanzas no cancelan reservas (403) y operaciones sí [DEC-09, §6.4]', async () => {
     const company = await run.factory.certifiedCompany();
     const booking = await run.factory.booking('confirmada');
     const operations = await run.factory.admin('operaciones');
@@ -53,7 +53,7 @@ describe('B3 · permisos y capacidades', () => {
     expect(cancelled.status).toBe(200);
   }, 180_000);
 
-  it('PB-10 · GET /yo de cada nivel devuelve exactamente sus capacidades; un hogar no recibe el campo [BE-011]', async () => {
+  it('PR-133-002 · PB-10 · GET /yo de cada nivel devuelve exactamente sus capacidades; un hogar no recibe el campo [BE-011]', async () => {
     for (const level of ADMIN_LEVELS) {
       const me = await request(app).get(api('/yo')).set(await bearer(await run.factory.admin(level)));
       expect(me.status).toBe(200);
@@ -96,7 +96,7 @@ describe('B3 · filtros, búsqueda y orden (Anexo C)', () => {
     expect(companyB.totalPersonal).toBeGreaterThanOrEqual(0);
   }, 180_000);
 
-  it('PB-11 · cuentas y empresas: dos filtros más orden devuelven las filas y el total exactos; un filtro u orden fuera de la lista es 400 [BE-002]', async () => {
+  it('PR-133-003 · PB-11 · cuentas y empresas: dos filtros más orden devuelven las filas y el total exactos; un filtro u orden fuera de la lista es 400 [BE-002]', async () => {
     const superadmin = await bearer(await run.factory.admin('superadmin'));
     const a = await run.factory.certifiedCompany({ zone: 'Zona A' });
     const b = await run.factory.certifiedCompany({ zone: 'Zona B' });
@@ -140,7 +140,7 @@ describe('B3 · filtros, búsqueda y orden (Anexo C)', () => {
     }
   }, 180_000);
 
-  it('PB-11 · reservas, pagos y reseñas: filtros combinados y orden con filas y total exactos [BE-002]', async () => {
+  it('PR-133-004 · PB-11 · reservas, pagos y reseñas: filtros combinados y orden con filas y total exactos [BE-002]', async () => {
     const operations = await bearer(await run.factory.admin('operaciones'));
     const company = await run.factory.certifiedCompany();
     const cheap = await run.factory.booking('completada', { company, priceCents: 100_000 });
@@ -186,7 +186,7 @@ describe('B3 · filtros, búsqueda y orden (Anexo C)', () => {
     }
   }, 180_000);
 
-  it('PB-11 · tickets, incidencias, verificaciones y bitácora: filtros y orden aceptados con resultados exactos; fuera de la lista, 400 [BE-002]', async () => {
+  it('PR-133-005 · PB-11 · tickets, incidencias, verificaciones y bitácora: filtros y orden aceptados con resultados exactos; fuera de la lista, 400 [BE-002]', async () => {
     const superadmin = await bearer(await run.factory.admin('superadmin'));
     const company = await run.factory.certifiedCompany();
     const household = await run.factory.household();
@@ -234,7 +234,7 @@ describe('B3 · filtros, búsqueda y orden (Anexo C)', () => {
     }
   }, 180_000);
 
-  it('PB-12 · una búsqueda con %, _, comillas o una barra invertida se trata como texto: no devuelve todo ni rompe la consulta [D-2, RS-09]', async () => {
+  it('PR-133-006 · PB-12 · una búsqueda con %, _, comillas o una barra invertida se trata como texto: no devuelve todo ni rompe la consulta [D-2, RS-09]', async () => {
     const superadmin = await bearer(await run.factory.admin('superadmin'));
     await run.factory.certifiedCompany();
     const everything = await request(app).get(api('/admin/empresas')).set(superadmin).query({ limite: 50 });

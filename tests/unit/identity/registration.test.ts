@@ -112,7 +112,7 @@ describe('registro', () => {
     expect(accounts.consents.at(-1)).toMatchObject({ role: 'responsable', channel: 'web', ip: '198.51.100.2' });
   });
 
-  it('PB-34 · registrar una empresa con zonas por idSector: la zona y la provincia salen del catálogo; un sector inexistente o inactivo es 404 antes de crear la credencial [BACKEND-3 G2, D-4]', async () => {
+  it('PR-142-003 · PB-34 · registrar una empresa con zonas por idSector: la zona y la provincia salen del catálogo; un sector inexistente o inactivo es 404 antes de crear la credencial [BACKEND-3 G2, D-4]', async () => {
     const SECTOR = '00000000-0000-4000-8000-0000000000aa';
     const withSectors = createRegistrationService({
       auth, accounts, unitOfWork: new FakeUnitOfWork(accounts), storage, fileInspector: new FileInspectorSharp(),

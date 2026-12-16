@@ -41,7 +41,7 @@ async function auditOf(sectorId: string) {
 }
 
 describe('BACKEND-3 · G2 sectores', () => {
-  it('PB-33 · CRUD de sectores con motivo y bitácora; repetido normalizado en la misma provincia → 409; solo superadmin y operaciones; la lista pública solo trae los activos, por nombre [DEC-08, BACKEND-3 §3.4]', async () => {
+  it('PR-142-001 · PB-33 · CRUD de sectores con motivo y bitácora; repetido normalizado en la misma provincia → 409; solo superadmin y operaciones; la lista pública solo trae los activos, por nombre [DEC-08, BACKEND-3 §3.4]', async () => {
     const operations = await bearer(await run.factory.admin('operaciones'));
     const superadmin = await bearer(await run.factory.admin('superadmin'));
 
@@ -95,7 +95,7 @@ describe('BACKEND-3 · G2 sectores', () => {
     expect((await auditOf(other.body.idSector)).map((a) => [a.accion, a.motivo])).toEqual([['crear_sector', 'Existe también en Santiago'], ['eliminar_sector', 'Creado de prueba']]);
   }, 120_000);
 
-  it('PB-34 · zona y dirección con idSector: toman el nombre del catálogo y la comparación encuentra a la empresa por id_sector aunque cambie el texto; un sector en uso no se borra (409 has_history) y uno inactivo no se puede escoger (404) [DEC-08, D-4, BACKEND-3 §3.6]', async () => {
+  it('PR-142-002 · PB-34 · zona y dirección con idSector: toman el nombre del catálogo y la comparación encuentra a la empresa por id_sector aunque cambie el texto; un sector en uso no se borra (409 has_history) y uno inactivo no se puede escoger (404) [DEC-08, D-4, BACKEND-3 §3.6]', async () => {
     const operations = await bearer(await run.factory.admin('operaciones'));
     const sector = (await createSector(operations, { nombre: name('Bella Vista Sur'), provincia: 'Distrito Nacional', motivo: 'Sector para la prueba' })).body;
 

@@ -90,7 +90,7 @@ async function trackVerification(companyId: string): Promise<void> {
 }
 
 describe('BACKEND-3 · G4 empresas y responsables', () => {
-  it('PB-38 · alta asistida de empresa: pendiente, zonas por idSector, responsable invitado sin contraseña con correo para fijarla; documentos subidos después abren la verificación; razón social, RNC y cuenta bancaria cifrada con bitácora resaltada [D-1, DEC-11, BACKEND-3 G4.1 a G4.4]', async () => {
+  it('PR-144-001 · PB-38 · alta asistida de empresa: pendiente, zonas por idSector, responsable invitado sin contraseña con correo para fijarla; documentos subidos después abren la verificación; razón social, RNC y cuenta bancaria cifrada con bitácora resaltada [D-1, DEC-11, BACKEND-3 G4.1 a G4.4]', async () => {
     const operationsAdmin = await run.factory.admin('operaciones');
     const operations = await bearer(operationsAdmin);
     const [naco, piantini] = [await sector('Naco G4'), await sector('Piantini G4')];
@@ -190,7 +190,7 @@ describe('BACKEND-3 · G4 empresas y responsables', () => {
     });
   }, 120_000);
 
-  it('PB-39 · cambiar el precio de un servicio desde el administrador no cambia el total de una reserva existente (precio congelado); soporte lo ve pero no lo cambia [RN-07, BACKEND-3 G4.6]', async () => {
+  it('PR-144-002 · PB-39 · cambiar el precio de un servicio desde el administrador no cambia el total de una reserva existente (precio congelado); soporte lo ve pero no lo cambia [RN-07, BACKEND-3 G4.6]', async () => {
     const operationsAdmin = await run.factory.admin('operaciones');
     const operations = await bearer(operationsAdmin);
     const support = await bearer(await run.factory.admin('soporte'));
@@ -221,7 +221,7 @@ describe('BACKEND-3 · G4 empresas y responsables', () => {
     }]);
   }, 120_000);
 
-  it('PB-40 · zonas, cupos y responsables desde el administrador con las mismas reglas que la empresa: 409 de zona con personal, franja repetida y cupo con reservas, advertencia de capacidad; invitación sin contraseña y edición del responsable; lo de otra empresa es 404 [D-1, DEC-16, BACKEND-3 G4.5, G4.7, G4.8]', async () => {
+  it('PR-144-003 · PB-40 · zonas, cupos y responsables desde el administrador con las mismas reglas que la empresa: 409 de zona con personal, franja repetida y cupo con reservas, advertencia de capacidad; invitación sin contraseña y edición del responsable; lo de otra empresa es 404 [D-1, DEC-16, BACKEND-3 G4.5, G4.7, G4.8]', async () => {
     const operationsAdmin = await run.factory.admin('operaciones');
     const operations = await bearer(operationsAdmin);
     const company = await run.factory.certifiedCompany();

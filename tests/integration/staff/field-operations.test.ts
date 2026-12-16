@@ -170,7 +170,7 @@ describe('operación en campo del personal contra Supabase real', () => {
     expect(await milestones(booking)).toEqual([]);
   }, 180_000);
 
-  it('PB-29 · un personal no verificado recibe 403 en las asignaciones; POST /personal/documentos ya no existe (404) y GET /yo trae las observaciones del rechazo [CP5.1, D-31, S2]', async () => {
+  it('PR-135-007 · PB-29 · un personal no verificado recibe 403 en las asignaciones; POST /personal/documentos ya no existe (404) y GET /yo trae las observaciones del rechazo [CP5.1, D-31, S2]', async () => {
     const company = await run.factory.certifiedCompany();
     const staff = await run.factory.verifiedStaff(company);
     await run.pool.query("update public.personal set estado_verificacion = 'rechazada' where id_personal = $1", [staff.profileId]);

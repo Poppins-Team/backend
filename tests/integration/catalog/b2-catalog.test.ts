@@ -42,7 +42,7 @@ async function book(household: TestHousehold, body: Record<string, unknown>) {
 }
 
 describe('B2 · catálogo con código, estado y orden', () => {
-  it('PB-03 · crear exige el código; el nombre se compara sin mayúsculas ni espacios (409 category_name_taken) y el código repetido es 409 category_code_taken; el código no se edita (400) [DEC-17, M-013]', async () => {
+  it('PR-132-001 · PB-03 · crear exige el código; el nombre se compara sin mayúsculas ni espacios (409 category_name_taken) y el código repetido es 409 category_code_taken; el código no se edita (400) [DEC-17, M-013]', async () => {
     const h = await bearer(await run.factory.admin('operaciones'));
     expect((await request(app).post(api('/admin/categorias')).set(h).send({ nombre: `${run.factory.mark} Sin código` })).status).toBe(400);
     expect((await request(app).post(api('/admin/categorias')).set(h).send({ nombre: `${run.factory.mark} Mala`, codigo: 'Con Espacios' })).status).toBe(400);
@@ -66,7 +66,7 @@ describe('B2 · catálogo con código, estado y orden', () => {
     await expect(run.pool.query("update public.categoria_servicio set codigo = 'otro_codigo' where id_categoria = $1", [created.body.idCategoria])).rejects.toThrow();
   }, 120_000);
 
-  it('PB-04 · activar y desactivar: la categoría inactiva sale del catálogo público y de la comparación, sigue en el listado del administrador, y la bitácora guarda el valor anterior y el nuevo [DEC-17, DB-013]', async () => {
+  it('PR-132-002 · PB-04 · activar y desactivar: la categoría inactiva sale del catálogo público y de la comparación, sigue en el listado del administrador, y la bitácora guarda el valor anterior y el nuevo [DEC-17, DB-013]', async () => {
     const operations = await run.factory.admin('operaciones');
     const h = await bearer(operations);
     const created = await createCategory(h, `${run.factory.mark} Estacional`, 'estacional', { orden: 9000 });
@@ -107,7 +107,7 @@ describe('B2 · catálogo con código, estado y orden', () => {
     expect(JSON.parse(log[1]!.valor_nuevo!)).toEqual({ activa: false });
   }, 180_000);
 
-  it('PB-05 · reservar una categoría inactiva es 409 category_inactive; una oferta o un adicional pausados, 409 service_paused [DEC-17, M-015]', async () => {
+  it('PR-132-003 · PB-05 · reservar una categoría inactiva es 409 category_inactive; una oferta o un adicional pausados, 409 service_paused [DEC-17, M-015]', async () => {
     const h = await bearer(await run.factory.admin('operaciones'));
     const created = await createCategory(h, `${run.factory.mark} Pausable`, 'pausable');
     const category: string = created.body.idCategoria;
@@ -143,7 +143,7 @@ describe('B2 · catálogo con código, estado y orden', () => {
     expect(slotRow.cupos_ocupados).toBe(1);
   }, 180_000);
 
-  it('PB-06 · el nombre de la categoría y de los adicionales queda congelado en la reserva: renombrarlos después no cambia lo que ven el hogar, la empresa y el administrador [DEC-17, M-014]', async () => {
+  it('PR-132-004 · PB-06 · el nombre de la categoría y de los adicionales queda congelado en la reserva: renombrarlos después no cambia lo que ven el hogar, la empresa y el administrador [DEC-17, M-014]', async () => {
     const h = await bearer(await run.factory.admin('operaciones'));
     const original = `${run.factory.mark} Original`;
     const created = await createCategory(h, original, 'congelada');
@@ -179,7 +179,7 @@ describe('B2 · catálogo con código, estado y orden', () => {
     expect(forCompany.body.desglose.adicionales.map((a: { nombre: string }) => a.nombre)).toEqual([addonName]);
   }, 180_000);
 
-  it('PB-07 · la empresa pausa una oferta y edita su descripción: la ficha del hogar muestra la descripción y oculta lo pausado; la descripción tiene máximo 500 caracteres [DEC-17, M-015]', async () => {
+  it('PR-132-005 · PB-07 · la empresa pausa una oferta y edita su descripción: la ficha del hogar muestra la descripción y oculta lo pausado; la descripción tiene máximo 500 caracteres [DEC-17, M-015]', async () => {
     const category = await run.factory.category();
     const company = await run.factory.certifiedCompany({ zone: 'Piantini' });
     await run.factory.offerService(company, category, 120_000);
@@ -213,7 +213,7 @@ describe('B2 · catálogo con código, estado y orden', () => {
     expect((await request(app).put(api(`/empresa/servicios/${other}`)).set(manager).send({ activo: true })).status).toBe(400);
   }, 180_000);
 
-  it('PB-08 · una empresa abre un ticket solicitud_categoria y el hogar no puede; operaciones recibe el aviso [DEC-17]', async () => {
+  it('PR-132-006 · PB-08 · una empresa abre un ticket solicitud_categoria y el hogar no puede; operaciones recibe el aviso [DEC-17]', async () => {
     const company = await run.factory.certifiedCompany();
     const operations = await run.factory.admin('operaciones');
     const manager = await bearer(company.manager);

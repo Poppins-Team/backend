@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { normalizeSector } from '../../../src/shared/sector.js';
 
 describe('normalización de sectores (B5.6)', () => {
-  it('PB-24 · casos reales: prefijos, acentos, mayúsculas y espacios dan el mismo sector', () => {
+  it('PR-135-008 · PB-24 · casos reales: prefijos, acentos, mayúsculas y espacios dan el mismo sector [B5]', () => {
     const same: string[][] = [
       ['Ensanche Piantini', 'Piantini', ' piantini ', 'PIANTINI'],
       ['Urbanización Fernández', 'urb. Fernandez', 'Fernández'],

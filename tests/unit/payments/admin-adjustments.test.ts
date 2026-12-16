@@ -58,7 +58,7 @@ beforeEach(() => {
 });
 
 describe('ajustes de dinero (G8)', () => {
-  it('G8 · crear un cargo deja el motivo en el ajuste y la bitácora; empresa o reserva inexistentes → 404; reserva de otra empresa → 400', async () => {
+  it('PR-148-004 · G8 · crear un cargo deja el motivo en el ajuste y la bitácora; empresa o reserva inexistentes → 404; reserva de otra empresa → 400 [G8]', async () => {
     const a = await service().create(finance, { companyId: 'e-1', bookingId: 'r-1', kind: 'cargo', amountCents: 5_000 }, 'Daño reportado');
     expect(a).toMatchObject({ companyId: 'e-1', bookingId: 'r-1', kind: 'cargo', amountCents: 5_000, reason: 'Daño reportado', adminId: 'adm-f', settlementState: 'por_liquidar' });
     expect(audits).toEqual([expect.objectContaining({ action: 'crear_ajuste', entity: 'ajuste_financiero', entityId: a.adjustmentId, reason: 'Daño reportado', previousValue: null })]);
@@ -68,7 +68,7 @@ describe('ajustes de dinero (G8)', () => {
     expect(adjustments.size).toBe(1);
   });
 
-  it('G8 · anular uno pendiente deja la bitácora con el valor anterior y el nuevo; anulado o liquidado → 409; inexistente → 404', async () => {
+  it('PR-148-005 · G8 · anular uno pendiente deja la bitácora con el valor anterior y el nuevo; anulado o liquidado → 409; inexistente → 404 [G8]', async () => {
     const a = await service().create(finance, { companyId: 'e-1', kind: 'abono', amountCents: 1_000 }, 'Bono');
     const voided = await service().void(finance, a.adjustmentId, 'Error de captura');
     expect(voided.voided).toBe(true);
@@ -84,7 +84,7 @@ describe('ajustes de dinero (G8)', () => {
     expect(await codeOf(service().void(finance, 'aj-x', 'No existe'))).toBe('404:adjustment_not_found');
   });
 
-  it('G8 · la liquidación toma los pendientes (sin anular) de las empresas de sus pagos y suma neto − cargos + abonos por empresa', async () => {
+  it('PR-148-006 · G8 · la liquidación toma los pendientes (sin anular) de las empresas de sus pagos y suma neto − cargos + abonos por empresa [G8]', async () => {
     const adj = service();
     const charge = await adj.create(finance, { companyId: 'e-1', kind: 'cargo', amountCents: 5_000 }, 'Cargo');
     const credit = await adj.create(finance, { companyId: 'e-1', kind: 'abono', amountCents: 2_000 }, 'Abono');

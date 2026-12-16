@@ -129,7 +129,7 @@ describe('reservas de la empresa contra Supabase real', () => {
     expect(again.body.error.codigo).toBe('booking_already_assigned');
   }, 120_000);
 
-  it('PB-14 · reasignar (DEC-03): confirmada sin recepción confirmada → 200 y aviso a las dos trabajadoras; con la recepción confirmada también, y la confirmación anterior se borra; desde en_camino → 409 [DEC-03, S9]', async () => {
+  it('PR-134-005 · PB-14 · reasignar (DEC-03): confirmada sin recepción confirmada → 200 y aviso a las dos trabajadoras; con la recepción confirmada también, y la confirmación anterior se borra; desde en_camino → 409 [DEC-03, S9]', async () => {
     const company = await run.factory.certifiedCompany();
     const h = await auth(company);
     const slot = await slotAt(company, 7);

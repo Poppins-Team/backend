@@ -70,7 +70,7 @@ describe('empresa: perfil, cobertura, servicios y verificación contra Supabase 
     expect(blocked.body.error.codigo).toBe('company_suspended');
   }, 120_000);
 
-  it('PB-25 · PR-41-011 · perfil: se editan nombre comercial, teléfono, banco y cuenta; la razón social y el RNC no (400); una certificada no reenvía documentos (409) [RF-08, S5]', async () => {
+  it('PR-41-011 · PB-25 · perfil: se editan nombre comercial, teléfono, banco y cuenta; la razón social y el RNC no (400); una certificada no reenvía documentos (409) [RF-08, S5]', async () => {
     const company = await run.factory.certifiedCompany();
     const h = await auth(company);
     const res = await request(app).patch(api('/empresa/perfil')).set(h)

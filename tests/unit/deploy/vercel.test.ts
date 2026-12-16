@@ -28,7 +28,7 @@ function problemsOf(env: Record<string, string>): string[] {
 }
 
 describe('despliegue en Vercel: configuración', () => {
-  it('PR-112-001 · el certificado puede venir en DATABASE_CA sin ruta; sin ninguno de los dos, o con un valor que no es PEM, no arranca', () => {
+  it('PR-112-001 · el certificado puede venir en DATABASE_CA sin ruta; sin ninguno de los dos, o con un valor que no es PEM, no arranca [B1]', () => {
     const pem = tls.rootCertificates[0]!;
     const c = loadConfig(fakeEnvironment({ DATABASE_CA_PATH: '', DATABASE_CA: pem.replace(/\n/g, '\\n') }));
     expect(c.db.ca).toBe(pem);
@@ -38,12 +38,12 @@ describe('despliegue en Vercel: configuración', () => {
     expect(problemsOf(fakeEnvironment({ DATABASE_CA: 'no es un certificado' }))).toEqual(['DATABASE_CA']);
   });
 
-  it('PB-01 · una base en este mismo equipo no exige el certificado (la pila local de pruebas no usa TLS); en producción sí [B1.3]', () => {
+  it('PR-131-001 · PB-01 · una base en este mismo equipo no exige el certificado (la pila local de pruebas no usa TLS); en producción sí [B1.3]', () => {
     expect(problemsOf(fakeEnvironment({ DATABASE_CA_PATH: '' }))).toEqual([]);
     expect(problemsOf(fakeEnvironment({ DATABASE_CA_PATH: '', NODE_ENV: 'production' }))).toContain('DATABASE_CA_PATH');
   });
 
-  it('PR-112-002 · el estado del simulador es memory salvo que se pida database; el secreto del worker es opcional y de 32 o más', () => {
+  it('PR-112-002 · el estado del simulador es memory salvo que se pida database; el secreto del worker es opcional y de 32 o más [B1]', () => {
     const c = loadConfig(fakeEnvironment());
     expect(c.payments.simulatorStore).toBe('memory');
     expect(c.workerTickSecret).toBeUndefined();
@@ -71,7 +71,7 @@ describe('despliegue en Vercel: disparador del worker', () => {
     },
   });
 
-  it('PR-112-003 · sin secreto la ruta no existe; sin el secreto correcto es 401 y no corre nada', async () => {
+  it('PR-112-003 · sin secreto la ruta no existe; sin el secreto correcto es 401 y no corre nada [B1]', async () => {
     expect((await request(appWith(null)).post('/internal/worker/tick').set('Authorization', `Bearer ${SECRET}`)).status).toBe(404);
     const t = tasks();
     const app = appWith(t);
@@ -80,7 +80,7 @@ describe('despliegue en Vercel: disparador del worker', () => {
     expect(t.processOutbox).not.toHaveBeenCalled();
   });
 
-  it('PR-112-004 · con el secreto corre las tres tareas una vez; si una falla, las demás corren y responde 500', async () => {
+  it('PR-112-004 · con el secreto corre las tres tareas una vez; si una falla, las demás corren y responde 500 [B1]', async () => {
     const ok = tasks();
     const first = await request(appWith(ok)).post('/internal/worker/tick').set('Authorization', `Bearer ${SECRET}`);
     expect(first.status).toBe(200);
@@ -120,7 +120,7 @@ describe('despliegue en Vercel: estado compartido de la pasarela simulada (M-011
     state: new SimulatedGatewayStatePg({ query: (sql: string, values: unknown[]) => db.query(sql, values) } as unknown as Pool),
   });
 
-  it('PR-112-005 · M-011: tabla con RLS, solo poppins_api; es idempotente', async () => {
+  it('PR-112-005 · M-011: tabla con RLS, solo poppins_api; es idempotente [B1]', async () => {
     expect(await scalar<boolean>("select relrowsecurity from pg_class where oid = 'interno.pasarela_simulada'::regclass")).toBe(true);
     const privilege = (role: string, priv: string) => scalar<boolean>('select has_table_privilege($1, $2, $3)', [role, 'interno.pasarela_simulada', priv]);
     for (const priv of ['select', 'insert', 'update', 'delete']) {
@@ -130,7 +130,7 @@ describe('despliegue en Vercel: estado compartido de la pasarela simulada (M-011
     }
   });
 
-  it('PR-112-006 · el cobro creado en un proceso se paga en otro y se reembolsa en un tercero, sin reembolsar dos veces', async () => {
+  it('PR-112-006 · el cobro creado en un proceso se paga en otro y se reembolsa en un tercero, sin reembolsar dos veces [B1]', async () => {
     const reference = 'ref-compartida-0001';
     await instance().createSession({ reference, amount: 150000, currency: 'DOP', description: 'Reserva PP-ABC123' });
     const payer = instance();
@@ -148,7 +148,7 @@ describe('despliegue en Vercel: estado compartido de la pasarela simulada (M-011
     expect(await refund('RQ-3', 50000)).toBe('aprobado');
   });
 
-  it('PR-112-007 · un token emitido en un proceso lo reconoce otro; la reversa de M-011 borra la tabla', async () => {
+  it('PR-112-007 · un token emitido en un proceso lo reconoce otro; la reversa de M-011 borra la tabla [B1]', async () => {
     const token = await instance().issueToken('4242');
     expect(await instance().queryToken(token)).toEqual({ lastDigits: '4242' });
     expect(await instance().queryToken('tok_sim_desconocido')).toBeNull();
@@ -159,7 +159,7 @@ describe('despliegue en Vercel: estado compartido de la pasarela simulada (M-011
 });
 
 describe('despliegue en Vercel: entrada', () => {
-  it('PR-112-008 · server.ts de la raíz importa express y exporta la app sin abrir un puerto', async () => {
+  it('PR-112-008 · server.ts de la raíz importa express y exporta la app sin abrir un puerto [B1]', async () => {
     expect(fs.readFileSync('server.ts', 'utf8')).toMatch(/^import express from 'express';/m);
     const previous = { ...process.env };
     Object.assign(process.env, fakeEnvironment({ LOG_LEVEL: 'silent' }));

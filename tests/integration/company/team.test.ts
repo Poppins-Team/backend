@@ -168,7 +168,7 @@ describe('equipo de la empresa contra Supabase real', () => {
     expect(await status()).toMatchObject({ estado_cuenta: 'suspendida', id_auth: null });
   }, 120_000);
 
-  it('PB-23 · PR-42-015 · documentos: un personal verificado no los reemplaza (409); con una verificación pendiente un segundo envío reemplaza los documentos de esa misma verificación (201, sin abrir otra); uno rechazado reenvía y abre una verificación nueva y vuelve a pendiente [D-31, RF-12]', async () => {
+  it('PR-42-015 · PB-23 · documentos: un personal verificado no los reemplaza (409); con una verificación pendiente un segundo envío reemplaza los documentos de esa misma verificación (201, sin abrir otra); uno rechazado reenvía y abre una verificación nueva y vuelve a pendiente [D-31, RF-12]', async () => {
     const company = await run.factory.certifiedCompany();
     const h = await auth(company);
     const verified = await run.factory.verifiedStaff(company);

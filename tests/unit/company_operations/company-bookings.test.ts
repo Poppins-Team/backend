@@ -171,7 +171,7 @@ describe('reservas de la empresa', () => {
     expect(audits).toEqual([expect.objectContaining({ action: 'reasignar_personal', entityId: 'r-1', detail: { motivo: 'Se enfermó', idPersonalAnterior: 's-viejo', idPersonalNuevo: 's-nuevo' } })]);
   });
 
-  it('PB-15 · empresa suspendida: con la política mantener opera solo las reservas creadas antes de la suspensión; con cancelar, sin política o con una reserva posterior → 403 company_suspended [DEC-04]', async () => {
+  it('PR-134-009 · PB-15 · empresa suspendida: con la política mantener opera solo las reservas creadas antes de la suspensión; con cancelar, sin política o con una reserva posterior → 403 company_suspended [DEC-04]', async () => {
     const suspended: ActorContext = { ...actor, companyStatus: 'suspended' };
     candidates.set('s-nuevo', candidate('s-nuevo'));
 

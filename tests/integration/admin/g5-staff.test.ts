@@ -59,7 +59,7 @@ async function auditBy(adminId: string): Promise<AuditRow[]> {
 }
 
 describe('BACKEND-3 · G5 personal', () => {
-  it('PB-41 · alta y edición de personal desde el administrador: cuenta sin contraseña con correo para fijarla, creado_por_administrador, pendiente de verificación; zona de la empresa de :id; cambiar de empresa es 409; foto y documentos con motivo; bitácora sin datos sensibles [D-1, D-31, BACKEND-3 G5]', async () => {
+  it('PR-145-001 · PB-41 · alta y edición de personal desde el administrador: cuenta sin contraseña con correo para fijarla, creado_por_administrador, pendiente de verificación; zona de la empresa de :id; cambiar de empresa es 409; foto y documentos con motivo; bitácora sin datos sensibles [D-1, D-31, BACKEND-3 G5]', async () => {
     const operationsAdmin = await run.factory.admin('operaciones');
     const operations = await bearer(operationsAdmin);
     const company = await run.factory.certifiedCompany();

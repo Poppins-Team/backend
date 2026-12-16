@@ -10,7 +10,7 @@ import { FINGERPRINT_SQL, migrationFiles } from '../../../scripts/prepare-local-
 describe('B1 · salvaguarda de las pruebas contra el proyecto principal', () => {
   const ref = 'abcdefghijklmnop';
 
-  it('PB-01 · la batería aborta si SUPABASE_URL o DATABASE_URL apuntan a "Database"', () => {
+  it('PR-131-002 · PB-01 · la batería aborta si SUPABASE_URL o DATABASE_URL apuntan a "Database" [B1]', () => {
     expect(() => assertNotMainProject({
       POPPINS_MAIN_PROJECT_REF: ref, SUPABASE_URL: `https://${ref}.supabase.co`, DATABASE_URL: 'postgresql://x@127.0.0.1:54322/postgres',
     })).toThrow(MainProjectGuardError);
@@ -24,7 +24,7 @@ describe('B1 · salvaguarda de las pruebas contra el proyecto principal', () => 
     })).toThrow(MainProjectGuardError);
   });
 
-  it('PB-01 · acepta la base local y otro proyecto distinto del principal', () => {
+  it('PR-131-003 · PB-01 · acepta la base local y otro proyecto distinto del principal [B1]', () => {
     expect(() => assertNotMainProject({
       POPPINS_MAIN_PROJECT_REF: ref, SUPABASE_URL: 'http://127.0.0.1:54321', DATABASE_URL: 'postgresql://poppins_api:x@127.0.0.1:54322/postgres',
     })).not.toThrow();
@@ -33,7 +33,7 @@ describe('B1 · salvaguarda de las pruebas contra el proyecto principal', () => 
     })).not.toThrow();
   });
 
-  it('PB-01 · sin la referencia del proyecto principal solo admite una base local (falla cerrada)', () => {
+  it('PR-131-004 · PB-01 · sin la referencia del proyecto principal solo admite una base local (falla cerrada) [B1]', () => {
     expect(() => assertNotMainProject({
       SUPABASE_URL: `https://${ref}.supabase.co`, DATABASE_URL: 'postgresql://x@127.0.0.1:54322/postgres',
     })).toThrow(/POPPINS_MAIN_PROJECT_REF/);
@@ -49,7 +49,7 @@ describe('B1 · registro de versiones del esquema y base local (M-012)', () => {
   beforeAll(async () => { db = await createMigratedDb(); }, 120_000);
   afterAll(async () => { await db?.close(); });
 
-  it('PB-02 · interno.version_esquema lista todas las migraciones del repositorio, desde M-000b', async () => {
+  it('PR-131-005 · PB-02 · interno.version_esquema lista todas las migraciones del repositorio, desde M-000b [B1]', async () => {
     const files = listMigrationFiles().map(migrationCode);
     expect(files[0]).toBe('M-000b');
     const rows = await db.query<{ codigo: string }>('select codigo from interno.version_esquema order by codigo');
@@ -58,7 +58,7 @@ describe('B1 · registro de versiones del esquema y base local (M-012)', () => {
     for (const code of files) expect(registered, `falta ${code}`).toContain(code);
   });
 
-  it('PB-02 · poppins_api solo lee e inserta en version_esquema; anon y authenticated no tocan nada', async () => {
+  it('PR-131-006 · PB-02 · poppins_api solo lee e inserta en version_esquema; anon y authenticated no tocan nada [B1]', async () => {
     const priv = (role: string, p: string) => scalar<boolean>(db, 'select has_table_privilege($1, $2, $3)', [role, 'interno.version_esquema', p]);
     expect(await priv('poppins_api', 'SELECT')).toBe(true);
     expect(await priv('poppins_api', 'INSERT')).toBe(true);
@@ -67,7 +67,7 @@ describe('B1 · registro de versiones del esquema y base local (M-012)', () => {
     for (const role of ['anon', 'authenticated']) expect(await priv(role, 'SELECT')).toBe(false);
   });
 
-  it('PB-02 · la huella de columnas (Anexo B.1) cubre las tablas de public e interno y no cambia al repetir las migraciones', async () => {
+  it('PR-131-007 · PB-02 · la huella de columnas (Anexo B.1) cubre las tablas de public e interno y no cambia al repetir las migraciones [B1]', async () => {
     const before = (await db.query<{ tabla: string; huella: string }>(FINGERPRINT_SQL)).rows;
     expect(before.length).toBeGreaterThanOrEqual(41);
     expect(before.every((r) => /^[0-9a-f]{8}$/.test(r.huella))).toBe(true);
@@ -77,7 +77,7 @@ describe('B1 · registro de versiones del esquema y base local (M-012)', () => {
     expect(after).toEqual(before);
   }, 120_000);
 
-  it('el script de la base local aplica las migraciones en el mismo orden que la base efímera', () => {
+  it('PR-131-008 · el script de la base local aplica las migraciones en el mismo orden que la base efímera [B1]', () => {
     expect(migrationFiles()).toEqual(listMigrationFiles());
   });
 });
@@ -87,7 +87,7 @@ describe('B1 · limpieza única de los datos de pruebas (scripts/one-time-test-d
   beforeAll(async () => { db = await createMigratedDb(); }, 120_000);
   afterAll(async () => { await db?.close(); });
 
-  it('borra bitácora, administradores, consentimientos y usuarios de Auth de @pruebas.poppins.invalid y no toca demo ni reales', async () => {
+  it('PR-131-009 · borra bitácora, administradores, consentimientos y usuarios de Auth de @pruebas.poppins.invalid y no toca demo ni reales [B1]', async () => {
     const admin = async (correo: string): Promise<string> => scalar<string>(db,
       "insert into public.administrador (nombres, apellidos, correo, nivel_permiso) values ('A', 'B', $1, 'soporte') returning id_administrador", [correo]);
     const testAdmins = [await admin('prueba1@pruebas.poppins.invalid'), await admin('eliminado+9@pruebas.poppins.invalid')];
@@ -126,7 +126,7 @@ describe('B1 · refresco de la demostración (db/seeds/003_demo_refresh.sql)', (
   beforeAll(async () => { db = await createMigratedDb(); }, 120_000);
   afterAll(async () => { await db?.close(); });
 
-  it('completa los cupos de los próximos 21 días, cierra las reservas en ejecución viejas y reprograma las en camino; es idempotente', async () => {
+  it('PR-131-010 · completa los cupos de los próximos 21 días, cierra las reservas en ejecución viejas y reprograma las en camino; es idempotente [B1]', async () => {
     const demo = await seedBaseScenario(db, { emailDomain: '@demo.poppins.invalid' });
     const real = await seedBaseScenario(db, { emailDomain: '@empresa-real.com' });
     const oldTime = new Date(Date.now() - 30 * 3600_000).toISOString();

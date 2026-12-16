@@ -44,7 +44,7 @@ const createdBy = async (table: 'ticket_soporte' | 'incidencia', column: 'id_tic
 const hoursBetween = (from: string, to: string) => (new Date(to).getTime() - new Date(from).getTime()) / 3_600_000;
 
 describe('BACKEND-3 · G7 tickets, incidencias y avisos', () => {
-  it('PB-46 · ticket a nombre de un hogar y de un responsable; reabrir; cambiar la prioridad recalcula el SLA [BACKEND-3 G7.1, G7.2]', async () => {
+  it('PR-147-001 · PB-46 · ticket a nombre de un hogar y de un responsable; reabrir; cambiar la prioridad recalcula el SLA [BACKEND-3 G7.1, G7.2]', async () => {
     const adminAccount = await run.factory.admin('soporte');
     const support = await bearer(adminAccount);
     const superadmin = await bearer(await run.factory.admin('superadmin'));
@@ -117,7 +117,7 @@ describe('BACKEND-3 · G7 tickets, incidencias y avisos', () => {
     }
   }, 240_000);
 
-  it('G7 · incidencia a nombre del personal de la reserva: las mismas reglas que el personal, con creado_por_administrador y bitácora [BACKEND-3 G7.3]', async () => {
+  it('PR-147-002 · G7 · incidencia a nombre del personal de la reserva: las mismas reglas que el personal, con creado_por_administrador y bitácora [BACKEND-3 G7.3]', async () => {
     const adminAccount = await run.factory.admin('operaciones');
     const operations = await bearer(adminAccount);
     const onTheWay = await run.factory.booking('en_camino');
@@ -141,7 +141,7 @@ describe('BACKEND-3 · G7 tickets, incidencias y avisos', () => {
     expect((await request(app).post(api('/admin/incidencias')).set(operations).send({ ...body, idReserva: '00000000-0000-4000-8000-00000000f7f7' })).status).toBe(404);
   }, 120_000);
 
-  it('PB-47 · aviso manual a un usuario, a una empresa y a un rol: llega a la bandeja de cada destinatario [BACKEND-3 G7.5]', async () => {
+  it('PR-147-003 · PB-47 · aviso manual a un usuario, a una empresa y a un rol: llega a la bandeja de cada destinatario [BACKEND-3 G7.5]', async () => {
     const adminAccount = await run.factory.admin('soporte');
     const support = await bearer(adminAccount);
     const household = await run.factory.household();
@@ -182,7 +182,7 @@ describe('BACKEND-3 · G7 tickets, incidencias y avisos', () => {
     expect(missing.body.error.codigo).toBe('company_not_found');
   }, 180_000);
 
-  it('G7 · adenda: GET /admin/empresas/{id} trae banco, número de cuenta enmascarado y logo (nunca el número completo)', async () => {
+  it('PR-147-004 · G7 · adenda: GET /admin/empresas/{id} trae banco, número de cuenta enmascarado y logo (nunca el número completo) [G7]', async () => {
     const operations = await bearer(await run.factory.admin('operaciones'));
     const company = await run.factory.certifiedCompany();
     await run.pool.query("update public.empresa set banco = 'Banco de Prueba', numero_cuenta = '000123456789' where id_empresa = $1", [company.companyId]);

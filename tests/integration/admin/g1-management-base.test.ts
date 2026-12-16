@@ -18,7 +18,7 @@ afterAll(async () => {
 }, 180_000);
 
 describe('BACKEND-3 · G1 base común de la gestión', () => {
-  it('PB-31 · la bitácora guarda el motivo junto al valor anterior y el nuevo, y GET /admin/bitacora lo devuelve; un motivo de menos de 5 caracteres no entra (M-021) [BACKEND-3 §3.4]', async () => {
+  it('PR-141-001 · PB-31 · la bitácora guarda el motivo junto al valor anterior y el nuevo, y GET /admin/bitacora lo devuelve; un motivo de menos de 5 caracteres no entra (M-021) [BACKEND-3 §3.4]', async () => {
     const admin = await run.factory.admin('operaciones');
     const entityId = crypto.randomUUID();
     await new AuditLogPg(run.pool).insert({
@@ -36,7 +36,7 @@ describe('BACKEND-3 · G1 base común de la gestión', () => {
     )).rejects.toThrow(/ck_bitacora_motivo/);
   });
 
-  it('PB-31 · M-021: creado_por_administrador existe, nulo y con referencia al administrador, en las siete tablas [BACKEND-3 G1.1]', async () => {
+  it('PR-141-002 · PB-31 · M-021: creado_por_administrador existe, nulo y con referencia al administrador, en las siete tablas [BACKEND-3 G1.1]', async () => {
     const r = await run.pool.query<{ table_name: string; is_nullable: string }>(
       `select c.table_name, c.is_nullable from information_schema.columns c
         where c.table_schema = 'public' and c.column_name = 'creado_por_administrador' order by 1`);
@@ -49,7 +49,7 @@ describe('BACKEND-3 · G1 base común de la gestión', () => {
     expect(fk.rows[0]?.n).toBe(7);
   });
 
-  it('PB-32 · regla de borrado: una empresa sin cupos, reservas ni verificaciones se puede borrar; con cupo → 409 has_history (suspender); con reserva, también la reserva en las dependencias [BACKEND-3 §3.6]', async () => {
+  it('PR-141-003 · PB-32 · regla de borrado: una empresa sin cupos, reservas ni verificaciones se puede borrar; con cupo → 409 has_history (suspender); con reserva, también la reserva en las dependencias [BACKEND-3 §3.6]', async () => {
     const assertDeletable = createAssertDeletable({ history: new DeletionHistoryPg(run.pool) });
     const company = await run.factory.certifiedCompany();
     await expect(assertDeletable('empresa', company.companyId)).resolves.toBeUndefined();

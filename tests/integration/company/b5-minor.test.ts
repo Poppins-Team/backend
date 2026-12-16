@@ -38,7 +38,7 @@ const bearer = async (a: TestAccount) => ({ Authorization: `Bearer ${(await run.
 const bigPng = () => sharp({ create: { width: 2000, height: 1200, channels: 3, background: '#3366aa' } }).png().toBuffer();
 
 describe('B5 · ajustes menores', () => {
-  it('PB-21 · la foto del personal se sube reducida a 800 px, reemplaza y borra la anterior, y sale con URL firmada en detalle, lista y seguimiento [BE-016]', async () => {
+  it('PR-135-001 · PB-21 · la foto del personal se sube reducida a 800 px, reemplaza y borra la anterior, y sale con URL firmada en detalle, lista y seguimiento [BE-016]', async () => {
     const company = await run.factory.certifiedCompany();
     const h = await auth(company);
     const staff = await run.factory.verifiedStaff(company);
@@ -68,7 +68,7 @@ describe('B5 · ajustes menores', () => {
     await run.adapters.storage.delete('perfiles', [path2]);
   }, 180_000);
 
-  it('PB-28 · con una política nueva, una escritura del hogar → 409 consent_required; tras POST /yo/consentimiento pasa; GET /yo trae las versiones [TRANS-011]', async () => {
+  it('PR-135-002 · PB-28 · con una política nueva, una escritura del hogar → 409 consent_required; tras POST /yo/consentimiento pasa; GET /yo trae las versiones [TRANS-011]', async () => {
     const strict = createContainer({ ...run.config, privacyPolicyVersion: '2.0' });
     const strictApp = createApp({ cases: strict.cases, http: strict.http, logger: nullLogger });
     try {
@@ -89,7 +89,7 @@ describe('B5 · ajustes menores', () => {
   }, 120_000);
 
 
-  it('PB-20 · el motivo del reporte de una reseña llega a la administración; opcional, de 3 a 500 caracteres [DB-016]', async () => {
+  it('PR-135-003 · PB-20 · el motivo del reporte de una reseña llega a la administración; opcional, de 3 a 500 caracteres [DB-016]', async () => {
     const company = await run.factory.certifiedCompany();
     const h = await auth(company);
     const booking = await run.factory.booking('completada', { company });
@@ -104,7 +104,7 @@ describe('B5 · ajustes menores', () => {
     })]);
   }, 120_000);
 
-  it('PB-27 · GET /hogar/pagos trae la empresa; las reseñas públicas de una empresa certificada salen paginadas y sin datos del autor; una no certificada es 404 [BE-018, BE-019]', async () => {
+  it('PR-135-004 · PB-27 · GET /hogar/pagos trae la empresa; las reseñas públicas de una empresa certificada salen paginadas y sin datos del autor; una no certificada es 404 [BE-018, BE-019]', async () => {
     const company = await run.factory.certifiedCompany();
     const household = await run.factory.household();
     const h = await bearer(household);
@@ -124,7 +124,7 @@ describe('B5 · ajustes menores', () => {
     expect((await request(app).get(api(`/hogar/empresas/${company.companyId}/resenas`)).set(h)).status).toBe(404);
   }, 180_000);
 
-  it('PB-30 · GET /empresa/reservas filtra por idCategoria, idPersonal y q (código o cliente) con filas y total exactos [DEC-15]', async () => {
+  it('PR-135-005 · PB-30 · GET /empresa/reservas filtra por idCategoria, idPersonal y q (código o cliente) con filas y total exactos [DEC-15]', async () => {
     const company = await run.factory.certifiedCompany();
     const h = await auth(company);
     const staffA = await run.factory.verifiedStaff(company);
@@ -144,7 +144,7 @@ describe('B5 · ajustes menores', () => {
     expect((await request(app).get(api('/empresa/reservas')).set(h).query({ idPersonal: 'no-es-uuid' })).status).toBe(400);
   }, 180_000);
 
-  it('PB-22 · un cupo que se solapa → 409 slot_overlap; uno contiguo se acepta; la capacidad que supera al personal asignable avisa (advertencia) sin bloquear [DB-006, DEC-16]', async () => {
+  it('PR-135-006 · PB-22 · un cupo que se solapa → 409 slot_overlap; uno contiguo se acepta; la capacidad que supera al personal asignable avisa (advertencia) sin bloquear [DB-006, DEC-16]', async () => {
     const company = await run.factory.certifiedCompany();
     const h = await auth(company);
     const first = await request(app).post(api('/empresa/cupos')).set(h).send({ ...at(5, 13), capacidad: 2 });
