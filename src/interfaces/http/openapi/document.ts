@@ -391,7 +391,7 @@ const SCHEDULE_ROUTES: readonly DocumentedRoute[] = [
 ];
 /** Empresa: reservas confirmadas, asignación y cancelación (CP4.4, RF-08, D-29, RS-18). */
 const COMPANY_BOOKING_ROUTES: readonly DocumentedRoute[] = [
-  companyRoute('get', '/empresa/reservas', 'Reservas de la empresa: confirmadas y posteriores (nunca agendadas; sin aceptar ni rechazar)', [200, 'Página de reservas', companyBookingsPageSchema], {
+  companyRoute('get', '/empresa/reservas', 'Reservas de la empresa: agendadas (solo consulta, BE-008), confirmadas y posteriores (sin aceptar ni rechazar)', [200, 'Página de reservas', companyBookingsPageSchema], {
     query: companyBookingsQuerySchema,
   }),
   companyRoute('get', '/empresa/reservas/{id}', 'Detalle con desglose, comisión y neto, y personal sugerido; dirección completa desde confirmada (RS-18)', [200, 'Reserva', companyBookingSchema], {

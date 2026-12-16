@@ -12,8 +12,12 @@ import { PgRepository } from '../pg-repository.js';
 /** Reservas de la empresa (módulo company_operations, §5.3): vista cruzada de solo lectura. */
 export const MANDATE: Mandate = 'L';
 
-/** Visibles para la empresa: nunca `agendada`; una `cancelada` solo si llegó a tener un pago aprobado (fue confirmada). */
-const VISIBLE = `(r.estado_reserva in ('confirmada', 'en_camino', 'en_ejecucion', 'completada')
+/**
+ * Visibles para la empresa: `agendada` solo para consulta (BE-008, decisión de Randy del 15-dic-2026; antes "nunca agendadas"); una
+ * `cancelada` solo si llegó a tener un pago aprobado (fue confirmada), así que una agendada cuya retención venció o cuyo pago se
+ * rechazó deja de verse al cancelarse.
+ */
+const VISIBLE = `(r.estado_reserva in ('agendada', 'confirmada', 'en_camino', 'en_ejecucion', 'completada')
   or (r.estado_reserva = 'cancelada' and exists (select 1 from public.pago pg where pg.id_reserva = r.id_reserva and pg.estado in ('aprobado', 'reembolsado'))))`;
 
 const SUMMARY_SELECT = `
@@ -43,13 +47,14 @@ export class CompanyBookingQueriesPg extends PgRepository implements CompanyBook
 
   async list(companyId: string, filter: CompanyBookingFilter, page: { limit: number; offset: number }): Promise<{ items: CompanyBookingSummary[]; total: number }> {
     // DEC-15: `query` busca por código de la reserva o por el nombre del cliente (texto literal, sin comodines del cliente).
+    // BE-008: en una agendada solo cuenta el código; el nombre del hogar no se revela hasta la confirmación (RS-18).
     const where = `where r.id_empresa = $1 and ${VISIBLE} and ($2::public.estado_reserva is null or r.estado_reserva = $2)
        and ($3::boolean is null or r.requiere_revision = $3::boolean)
        and ($4::uuid is null or r.id_categoria = $4::uuid)
        and ($5::uuid is null or r.id_personal = $5::uuid)
        and ($6::timestamptz is null or r.fecha_hora >= $6::timestamptz)
        and ($7::timestamptz is null or r.fecha_hora < $7::timestamptz)
-       and ($8::text is null or ${likeContains("r.codigo_reserva || ' ' || coalesce((select u.nombres || ' ' || u.apellidos from public.usuario u where u.id_usuario = r.id_usuario), '')", 8)})
+       and ($8::text is null or ${likeContains("r.codigo_reserva || ' ' || case when r.estado_reserva = 'agendada' then '' else coalesce((select u.nombres || ' ' || u.apellidos from public.usuario u where u.id_usuario = r.id_usuario), '') end", 8)})
        and ($9::boolean is null or (r.id_personal is null) = $9::boolean)`;
     const params = [companyId, filter.state ?? null, filter.requiresReview ?? null, filter.categoryId ?? null, filter.staffId ?? null,
       filter.from ?? null, filter.to ?? null, filter.query === undefined ? null : escapeLike(filter.query), filter.unassigned ?? null];

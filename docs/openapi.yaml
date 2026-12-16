@@ -11051,7 +11051,7 @@ paths:
                 $ref: "#/components/schemas/Error"
   /empresa/reservas:
     get:
-      summary: "Reservas de la empresa: confirmadas y posteriores (nunca agendadas; sin aceptar ni rechazar)"
+      summary: "Reservas de la empresa: agendadas (solo consulta, BE-008), confirmadas y posteriores (sin aceptar ni rechazar)"
       tags:
         - empresa
       parameters:
@@ -11065,9 +11065,10 @@ paths:
           in: query
           required: false
           schema:
-            description: "Nunca agendada: esas aún no tienen pago"
+            description: "BE-008: agendada (aún sin pago) es solo de consulta; sin filtro, la lista la incluye"
             type: string
             enum:
+              - agendada
               - confirmada
               - en_camino
               - en_ejecucion
@@ -23132,6 +23133,7 @@ components:
               estado:
                 type: string
                 enum:
+                  - agendada
                   - confirmada
                   - en_camino
                   - en_ejecucion
@@ -26509,6 +26511,7 @@ components:
         estado:
           type: string
           enum:
+            - agendada
             - confirmada
             - en_camino
             - en_ejecucion
@@ -26614,6 +26617,7 @@ components:
               maximum: 9007199254740991
             - type: "null"
         notas:
+          description: "BE-008: null mientras la reserva esté agendada"
           type:
             - string
             - "null"
@@ -26688,6 +26692,7 @@ components:
                 - reembolsadoCentavos
               additionalProperties: false
             - type: "null"
+          description: "BE-008: null mientras la reserva esté agendada"
         fechaAsignacion:
           anyOf:
             - type: string

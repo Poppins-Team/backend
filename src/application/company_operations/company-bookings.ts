@@ -58,8 +58,12 @@ export function createCompanyBookingService(deps: CompanyBookingDeps): CompanyBo
   async function view(companyId: string, d: CompanyBookingDetail, tx?: Transaction): Promise<CompanyBookingView> {
     const full = FULL_ADDRESS.has(d.state);
     const candidates = d.state === 'confirmada' ? await deps.queries.candidates(companyId, d.bookingId, deps.timeZone, undefined, tx) : [];
+    // BE-008: una agendada es solo de consulta; hasta la confirmación no se exponen las indicaciones del hogar ni el pago (RS-18).
+    const scheduled = d.state === 'agendada';
     return {
       ...d,
+      notes: scheduled ? null : d.notes,
+      payment: scheduled ? null : d.payment,
       address: full ? d.address : { alias: null, street: null, sector: d.address.sector, city: null, latitude: null, longitude: null },
       suggestedStaff: candidates.filter(suggested).map(({ staffId, firstNames, lastNames }) => ({ staffId, firstNames, lastNames })),
     };
@@ -83,12 +87,13 @@ export function createCompanyBookingService(deps: CompanyBookingDeps): CompanyBo
   }
 
   /**
-   * Reserva visible y bloqueada; `agendada` (sin pago) no existe para la empresa. Una empresa suspendida solo llega aquí por
+   * Reserva de la empresa, bloqueada. BE-008 (decisión de Randy, 15-dic-2026): la `agendada` (sin pago) ya se ve, pero es solo de
+   * consulta; cada operación sigue exigiendo `confirmada` y responde su 409 de siempre. Una empresa suspendida solo llega aquí por
    * la puerta `suspended-bookings`: con la política `mantener` y una reserva anterior a la suspensión (DEC-04); si no, 403.
    */
   async function locked(actor: ActorContext, companyId: string, bookingId: string, tx: Transaction) {
     const b = await deps.transitions.lockForCompany(companyId, bookingId, tx);
-    if (!b || b.state === 'agendada') throw notFound();
+    if (!b) throw notFound();
     if (actor.companyStatus === 'suspended') {
       const suspension = await deps.companyStatus.suspension(companyId, tx);
       if (!suspension || suspension.policy !== 'mantener' || b.createdAt.getTime() >= suspension.since.getTime()) {

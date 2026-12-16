@@ -56,7 +56,7 @@ const outbox = async (b: TestBooking, type: string) => (await run.pool.query<{ n
   'select count(*)::int as n from interno.outbox where id_agregado = $1 and tipo_evento = $2', [b.bookingId, type])).rows[0]!.n;
 
 describe('reservas de la empresa contra Supabase real', () => {
-  it('PR-44-010 · la empresa no ve las agendadas (ni en el listado ni en el detalle, 404) y otra empresa recibe 404; las confirmadas traen dirección completa, desglose, comisión y neto [RS-18, RS-07, S3, S13]', async () => {
+  it('PR-44-010 · otra empresa recibe 404 en el detalle; las confirmadas traen dirección completa, desglose, comisión y neto (las agendadas, solo para consulta, BE-008) [RS-18, RS-07, S3, S13]', async () => {
     const company = await run.factory.certifiedCompany();
     const other = await run.factory.certifiedCompany();
     const h = await auth(company);
@@ -66,8 +66,8 @@ describe('reservas de la empresa contra Supabase real', () => {
 
     const list = await request(app).get(api('/empresa/reservas')).set(h);
     expect(list.status).toBe(200);
-    expect(list.body.elementos.map((b: { idReserva: string }) => b.idReserva)).toEqual([confirmed.bookingId]);
-    expect((await request(app).get(api(`/empresa/reservas/${scheduled.bookingId}`)).set(h)).status).toBe(404);
+    expect(idsOf(list)).toEqual([scheduled.bookingId, confirmed.bookingId].sort());
+    expect((await request(app).get(api(`/empresa/reservas/${scheduled.bookingId}`)).set(await auth(other))).status).toBe(404);
     expect((await request(app).get(api(`/empresa/reservas/${confirmed.bookingId}`)).set(await auth(other))).status).toBe(404);
 
     const detail = await request(app).get(api(`/empresa/reservas/${confirmed.bookingId}`)).set(h);
@@ -234,6 +234,90 @@ describe('reservas de la empresa contra Supabase real', () => {
     const other = await request(app).get(api('/empresa/reservas')).set(h).query({ sinPersonal: 'true', idCategoria: '00000000-0000-4000-8000-000000000999' });
     expect(other.status).toBe(200);
     expect(other.body.total).toBe(0);
+  }, 120_000);
+
+  /** BE-008: una agendada, una confirmada y una cancelada sin pago (retención vencida) de la misma empresa y el mismo hogar. */
+  async function scheduledScenario() {
+    const company = await run.factory.certifiedCompany();
+    const household = await run.factory.household();
+    const scheduled = await run.factory.booking('agendada', { company, household });
+    const confirmed = await run.factory.booking('confirmada', { company, household });
+    const expired = await run.factory.booking('agendada', { company, household });
+    // Lo mismo que hace el worker al vencer los 25 minutos (cancelUnpaid): sin pago aprobado, deja de verse.
+    await run.pool.query("update public.reserva set estado_reserva = 'cancelada', motivo_cancelacion = 'retencion_vencida' where id_reserva = $1", [expired.bookingId]);
+    return { company, household, h: await auth(company), scheduled, confirmed, expired };
+  }
+
+  it('PR-122-044 · la lista incluye las agendadas y estado=agendada las filtra con su total; una cancelada sin pago aprobado sigue oculta [BE-008]', async () => {
+    const { h, scheduled, confirmed, expired } = await scheduledScenario();
+    const all = await request(app).get(api('/empresa/reservas')).set(h);
+    expect(all.status).toBe(200);
+    expect(idsOf(all)).toEqual([scheduled.bookingId, confirmed.bookingId].sort());
+    expect(all.body.total).toBe(2);
+    expect(all.body.elementos.find((b: { idReserva: string }) => b.idReserva === scheduled.bookingId)).toMatchObject({ estado: 'agendada', personal: null });
+
+    const onlyScheduled = await request(app).get(api('/empresa/reservas')).set(h).query({ estado: 'agendada' });
+    expect(idsOf(onlyScheduled)).toEqual([scheduled.bookingId]);
+    expect(onlyScheduled.body.total).toBe(1);
+    expect((await request(app).get(api('/empresa/reservas')).set(h).query({ estado: 'cancelada' })).body.total).toBe(0);
+    expect(idsOf(all)).not.toContain(expired.bookingId);
+  }, 120_000);
+
+  it('PR-122-045 · el detalle de una agendada trae solo el sector, sin indicaciones, sin pago y sin personal sugerido; la confirmada del mismo hogar sí trae la dirección [BE-008, RS-18]', async () => {
+    const { company, h, scheduled, confirmed, expired } = await scheduledScenario();
+    await run.pool.query("update public.reserva set notas = 'Portón verde, tocar dos veces' where id_reserva = any($1::uuid[])", [[scheduled.bookingId, confirmed.bookingId]]);
+    await qualifiedStaff(company, scheduled); // hay personal que sugerir, pero no para una agendada
+
+    const detail = await request(app).get(api(`/empresa/reservas/${scheduled.bookingId}`)).set(h);
+    expect(detail.status).toBe(200);
+    expect(detail.body).toMatchObject({
+      estado: 'agendada', personal: null, notas: null, pago: null, personalSugerido: [],
+      direccion: { alias: null, calle: null, ciudad: null, latitud: null, longitud: null, sector: expect.any(String) },
+    });
+    expect(detail.body.direccion.sector).not.toBe('');
+    expect(JSON.stringify(detail.body)).not.toContain('Calle de Prueba');
+    expect(JSON.stringify(detail.body)).not.toContain('Portón verde');
+
+    const full = await request(app).get(api(`/empresa/reservas/${confirmed.bookingId}`)).set(h);
+    expect(full.body).toMatchObject({ estado: 'confirmada', notas: 'Portón verde, tocar dos veces', direccion: { calle: 'Calle de Prueba 1' } });
+    // La agendada vencida (cancelada sin pago) sigue sin existir para la empresa.
+    expect((await request(app).get(api(`/empresa/reservas/${expired.bookingId}`)).set(h)).status).toBe(404);
+  }, 120_000);
+
+  it('PR-122-046 · asignar, reasignar y cancelar una agendada responden 409 y la reserva no cambia ni encola nada [BE-008]', async () => {
+    const { company, h, scheduled } = await scheduledScenario();
+    const staff = await qualifiedStaff(company, scheduled);
+    const assign = await request(app).post(api(`/empresa/reservas/${scheduled.bookingId}/asignar`)).set(h).send({ idPersonal: staff.profileId });
+    expect([assign.status, assign.body.error.codigo]).toEqual([409, 'booking_not_assignable']);
+    const reassign = await request(app).post(api(`/empresa/reservas/${scheduled.bookingId}/reasignar`)).set(h).send({ idPersonal: staff.profileId, motivo: 'Cambio de ruta' });
+    expect([reassign.status, reassign.body.error.codigo]).toEqual([409, 'reassignment_not_allowed']);
+    const cancel = await request(app).post(api(`/empresa/reservas/${scheduled.bookingId}/cancelar`)).set(h).send({ motivo: 'Sin personal' });
+    expect([cancel.status, cancel.body.error.codigo]).toEqual([409, 'cancellation_not_allowed']);
+
+    expect(await row(scheduled)).toMatchObject({ estado_reserva: 'agendada', id_personal: null, id_responsable: null });
+    expect(await milestones(scheduled)).toEqual([]);
+    for (const type of ['personal_asignado', 'reserva_cancelada', 'reembolso_requerido']) expect(await outbox(scheduled, type)).toBe(0);
+  }, 120_000);
+
+  it('PR-122-047 · aislamiento: las agendadas de otra empresa no aparecen en la lista ni en el detalle, y sus acciones responden 404 [BE-008, S3]', async () => {
+    const { scheduled } = await scheduledScenario();
+    const other = await run.factory.certifiedCompany();
+    const o = await auth(other);
+    const list = await request(app).get(api('/empresa/reservas')).set(o).query({ estado: 'agendada' });
+    expect([list.status, list.body.total]).toEqual([200, 0]);
+    expect((await request(app).get(api(`/empresa/reservas/${scheduled.bookingId}`)).set(o)).status).toBe(404);
+    const staff = await run.factory.verifiedStaff(other);
+    expect((await request(app).post(api(`/empresa/reservas/${scheduled.bookingId}/asignar`)).set(o).send({ idPersonal: staff.profileId })).status).toBe(404);
+    expect((await request(app).post(api(`/empresa/reservas/${scheduled.bookingId}/cancelar`)).set(o).send({ motivo: 'No es mía' })).status).toBe(404);
+  }, 120_000);
+
+  it('PR-122-048 · la búsqueda q encuentra una agendada por su código pero no por el nombre del hogar, que se revela al confirmarse [BE-008, RS-18]', async () => {
+    const { household, h, scheduled, confirmed } = await scheduledScenario();
+    const lastNames = (await run.pool.query<{ apellidos: string }>('select apellidos from public.usuario where id_usuario = $1', [household.profileId])).rows[0]!.apellidos;
+    const byName = await request(app).get(api('/empresa/reservas')).set(h).query({ q: lastNames });
+    expect(idsOf(byName)).toEqual([confirmed.bookingId]);
+    const byCode = await request(app).get(api('/empresa/reservas')).set(h).query({ q: scheduled.code });
+    expect(idsOf(byCode)).toEqual([scheduled.bookingId]);
   }, 120_000);
 
   const staffAuth = async (st: TestStaff) => ({ Authorization: `Bearer ${(await run.factory.session(st)).accessToken}` });

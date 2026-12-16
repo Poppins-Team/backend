@@ -104,3 +104,28 @@ describe('GET /empresa/reservas · filtro sinPersonal', () => {
     expect(calledWith).toEqual({});
   });
 });
+
+describe('GET /empresa/reservas · estado agendada (BE-008)', () => {
+  const unused: CompanyBookingService = {
+    list: async () => { throw new Error('no se usa aquí'); },
+    get: async () => { throw new Error('no se usa aquí'); },
+    assign: async () => { throw new Error('no se usa aquí'); },
+    reassign: async () => { throw new Error('no se usa aquí'); },
+    cancel: async () => { throw new Error('no se usa aquí'); },
+  };
+
+  it('PR-122-040 · estado=agendada es válido y llega al caso de uso como state: agendada [BE-008]', async () => {
+    let calledWith: CompanyBookingFilter = {};
+    const svc: CompanyBookingService = { ...unused, list: async (_actor, q) => { calledWith = q; return { items: [], total: 0, page: 1, limit: 20 }; } };
+    const resp = await request(app(svc)).get('/api/v1/empresa/reservas').set('Authorization', token('responsable')).query({ estado: 'agendada' });
+    expect(resp.status).toBe(200);
+    expect(calledWith).toEqual({ state: 'agendada' });
+  });
+
+  it('PR-122-041 · un estado fuera del enum sigue respondiendo 400 con el campo estado [BE-008]', async () => {
+    const resp = await request(app(unused)).get('/api/v1/empresa/reservas').set('Authorization', token('responsable')).query({ estado: 'expirada' });
+    expect(resp.status).toBe(400);
+    expect(resp.body.error.codigo).toBe('validation_error');
+    expect(resp.body.error.detalles.campos[0]).toMatchObject({ campo: 'estado' });
+  });
+});

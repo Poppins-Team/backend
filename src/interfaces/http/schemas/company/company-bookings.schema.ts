@@ -3,13 +3,13 @@ import { booleanFlag, dateRange, searchText } from '../admin/list-filters.js';
 
 /** Reservas de la empresa (CP4.4). */
 const iso = z.string().describe('Fecha ISO 8601');
-const states = z.enum(['confirmada', 'en_camino', 'en_ejecucion', 'completada', 'cancelada']);
+const states = z.enum(['agendada', 'confirmada', 'en_camino', 'en_ejecucion', 'completada', 'cancelada']);
 const staff = z.object({ idPersonal: z.uuid(), nombres: z.string(), apellidos: z.string() });
 const reason = z.string().trim().min(3).max(500);
 
 export const companyBookingsQuerySchema = z
   .strictObject({
-    estado: states.optional().describe('Nunca agendada: esas aún no tienen pago'),
+    estado: states.optional().describe('BE-008: agendada (aún sin pago) es solo de consulta; sin filtro, la lista la incluye'),
     requiereRevision: booleanFlag.optional().describe('true: solo las marcadas para revisión (atrasadas); false: solo las que no'),
     idCategoria: z.uuid().optional(), idPersonal: z.uuid().optional(), ...dateRange,
     q: searchText.optional().describe('Código de la reserva o nombre del cliente (texto literal)'),
@@ -48,7 +48,7 @@ export const companyBookingSchema = z
       latitud: z.number().nullable(), longitud: z.number().nullable(),
     }).describe('RS-18: la calle, la ciudad y las coordenadas solo desde confirmada'),
     cantidadHabitaciones: z.number().int().nullable(),
-    notas: z.string().nullable(),
+    notas: z.string().nullable().describe('BE-008: null mientras la reserva esté agendada'),
     desglose: z.object({
       precioCategoriaCentavos: z.number().int(),
       adicionales: z.array(z.object({ nombre: z.string(), precioCentavos: z.number().int() })),
@@ -57,7 +57,7 @@ export const companyBookingSchema = z
     pago: z.object({
       estado: z.string(), montoCobradoCentavos: z.number().int(), comisionCentavos: z.number().int(), netoCentavos: z.number().int(),
       reembolsadoCentavos: z.number().int(),
-    }).nullable(),
+    }).nullable().describe('BE-008: null mientras la reserva esté agendada'),
     fechaAsignacion: iso.nullable(),
     fechaConfirmacionRecepcion: iso.nullable(),
     horaLlegada: iso.nullable().describe('Hora en que el personal registró su llegada'),
