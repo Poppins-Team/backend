@@ -34,7 +34,7 @@ El mapa completo de dueños de tablas se encuentra definido en code en `src/comp
 - **soporte:** `incidencia`, `ticket_soporte`, `mensaje_ticket`
 - **notificaciones:** `notificacion`, `preferencia_notificacion`
 - **administracion:** `verificacion_empresa`, `documento_verificacion_empresa`, `verificacion_personal`, `documento_verificacion_personal`
-- **auditoria:** `bitacora_auditoria` (**I**), `interno.outbox` (se inserta desde cualquier caso de uso por el puerto `RegistroEventos`; solo el worker la marca)
+- **auditoria:** `bitacora_auditoria` (**I**), `interno.outbox` (se inserta desde cualquier caso de uso por el puerto `RegistroEventos`; solo el worker la marca, salvo el reencolado manual de un reembolso agotado por `OutboxRequeue`, BE-017)
 - **operacion_empresa**, **reportes:** sin tablas propias; solo repositorios **L** y contratos.
 
 `empresa.calificacion_promedio` y `empresa.total_resenas` los escribe solo el trigger de la base. `cupo.cupos_ocupados`

@@ -254,6 +254,30 @@ Cambios de la orden de cambio OC-CC-BACKEND-1 que afectan a las apps. Cada uno d
 | ETA (CO-8) | `etaMinutos` de 0 a 600 | `iniciar-trayecto` exige `etaMinutos` entero de 1 a 240; lo calcula la app del personal |
 | Correo de respuesta (CO-7) | — | Los correos del backend llevan la dirección de soporte como `replyTo`: si el usuario responde, le llega a soporte. Las apps no hacen nada |
 
+## Cambios de BE00 (actualización del backend para el portal web)
+
+Todo lo nuevo es **aditivo**: campos que se agregan a respuestas que ya existían, parámetros opcionales y una operación nueva. Sin los parámetros nuevos las respuestas son las de antes (más los campos nuevos), así que la app móvil no se ve afectada. Los tipos exactos están en `docs/openapi.yaml`.
+
+| Req. | Endpoint | Lo nuevo |
+|---|---|---|
+| BE-001 | `GET /yo` | `fechaCreacion` (fecha y hora de alta de la cuenta) para los cuatro roles |
+| BE-002 | `GET /admin/empresas` | `elementos[].totalPersonal`: personal de la empresa sin contar las cuentas anonimizadas |
+| BE-003 | `GET /admin/verificaciones` | `elementos[].documentos[]` con el `tipo` de cada documento del envío. Nunca trae rutas, URL ni nombres de archivo |
+| BE-004 | `GET /admin/tickets` (y el detalle) | `empresa {idEmpresa, nombreComercial}` o `null`: la del responsable, o la de la reserva del ticket de un hogar; `null` si no hay |
+| BE-005 | `GET /empresa/servicios` | `precioReferencialCentavos` y `duracionReferencialMinutos` de la categoría, o `null` |
+| BE-006 | `GET /empresa/reservas/{id}` | `fechaCreacion`, `fechaEnCamino` y `horaFin` (los dos últimos `null` hasta que ocurren) |
+| BE-007 | `GET /empresa/reservas` | `sinPersonal=true` o `false`. Combinado con `idPersonal` es 400 |
+| BE-008 | `GET /empresa/reservas` y `GET /empresa/reservas/{id}` | `estado=agendada` es válido y, sin filtro de estado, la lista incluye las agendadas (decisión de Randy, 15-dic-2026). Son solo de consulta: el detalle trae únicamente el sector (sin calle, ciudad ni coordenadas), `notas: null`, `pago: null` y `personalSugerido: []`; la búsqueda `q` las encuentra por código, no por nombre del hogar. Asignar, reasignar y cancelar una agendada responden 409 (`booking_not_assignable`, `reassignment_not_allowed`, `cancellation_not_allowed`). Una agendada cuya retención vence o cuyo pago se rechaza se cancela y deja de verse. Para "Sin asignar" que sí se pueda asignar, combine `sinPersonal=true` con `estado=confirmada` (una agendada tampoco tiene personal) |
+| BE-009 | `GET /empresa/pagos` | `q` (código de la reserva, 2 caracteres o más; con 1 es 400), `desde` y `hasta`; `total` es el filtrado |
+| BE-010 | `GET /empresa/tickets` | `estado` y `q` (código del ticket o nombre legible del tipo); `total` es el filtrado |
+| BE-011 | `GET /notificaciones` | `leida=true` o `false`; `total` es el filtrado y `sinLeer` sigue contando todas las no leídas |
+| BE-012 | `GET /empresa/resenas` | `calificacion` (1 a 5, se puede repetir), `orden` y `direccion`; `resumen {promedio, total, porEstrellas}` sobre las reseñas no ocultas, sin importar el filtro de la página |
+| BE-013 | `GET /admin/resenas` | `resumen {promedio, total}` sobre el mismo filtro (`promedio` es `null` si no hay reseñas) |
+| BE-014 | `GET /empresa/pagos` | `resumen.netoPorLiquidarCentavos`: lo que sumaría una liquidación de esa empresa hecha en ese momento (0 si no hay pendientes; puede ser negativo si solo hay cargos) |
+| BE-015 | `GET /admin/pagos` | `resumen {brutoCentavos, comisionCentavos, netoCentavos, reembolsadoCentavos, cantidad}` sobre todo el filtro, no solo la página; coincide con el reporte de ingresos del mismo rango |
+| BE-016 | `GET /admin/bitacora` | `elementos[].etiqueta`: nombre legible del registro (empresa, reserva, ticket, cuenta, sector, categoría) o `null`. Un registro anonimizado o que ya no existe no muestra datos personales |
+| BE-017 | `POST /admin/reembolsos/{id}/reintentar` | Cuerpo `{motivo}` (5 a 500 caracteres); superadmin y finanzas con aal2. `{id}` es el `idEvento` de `GET /admin/reembolsos/pendientes`. Reencola un reembolso agotado (`estadoEvento: error`) y responde **202 `{estado: "en_cola"}`**. 404 `refund_not_found` si no existe o no es un reembolso; 409 `refund_not_exhausted` si ya está en cola o se procesó (repetir la llamada no duplica el reembolso). Queda en la bitácora como `reintentar_reembolso` con el motivo |
+
 ## Anexo D: repositorios de la app y su ruta en la API
 
 Cada repositorio de la app de hogar y de personal y la ruta que lo atiende. Todas van bajo `/api/v1`. El detalle de cada
