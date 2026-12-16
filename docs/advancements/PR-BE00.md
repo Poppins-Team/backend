@@ -104,4 +104,4 @@ Medido contra la **base local** (el script aborta si el host no es `127.0.0.1` o
 5. **BE-009 y BE-010:** un `q` formado solo por `%` es 400 (se trata como texto literal y no coincide con nada útil).
 6. **BE-016:** decisiones de privacidad de la etiqueta de la bitácora (registros anonimizados o borrados no muestran datos personales).
 7. **BE-010:** las etiquetas legibles de los tipos de ticket se tomaron del prototipo.
-8. **BE-016:** ¿se acepta el costo de una consulta más por tipo de entidad en la bitácora (ver "Rendimiento de las listas")?
+8. **BE-016:** costo de una consulta más por tipo de entidad en la bitácora (ver "Rendimiento de las listas"). **Aprobado el 16-dic-2026**; se mantienen las consultas por tipo, sin unificarlas.
