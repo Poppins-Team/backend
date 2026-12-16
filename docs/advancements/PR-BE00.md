@@ -67,11 +67,11 @@ Sin migraciones: ningún requerimiento pidió tablas, columnas ni índices.
 ## Pruebas (base local, Supabase CLI)
 
 - `npm run verify -- --full --load`: **722 de 723 pasan**; las demás filas (Q2 a Q5, S1 a S21, A1 a A6, P1 a P7) en OK.
-- La única fila roja es Q1 por **PR-13-017**, que se omite con la base local (`it.skipIf(localDatabase)`: prueba que una conexión con un CA que no es el de Supabase se rechaza y solo se puede con la base real). Es lo mismo que ocurría antes de esta rama.
+- La única fila roja es Q1 por **PR-13-017**, que queda **omitida por la guarda DEC-14**, igual que en BACKEND-2 y BACKEND-3 (ambas cerraron con "1 omitida"). La guarda impide que una prueba automática corra contra el proyecto principal "Database", y esa prueba solo corre con una base que no sea local (`it.skipIf(localDatabase)`). **No guarda relación con los cambios de esta rama:** PR-13-017 valida que la conexión rechace un CA ajeno y esta rama no tocó la conexión, el pool, el TLS, la configuración ni la guarda (ninguno de sus archivos cambiados está en esas rutas). No se corrió contra la base remota ni se modificó la guarda ni ningún `.env` (decisión del 16-dic-2026).
 - `npm run typecheck`, `npm run lint` y `npm run depcruise` (380 módulos) en verde.
 - Pruebas nuevas: CP12.1 (19), CP12.2 (35), CP12.3 (18), CP12.4 (9) y CP12.5 (12), registradas en `docs/advancements/TESTS-PERFORMED.md`.
 - Los 87 títulos que no seguían la convención se renombraron en un commit aparte (solo títulos). Los bloques de BACKEND-2 y BACKEND-3 quedan en los cps 130 a 149.
-- Antes de esta rama, la línea base tenía solo Q1 en rojo por los títulos sin convención y PR-13-017.
+- Antes de esta rama, la línea base tenía solo Q1 en rojo por los títulos sin convención y por PR-13-017 omitida (misma causa).
 
 ## Rendimiento de las listas (§8.5)
 
