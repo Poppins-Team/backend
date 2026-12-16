@@ -123,6 +123,7 @@ export const auditLogController = (svc: AuditLogService): RequestHandler => asyn
   res.json({
     elementos: p.items.map((e) => ({
       idBitacora: e.entryId, idAdministrador: e.adminId, administrador: e.adminName, accion: e.action, entidad: e.entity, idEntidad: e.entityId,
+      etiqueta: e.label,
       valorAnterior: e.previousValue, valorNuevo: e.newValue, motivo: e.reason, fecha: e.createdAt.toISOString(),
     })),
     pagina: p.page, limite: p.limit, total: p.total,

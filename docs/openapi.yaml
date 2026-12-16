@@ -21826,6 +21826,10 @@ components:
                     format: uuid
                     pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
                   - type: "null"
+              etiqueta:
+                type:
+                  - string
+                  - "null"
               fecha:
                 type: string
                 description: Fecha ISO 8601
@@ -21851,6 +21855,7 @@ components:
               - accion
               - entidad
               - idEntidad
+              - etiqueta
               - fecha
               - valorAnterior
               - valorNuevo
@@ -26621,6 +26626,21 @@ components:
               description: Fecha ISO 8601
             - type: "null"
           description: Hora en que el personal confirmó el inicio de la limpieza
+        fechaCreacion:
+          type: string
+          description: Fecha de creación de la reserva
+        fechaEnCamino:
+          anyOf:
+            - type: string
+              description: Fecha ISO 8601
+            - type: "null"
+          description: Fecha del hito en_camino más reciente (si hubo reasignación)
+        horaFin:
+          anyOf:
+            - type: string
+              description: Fecha ISO 8601
+            - type: "null"
+          description: Hora de finalización real del servicio
         motivoCancelacion:
           type:
             - string
@@ -26664,6 +26684,9 @@ components:
         - fechaConfirmacionRecepcion
         - horaLlegada
         - horaInicio
+        - fechaCreacion
+        - fechaEnCamino
+        - horaFin
         - motivoCancelacion
         - personalSugerido
       additionalProperties: false

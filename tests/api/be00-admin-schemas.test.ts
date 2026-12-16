@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { adminCompaniesPageSchema, verificationsPageSchema } from '../../src/interfaces/http/schemas/admin/certification.schema.js';
+import { auditLogPageSchema } from '../../src/interfaces/http/schemas/admin/reports.schema.js';
 import { adminReviewsPageSchema, adminTicketsPageSchema } from '../../src/interfaces/http/schemas/admin/support.schema.js';
+import { companyBookingSchema } from '../../src/interfaces/http/schemas/company/company-bookings.schema.js';
 import { companyServiceSchema } from '../../src/interfaces/http/schemas/company/company.schema.js';
 
 /**
@@ -152,5 +154,37 @@ describe('BE-013 · esquema de la página de reseñas del administrador con resu
     expect(adminReviewsPageSchema.safeParse(reviewsPage).success).toBe(false);
     expect(adminReviewsPageSchema.safeParse({ ...reviewsPage, resumen: { promedio: 4 } }).success).toBe(false);
     expect(adminReviewsPageSchema.safeParse({ ...reviewsPage, resumen: { promedio: '4.00', total: 1 } }).success).toBe(false);
+  });
+});
+
+describe('BE-016 · esquema de la bitácora con etiqueta', () => {
+  const entry = {
+    idBitacora: '00000000-0000-4000-8000-000000000001', idAdministrador: '00000000-0000-4000-8000-000000000002', administrador: 'Ana Pérez',
+    accion: 'editar_empresa', entidad: 'empresa', idEntidad: '00000000-0000-4000-8000-000000000003', fecha: '2026-01-02T10:00:00.000Z',
+    valorAnterior: null, valorNuevo: null, motivo: null,
+  };
+  const page = (elementos: unknown[]) => ({ elementos, pagina: 1, limite: 20, total: elementos.length });
+
+  it('PR-124-011 · GET /admin/bitacora acepta etiqueta texto o null y la exige en cada entrada [BE-016]', () => {
+    expect(auditLogPageSchema.safeParse(page([{ ...entry, etiqueta: 'Limpieza SRL' }])).success).toBe(true);
+    expect(auditLogPageSchema.safeParse(page([{ ...entry, etiqueta: null }])).success).toBe(true);
+    expect(auditLogPageSchema.safeParse(page([entry])).success).toBe(false);
+    expect(auditLogPageSchema.safeParse(page([{ ...entry, etiqueta: 5 }])).success).toBe(false);
+  });
+});
+
+describe('BE-006 · esquema del detalle de reserva de la empresa con hitos', () => {
+  const { fechaCreacion, fechaEnCamino, horaFin } = companyBookingSchema.shape;
+  const date = '2026-01-02T10:00:00.000Z';
+
+  it('PR-124-001 · el detalle exige fechaCreacion y acepta null en fechaEnCamino y horaFin [BE-006]', () => {
+    expect(fechaCreacion.safeParse(date).success).toBe(true);
+    expect(fechaCreacion.safeParse(null).success).toBe(false);
+    expect(fechaCreacion.safeParse(undefined).success).toBe(false);
+    for (const field of [fechaEnCamino, horaFin]) {
+      expect(field.safeParse(date).success).toBe(true);
+      expect(field.safeParse(null).success).toBe(true);
+    }
+    expect(Object.keys(companyBookingSchema.shape)).toEqual(expect.arrayContaining(['fechaCreacion', 'fechaEnCamino', 'horaFin']));
   });
 });

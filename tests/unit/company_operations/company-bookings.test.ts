@@ -30,7 +30,9 @@ function detail(): CompanyBookingDetail {
     requiresReview: false, reviewReason: null, categoryId: 'cat-1', slot: { slotId: 'c-1', startsAt: new Date(), endsAt: new Date() },
     address: { alias: 'Casa', street: 'Calle 1', sector: 'Naco', city: 'Santo Domingo', latitude: 18.4861, longitude: -69.9312 }, rooms: null, notes: null,
     breakdown: { categoryPriceCents: 100_000, addons: [], subtotalCents: 100_000, itbisCents: 0, totalCents: 100_000 },
-    payment: null, assignedAt: null, receptionConfirmedAt: booking.receptionConfirmedAt, arrivedAt: null, startedAt: null, cancellationReason: booking.reason ?? null,
+    payment: null, assignedAt: null, receptionConfirmedAt: booking.receptionConfirmedAt, arrivedAt: null, startedAt: null,
+    createdAt: booking.createdAt, enRouteAt: null, finishedAt: null,
+    cancellationReason: booking.reason ?? null,
   };
 }
 
@@ -195,5 +197,13 @@ describe('reservas de la empresa', () => {
     const view = await service().get(actor, 'r-1');
     expect(view.address.street).toBe('Calle 1');
     expect(view.suggestedStaff.map((s) => s.staffId)).toEqual(['s-ok']);
+  });
+
+  it('PR-44-007 · el detalle trae los campos BE-006: fechaCreacion, fechaEnCamino, horaFin [BE-006]', async () => {
+    // Por defecto, un detalle confimado tiene fechaCreacion y null para los otros dos
+    const view = await service().get(actor, 'r-1');
+    expect(view.createdAt).toBeInstanceOf(Date);
+    expect(view.enRouteAt).toBeNull();
+    expect(view.finishedAt).toBeNull();
   });
 });

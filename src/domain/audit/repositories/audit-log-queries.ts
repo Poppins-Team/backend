@@ -11,6 +11,7 @@ export interface AuditLogEntry {
   /** M-021: el motivo del administrador; nulo en las acciones que no lo piden. */
   reason: string | null;
   createdAt: Date;
+  label: string | null;
 }
 
 /** Lectura de la bitácora (módulo audit, mandato **L**, CP6.5). La bitácora es de solo inserción (RS-21). */

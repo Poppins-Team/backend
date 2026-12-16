@@ -44,6 +44,9 @@ export interface CompanyBookingDetail extends CompanyBookingSummary {
   /** DC-5: hora de llegada del personal y hora en que confirmó el inicio de la limpieza. */
   arrivedAt: Date | null;
   startedAt: Date | null;
+  createdAt: Date;
+  enRouteAt: Date | null;
+  finishedAt: Date | null;
   cancellationReason: string | null;
 }
 

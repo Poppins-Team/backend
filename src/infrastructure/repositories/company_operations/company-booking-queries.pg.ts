@@ -64,13 +64,14 @@ export class CompanyBookingQueriesPg extends PgRepository implements CompanyBook
     const row = (await this.query<SummaryRow & {
       id_categoria: string; id_cupo: string; cupo_inicio: Date; cupo_fin: Date; direccion_alias: string | null; direccion_calle: string;
       direccion_ciudad: string; direccion_latitud: string | null; direccion_longitud: string | null; cantidad_habitaciones: number | null; notas: string | null; precio_categoria: string; subtotal: string; itbis: string;
-      fecha_asignacion: Date | null; fecha_confirmacion_recepcion: Date | null; hora_llegada_real: Date | null; hora_inicio_real: Date | null; motivo_cancelacion: string | null;
+      fecha_asignacion: Date | null; fecha_confirmacion_recepcion: Date | null; hora_llegada_real: Date | null; hora_inicio_real: Date | null; fecha_creacion: Date; hora_fin_real: Date | null; fecha_en_camino: Date | null; motivo_cancelacion: string | null;
       pago_estado: string | null; monto_cobrado: string | null; comision_poppins: string | null; monto_neto: string | null; monto_reembolsado: string | null;
     }>(tx,
       `select r.id_reserva, r.codigo_reserva, r.estado_reserva, r.fecha_hora, r.categoria_nombre as categoria, r.direccion_sector, r.precio_total,
               r.id_personal, p.nombres, p.apellidos, r.requiere_revision, r.motivo_revision, r.id_categoria, r.id_cupo, cu.fecha_hora_inicio as cupo_inicio, cu.fecha_hora_fin as cupo_fin,
               r.direccion_alias, r.direccion_calle, r.direccion_ciudad, r.direccion_latitud, r.direccion_longitud, r.cantidad_habitaciones, r.notas, r.precio_categoria, r.subtotal, r.itbis,
-              r.fecha_asignacion, r.fecha_confirmacion_recepcion, r.hora_llegada_real, r.hora_inicio_real, r.motivo_cancelacion,
+              r.fecha_asignacion, r.fecha_confirmacion_recepcion, r.hora_llegada_real, r.hora_inicio_real, r.fecha_creacion, r.hora_fin_real, r.motivo_cancelacion,
+              (select max(s.fecha_evento) from public.seguimiento s where s.id_reserva = r.id_reserva and s.evento_seguimiento = 'en_camino') as fecha_en_camino,
               pg.estado as pago_estado, pg.monto_cobrado, pg.comision_poppins, pg.monto_neto, pg.monto_reembolsado
          from public.reserva r
          join public.categoria_servicio c on c.id_categoria = r.id_categoria
@@ -98,7 +99,9 @@ export class CompanyBookingQueriesPg extends PgRepository implements CompanyBook
         netCents: numericToCents(row.monto_neto!), refundedCents: numericToCents(row.monto_reembolsado!),
       },
       assignedAt: row.fecha_asignacion, receptionConfirmedAt: row.fecha_confirmacion_recepcion,
-      arrivedAt: row.hora_llegada_real, startedAt: row.hora_inicio_real, cancellationReason: row.motivo_cancelacion,
+      arrivedAt: row.hora_llegada_real, startedAt: row.hora_inicio_real,
+      createdAt: row.fecha_creacion, enRouteAt: row.fecha_en_camino, finishedAt: row.hora_fin_real,
+      cancellationReason: row.motivo_cancelacion,
     };
   }
 

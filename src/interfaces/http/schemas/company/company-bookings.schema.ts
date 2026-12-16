@@ -62,6 +62,9 @@ export const companyBookingSchema = z
     fechaConfirmacionRecepcion: iso.nullable(),
     horaLlegada: iso.nullable().describe('Hora en que el personal registró su llegada'),
     horaInicio: iso.nullable().describe('Hora en que el personal confirmó el inicio de la limpieza'),
+    fechaCreacion: iso.describe('Fecha de creación de la reserva'),
+    fechaEnCamino: iso.nullable().describe('Fecha del hito en_camino más reciente (si hubo reasignación)'),
+    horaFin: iso.nullable().describe('Hora de finalización real del servicio'),
     motivoCancelacion: z.string().nullable(),
     personalSugerido: z.array(staff).describe('Verificado, activo, disponible, con la categoría, horario compatible y libre'),
   })
