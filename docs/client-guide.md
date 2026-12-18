@@ -262,6 +262,7 @@ Todo lo nuevo es **aditivo**: campos que se agregan a respuestas que ya existía
 |---|---|---|
 | BE-001 | `GET /yo` | `fechaCreacion` (fecha y hora de alta de la cuenta) para los cuatro roles |
 | BE-002 | `GET /admin/empresas` | `elementos[].totalPersonal`: personal de la empresa sin contar las cuentas anonimizadas |
+| BE-018 | `GET /admin/empresas` | `elementos[].tasaComision`: porcentaje propio de la empresa (`number` o `null`; `null` = comisión general). Mismo valor que en el detalle |
 | BE-003 | `GET /admin/verificaciones` | `elementos[].documentos[]` con el `tipo` de cada documento del envío. Nunca trae rutas, URL ni nombres de archivo |
 | BE-004 | `GET /admin/tickets` (y el detalle) | `empresa {idEmpresa, nombreComercial}` o `null`: la del responsable, o la de la reserva del ticket de un hogar; `null` si no hay |
 | BE-005 | `GET /empresa/servicios` | `precioReferencialCentavos` y `duracionReferencialMinutos` de la categoría, o `null` |

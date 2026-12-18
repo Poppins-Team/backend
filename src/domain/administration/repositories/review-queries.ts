@@ -17,6 +17,8 @@ export interface AdminCompanySummary {
   rating: number;
   reviewCount: number;
   staffCount: number;
+  /** Porcentaje propio de la empresa; null = comisión general. */
+  commissionRate: number | null;
 }
 
 /** Un documento de un envío: solo su id y su tipo (la ruta se pide aparte con URL firmada y bitácora, RS-15/16). */
@@ -34,7 +36,6 @@ export interface AdminCompanyDetail extends AdminCompanySummary {
   phone: string;
   fiscalAddress: string;
   description: string | null;
-  commissionRate: number | null;
   zones: { zoneId: string; zone: string; province: string }[];
   managers: { managerId: string; firstNames: string; lastNames: string; email: string; accountStatus: string }[];
   staffCount: number;
