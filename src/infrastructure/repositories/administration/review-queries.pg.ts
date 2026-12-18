@@ -14,7 +14,7 @@ export const MANDATE: Mandate = 'L';
 
 const COMPANY_SELECT = `
   select e.id_empresa, e.razon_social, e.nombre_comercial, e.rnc, e.estado_operativo, e.fecha_certificacion, e.fecha_creacion,
-         e.calificacion_promedio, e.total_resenas,
+         e.calificacion_promedio, e.total_resenas, e.tasa_comision,
          coalesce((select v.estado_verificacion = 'pendiente' from public.verificacion_empresa v where v.id_empresa = e.id_empresa
                     order by v.fecha_envio desc, v.id_verificacion_empresa desc limit 1), false) as verificacion_pendiente,
          (select count(*)::int from public.personal p join public.zona_empresa z on z.id_zona_empresa = p.id_zona_empresa
@@ -24,13 +24,14 @@ const COMPANY_SELECT = `
 interface CompanyRow {
   id_empresa: string; razon_social: string; nombre_comercial: string; rnc: string; estado_operativo: CompanyOperationalState;
   fecha_certificacion: Date | null; fecha_creacion: Date; calificacion_promedio: string; total_resenas: number; verificacion_pendiente: boolean;
-  total_personal: number;
+  total_personal: number; tasa_comision: string | null;
 }
 
 const toCompany = (r: CompanyRow): AdminCompanySummary => ({
   companyId: r.id_empresa, legalName: r.razon_social, tradeName: r.nombre_comercial, rnc: r.rnc, state: r.estado_operativo,
   certifiedAt: r.fecha_certificacion, createdAt: r.fecha_creacion, pendingVerification: r.verificacion_pendiente,
   rating: Number(r.calificacion_promedio), reviewCount: r.total_resenas, staffCount: r.total_personal,
+  commissionRate: r.tasa_comision === null ? null : Number(r.tasa_comision),
 });
 
 interface VerificationRow {
@@ -68,9 +69,9 @@ export class AdminReviewQueriesPg extends PgRepository implements AdminReviewQue
 
   async companyDetail(companyId: string): Promise<AdminCompanyDetail | null> {
     const row = (await this.query<CompanyRow & {
-      correo_empresarial: string; telefono_contacto: string; direccion_fiscal: string; descripcion: string | null; tasa_comision: string | null;
+      correo_empresarial: string; telefono_contacto: string; direccion_fiscal: string; descripcion: string | null;
     }>(undefined,
-      `select x.*, e.correo_empresarial, e.telefono_contacto, e.direccion_fiscal, e.descripcion, e.tasa_comision
+      `select x.*, e.correo_empresarial, e.telefono_contacto, e.direccion_fiscal, e.descripcion
          from (${COMPANY_SELECT} where e.id_empresa = $1) x join public.empresa e on e.id_empresa = x.id_empresa`, [companyId])).rows[0];
     if (!row) return null;
     const [zones, managers, staff, verifications] = await Promise.all([
@@ -91,7 +92,6 @@ export class AdminReviewQueriesPg extends PgRepository implements AdminReviewQue
     return {
       ...toCompany(row),
       businessEmail: row.correo_empresarial, phone: row.telefono_contacto, fiscalAddress: row.direccion_fiscal, description: row.descripcion,
-      commissionRate: row.tasa_comision === null ? null : Number(row.tasa_comision),
       zones: zones.rows.map((z) => ({ zoneId: z.id_zona_empresa, zone: z.zona, province: z.provincia })),
       managers: managers.rows.map((m) => ({ managerId: m.id_responsable, firstNames: m.nombres, lastNames: m.apellidos, email: m.correo, accountStatus: m.estado_cuenta })),
       staffCount: staff.rows[0]?.n ?? 0,

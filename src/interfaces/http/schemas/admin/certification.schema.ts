@@ -36,6 +36,7 @@ const companySummary = {
   idEmpresa: z.uuid(), razonSocial: z.string(), nombreComercial: z.string(), rnc: z.string(), estado: companyStates,
   fechaCertificacion: iso.nullable(), fechaCreacion: iso, verificacionPendiente: z.boolean(), calificacionPromedio: z.number(), totalResenas: z.number().int(),
   totalPersonal: z.number().int().min(0),
+  tasaComision: z.number().nullable().describe('Porcentaje propio; null = comisión general'),
 };
 const documentRef = z.object({ idDocumento: z.uuid(), tipo: z.string() });
 const verification = z.object({
@@ -51,7 +52,6 @@ export const adminCompanySchema = z
   .object({
     ...companySummary,
     correoEmpresarial: z.string(), telefono: z.string(), direccionFiscal: z.string(), descripcion: z.string().nullable(),
-    tasaComision: z.number().nullable().describe('Porcentaje propio; null = comisión general'),
     zonas: z.array(z.object({ idZona: z.uuid(), zona: z.string(), provincia: z.string() })),
     responsables: z.array(z.object({ idResponsable: z.uuid(), nombres: z.string(), apellidos: z.string(), correo: z.string(), estado: z.string() })),
     totalPersonal: z.number().int(),

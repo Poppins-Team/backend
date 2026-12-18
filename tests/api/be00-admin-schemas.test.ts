@@ -12,7 +12,7 @@ import { companyServiceSchema } from '../../src/interfaces/http/schemas/company/
 const company = {
   idEmpresa: '00000000-0000-4000-8000-000000000001', razonSocial: 'Limpieza SRL', nombreComercial: 'Limpieza', rnc: '131234567', estado: 'certificada',
   fechaCertificacion: '2026-01-02T10:00:00.000Z', fechaCreacion: '2026-01-01T10:00:00.000Z', verificacionPendiente: false,
-  calificacionPromedio: 4.5, totalResenas: 3,
+  calificacionPromedio: 4.5, totalResenas: 3, tasaComision: null,
 };
 const page = (elementos: unknown[]) => ({ elementos, pagina: 1, limite: 20, total: elementos.length });
 
@@ -23,6 +23,14 @@ describe('BE00 · esquemas de respuesta de las listas del administrador', () => 
     expect(adminCompaniesPageSchema.safeParse(page([company])).success).toBe(false);
     expect(adminCompaniesPageSchema.safeParse(page([{ ...company, totalPersonal: -1 }])).success).toBe(false);
     expect(adminCompaniesPageSchema.safeParse(page([{ ...company, totalPersonal: 1.5 }])).success).toBe(false);
+  });
+
+  it('PR-126-001 · GET /admin/empresas exige tasaComision número o null en cada elemento [BE-018]', () => {
+    const item = { ...company, totalPersonal: 0 };
+    expect(adminCompaniesPageSchema.safeParse(page([{ ...item, tasaComision: 12.5 }])).success).toBe(true);
+    expect(adminCompaniesPageSchema.safeParse(page([{ ...item, tasaComision: null }])).success).toBe(true);
+    expect(adminCompaniesPageSchema.safeParse(page([{ ...item, tasaComision: undefined }])).success).toBe(false);
+    expect(adminCompaniesPageSchema.safeParse(page([{ ...item, tasaComision: '12.50' }])).success).toBe(false);
   });
 });
 
