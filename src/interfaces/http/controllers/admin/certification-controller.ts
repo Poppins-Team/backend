@@ -20,6 +20,7 @@ const toSummary = (c: AdminCompanySummary) => ({
   idEmpresa: c.companyId, razonSocial: c.legalName, nombreComercial: c.tradeName, rnc: c.rnc, estado: c.state,
   fechaCertificacion: iso(c.certifiedAt), fechaCreacion: c.createdAt.toISOString(), verificacionPendiente: c.pendingVerification,
   calificacionPromedio: c.rating, totalResenas: c.reviewCount, totalPersonal: c.staffCount,
+  tasaComision: c.commissionRate,
 });
 
 const toRecord = (v: VerificationRecord) => ({
@@ -30,7 +31,7 @@ const toDocs = (docs: { documentId: string; type: string }[]) => docs.map((d) =>
 
 const toDetail = (c: AdminCompanyDetail) => ({
   ...toSummary(c),
-  correoEmpresarial: c.businessEmail, telefono: c.phone, direccionFiscal: c.fiscalAddress, descripcion: c.description, tasaComision: c.commissionRate,
+  correoEmpresarial: c.businessEmail, telefono: c.phone, direccionFiscal: c.fiscalAddress, descripcion: c.description,
   zonas: c.zones.map((z) => ({ idZona: z.zoneId, zona: z.zone, provincia: z.province })),
   responsables: c.managers.map((m) => ({ idResponsable: m.managerId, nombres: m.firstNames, apellidos: m.lastNames, correo: m.email, estado: m.accountStatus })),
   totalPersonal: c.staffCount,

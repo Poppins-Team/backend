@@ -19563,6 +19563,11 @@ components:
           type: integer
           minimum: -9007199254740991
           maximum: 9007199254740991
+        tasaComision:
+          description: Porcentaje propio; null = comisión general
+          type:
+            - number
+            - "null"
         correoEmpresarial:
           type: string
         telefono:
@@ -19572,11 +19577,6 @@ components:
         descripcion:
           type:
             - string
-            - "null"
-        tasaComision:
-          description: Porcentaje propio; null = comisión general
-          type:
-            - number
             - "null"
         zonas:
           type: array
@@ -19696,11 +19696,11 @@ components:
         - calificacionPromedio
         - totalResenas
         - totalPersonal
+        - tasaComision
         - correoEmpresarial
         - telefono
         - direccionFiscal
         - descripcion
-        - tasaComision
         - zonas
         - responsables
         - verificaciones
@@ -22142,6 +22142,11 @@ components:
                 type: integer
                 minimum: 0
                 maximum: 9007199254740991
+              tasaComision:
+                description: Porcentaje propio; null = comisión general
+                type:
+                  - number
+                  - "null"
             required:
               - idEmpresa
               - razonSocial
@@ -22154,6 +22159,7 @@ components:
               - calificacionPromedio
               - totalResenas
               - totalPersonal
+              - tasaComision
             additionalProperties: false
         pagina:
           type: integer

@@ -96,6 +96,23 @@ describe('B3 · filtros, búsqueda y orden (Anexo C)', () => {
     expect(companyB.totalPersonal).toBeGreaterThanOrEqual(0);
   }, 180_000);
 
+  it('PR-126-002 · tasaComision: GET /admin/empresas trae la tasa propia de la empresa (null sin ella), igual que el detalle [BE-018]', async () => {
+    const superadmin = await bearer(await run.factory.admin('superadmin'));
+    const withRate = await run.factory.certifiedCompany();
+    const withoutRate = await run.factory.certifiedCompany();
+    await run.pool.query('update public.empresa set tasa_comision = 12.50 where id_empresa = $1', [withRate.companyId]);
+
+    const list = await request(app).get(api('/admin/empresas')).set(superadmin).query({ limite: 50 });
+    expect(list.status).toBe(200);
+
+    for (const [companyId, rate] of [[withRate.companyId, 12.5], [withoutRate.companyId, null]] as const) {
+      const item = list.body.elementos.find((e: { idEmpresa: string }) => e.idEmpresa === companyId);
+      expect(item.tasaComision).toBe(rate);
+      const detail = await request(app).get(api(`/admin/empresas/${companyId}`)).set(superadmin);
+      expect(detail.body.tasaComision).toBe(rate);
+    }
+  }, 180_000);
+
   it('PR-133-003 · PB-11 · cuentas y empresas: dos filtros más orden devuelven las filas y el total exactos; un filtro u orden fuera de la lista es 400 [BE-002]', async () => {
     const superadmin = await bearer(await run.factory.admin('superadmin'));
     const a = await run.factory.certifiedCompany({ zone: 'Zona A' });
